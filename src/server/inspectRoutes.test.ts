@@ -7,6 +7,7 @@ import type { RunningMagnetic } from './startMagnetic.js';
 import type { Database } from '@punyts/stateui-pg';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
+import { actionWrites } from '../http/pressActions.js';
 const databases: TestDatabase[] = [];
 /** A database of its own for each server a test starts, dropped after the file */
 async function freshDb(): Promise<Database> {
@@ -409,6 +410,57 @@ describe("The editor's inspector routes", () => {
 
         // Afterwards
         await write([{ op: 'remove', path: `${list}.a.@id` }]);
+    });
+
+    it("should write what a button's press does as the inspector sends it: a merge for the first action, a set for the list, a remove for the last, and each step back", async () => {
+        // Arrange: a button and a second screen; the app's errors and warnings before anything is written
+        const go = '$.screens.home.children.go';
+        const about = { command: 'navigate', target: 'about' };
+        const undo = { command: 'undo' };
+        await screens({ action: 'add', name: 'about' });
+        await write([{ op: 'add', path: '$.screens.home', key: 'go', value: { component: 'button', _title: 'Go' } }]);
+        const problems = async (): Promise<unknown[]> => {
+            const checked = await tool(tools, 'ui_validate', { app: 'notes' });
+            return [...(checked['errors'] as unknown[]), ...(checked['warnings'] as unknown[])];
+        };
+        const before = await problems();
+        const onOf = async (): Promise<unknown> => ((await get(`/node?path=${encodeURIComponent(go)}`)).body['settings'] as Record<string, unknown>)['on'];
+        const start = await revision();
+        const steps: { status: number; on: unknown; problems: unknown[] }[] = [];
+        const step = async (on: unknown, next: unknown[]): Promise<ReturnType<typeof actionWrites>> => {
+            const writes = actionWrites(go, on, 'press', next);
+            const answer = await write(writes.operations);
+            steps.push({ status: answer.status, on: await onOf(), problems: await problems() });
+            return writes;
+        };
+
+        // Act: Go to a screen, then Undo after it, the two moved, the first removed, the last removed
+        const first = await step(undefined, [about]);
+        await step({ press: about }, [about, undo]);
+        await step({ press: [about, undo] }, [undo, about]);
+        await step({ press: [undo, about] }, [about]);
+        const last = await step({ press: about }, []);
+        // The inspector's Undo: the last removal taken back, then the first write taken back
+        const restored = await write(last.back);
+        const restoredOn = await onOf();
+        const cleared = await write(first.back);
+        const clearedOn = await onOf();
+        const gone = await write([{ op: 'merge', path: go, value: { on: { press: { command: 'navigate', target: 'nowhere' } } } }]);
+
+        // Assert: every step is one revision, and none adds an error or a warning
+        expect(steps.map((each) => each.status)).toEqual([200, 200, 200, 200, 200]);
+        expect(steps.map((each) => each.on)).toEqual([{ press: about }, { press: [about, undo] }, { press: [undo, about] }, { press: about }, undefined]);
+        for (const each of steps) expect(each.problems).toEqual(before);
+        expect([restored.status, cleared.status]).toEqual([200, 200]);
+        expect(restoredOn).toEqual({ press: about });
+        expect(clearedOn).toBeUndefined();
+        expect(gone.status).toBe(400);
+        expect((gone.body['errors'] as { code: string }[]).map((error) => error.code)).toContain('SUI-ROUTE-SCREEN');
+        expect(await revision()).toBe(start + 7);
+
+        // Afterwards
+        await write([{ op: 'remove', path: go }]);
+        await screens({ action: 'delete', name: 'about' });
     });
 
     it('should refuse a node write and a screen change without the revision they were made at, or with one that is not a whole number', async () => {

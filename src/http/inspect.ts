@@ -1,6 +1,7 @@
 import { SCRIPT_TEXTS } from './text.js';
 import { LIBRARY_RANK_JS } from './libraryRank.js';
 import { MAX_NODE_OPERATIONS } from '../inspector/constants.js';
+import { PRESS_ACTIONS_JS } from './pressActions.js';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -22,8 +23,13 @@ import { MAX_NODE_OPERATIONS } from '../inspector/constants.js';
  *   such as a field's Touched, is left out), saved as a `set`; Delete removes the node. A part with a name (its `@id`)
  *   ends with its name line: the name, how many places use it (each listed; a part's selects it), and Rename, which
  *   opens a field with Save and Cancel and rewrites the links and `on` targets of the part's own tree in the same
- *   write. A part a rule names is not renamed here. The last name written can be taken back with Undo, at the top:
- *   one step, dropped by any other write of the page. A node
+ *   write. A part a rule names is not renamed here. A part with a `press` event starts with "When pressed": the
+ *   actions of the press in order (the node's `on.press`), each a sentence with Move up and Remove, and Add… for one
+ *   more: Go to a screen (a choice of the app's screens), Undo, Redo. An action the sentences do not cover is one
+ *   read-only line, moved and removed but never rewritten. Any other event of the component gets such a section once
+ *   it has an action, or from "Add something that happens when…" under the properties; events are shown in words.
+ *   A link's Screen is a choice of the app's screens. The last name or action written can be taken back with Undo, at
+ *   the top: one step, dropped by any other write of the page. A node
  *   that lays out parts has a Layout section (its type, then that type's settings, from stateui-app's `LAYOUTS`), and
  *   a node inside a layout has a Placement section (the fields its parent's layout gives a child). Changing the type
  *   keeps the settings both types share and drops the rest, and clears the children's placements the new type lacks,
@@ -42,7 +48,7 @@ import { MAX_NODE_OPERATIONS } from '../inspector/constants.js';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}const appId = document.body.dataset.appId;
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
 const host = window.stateuiHost;
@@ -120,6 +126,20 @@ let undoStep = null;
 let naming = null;
 /** The parts the name line lists, by the index of their button */
 let placePaths = [];
+/** The selected part's events, by the index their controls carry (actAdd<e>, actA<e>_<n>) */
+let eventNames = [];
+/** The events "Add something that happens when…" lists, by the index of their choice */
+let moreEvents = [];
+/** The events whose section was opened while they have no action yet: { path, events } */
+let openedEvents = { path: null, events: [] };
+/** An action chosen under Add… that waits for its field: { path, event, kind }, or null. Nothing half-made is written */
+let draft = null;
+/** True while a change of actions is written and read again: a second press would be built from what the part was */
+let savingActions = false;
+/** The properties drawn as a choice of the app's screens: their change is saved at once, and "Not set" is the empty text */
+let screenChoices = [];
+/** The words for the library's common events (text.ts); any other event is shown through its name in words */
+const EVENT_WORDS = new Map([['change', 'change'], ['changed', 'change'], ['input', 'input'], ['select', 'select'], ['activate', 'activate'], ['submit', 'submit'], ['submitted', 'submit'], ['invalid', 'invalid']]);
 let library = [];
 /** stateui-app's layouts, by type: each with its settings and the placement fields of a child */
 let layouts = {};
@@ -182,6 +202,7 @@ function refusalText(error, operations) {
         const named = operations.find((operation) => operation.op === 'set' && /\.@id$/.test(operation.path));
         if (named) return fill(T['inspect.nameTaken'], { name: named.value });
     }
+    if (error && error.code === 'SUI-ROUTE-SCREEN') return T['inspect.refused.screen'];
     return error && error.message;
 }
 
@@ -712,14 +733,182 @@ async function applyName() {
     }
 }
 
+/** An event in words: the library's common ones from the texts, any other from its name ("column resize"), never raw */
+function eventWords(event) {
+    const key = EVENT_WORDS.get(event);
+    return key ? T['inspect.event.' + key] : labelFor(event).replace(/[-_]+/g, ' ').toLowerCase();
+}
+
+function eventTitle(event) {
+    return event === 'press' ? T['inspect.whenPressed'] : fill(T['inspect.whenEvent'], { event: eventWords(event) });
+}
+
+/** The events of the selected part's component */
+function eventsOf(info) {
+    const events = info.component && info.component.events;
+    return Array.isArray(events) ? events.filter((event) => typeof event === 'string') : [];
+}
+
+function isOpened(info, event) {
+    return (openedEvents.path === info.path && openedEvents.events.includes(event)) || Boolean(draft && draft.path === info.path && draft.event === event);
+}
+
+/** A choice of the app's screens by their titles, with "not set" first when unset is its label */
+function screenOptions(scope, unset) {
+    const screens = (scope && scope.screens) || [];
+    return { ...(unset !== undefined && { [UNSET]: { _label: unset } }), ...Object.fromEntries(screens.map((screen) => [screen.name, { _label: screen.title }])) };
+}
+
+function actionButton(title, id) {
+    return { component: 'button', variant: 'soft', size: 'sm', _title: title, '@id': id };
+}
+
+/**
+ * The "When …" sections: one for press, where the component has it, and one for every other event that has an action
+ * or was opened. Each lists the event's actions in order, one field to a row: an action as its sentence (Go to a
+ * screen is a choice of the screens), or one read-only line for one the sentences do not cover; Move up and Remove
+ * under it; and Add… last. An action chosen under Add… that needs a screen is written once the screen is chosen
+ */
+function eventSections(info, scope) {
+    const children = {};
+    eventNames = eventsOf(info);
+    const on = info.settings && info.settings.on;
+    const names = ((scope && scope.screens) || []).map((screen) => screen.name);
+    eventNames.forEach((event, e) => {
+        const actions = actionsOf(on, event);
+        if (event !== 'press' && actions.length === 0 && !isOpened(info, event)) return;
+        children['ev' + e] = { component: 'text', textRole: 'label', _text: eventTitle(event) };
+        actions.forEach((action, n) => {
+            const at = e + '_' + n;
+            const kind = actionKind(action, names);
+            if (kind === 'navigate') children['evA' + at] = { component: 'selectField', size: 'sm', _label: T['inspect.actNavigate'], options: screenOptions(scope), value: action.target, '@id': 'actA' + at };
+            else children['evS' + at] = { component: 'text', _text: kind === 'undo' ? T['inspect.actUndo'] : kind === 'redo' ? T['inspect.actRedo'] : fill(T['inspect.actOther'], { commands: commandsText(action) }) };
+            if (n > 0) children['evU' + at] = actionButton(T['inspect.actUp'], 'actUp' + at);
+            children['evR' + at] = actionButton(T['inspect.actRemove'], 'actRemove' + at);
+        });
+        if (draft && draft.path === info.path && draft.event === event) {
+            const at = e + '_' + actions.length;
+            // A key of its own: the choice with Not set is another field than the one the written action gets
+            children['evD' + at] = { component: 'selectField', size: 'sm', _label: T['inspect.actNavigate'], options: screenOptions(scope, T['inspector.notSet']), value: UNSET, '@id': 'actA' + at };
+            children['evR' + at] = actionButton(T['inspect.actRemove'], 'actRemove' + at);
+        }
+        children['evAdd' + e] = {
+            component: 'selectField',
+            size: 'sm',
+            titlePosition: 'hidden',
+            _label: T['inspect.actAdd'],
+            options: { [UNSET]: { _label: T['inspect.actAdd'] }, navigate: { _label: T['inspect.actNavigate'] }, undo: { _label: T['inspect.actUndo'] }, redo: { _label: T['inspect.actRedo'] } },
+            value: UNSET,
+            '@id': 'actAdd' + e
+        };
+    });
+    return children;
+}
+
+/** "Add something that happens when…": the component's other events that have no section yet, in words */
+function moreEventsField(info) {
+    const on = info.settings && info.settings.on;
+    moreEvents = eventsOf(info).filter((event) => event !== 'press' && actionsOf(on, event).length === 0 && !isOpened(info, event));
+    if (moreEvents.length === 0) return {};
+    const options = { [UNSET]: { _label: '…' }, ...Object.fromEntries(moreEvents.map((event, index) => ['e' + index, { _label: eventWords(event) }])) };
+    // Keyed by how many events it lists, so a list that changed is a field drawn anew
+    return { ['evMore' + moreEvents.length]: { component: 'selectField', size: 'sm', _label: T['inspect.evAdd'], options, value: UNSET, '@id': 'evAdd' } };
+}
+
+/**
+ * Writes the actions of an event of the selected part as one node write, with the write that takes it back as the
+ * Undo step, and reads the part again. what is what Undo says it takes back
+ */
+async function saveActions(event, next, what) {
+    if (!selected || savingActions) return;
+    const node = selected;
+    const writes = actionWrites(node.path, node.info.settings.on, event, next);
+    if (writes.operations.length === 0) return;
+    savingActions = true;
+    try {
+        if (await writeNodes(writes.operations, { what, operations: writes.back })) {
+            if (draft && draft.path === node.path && draft.event === event) draft = null;
+            if (selected === node) await reread(true);
+            settle();
+        } else if (selected === node) {
+            // Refused: the choices show again what the part holds, not what was chosen
+            writeFields(fieldsOf(node.info));
+        }
+    } finally {
+        savingActions = false;
+    }
+}
+
+/** The event and the place in its actions a control's id names (actA0_1): { event, actions, n }, or null */
+function actionAt(e, n) {
+    const event = eventNames[Number(e)];
+    if (!selected || event === undefined) return null;
+    return { event, actions: actionsOf(selected.info.settings.on, event), n: Number(n) };
+}
+
+/** A choice under Add…: an action with no field is written at once, one that needs a screen waits for it */
+function addAction(e, kind) {
+    const at = actionAt(e, 0);
+    if (!at) return;
+    if (kind === 'undo' || kind === 'redo') { void saveActions(at.event, [...at.actions, { command: kind }], T[kind === 'undo' ? 'inspect.actUndo' : 'inspect.actRedo']); return; }
+    if (kind !== 'navigate') return;
+    draft = { path: selected.path, event: at.event, kind };
+    writeFields(fieldsOf(selected.info));
+}
+
+/** The screen chosen for a Go to a screen: of the action waiting for it, which is written now, or of one there already */
+function chooseScreen(e, n, screen) {
+    const at = actionAt(e, n);
+    const scope = selected && selected.scope;
+    if (!at || !scope || !(scope.screens || []).some((each) => each.name === screen)) return;
+    const action = { command: 'navigate', target: screen };
+    if (at.n === at.actions.length) {
+        if (draft && draft.path === selected.path && draft.event === at.event) void saveActions(at.event, [...at.actions, action], T['inspect.actNavigate']);
+        return;
+    }
+    const names = scope.screens.map((each) => each.name);
+    if (at.n > at.actions.length || actionKind(at.actions[at.n], names) !== 'navigate' || at.actions[at.n].target === screen) return;
+    void saveActions(at.event, at.actions.map((each, index) => (index === at.n ? action : each)), T['inspect.actNavigate']);
+}
+
+function moveActionUp(e, n) {
+    const at = actionAt(e, n);
+    if (!at || at.n < 1 || at.n >= at.actions.length) return;
+    const next = at.actions.slice();
+    next.splice(at.n - 1, 2, at.actions[at.n], at.actions[at.n - 1]);
+    void saveActions(at.event, next, T['inspect.actUp']);
+}
+
+function removeAction(e, n) {
+    const at = actionAt(e, n);
+    if (!at) return;
+    if (at.n === at.actions.length && draft && draft.path === selected.path && draft.event === at.event) {
+        draft = null;
+        writeFields(fieldsOf(selected.info));
+        return;
+    }
+    if (at.n >= at.actions.length) return;
+    // The section stays open when its last action goes, so another can be added where the person is
+    if (at.event !== 'press') openEvent(at.event);
+    void saveActions(at.event, at.actions.filter((each, index) => index !== at.n), T['inspect.actRemove']);
+}
+
+function openEvent(event) {
+    if (!selected) return;
+    if (openedEvents.path !== selected.path) openedEvents = { path: selected.path, events: [] };
+    if (!openedEvents.events.includes(event)) openedEvents.events.push(event);
+}
+
 function fieldsOf(info) {
     const properties = (info.component && info.component.properties) || {};
     const settings = info.settings || {};
+    const scope = selected && selected.info === info ? selected.scope : null;
     // What the component keeps while it runs (a field's Touched, Dirty, Score) is not a setting: it is not drawn
     const entries = Object.entries(properties).filter(([, shape]) => shape && FIELD_TYPES.includes(shape.type) && shape.runtime !== true);
     entries.sort((a, b) => Number(b[1].kind === 'content') - Number(a[1].kind === 'content'));
     const children = {};
     fieldNames = [];
+    screenChoices = [];
     for (const [name, shape] of entries.slice(0, 30)) {
         const index = fieldNames.length;
         fieldNames.push(name);
@@ -729,16 +918,25 @@ function fieldsOf(info) {
         const value = name in settings ? settings[name] : shape.default;
         const on = { '@id': 'prop' + index };
         if (typeof linked === 'string') children[key] = { component: 'textField', size: 'sm', _label: fill(T['inspect.linked'], { label }), value: linked, readonly: true };
+        else if (name === 'screen' && settings.component === 'link' && scope) {
+            // A link's screen is one of the app's: a choice, with a screen that is no longer there kept as it is named
+            screenChoices.push(name);
+            const options = screenOptions(scope, T['inspector.notSet']);
+            const held = typeof value === 'string' && value !== '' ? value : UNSET;
+            if (!(held in options)) options[held] = { _label: held };
+            children[key] = { component: 'selectField', size: 'sm', _label: label, options, value: held, ...on };
+        }
         else if (shape.type === 'boolean') children[key] = { component: 'switchField', size: 'sm', _label: label, checked: value === true, ...on };
         else if (Array.isArray(shape.values) && shape.values.every((option) => typeof option === 'string' && option !== '')) children[key] = { component: 'selectField', size: 'sm', _label: label, options: Object.fromEntries(shape.values.map((option) => [option, { _label: option }])), value: typeof value === 'string' ? value : '', ...on };
         else if (shape.type === 'number' || shape.type === 'integer') children[key] = { component: 'numberField', size: 'sm', _label: label, value: typeof value === 'number' ? value : '', ...on };
         else children[key] = { component: 'textField', size: 'sm', _label: label, value: typeof value === 'string' ? value : '', ...on };
     }
-    // Undo first; then layout and placement, where they are found without scrolling past the component's own
-    // properties; the name line last
-    const sections = layoutSections(info);
+    // Undo first; then what its events do, a button's press before anything else; then layout and placement, where
+    // they are found without scrolling past the component's own properties; under the properties the events that
+    // have no section yet; the name line last
+    const sections = { ...eventSections(info, scope), ...layoutSections(info) };
     const title = Object.keys(sections).length === 0 ? {} : { propertiesTitle: { component: 'text', textRole: 'label', _text: T['inspector.properties'] } };
-    return { component: 'panel', padding: 'none', children: { undo: undoButton(), ...sections, ...title, ...children, ...nameSection(info, selected && selected.info === info ? selected.scope : null) } };
+    return { component: 'panel', padding: 'none', children: { undo: undoButton(), ...sections, ...title, ...children, ...moreEventsField(info), ...nameSection(info, scope) } };
 }
 
 /** A field for a setting of a layout or a placement (a FieldSpec of stateui-app), heard by its id (onRaised) */
@@ -883,6 +1081,11 @@ function clearProperties() {
     crumbPaths = [];
     fieldNames = [];
     placePaths = [];
+    eventNames = [];
+    moreEvents = [];
+    screenChoices = [];
+    openedEvents = { path: null, events: [] };
+    draft = null;
     naming = null;
     editor.set({ crumbs: {}, crumb: '', noSelection: true, heading: T['inspect.pressS'], cannotRemove: true });
     writeFields({ component: 'panel', padding: 'none', children: {} });
@@ -948,6 +1151,8 @@ async function select(path) {
     }
     const info = read.info;
     if (naming && naming.path !== path) naming = null;
+    if (draft && draft.path !== path) draft = null;
+    if (openedEvents.path !== path) openedEvents = { path: null, events: [] };
     selected = { path, info, scope: read.scope, rect: null, label: info.settings.component + ' · ' + lastKey(path) };
     showProperties(info);
     shell.showInspector(true);
@@ -1192,12 +1397,18 @@ function onPressed(name) {
     if (name === 'nameCancel') { naming = null; if (selected) writeFields(fieldsOf(selected.info)); return; }
     if (name === 'nameApply') { void applyName(); return; }
     const place = /^namePlace(\d+)$/.exec(name);
-    if (place && placePaths[Number(place[1])]) void select(placePaths[Number(place[1])]);
+    if (place && placePaths[Number(place[1])]) { void select(placePaths[Number(place[1])]); return; }
+    const up = /^actUp(\d+)_(\d+)$/.exec(name);
+    if (up) { moveActionUp(up[1], up[2]); return; }
+    const gone = /^actRemove(\d+)_(\d+)$/.exec(name);
+    if (gone) removeAction(gone[1], gone[2]);
 }
 
 /**
  * The controls this script draws into the editor, heard by their ids: a change of a field (a property's, a layout's
- * or a placement's, the layout type), a press of a button (Undo, the name line's), and what is typed in the name field
+ * or a placement's, the layout type, an action's, the choices that add an action or an event's section), a press of a
+ * button (Undo, the name line's, an action's Move up and Remove), and what is typed in the name field. A choice also
+ * reports its value when it is drawn, so one that changes nothing is dropped
  */
 function onRaised(report) {
     if (!report || typeof report.id !== 'string') return;
@@ -1214,10 +1425,23 @@ function onRaised(report) {
         const field = fieldNames[Number(prop[1])];
         if (field === undefined) return;
         const shape = selected && selected.info.component && selected.info.component.properties[field];
-        const typed = shape && (shape.type === 'string' || shape.type === 'icon') && !Array.isArray(shape.values);
-        void saveProperty(field, valueOf(payload), typed ? TEXT_SAVE_MS : 0);
+        const chosen = screenChoices.includes(field);
+        const typed = !chosen && shape && (shape.type === 'string' || shape.type === 'icon') && !Array.isArray(shape.values);
+        const value = valueOf(payload);
+        void saveProperty(field, chosen && value === UNSET ? '' : value, typed ? TEXT_SAVE_MS : 0);
         return;
     }
+    if (name === 'evAdd') {
+        const event = moreEvents[Number(String(valueOf(payload)).replace(/^e/, ''))];
+        if (!selected || event === undefined) return;
+        openEvent(event);
+        writeFields(fieldsOf(selected.info));
+        return;
+    }
+    const added = /^actAdd(\d+)$/.exec(name);
+    if (added) { addAction(added[1], String(valueOf(payload))); return; }
+    const screen = /^actA(\d+)_(\d+)$/.exec(name);
+    if (screen) { chooseScreen(screen[1], screen[2], String(valueOf(payload))); return; }
     const lay = /^lay(\d+)$/.exec(name);
     if (lay) {
         const field = layoutFieldNames[Number(lay[1])];

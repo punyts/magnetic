@@ -5,6 +5,7 @@ import { STATENET, STATENET_APP, STATENET_HEARING } from '../statenet/StatenetPa
 import { THEME, THEME_APP, THEME_HEARING } from '../theme/ThemePage.js';
 import { SCRIPT_TEXTS } from './text.js';
 import { HEARING_JS, hearingJs } from './raised.js';
+import { COMMANDS_TEXT_JS } from './pressActions.js';
 
 /**
  * `/assets/views.js`: the editor's views (docs/design/magnetic-show-views.md), after `/assets/shell.js`,
@@ -62,7 +63,7 @@ export const VIEWS_LAYERS_CSS = [
 ].join('\n');
 
 export const VIEWS_JS = String.raw`${SCRIPT_TEXTS}(function views() {
-${HEARING_JS}const NET_OWN = ${JSON.stringify(STATENET.own)};
+${HEARING_JS}${COMMANDS_TEXT_JS}const NET_OWN = ${JSON.stringify(STATENET.own)};
 const SIDE_OWN = ${JSON.stringify(SIDE.own)};
 const THEME_OWN = ${JSON.stringify(THEME.own)};
 const LOGIC_OWN = ${JSON.stringify(LOGIC.own)};
@@ -1375,11 +1376,6 @@ function triggerText(trigger) {
     if (trigger.after) parts.push(T['views.after'] + ' ' + shown(trigger.after));
     return parts.filter(Boolean).join(' ');
 }
-function commandsText(commands) {
-    const list = Array.isArray(commands) ? commands : commands ? [commands] : [];
-    return list.map((command) => command && typeof command === 'object' ? [command.command, command.target || command.path || command.name].filter(Boolean).join(' ') : shown(command)).join(', ') || '—';
-}
-
 /** What a unit does, in a line: a machine's transitions, a rule's when and do, an effect's request, a table's or compute's inputs and outputs */
 function doesText(unit) {
     const value = unit.value || {};

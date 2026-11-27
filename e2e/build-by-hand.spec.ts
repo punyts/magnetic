@@ -257,7 +257,7 @@ test.describe('An app built by hand', () => {
         await expect(words).toBeVisible();
         await place('link', words);
         await type('Text', 'Back to the list');
-        await type('Screen', 'home');
+        await choice('Screen').selectOption('home');
         await expect(editor.app.getByText('Back to the list', { exact: true })).toBeVisible();
 
         // The home screen worked on again, with a link to the new one
@@ -267,7 +267,7 @@ test.describe('An app built by hand', () => {
         await editor.button('Close the screens').click();
         await place('link', editor.app.getByText('No books yet'));
         await type('Text', 'About');
-        await type('Screen', 'about');
+        await choice('Screen').selectOption('about');
         await expect(editor.app.getByText('About', { exact: true })).toBeVisible();
 
         // Act and Assert: the screen the app opens on is chosen, the new one and then home again
@@ -282,13 +282,63 @@ test.describe('An app built by hand', () => {
         await editor.button('Close the screens').click();
     });
 
-    // GAP: a button cannot be given what its press does. The inspector's Properties tab (`fieldsOf` in
-    // src/http/inspect.ts) draws a field for each string, number, boolean and icon property of the component and
-    // nothing for a node's `on` handlers, so `on: { press: { command: 'navigate', target: 'about' } }` is written only
-    // by the agent (ui_nodes_write). Only the link component leads to a screen by hand, through its Screen property.
-    // An "On press" section would go in the Properties tab beside Layout and Place in its parent: the component's
-    // events (the server's /node answer already lists them), each with a command from the closed list and its target.
-    test.fixme('Screens: a button leads to another screen when pressed', async () => {});
+    test('Screens: a button leads to another screen when pressed', async () => {
+        // Arrange: the button, whose inspector starts with what its press does
+        const button = editor.app.getByRole('button', { name: 'Add book' });
+        const heading = editor.app.getByText('Reading list', { exact: true });
+        const about = editor.app.getByText('About this list', { exact: true });
+        const goTo = choice('Go to a screen');
+        const use = async (): Promise<void> => {
+            await editor.button('Use the app (V)').click();
+            await expect.poll(() => editor.tool()).toBe('use');
+        };
+        await select(button);
+        await expect(field('Title')).toHaveValue('Add book');
+        await expect(inspector().getByText('When pressed', { exact: true })).toBeVisible();
+
+        // Act: When pressed › Add… › Go to a screen, Screen: About
+        await choice('Add…').selectOption({ label: 'Go to a screen' });
+        await goTo.selectOption({ label: 'About' });
+        await expect(inspector().getByRole('button', { name: 'Undo: Go to a screen', exact: true })).toBeVisible();
+
+        // Assert: used, the app shows About when the button is pressed. The live app follows the write through its sync
+        // a moment later, so the press is made again until it has it
+        await use();
+        await expect(async () => {
+            await button.click({ timeout: 1000 });
+            await expect(about).toBeVisible({ timeout: 1000 });
+        }).toPass({ timeout: 15_000 });
+        await expect(heading).toBeHidden();
+
+        // Act: back to the home screen through the Screens panel, and the action removed
+        await editor.button('Screens (P)').click();
+        await screensPanel().getByText('Home', { exact: true }).click();
+        await expect(page.locator(BOARD).getByRole('group', { name: 'Home', exact: true })).toBeVisible();
+        await editor.button('Close the screens').click();
+        await expect(heading).toBeVisible();
+        await select(button);
+        await expect(goTo).toHaveValue('about');
+        await inspector().getByRole('button', { name: 'Remove', exact: true }).click();
+        await expect(goTo).toHaveCount(0);
+        await expect(inspector().getByRole('button', { name: 'Undo: Remove', exact: true })).toBeVisible();
+
+        // Assert: the press now stays on Home, also once the live app has the change
+        await use();
+        await page.waitForTimeout(1500);
+        await button.click();
+        await page.waitForTimeout(500);
+        await expect(heading).toBeVisible();
+        await expect(about).toBeHidden();
+
+        // Undo brings the action back, and it is removed again: the button is left as the next steps find it
+        await select(button);
+        await inspector().getByRole('button', { name: 'Undo: Remove', exact: true }).click();
+        await expect(goTo).toHaveValue('about');
+        await expect(inspector().getByRole('button', { name: /^Undo/ })).toBeHidden();
+        await inspector().getByRole('button', { name: 'Remove', exact: true }).click();
+        await expect(goTo).toHaveCount(0);
+        await expect(heading).toBeVisible();
+    });
 
     // ---- Theme ----------------------------------------------------------------------------------------------------
 

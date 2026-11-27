@@ -1,6 +1,44 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **What a press does is set by hand in the inspector: "When pressed", with Go to a screen, Undo and Redo.** Stage L2
+  of docs/design/magnetic-editor-links-and-presses.md.
+  - A part whose component has a `press` event (a button, a link) starts its Properties tab with **When pressed**:
+    the actions of the press in order, read from the node's `on.press`, and **Add…** for one more. Go to a screen is a
+    choice of the app's screens by their titles (from `GET /scope`), written once the screen is chosen and changed in
+    place afterwards; Undo and Redo have no field and are written when chosen. Each action has **Remove**, and
+    **Move up** from the second on. Nothing half-made is written.
+  - An action the sentences do not cover (a `set`, a `from`, route params, a screen that is not there, a command of
+    a component) is one read-only line, "Does: set #first.hidden", in the Logic view's wording. It is moved and
+    removed, and written back exactly as it was.
+  - Every other event of the component gets such a section once it has an action, titled in words ("When it
+    changes", "When a row is chosen"; an event without words of its own by its name, "When column resize"). Under
+    the properties, **Add something that happens when…** lists the events that have no section yet and opens the one
+    chosen.
+  - The order of the tab: Undo, the "When …" sections, Layout, Place in its parent, the properties, Add something
+    that happens when…, the name line.
+  - One action is written as the command itself and several as a list; a node without `on` gets it by a `merge`,
+    the last action removed takes the event away, and the `on` with it when no event is left. Each is one
+    `POST /edit/<id>/nodes` at the page's revision through `magneticShell.write`, and the part is read again.
+    **Undo** now covers an action added, changed, moved or removed, beside a name written: "Undo: Go to a screen",
+    "Undo: Move up", "Undo: Remove".
+  - A `link`'s **Screen** property is a choice of the app's screens with "Not set" first, saved at once; a screen
+    that is no longer there stays listed under its name until another is chosen.
+  - A refused `SUI-ROUTE-SCREEN` is said as `inspect.refused.screen` ("That screen is no longer there").
+  - `src/http/pressActions.ts` holds what both page scripts share, as functions whose text the scripts include:
+    `commandsText` (moved out of `views.ts`), `actionsOf`, `actionKind` and `actionWrites` (the write and the
+    write that takes it back).
+  - Texts in four languages: `inspect.whenPressed`, `whenEvent`, `evAdd`, `actAdd`, `actNavigate`, `actUndo`,
+    `actRedo`, `actOther`, `actUp`, `actRemove`, `refused.screen` and the event words `inspect.event.change`,
+    `input`, `select`, `activate`, `submit`, `invalid`.
+  - Tests: `src/http/pressActions.test.ts` (the actions read, the sentence of each, the writes and their way back,
+    and the same functions run from the script text); `src/server/inspectRoutes.test.ts` (the writes go through
+    `/nodes` one revision each and add no error or warning; a screen that is not there is `SUI-ROUTE-SCREEN`);
+    `e2e/inspector.spec.ts` (Go to a screen added, undone, added again and followed on the run page; Move up, a
+    changed screen, Remove, Undo and a read-only line left as written; the link's Screen choice and a section opened
+    for another event; on a phone the section shows in the sheet without scrolling and the action works when the
+    app is used); `e2e/build-by-hand.spec.ts` ("a button leads to another screen when pressed" is no longer a
+    `test.fixme`, and the links of its second test take their screen from the choice).
 - **A button or a link of the app that leads to another screen is followed in the editor.** Fix: pressed on the
   board with the Use tool, the live app went to the other screen and came straight back. The press moved the live
   app to the other screen's card, and the same click then reached the card it had left, which no longer held the
