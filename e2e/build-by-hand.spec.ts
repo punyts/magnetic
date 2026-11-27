@@ -292,6 +292,14 @@ test.describe('An app built by hand', () => {
             await editor.button('Use the app (V)').click();
             await expect.poll(() => editor.tool()).toBe('use');
         };
+        // Whether the live app rendered a document with a press that goes to About: it follows a write through its
+        // sync, so a press is made only once the document it rendered (the body's revision) has the change or not
+        const liveGoesToAbout = (): Promise<boolean | null> =>
+            page.evaluate(() => {
+                const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { document: unknown; revision: number } | undefined } }).stateuiHost?.snapshot?.();
+                if (shown === undefined || document.body.dataset['revision'] !== String(shown.revision)) return null;
+                return JSON.stringify(shown.document).includes('"command":"navigate","target":"about"');
+            });
         await select(button);
         await expect(field('Title')).toHaveValue('Add book');
         await expect(inspector().getByText('When pressed', { exact: true })).toBeVisible();
@@ -301,13 +309,11 @@ test.describe('An app built by hand', () => {
         await goTo.selectOption({ label: 'About' });
         await expect(inspector().getByRole('button', { name: 'Undo: Go to a screen', exact: true })).toBeVisible();
 
-        // Assert: used, the app shows About when the button is pressed. The live app follows the write through its sync
-        // a moment later, so the press is made again until it has it
+        // Assert: used, the app shows About when the button is pressed, once the live app has the write
+        await expect.poll(liveGoesToAbout).toBe(true);
         await use();
-        await expect(async () => {
-            await button.click({ timeout: 1000 });
-            await expect(about).toBeVisible({ timeout: 1000 });
-        }).toPass({ timeout: 15_000 });
+        await button.click();
+        await expect(about).toBeVisible();
         await expect(heading).toBeHidden();
 
         // Act: back to the home screen through the Screens panel, and the action removed
@@ -322,11 +328,10 @@ test.describe('An app built by hand', () => {
         await expect(goTo).toHaveCount(0);
         await expect(inspector().getByRole('button', { name: 'Undo: Remove', exact: true })).toBeVisible();
 
-        // Assert: the press now stays on Home, also once the live app has the change
+        // Assert: the press now stays on Home once the live app rendered the document without the action
+        await expect.poll(liveGoesToAbout).toBe(false);
         await use();
-        await page.waitForTimeout(1500);
         await button.click();
-        await page.waitForTimeout(500);
         await expect(heading).toBeVisible();
         await expect(about).toBeHidden();
 

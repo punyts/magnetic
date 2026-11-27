@@ -363,14 +363,21 @@ test.describe('The inspector', () => {
         await choice('Go to a screen').selectOption({ label: 'About' });
         await expect(panel().getByRole('button', { name: 'Undo: Go to a screen', exact: true })).toBeVisible();
         await expect(editor.app.getByText('About here', { exact: true })).toHaveCount(0);
+        // The live app follows the write through its sync: the press is made once the document it rendered has it
+        await expect
+            .poll(() =>
+                page.evaluate(() => {
+                    const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { document: unknown; revision: number } | undefined } }).stateuiHost?.snapshot?.();
+                    return shown !== undefined && document.body.dataset['revision'] === String(shown.revision) && JSON.stringify(shown.document).includes('"command":"navigate","target":"about"');
+                })
+            )
+            .toBe(true);
         await editor.button('Use the app (V)').filter({ visible: true }).first().click();
         await expect.poll(() => editor.tool()).toBe('use');
+        await editor.app.getByRole('button', { name: 'Go', exact: true }).click();
 
-        // Assert: the live app follows the write through its sync a moment later, so the press is made until it has it
-        await expect(async () => {
-            await editor.app.getByRole('button', { name: 'Go', exact: true }).click({ timeout: 1000 });
-            await expect(editor.app.getByText('About here', { exact: true })).toBeVisible({ timeout: 1000 });
-        }).toPass({ timeout: 15_000 });
+        // Assert
+        await expect(editor.app.getByText('About here', { exact: true })).toBeVisible();
     });
 
     test('a change after the app changed elsewhere is not written: the part is read again and the person is told in their words', async ({ page }) => {
