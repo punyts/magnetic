@@ -1,6 +1,14 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A button or a link of the app that leads to another screen is followed in the editor.** Fix: pressed on the
+  board with the Use tool, the live app went to the other screen and came straight back. The press moved the live
+  app to the other screen's card, and the same click then reached the card it had left, which no longer held the
+  live app and so took it as a press on the card: the screen it had just left was chosen again. The board
+  (`src/http/screens.ts`) now keeps the screen the live app left by itself since the last press began (`leftCard`)
+  and drops that one press of its card; the next press of the card chooses it as before. Test:
+  `e2e/address.spec.ts` (a button with `navigate` and a link with a screen each leave the editor on About, Back
+  is Home, and a press on the other card still chooses it).
 - **A rename changes only the places that name the part, and a write of the app always says the revision it was
   made at.** Fixes to stage L1 of docs/design/magnetic-editor-links-and-presses.md, found in review.
   - Fix: `namedBy` of `GET /scope` counted every `#word` in every text of a node's `on` and of a logic unit, and

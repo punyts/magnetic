@@ -48,6 +48,45 @@ test.describe('The address', () => {
         await expect(liveFrame(page, 'About')).toBeVisible();
     });
 
+    test('should stay on the screen a button or a link of the app leads to when it is pressed in the editor, and go back to the one before', async ({ page }) => {
+        // Arrange: a button and a link on the home screen that lead to About, and a text there
+        const { revision } = (await (await page.request.get(`/edit/${appId}/screens`)).json()) as { revision: number };
+        const write = async (at: number, operations: unknown[]): Promise<void> => {
+            const answer = await page.request.post(`/edit/${appId}/nodes`, { headers: { Origin: new URL(page.url()).origin }, data: { operations, revision: at } });
+            expect(answer.status(), await answer.text()).toBe(200);
+        };
+        await write(revision, [{ op: 'add', path: '$.screens.about.children.body', key: 'words', value: { component: 'text', _text: 'About here' } }]);
+        await write(revision + 1, [
+            { op: 'add', path: '$.screens.home.children.body', key: 'go', value: { component: 'button', _title: 'Go', on: { press: { command: 'navigate', target: 'about' } } } },
+            { op: 'add', path: '$.screens.home.children.body', key: 'more', value: { component: 'link', _text: 'More', screen: 'about' } }
+        ]);
+        // The blank app's hint lies over the middle of the canvas, where the other screen's card is pressed later
+        await editor.button('Close this hint').click();
+        const go = editor.app.getByRole('button', { name: 'Go', exact: true });
+        await expect(go).toBeVisible();
+        await expect(editor.app.getByText('About here', { exact: true })).toHaveCount(0);
+
+        // Act: the app is used, and its button pressed
+        await go.click();
+
+        // Assert: the live app is on About and stays there; the press is not taken as one on the card it left
+        await expect(liveFrame(page, 'About')).toBeVisible();
+        await expect(editor.app.getByText('About here', { exact: true })).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`/edit/${appId}/screens/about$`));
+        await page.waitForTimeout(500);
+        await expect(liveFrame(page, 'About')).toBeVisible();
+
+        // Back is the home screen; the link leads to About as the button did; and a press on a card still chooses it
+        await page.goBack();
+        await expect(liveFrame(page, 'Home')).toBeVisible();
+        await editor.app.getByText('More', { exact: true }).click();
+        await expect(editor.app.getByText('About here', { exact: true })).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`/edit/${appId}/screens/about$`));
+        await page.locator(`${BOARD} ui-embedded-app:not([live])`).first().click();
+        await expect(go).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`/edit/${appId}/screens/home$`));
+    });
+
     test('should name an open sheet in the address, close it on Back and open it from a link', async ({ page }) => {
         // Arrange
         const sheet = editor.editor.getByText('Share this app', { exact: true });

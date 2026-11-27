@@ -117,10 +117,15 @@ const places = new Map();
 let aloneApp = null;
 /** Where the pointer last went down, where a menu opened from a card goes */
 const pointer = { x: innerWidth / 2, y: innerHeight / 3 };
-addEventListener('pointerdown', (event) => { pointer.x = event.clientX; pointer.y = event.clientY; touched = true; }, true);
+addEventListener('pointerdown', (event) => { pointer.x = event.clientX; pointer.y = event.clientY; touched = true; leftCard = null; }, true);
 /** The person has pressed or typed: before that, the live app moving screen is it opening where it was, not a step to go back from */
 let touched = false;
-addEventListener('keydown', () => { touched = true; }, true);
+/**
+ * The screen whose card the live app left by itself since the last press began: the click that made it leave (a button
+ * of the app that goes to another screen) reaches that card once the app is no longer on it, and is not a press on the card
+ */
+let leftCard = null;
+addEventListener('keydown', () => { touched = true; leftCard = null; }, true);
 
 function says(message) {
     editor.set({ screensStatus: message || '', noScreensStatus: !message });
@@ -524,6 +529,7 @@ function placeLive(editing) {
 function followed(screen) {
     if (!screen || screen === current || !screens.some((candidate) => candidate.name === screen)) return;
     if (selected !== null) selected = screen;
+    leftCard = current;
     current = screen;
     if (touched) shell.address.go({ screen }, { push: true });
     else if (shell.address.now().screen === null) firstScreen = screen;
@@ -552,6 +558,8 @@ function viewInAddress() { shell.address.go({ view: { ...view } }); }
 
 /** Pressing a card: in names it selects the screen, so it shows; otherwise the screen becomes the one worked on */
 function press(name) {
+    // The press that took the live app off this card is the app's own, not a choice of the card
+    if (name === leftCard) { leftCard = null; return; }
     if (names) {
         selected = name;
         choose(name);
