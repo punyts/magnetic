@@ -1,6 +1,62 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A part with a name shows it in the inspector and can be renamed by hand.** Stage L1 of
+  docs/design/magnetic-editor-links-and-presses.md. A part that has an `@id` ends its Properties tab with its name
+  line: "Named addBook", "used in 2 places" when something names it, each place listed (a part's is a button that
+  selects it, a logic unit's is its name), and Rename. Rename opens a field with Save and Cancel; nothing is written
+  while typing. The name is checked first and refused in the person's words: its letters (`inspect.nameShape`) and
+  that no other part of the app has it, on any screen (`inspect.nameTaken`; the validator's `SUI-NODE-ID-TWICE`
+  looks at one tree). One `POST /nodes` writes the `@id` and every link and `on` target of the part's own tree that
+  names it. A part a logic unit names has Rename off and says "A rule names this part". An emptied name removes the
+  `@id` while nothing names the part. Texts in en, de, fr and es. Tests: `e2e/inspector.spec.ts` ("a named part
+  shows its name…", "Cancel leaves the name as it was…").
+- **Undo takes the last name written back.** The inspector keeps the inverse of its last setting write and shows
+  "Undo: Rename" at the top of the Properties tab. It is one step, one `POST /nodes` at the page's revision; any
+  other write of the page (a property, the Screens panel, a view) drops it, as does a conflict or a reload. The
+  button is shown and hidden in place, so a field being typed in keeps its focus. Only name writes are setting
+  writes so far; property, layout and placement changes are not undone. Test: `e2e/inspector.spec.ts` ("a named
+  part shows its name…", "…another change of the page drops Undo…").
+- **The page holds one revision of the app, and a change made elsewhere is said in words.** Breaking. The inspector
+  sent no revision, so its writes always won. Now `magneticShell` holds the app's revision (`revision`, `revised`,
+  `onRevision`): the inspector sets it from `GET /node` and `GET /scope` and from each `POST /nodes` answer, the
+  Screens panel from `POST /screens` (which now answers `revision` and takes one), the views from the
+  `appRevision` that `POST views/add`, `views/theme` and `views/logic` now answer, and the Logic view from
+  `GET views/logic`; each sends it with its next write of the app. A person's own changes do not conflict with
+  each other; a write by the agent or another window in between answers 409, the part (or the screens) is read
+  again and the status line says `views.changedElsewhere`. The inspector's writes go one at a time, so two
+  settings changed together do not conflict. After a refusal (400) what the part may name is read again and the
+  fields stay as typed. Tests: `src/server/inspectRoutes.test.ts` ("should answer the revision a change to the
+  screens left…"), `src/server/viewRoutes.test.ts` ("should make a model, a dataset bound in the app…"),
+  `e2e/inspector.spec.ts` ("a change after the app changed elsewhere is not written…").
+- **A node write may end in a link key or `@id`.** `treeOf` (`src/inspector/editInfo.ts`) tests an operation's path
+  against `WRITE_PATH`: a node path that may end in `<-<name>` or `@id`. Either in the middle of a path, `<-`
+  alone and `<->` are refused with 400 before the tool runs; `nodeAt` still takes plain node paths only. Tests:
+  `src/inspector/editInfo.test.ts` ("should give the tree of a node path that ends in a link key or @id…"),
+  `src/server/inspectRoutes.test.ts` ("should set and remove a link key and an @id…", "should refuse a second
+  equal id in a screen, a link to $.server and a link to a record that is not there").
+- **`GET /edit/<id>/scope` answers what a node may name, and `/node` says more.** `scopeOf(document, path, shapes)`
+  reads the assembled document and the catalog's shapes: `screens`; `parts` (the other nodes of the tree and of the
+  app node's, slots and cells included, each with `name`, `named`, `suggested`, `path`, `component`, `label`,
+  `field`, the `properties` a `#name` link may name and its `commands`); `parent` (the nearest node above whose
+  component has commands, with its field children's keys); `takenNames`; `namedBy` (`{ kind: link | on | logic,
+  path, node, unit, tree, value }`). A suggested name is the part's own, else its key when something names it by
+  the key, else its label in camel case (`nameFrom`, at most 24 characters) with a number when taken. `/node` adds
+  `id`, `slots`, `component.commands` and `component.commandValues`. Tests: `src/inspector/editInfo.test.ts`,
+  `src/server/inspectRoutes.test.ts` ("should answer what a node may name…", "should answer a node's name, its
+  component's commands and the nodes of its slots").
+- **`<->` is gone, and a link counts as a write where the component writes.** Breaking. The library has one link,
+  `<-`, a store alias that is already two way. The `<->` branches of `fieldsOf`, `bindingsOf` and `screenInfoOf`
+  never matched and are removed, with `StateBinding.twoWay`. `screenInfoOf(document, screen, shapes)` and
+  `bindingsOf(document, shapes)` count a link as a read always and as a write too when the linked property is
+  neither content nor runtime (`linkWrites`): a linked `textField` shows as a writer in the Screens view's Data
+  layer and in the State tab's "Written by" (`/state` bindings carry `writes`). Tests:
+  `src/inspector/viewInfo.test.ts` ("should count a link as a read always…"), `src/inspector/editInfo.test.ts`
+  ("should list the links to $.data…").
+- **The inspector hears presses and hides what a component keeps while it runs.** `onRaised` takes `press` of the
+  buttons it draws (`undoLast`, `nameEdit`, `nameApply`, `nameCancel`, `namePlace<i>`) beside `change`. Runtime
+  properties (a field's Touched, Dirty, Score, Level) are no longer drawn as fields. Test:
+  `e2e/build-by-hand.spec.ts` ("Screens: the app is made, and parts from the library are placed…").
 - **An app is built by hand in the suite, and the steps the editor cannot do are named.**
   `e2e/build-by-hand.spec.ts` builds a "Reading list" app with the editor's own controls alone (no request to the
   agent), its tests in order on one page at desktop size: Screens (a column, a heading, a field, a button, a list and
@@ -12,7 +68,7 @@
   seen to run in the inspector's State tab; another moved to the browser and deleted), then the app at `/apps/<id>`
   as a visitor sees it, in light and in a dark browser. Four steps are `test.fixme`, each with a comment saying what
   exists, what is missing and where it would go: what a button's press does (no `on` in the inspector), a link of a
-  list's items or a field's value to state (no `<-` or `<->`, no row or columns editor), a press that reaches the
+  list's items or a field's value to state (no `<-`, no row or columns editor), a press that reaches the
   logic, and an app's languages (no control at all).
 - **A model's fields changed at the side reach the rest of Statenet.** Fix: the model's panel wrote a field and kept
   the tree as it was read before, so the + of `$.data` offered a first record with only the fields the model had when

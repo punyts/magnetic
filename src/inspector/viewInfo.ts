@@ -2,6 +2,8 @@ import { buildOverlayCatalog, composeOverlays, DEFAULT_TOKENS, flattenTokens, fu
 import type { FunctionEntry, JsonObject, ThemeSource } from '@punyts/stateui-app/core';
 import { logicRunOrder } from '@punyts/stateui-mcp';
 import type { LogicDocument } from '@punyts/stateui-mcp';
+import { linkWrites } from './editInfo.js';
+import type { Shapes } from './editInfo.js';
 
 /**
  * What the editor's views show of an app, read from its assembled document and its parts, never from the frame: a
@@ -87,7 +89,7 @@ export function layoutOf(document: JsonRecord, screen: string): LayoutBox | unde
 
 // ---- A screen's data and logic -------------------------------------------------------------------------------------
 
-/** A state path a screen uses: read by a link, written by a two-way link or a handler; outside when it is `$.external` */
+/** A state path a screen uses: read by a link, written by a handler or by a link whose component writes the property; outside when it is `$.external` */
 export interface ScreenPath {
     readonly path: string;
     reads: boolean;
@@ -219,9 +221,11 @@ function logicNavigates(document: JsonRecord): Navigate[] {
 /**
  * What a screen uses and does: its layout, the state paths its nodes link to and its handlers write (each with the
  * nodes that use it), its handlers, the screens it leads to (from its handlers, and from the app's units that read or
- * write its paths), and those units. Undefined when there is no such screen
+ * write its paths), and those units. A link is a store alias: it reads its target, and writes it too when the
+ * component writes the linked property (a field's `value`; never content or a runtime property), which the library's
+ * `shapes` say. Undefined when there is no such screen
  */
-export function screenInfoOf(document: JsonRecord, screen: string): ScreenInfo | undefined {
+export function screenInfoOf(document: JsonRecord, screen: string, shapes: Shapes): ScreenInfo | undefined {
     const root = screenRoot(document, screen);
     if (root === undefined) return undefined;
     const paths = new Map<string, ScreenPath>();
@@ -237,11 +241,9 @@ export function screenInfoOf(document: JsonRecord, screen: string): ScreenInfo |
     const navigates: Navigate[] = [];
     walkNodes(root, `$.screens.${screen}`, (node, path) => {
         for (const [key, value] of Object.entries(node)) {
-            if (typeof value !== 'string') continue;
-            if (key.startsWith('<->')) {
-                use(value, path, 'reads');
-                use(value, path, 'writes');
-            } else if (key.startsWith('<-')) use(value, path, 'reads');
+            if (typeof value !== 'string' || !key.startsWith('<-')) continue;
+            use(value, path, 'reads');
+            if (linkWrites(shapes, node['component'], key.slice(2))) use(value, path, 'writes');
         }
         const on = node['on'];
         if (!isRecord(on)) return;

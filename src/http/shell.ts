@@ -1132,6 +1132,17 @@ function editorChanged() {
     reloadTimer = setTimeout(() => void mountEditor('own').then(showAll), 800);
 }
 
+// The app's revision as this page last read or wrote it: one for all the page's writers (the inspector, the Screens
+// panel, the views), so a change of one is not a conflict for the next. Each sets it from the answer of its write and
+// from what it draws from, and sends it with its next write; a write by the agent or another window is then a conflict
+let appRevision = null;
+const revisionListeners = [];
+function revised(next) {
+    if (typeof next !== 'number' || next === appRevision) return;
+    appRevision = next;
+    for (const listener of revisionListeners) listener(next);
+}
+
 // What /assets/inspect.js uses of the editor: the tools, the editor and the paths the next turn is about
 const magneticShell = {
     /**
@@ -1209,6 +1220,10 @@ const magneticShell = {
     },
     editorChanged,
     appChanged,
+    /** The app's revision the page holds, or null before it read one; revised(next) sets it; onRevision hears it move */
+    revision: () => appRevision,
+    revised,
+    onRevision: (listener) => revisionListeners.push(listener),
     onEscape: (listener) => escapeListeners.push(listener),
     /** Lets go of the first thing Escape lets go of; true when there was one */
     escape: () => TOOL_KEYS.escape(),

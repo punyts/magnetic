@@ -239,7 +239,7 @@ describe("The editor's view routes", () => {
         const bad = await post('theme', { action: 'clone', theme: 'calm-notes', to: 'Not A Name' });
 
         // Assert
-        expect(cloned.body).toEqual({ theme: 'calm-notes' });
+        expect(cloned.body).toEqual({ theme: 'calm-notes', appRevision: expect.any(Number) });
         expect(made.status, JSON.stringify(made.body)).toBe(200);
         expect(chosen.status, JSON.stringify(chosen.body)).toBe(200);
         expect(themes.map((theme) => theme.name)).toEqual(['bold', 'calm-notes']);
@@ -299,12 +299,21 @@ describe("The editor's view routes", () => {
         const machine = await post('logic', { module: 'chores', unit: 'machines.example', revision: rule.body['revision'], value: { state: '$.data.notes.status', initial: 'idle', transitions: [{ from: 'idle', when: { path: '$.data.notes.{id}.title', is: 'example' }, to: 'done' }] } });
         const table = await post('logic', { module: 'chores', unit: 'tables.example', revision: machine.body['revision'], value: { inputs: { value: '$.data.notes.{id}.title' }, outputs: { copy: '$.data.notes.{id}.done' }, rows: [{ copy: '{{ $value }}' }] } });
         const graph = await get('graph');
+        // The page keeps one revision of the app: a unit of the app written at the one the binding answered is no conflict
+        const atAnswered = await post('logic', { unit: 'rules.afterBinding', revision: bound.body['appRevision'], value: { when: { path: '$.data.notes.{id}.title' }, do: [{ command: 'set', target: '$.data.notes.{id}.done', value: false }] } });
+        const atOld = await post('logic', { unit: 'rules.afterBinding', revision: bound.body['appRevision'], remove: true });
+        const removed = await post('logic', { unit: 'rules.afterBinding', revision: atAnswered.body['appRevision'], remove: true });
 
-        // Assert
-        expect(model.body, JSON.stringify(model.body)).toEqual({ path: '$.models.task' });
-        expect(dataset.body, JSON.stringify(dataset.body)).toEqual({ path: '$.data.open-tasks' });
-        expect(module.body, JSON.stringify(module.body)).toEqual({ path: '$.logic.chores' });
-        expect(bound.body, JSON.stringify(bound.body)).toEqual({ path: '$.data.someday' });
+        // Assert: each answer has the app's revision after the change; a model alone does not move the app on
+        const modelAt = model.body['appRevision'] as number;
+        expect(model.body, JSON.stringify(model.body)).toEqual({ path: '$.models.task', appRevision: expect.any(Number) });
+        expect(dataset.body, JSON.stringify(dataset.body)).toEqual({ path: '$.data.open-tasks', appRevision: modelAt + 1 });
+        expect(module.body, JSON.stringify(module.body)).toEqual({ path: '$.logic.chores', appRevision: modelAt + 2 });
+        expect(bound.body, JSON.stringify(bound.body)).toEqual({ path: '$.data.someday', appRevision: modelAt + 3 });
+        expect(atAnswered.status, JSON.stringify(atAnswered.body)).toBe(200);
+        expect(atAnswered.body).toMatchObject({ revision: modelAt + 4, appRevision: modelAt + 4 });
+        expect(atOld.status).toBe(409);
+        expect(removed.status).toBe(200);
         expect(taken.status).toBe(409);
         expect(badName.status).toBe(400);
         expect(noNeed.status).toBe(400);

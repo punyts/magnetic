@@ -183,6 +183,10 @@ test.describe('An app built by hand', () => {
         await choice('Variant').selectOption('soft');
         const title = editor.app.getByRole('textbox', { name: 'Title' });
         await expect(title).toHaveAttribute('placeholder', 'A book to read');
+        // What the field keeps while it runs is no setting: Disabled is drawn, Touched and Dirty are not
+        await expect(inspector().getByText('Disabled', { exact: true })).toBeVisible();
+        await expect(inspector().getByText('Touched', { exact: true })).toHaveCount(0);
+        await expect(inspector().getByText('Dirty', { exact: true })).toHaveCount(0);
 
         await place('button', editor.app.locator('ui-text-field'));
         await type('Title', 'Add book');
@@ -397,13 +401,15 @@ test.describe('An app built by hand', () => {
     });
 
     // GAP: no control links a part of the app to state. The inspector's Properties tab shows a linked property as a
-    // read-only field ("linked to …", `fieldsOf` in src/http/inspect.ts) and never writes a `<-` or `<->` key; its
+    // read-only field ("… (linked)", `fieldsOf` in src/http/inspect.ts) and never writes a `<-` key, though the route
+    // takes one now (`POST /edit/<id>/nodes` with a path ending in `<-value`); its
     // State tab (`stateTab` in src/editor/EditorApp.ts) lists `$.data` and what reads and writes each path, with one
     // button, Ask the agent about it. A list's `items` and `row` and a table's `columns` are not fields at all (only
     // string, number, boolean and icon properties are drawn), and a text does not read `{{ }}`. So the dataset bound
     // above cannot be shown by the list, nor the field's value kept in state, without the agent. A "Link to state"
-    // control would go on each field of the Properties tab (pick a path of the State tab's tree, one way or two way),
-    // with an editor for a list's row and a table's columns beside it.
+    // control would go on each field of the Properties tab (a link is one kind, `<-`, and a field writes through it),
+    // with an editor for a list's row and a table's columns beside it
+    // (docs/design/magnetic-editor-links-and-presses.md, stages L3 and L4).
     test.fixme("Statenet: the list's items and the field's value are linked to the dataset from the inspector", async () => {});
 
     // ---- Logic ----------------------------------------------------------------------------------------------------
@@ -462,8 +468,9 @@ test.describe('An app built by hand', () => {
         await editor.button('Close the inspector').click();
     });
 
-    // GAP: nothing a visitor does in this app reaches its logic. A press of Add book would need an `on` handler (the
-    // gap under Screens) and the field's value a two-way link (the gap under Statenet), so "pressing the button saves
+    // GAP: nothing a visitor does in this app reaches its logic. A press of Add book would need a rule on the button's
+    // own state (`#name.pressed`, which the library takes as a trigger now) that reads the field by its name, and no
+    // control of the editor gives a part a name or writes such a rule, so "pressing the button saves
     // the form's record into the dataset" cannot be built by hand; the rule above runs only when the dataset changes
     // from the editor. A unit's body is also raw JSON in the side panel (`unitEditor` in src/http/views.ts): a form
     // for a rule's when and do, a machine's states and a table's rows would go there.

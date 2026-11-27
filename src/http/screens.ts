@@ -138,10 +138,14 @@ function titleOf(name) {
     return screen ? screen.title : name;
 }
 
-async function load() {
+/** Reads the screens; after a change refused as made elsewhere (adopt), the page takes the revision read as its own */
+async function load(adopt) {
     try {
         const response = await fetch(base + '/screens');
-        if (response.ok) apply(await response.json());
+        if (!response.ok) return;
+        const answer = await response.json();
+        if (adopt) shell.revised(answer.revision);
+        apply(answer);
     } catch { /* offline: the panel keeps what it had */ }
 }
 
@@ -714,13 +718,20 @@ function choose(name, how) {
     settle();
 }
 
-/** One change to the screens; the answer is the new list */
+/**
+ * One change to the screens, at the revision the page holds; the answer is the new list and the revision it left. A
+ * change refused because the app is at another revision now (the agent or another window wrote it) reads the list
+ * again and says so in the person's words
+ */
 async function change(body) {
     says('');
     try {
-        const response = await fetch(base + '/screens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const revision = shell.revision();
+        const response = await fetch(base + '/screens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...(revision !== null && { revision }) }) });
         const answer = await response.json().catch(() => ({}));
+        if (response.status === 409) { await load(true); says(T['views.changedElsewhere']); return false; }
         if (!response.ok) { says(answer.message || T['inspect.changeRefused']); return false; }
+        shell.revised(answer.revision);
         apply(answer);
         return true;
     } catch {

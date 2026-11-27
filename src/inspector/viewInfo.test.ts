@@ -1,5 +1,12 @@
 import { layoutOf, modesOf, ownerTreeOf, rootOf, screenInfoOf, themeTokensOf, TREE_RECORDS, unitsOf } from './viewInfo.js';
 
+/** The shapes of the components the app places: which properties are content, and which the component keeps while it runs */
+const SHAPES = {
+    text: { properties: { _text: { type: 'string', kind: 'content' } } },
+    list: { properties: { items: { type: ['array', 'object'] }, selected: { type: 'string' }, total: { type: 'integer', runtime: true } } },
+    textField: { properties: { value: { type: 'string' }, touched: { type: 'boolean', runtime: true } } }
+};
+
 /** An app with a home screen of a header and a list, a details screen, and logic on both sides */
 const DOCUMENT = {
     screens: {
@@ -9,7 +16,7 @@ const DOCUMENT = {
             layout: { type: 'column', gap: 'md' },
             children: {
                 header: { component: 'panel', '@id': 'header', layout: { type: 'row', align: 'center' }, children: { title: { component: 'text', '@id': 'title', '<-_text': '$.app.title' } } },
-                list: { component: 'list', '<-items': '$.data.tasks', '<->value': '$.data.filter.text', on: { select: [{ command: 'set', target: '$.data.selected', from: '$.event.value' }, { command: 'navigate', target: 'details' }] } },
+                list: { component: 'list', '<-items': '$.data.tasks', '<-selected': '$.data.filter.text', on: { select: [{ command: 'set', target: '$.data.selected', from: '$.event.value' }, { command: 'navigate', target: 'details' }] } },
                 weather: { component: 'text', '<-_text': '$.external.weather.today.summary' }
             }
             }
@@ -57,7 +64,7 @@ describe("The editor's views of an app", () => {
 
     it("should gather a screen's paths, its handlers, the screens it leads to and the units that touch its paths", () => {
         // Act
-        const info = screenInfoOf(DOCUMENT, 'home');
+        const info = screenInfoOf(DOCUMENT, 'home', SHAPES);
 
         // Assert
         const paths = Object.fromEntries((info?.paths ?? []).map((path) => [path.path, path]));
@@ -68,7 +75,35 @@ describe("The editor's views of an app", () => {
         expect(info?.handlers).toEqual([{ node: '$.screens.home.children.list', event: 'select', commands: expect.any(Array) }]);
         expect(info?.navigates).toEqual(expect.arrayContaining([{ from: '$.screens.home.children.list', to: 'details' }, { from: 'logic:rules.pick', to: 'details' }]));
         expect(info?.units.map((unit) => unit.name).sort()).toEqual(['ask', 'audit', 'pick']);
-        expect(screenInfoOf(DOCUMENT, 'nowhere')).toBeUndefined();
+        expect(screenInfoOf(DOCUMENT, 'nowhere', SHAPES)).toBeUndefined();
+    });
+
+    it("should count a link as a read always, and as a write too when the component writes the linked property", () => {
+        // Arrange: a field's value, a text and a property the field keeps while it runs, each linked to a path of its own
+        const document = {
+            screens: {
+                home: {
+                    root: {
+                        component: 'panel',
+                        children: {
+                            name: { component: 'textField', '<-value': '$.data.person.name', '<-touched': '$.data.flags.touched' },
+                            shown: { component: 'text', '<-_text': '$.data.shown.name' },
+                            other: { component: 'unknownThing', '<-value': '$.data.other.value', '<-_caption': '$.data.captions.other' }
+                        }
+                    }
+                }
+            }
+        };
+
+        // Act
+        const paths = Object.fromEntries((screenInfoOf(document, 'home', SHAPES)?.paths ?? []).map((path) => [path.path, path]));
+
+        // Assert: content and runtime properties are read only; a component the library does not know may write
+        expect(paths['$.data.person']).toMatchObject({ reads: true, writes: true, nodes: ['$.screens.home.children.name'] });
+        expect(paths['$.data.shown']).toMatchObject({ reads: true, writes: false });
+        expect(paths['$.data.flags']).toMatchObject({ reads: true, writes: false });
+        expect(paths['$.data.other']).toMatchObject({ reads: true, writes: true });
+        expect(paths['$.data.captions']).toMatchObject({ reads: true, writes: false });
     });
 
     it('should cut a path at its dataset', () => {

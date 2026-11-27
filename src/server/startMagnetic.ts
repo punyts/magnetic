@@ -60,7 +60,8 @@ import type { ServerOrg } from '../orgs/ServerOrgs.js';
 import { Stripe } from '../billing/Stripe.js';
 import type { StripeOptions } from '../billing/Stripe.js';
 import { orgTextsOf } from '../http/orgText.js';
-import { bindingsOf, childPlacements, layoutTypeOf, logicOf, nodeAt, ownSettings, parentPath, screensOf, titleOf, treeOf } from '../inspector/editInfo.js';
+import { bindingsOf, childPlacements, layoutTypeOf, logicOf, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
+import type { Shapes } from '../inspector/editInfo.js';
 import { COMPONENT_CATEGORIES, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { SitePages } from '../pages/SitePages.js';
 import { LAYOUTS } from '@punyts/stateui-app/core';
@@ -149,7 +150,7 @@ const MAX_AGENT_CALL_BYTES = 10 * 1024 * 1024;
 const MAX_TURN_BYTES = 16_384;
 const MAX_REQUEST_CHARS = 4000;
 /** The routes of the editor's inspector under `/edit/<id>` */
-const INSPECT_ROUTES = new Set(['/node', '/nodes', '/components', '/state', '/trace', '/screens']);
+const INSPECT_ROUTES = new Set(['/node', '/scope', '/nodes', '/components', '/state', '/trace', '/screens']);
 /** The largest node write the inspector sends, and its most operations */
 const MAX_NODE_WRITE_BYTES = 65_536;
 const MAX_NODE_OPERATIONS = 20;
@@ -719,6 +720,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const library = loadCatalogFile()
         .components.filter((component) => component.name !== 'app')
         .map((component) => ({ name: component.name, category: component.category, summary: component.summary, purposes: component.purposes ?? [], layout: component.layout === true }));
+    /** The shapes of the library's components by name: their properties, events and commands */
+    const shapes: Shapes = Object.fromEntries(loadCatalogFile().components.map((component) => [component.name, component.shape ?? {}]));
     let system: string | undefined;
     const budgetLimits = options.agent?.budgets ?? DEFAULT_BUDGETS;
     const budgets = new Budgets(db, { ...budgetLimits, canBuy: options.payments !== undefined && budgetLimits.perUserTotal !== undefined });
@@ -941,6 +944,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         },
         sharedCount: async (workspaceId, appId) => (await grants.forApp(workspaceId, appId)).filter((grant) => grant.revokedAt === undefined).length,
         kept: new EditorViews(db),
+        shapes,
         report: (message, fields) => options.report.info(message, fields)
     });
     // The beta (docs/design/magnetic-beta.md): one org, joined through a link signed with the server's key
@@ -1822,7 +1826,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             redirect(response, `/apps/${encodeURIComponent(decodeURIComponent(own[1] as string))}?screen=${own[2].slice('/screens/'.length)}`);
             return true;
         }
-        const edit = /^\/edit\/([^/]+)(?:\/screens\/[a-z][a-z0-9-]*|(\/events|\/turns|\/stop|\/share|\/share\/org|\/share\/[^/]+\/revoke|\/node|\/nodes|\/components|\/state|\/trace|\/screens|\/connections|\/shared-data|\/feedback|\/budget|\/views\/[a-z]+))?$/.exec(path);
+        const edit = /^\/edit\/([^/]+)(?:\/screens\/[a-z][a-z0-9-]*|(\/events|\/turns|\/stop|\/share|\/share\/org|\/share\/[^/]+\/revoke|\/node|\/scope|\/nodes|\/components|\/state|\/trace|\/screens|\/connections|\/shared-data|\/feedback|\/budget|\/views\/[a-z]+))?$/.exec(path);
         if (edit !== null) {
             await editRoute(request, response, method, decodeURIComponent(edit[1] as string), edit[2]);
             return true;
@@ -2107,7 +2111,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
 
     /**
      * What the editor's inspector reads and writes of an app, each with the person's own tools: a node and its
-     * component (`/node`), one checked node write (`/nodes`), the component library (`/components`), the state with
+     * component (`/node`), what it may name (`/scope`), one checked node write (`/nodes`), the component library (`/components`), the state with
      * the nodes and logic that use each path (`/state`), the latest logic runs (`/trace`) and the screens (`/screens`)
      */
     async function inspectRoute(request: IncomingMessage, response: ServerResponse, method: string, services: Services, app: AppPart, what: string): Promise<void> {
@@ -2128,14 +2132,37 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 path,
                 tree,
                 revision: app.revision,
+                // The name logic, links and `on` targets find it by, once it has one
+                id: typeof node['@id'] === 'string' ? node['@id'] : null,
                 settings: ownSettings(node),
+                // The nodes of its slots (a list's row), which its settings leave out
+                slots: slotsOf(node, shapes),
                 children: Object.keys(isRecord(node['children']) ? node['children'] : {}),
                 // The layout the node's parent lays it out with (its Placement fields), and its children's placements,
                 // which a change of its own layout type may clear
                 parentLayout: parent === undefined ? null : (layoutTypeOf(nodeAt(document as Record<string, unknown>, parent)) ?? null),
                 childPlacements: childPlacements(node),
-                component: component === undefined ? undefined : { name: component['name'], summary: component['summary'], properties: component['properties'], events: component['events'], layout: component['layout'] === true }
+                component:
+                    component === undefined
+                        ? undefined
+                        : {
+                              name: component['name'],
+                              summary: component['summary'],
+                              properties: component['properties'],
+                              events: component['events'],
+                              commands: component['commands'] ?? [],
+                              commandValues: component['commandValues'] ?? {},
+                              layout: component['layout'] === true
+                          }
             });
+            return;
+        }
+        // What the node may name: the app's screens, the other parts of its tree, the names taken and what names it
+        if (what === '/scope' && method === 'GET') {
+            const { document } = await services.instanceViews.message(app, 'attach');
+            const scope = scopeOf(document as Record<string, unknown>, url.searchParams.get('path') ?? '', shapes);
+            if (scope === undefined) sendJson(response, 404, { message: 'No node at this path.' });
+            else sendJson(response, 200, { revision: app.revision, ...scope });
             return;
         }
         if (what === '/nodes' && method === 'POST') {
@@ -2207,8 +2234,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 }
                 throw error;
             }
-            const after = await services.instanceViews.message(await services.parts.findById('apps', app.id).then((part) => part ?? app), 'attach');
-            sendJson(response, 200, screensOf(after.document as Record<string, unknown>));
+            const written = await services.parts.findById('apps', app.id).then((part) => part ?? app);
+            const after = await services.instanceViews.message(written, 'attach');
+            sendJson(response, 200, { revision: written.revision, ...screensOf(after.document as Record<string, unknown>) });
             return;
         }
         if (what === '/components' && method === 'GET') {
@@ -2218,7 +2246,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         if (what === '/state' && method === 'GET') {
             const { document } = await services.instanceViews.message(app, 'attach');
             const state = await run(tools, 'ui_state_get', { app: app.name, path: '$.data', full: true }).catch(() => ({}) as Record<string, unknown>);
-            sendJson(response, 200, { data: state['value'] ?? {}, bindings: bindingsOf(document as Record<string, unknown>), logic: logicOf(document as Record<string, unknown>) });
+            sendJson(response, 200, { data: state['value'] ?? {}, bindings: bindingsOf(document as Record<string, unknown>, shapes), logic: logicOf(document as Record<string, unknown>) });
             return;
         }
         if (what === '/trace' && method === 'GET') {

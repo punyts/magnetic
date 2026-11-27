@@ -11,9 +11,15 @@ function isRecord(value: unknown): value is JsonRecord {
 /** A path of a node as the runtime names it: `$.app…` or `$.screens.<screen>…`, keys of letters, digits, `_` and `-` */
 const NODE_PATH = /^\$\.(app|screens\.[A-Za-z_][\w-]*)(\.[A-Za-z_][\w-]*)*$/;
 
-/** The tree `ui_nodes_write` writes for a node path: `app`, or the screen's name; undefined for any other path */
+/**
+ * A path a node write may name: a node path, which may end in one link key (`<-value`) or in `@id`. Either in the
+ * middle of a path is refused
+ */
+const WRITE_PATH = /^\$\.(app|screens\.[A-Za-z_][\w-]*)(\.[A-Za-z_][\w-]*)*(\.(<-[A-Za-z_][\w-]*|@id))?$/;
+
+/** The tree `ui_nodes_write` writes for a path of a node write: `app`, or the screen's name; undefined for any other path */
 export function treeOf(path: string): string | undefined {
-    if (!NODE_PATH.test(path)) return undefined;
+    if (!WRITE_PATH.test(path)) return undefined;
     if (path === '$.app' || path.startsWith('$.app.')) return 'app';
     return path.split('.')[2];
 }
@@ -78,24 +84,43 @@ export function ownSettings(node: JsonRecord): JsonRecord {
     return Object.fromEntries(Object.entries(node).filter(([key, value]) => key !== 'children' && !(isRecord(value) && typeof value['component'] === 'string')));
 }
 
-/** A link of a node to a state path: the node, the property and the path it reads (`<-`) or keeps in step (`<->`) */
+/** The shapes of the library's components by name, as the catalog holds them (`loadCatalogFile().components[].shape`) */
+export type Shapes = Readonly<Record<string, unknown>>;
+
+/** The properties of a component's shape; none when the library has no such component */
+function shapeProperties(shapes: Shapes, component: unknown): JsonRecord {
+    const shape = typeof component === 'string' ? shapes[component] : undefined;
+    return isRecord(shape) && isRecord(shape['properties']) ? shape['properties'] : {};
+}
+
+/**
+ * Whether a linked property may write its target: a link is a store alias, so the component writes through it when it
+ * writes the property at all. Content (`_text`) and runtime properties are never written by their component
+ */
+export function linkWrites(shapes: Shapes, component: unknown, property: string): boolean {
+    if (property.startsWith('_')) return false;
+    const shape = shapeProperties(shapes, component)[property];
+    return !isRecord(shape) || (shape['kind'] !== 'content' && shape['runtime'] !== true);
+}
+
+/** A link of a node to a state path: the node, the property, the path it reads, and whether the component may write it */
 export interface StateBinding {
     readonly path: string;
     readonly node: string;
     readonly property: string;
-    readonly twoWay: boolean;
+    readonly writes: boolean;
 }
 
 /** The links of the app's nodes to `$.data`, found by walking the assembled document */
-export function bindingsOf(document: JsonRecord, limit = 500): StateBinding[] {
+export function bindingsOf(document: JsonRecord, shapes: Shapes, limit = 500): StateBinding[] {
     const found: StateBinding[] = [];
     const visit = (value: unknown, path: string): void => {
         if (!isRecord(value) || found.length >= limit) return;
         const isNode = typeof value['component'] === 'string';
         for (const [key, inner] of Object.entries(value)) {
             if (isNode && typeof inner === 'string' && inner.startsWith('$.data') && key.startsWith('<-')) {
-                const twoWay = key.startsWith('<->');
-                found.push({ path: inner, node: path, property: key.slice(twoWay ? 3 : 2), twoWay });
+                const property = key.slice(2);
+                found.push({ path: inner, node: path, property, writes: linkWrites(shapes, value['component'], property) });
             } else if (isRecord(inner)) {
                 visit(inner, `${path}.${key}`);
             }
@@ -104,6 +129,242 @@ export function bindingsOf(document: JsonRecord, limit = 500): StateBinding[] {
     visit(document['app'], '$.app');
     if (isRecord(document['screens'])) for (const name of Object.keys(document['screens'])) visit(screenRoot(document, name), `$.screens.${name}`);
     return found;
+}
+
+// ---- What a node may name ------------------------------------------------------------------------------------------
+
+/** A node of the app with where it is: its path, its key, its tree and the nodes above it, the nearest last */
+interface Placed {
+    readonly node: JsonRecord;
+    readonly path: string;
+    readonly key: string;
+    readonly tree: string;
+    readonly above: readonly Placed[];
+}
+
+/** The keys of a node that hold settings, never nodes */
+const SETTING_KEYS = new Set(['on', 'layout', 'placement', 'theme']);
+
+/** Every node of a tree, the root first: its children, its slots and the nodes its maps hold (a column's cell) */
+function nodesOf(root: unknown, path: string, key: string, tree: string): Placed[] {
+    const found: Placed[] = [];
+    const visit = (value: unknown, at: string, name: string, above: readonly Placed[]): void => {
+        if (!isRecord(value)) return;
+        let under = above;
+        if (typeof value['component'] === 'string') {
+            const placed = { node: value, path: at, key: name, tree, above };
+            found.push(placed);
+            under = [...above, placed];
+        }
+        for (const [inner, child] of Object.entries(value)) if (!SETTING_KEYS.has(inner) && isRecord(child)) visit(child, `${at}.${inner}`, inner, under);
+    };
+    visit(root, path, key, []);
+    return found;
+}
+
+/** Every node of the app: the app node's tree, then each screen's */
+function appNodes(document: JsonRecord): Placed[] {
+    const screens = isRecord(document['screens']) ? Object.keys(document['screens']) : [];
+    return [...nodesOf(document['app'], '$.app', 'app', 'app'), ...screens.flatMap((name) => nodesOf(screenRoot(document, name), `$.screens.${name}`, name, name))];
+}
+
+/** The name logic, links and `on` targets find a node by: its `@id`, otherwise its key */
+function nameOf(placed: Placed): string {
+    const id = placed.node['@id'];
+    return typeof id === 'string' ? id : placed.key;
+}
+
+/** The names a value's texts refer to as `#name`, each once */
+function namesIn(value: unknown, found = new Set<string>()): Set<string> {
+    if (typeof value === 'string') for (const match of value.matchAll(/#([A-Za-z_][\w-]*)/g)) found.add(match[1] as string);
+    else if (Array.isArray(value)) for (const inner of value) namesIn(inner, found);
+    else if (isRecord(value)) for (const inner of Object.values(value)) namesIn(inner, found);
+    return found;
+}
+
+/**
+ * Something that names a node as `#name`: a link or the `on` of a node of the same tree (links and `on` targets find a
+ * name in their own tree), or a unit of the app's logic. `value` is what a rename rewrites: the link's target, or the
+ * node's whole `on`
+ */
+export interface NamedBy {
+    readonly kind: 'link' | 'on' | 'logic';
+    /** The path a rename writes: the link key of the node, or its `on` */
+    readonly path?: string;
+    /** The node that holds the link or the `on` */
+    readonly node?: string;
+    /** The logic unit, as `<group>.<name>` */
+    readonly unit?: string;
+    readonly tree?: string;
+    readonly value?: unknown;
+}
+
+/** A reference with the names it holds */
+interface Reference {
+    readonly entry: NamedBy;
+    readonly names: ReadonlySet<string>;
+}
+
+/** Every `#name` reference of the app: the links and `on` entries of its nodes, and its logic units */
+function referencesOf(document: JsonRecord, nodes: readonly Placed[]): Reference[] {
+    const found: Reference[] = [];
+    for (const placed of nodes) {
+        for (const [key, value] of Object.entries(placed.node)) {
+            if (!key.startsWith('<-') || typeof value !== 'string') continue;
+            const names = namesIn(value);
+            if (names.size > 0) found.push({ entry: { kind: 'link', path: `${placed.path}.${key}`, node: placed.path, tree: placed.tree, value }, names });
+        }
+        const names = namesIn(placed.node['on']);
+        if (names.size > 0) found.push({ entry: { kind: 'on', path: `${placed.path}.on`, node: placed.path, tree: placed.tree, value: placed.node['on'] }, names });
+    }
+    const logic = isRecord(document['logic']) ? document['logic'] : {};
+    for (const [group, records] of Object.entries(logic)) {
+        if (!isRecord(records)) continue;
+        for (const [name, unit] of Object.entries(records)) {
+            const names = namesIn(unit);
+            if (names.size > 0) found.push({ entry: { kind: 'logic', unit: `${group}.${name}` }, names });
+        }
+    }
+    return found;
+}
+
+/** What names a node: the links and `on` entries of its own tree and the logic units that hold `#<its name>` */
+function namedByOf(placed: Placed, references: readonly Reference[]): NamedBy[] {
+    const name = nameOf(placed);
+    return references.filter((reference) => reference.names.has(name) && (reference.entry.kind === 'logic' || reference.entry.tree === placed.tree)).map((reference) => reference.entry);
+}
+
+/** What a person sees of a part: its label, its title or its text */
+function labelOf(node: JsonRecord): string {
+    for (const key of ['_label', '_title', '_text']) {
+        const value = node[key];
+        if (typeof value === 'string' && value !== '') return value;
+    }
+    return '';
+}
+
+/** The longest name the editor makes from a label */
+const MAX_NAME_LENGTH = 24;
+
+/** A label in camel case, of letters and digits, starting with a letter: "Add book" is `addBook`; empty when it has no letter */
+export function nameFrom(label: string): string {
+    const words = label.split(/[^A-Za-z0-9]+/).filter((word) => word !== '');
+    const joined = words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('').replace(/^[0-9]+/, '');
+    return (joined.charAt(0).toLowerCase() + joined.slice(1)).slice(0, MAX_NAME_LENGTH);
+}
+
+/** A part the selected node may name: a node of its tree or of the app node's */
+export interface ScopePart {
+    /** Its `@id`, otherwise its key */
+    readonly name: string;
+    /** Whether it has an `@id` */
+    readonly named: boolean;
+    /** The name the editor would write for it: its own once it has one, its key when something names it by its key, else one made from its label */
+    readonly suggested: string;
+    readonly path: string;
+    readonly component: string;
+    readonly label: string;
+    /** Whether its component is a field (its name ends in `Field`, the library's own rule) */
+    readonly field: boolean;
+    /** The properties a `#name` link may name: stored ones, and runtime ones the shape exposes; never content */
+    readonly properties: readonly { readonly name: string; readonly type: unknown }[];
+    readonly commands: readonly string[];
+}
+
+/** What the selected node may name (`GET /edit/<id>/scope`) */
+export interface Scope {
+    readonly screens: readonly { readonly name: string; readonly title: string }[];
+    readonly parts: readonly ScopePart[];
+    /** The nearest node above it whose component has commands (`$parent`), with its field children's keys; null when none has */
+    readonly parent: { readonly path: string; readonly component: string; readonly commands: readonly string[]; readonly fields: readonly string[] } | null;
+    /** Every `@id` and key of the app's other nodes: the names a new name of this node must differ from */
+    readonly takenNames: readonly string[];
+    readonly namedBy: readonly NamedBy[];
+}
+
+function commandsOf(shapes: Shapes, component: unknown): string[] {
+    const shape = typeof component === 'string' ? shapes[component] : undefined;
+    const commands = isRecord(shape) ? shape['commands'] : undefined;
+    return Array.isArray(commands) ? commands.filter((command): command is string => typeof command === 'string') : [];
+}
+
+function nameableProperties(shapes: Shapes, component: unknown): { name: string; type: unknown }[] {
+    const found: { name: string; type: unknown }[] = [];
+    for (const [name, property] of Object.entries(shapeProperties(shapes, component))) {
+        if (!isRecord(property) || name.startsWith('_') || property['kind'] === 'content' || property['type'] === 'node') continue;
+        if (property['runtime'] === true && property['exposed'] !== true) continue;
+        found.push({ name, type: property['type'] ?? null });
+    }
+    return found;
+}
+
+/**
+ * What the node at `path` may name, read from the assembled document and the library's shapes: the app's screens, the
+ * other parts of its tree and of the app node's, the node around it that takes `$parent` commands, the names taken and
+ * what names it. Undefined when there is no node at the path. `$.server` and state values are never part of it
+ */
+export function scopeOf(document: JsonRecord, path: string, shapes: Shapes): Scope | undefined {
+    if (nodeAt(document, path) === undefined) return undefined;
+    const nodes = appNodes(document);
+    const self = nodes.find((placed) => placed.path === path);
+    if (self === undefined) return undefined;
+    const references = referencesOf(document, nodes);
+    // How many nodes hold each name, as an id or as a key: a node's own key and id do not make a name taken for it
+    const held = new Map<string, number>();
+    const namesOf = (placed: Placed): string[] => [...new Set([placed.key, nameOf(placed)])];
+    for (const placed of nodes) for (const name of namesOf(placed)) held.set(name, (held.get(name) ?? 0) + 1);
+    const takenFor = (placed: Placed) => (name: string): boolean => (held.get(name) ?? 0) - (namesOf(placed).includes(name) ? 1 : 0) > 0;
+    const suggested = (placed: Placed): string => {
+        const id = placed.node['@id'];
+        if (typeof id === 'string') return id;
+        if (namedByOf(placed, references).length > 0) return placed.key;
+        const taken = takenFor(placed);
+        const stem = nameFrom(labelOf(placed.node)) || placed.key;
+        let name = stem;
+        for (let index = 2; taken(name); index += 1) name = `${stem}${index}`;
+        return name;
+    };
+    const around = [...self.above].reverse().find((placed) => commandsOf(shapes, placed.node['component']).length > 0);
+    return {
+        screens: screensOf(document).screens,
+        parts: nodes
+            .filter((placed) => placed !== self && (placed.tree === self.tree || placed.tree === 'app'))
+            .map((placed) => ({
+                name: nameOf(placed),
+                named: typeof placed.node['@id'] === 'string',
+                suggested: suggested(placed),
+                path: placed.path,
+                component: String(placed.node['component']),
+                label: labelOf(placed.node),
+                field: String(placed.node['component']).endsWith('Field'),
+                properties: nameableProperties(shapes, placed.node['component']),
+                commands: commandsOf(shapes, placed.node['component'])
+            })),
+        parent:
+            around === undefined
+                ? null
+                : {
+                      path: around.path,
+                      component: String(around.node['component']),
+                      commands: commandsOf(shapes, around.node['component']),
+                      fields: Object.entries(isRecord(around.node['children']) ? around.node['children'] : {})
+                          .filter(([, child]) => isRecord(child) && typeof child['component'] === 'string' && child['component'].endsWith('Field'))
+                          .map(([key]) => key)
+                  },
+        takenNames: [...held.keys()].filter(takenFor(self)),
+        namedBy: namedByOf(self, references)
+    };
+}
+
+/** The nodes a shape's node-typed properties hold on a node (its slots, such as a list's `row`): each one's component, or null while empty */
+export function slotsOf(node: JsonRecord, shapes: Shapes): Record<string, { component: string } | null> {
+    const slots: Record<string, { component: string } | null> = {};
+    for (const [name, property] of Object.entries(shapeProperties(shapes, node['component']))) {
+        if (!isRecord(property) || property['type'] !== 'node') continue;
+        const held = node[name];
+        slots[name] = isRecord(held) && typeof held['component'] === 'string' ? { component: held['component'] } : null;
+    }
+    return slots;
 }
 
 /** One unit of the app's logic with the paths it reads and writes, which may hold `*` and `{name}` segments */

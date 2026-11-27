@@ -285,6 +285,155 @@ describe("The editor's inspector routes", () => {
         expect(await revision()).toBe(start);
     });
 
+    it("should answer a node's name, its component's commands and the nodes of its slots", async () => {
+        // Arrange: a named button, and a list with a row and no empty state
+        const added = await write([
+            { op: 'add', path: '$.screens.home', key: 'go', value: { component: 'button', '@id': 'goButton', _title: 'Go' } },
+            { op: 'add', path: '$.screens.home', key: 'rows', value: { component: 'list', row: { component: 'text', _text: 'A row' } } }
+        ]);
+
+        // Act
+        const button = await get(`/node?path=${encodeURIComponent('$.screens.home.children.go')}`);
+        const rows = await get(`/node?path=${encodeURIComponent('$.screens.home.children.rows')}`);
+        const row = await get(`/node?path=${encodeURIComponent('$.screens.home.children.rows.row')}`);
+        const text = await get(`/node?path=${encodeURIComponent('$.screens.home.children.title')}`);
+
+        // Assert
+        expect(added.status).toBe(200);
+        expect(button.body).toMatchObject({ id: 'goButton', slots: {}, component: { name: 'button', commands: ['focus'], commandValues: {} } });
+        expect(rows.body).toMatchObject({ id: null, slots: { row: { component: 'text' }, empty: null } });
+        // The slot's node is left out of the settings, and answers at its own path
+        expect(rows.body['settings']).not.toHaveProperty('row');
+        expect(row.body).toMatchObject({ settings: { component: 'text', _text: 'A row' }, parentLayout: null });
+        expect(text.body['id']).toBeNull();
+        expect((text.body['component'] as { commands: unknown[] }).commands).toEqual([]);
+
+        // Afterwards: the screen as it was, for the tests after this one
+        await write([{ op: 'remove', path: '$.screens.home.children.go' }, { op: 'remove', path: '$.screens.home.children.rows' }]);
+    });
+
+    it('should answer what a node may name: the screens, the other parts, the names taken and what names it', async () => {
+        // Arrange: a named field, and a text that shows what is typed in it
+        const start = await revision();
+        const made = await write([
+            { op: 'add', path: '$.screens.home', key: 'entry', value: { component: 'textField', '@id': 'entry', _label: 'Your name' } },
+            { op: 'add', path: '$.screens.home', key: 'echo', value: { component: 'text', '<-_text': '#entry.value' } }
+        ]);
+
+        // Act
+        const field = await get(`/scope?path=${encodeURIComponent('$.screens.home.children.entry')}`);
+        const echo = await get(`/scope?path=${encodeURIComponent('$.screens.home.children.echo')}`);
+        const missing = await get(`/scope?path=${encodeURIComponent('$.screens.home.children.nothing')}`);
+        const data = await get(`/scope?path=${encodeURIComponent('$.data.notes')}`);
+
+        // Assert
+        expect(made.body).toMatchObject({ revision: start + 1 });
+        expect(field.status).toBe(200);
+        expect(field.body).toMatchObject({
+            revision: start + 1,
+            screens: [expect.objectContaining({ name: 'about' }), expect.objectContaining({ name: 'home' })],
+            // The panel around it takes commands of its own, so it is what $parent means for the field
+            parent: { path: '$.screens.home', component: 'panel', commands: ['expand', 'collapse', 'toggle'], fields: ['entry'] },
+            namedBy: [{ kind: 'link', path: '$.screens.home.children.echo.<-_text', node: '$.screens.home.children.echo', tree: 'home', value: '#entry.value' }]
+        });
+        expect(field.body['takenNames']).toEqual(expect.arrayContaining(['home', 'about', 'title', 'list', 'a', 'b', 'echo']));
+        expect(field.body['takenNames']).not.toContain('entry');
+        const parts = echo.body['parts'] as { name: string; named: boolean; field: boolean; suggested: string; properties: { name: string }[]; commands: string[] }[];
+        const entry = parts.find((part) => part.name === 'entry');
+        expect(entry).toMatchObject({ named: true, field: true, suggested: 'entry', component: 'textField', label: 'Your name' });
+        expect(entry?.properties.map((property) => property.name)).toContain('value');
+        // What the field keeps while it runs is no link's target, and its label is content
+        expect(entry?.properties.map((property) => property.name)).not.toContain('touched');
+        expect(entry?.properties.map((property) => property.name)).not.toContain('_label');
+        expect(entry?.commands).toEqual(expect.arrayContaining(['validate', 'reset', 'focus', 'clear']));
+        expect(parts.find((part) => part.name === 'a')).toMatchObject({ named: false, suggested: 'alpha' });
+        expect(echo.body['namedBy']).toEqual([]);
+        expect(missing.status).toBe(404);
+        expect(data.status).toBe(404);
+
+        // Afterwards
+        await write([{ op: 'remove', path: '$.screens.home.children.echo' }, { op: 'remove', path: '$.screens.home.children.entry' }]);
+    });
+
+    it('should set and remove a link key and an @id as one checked write each, and refuse either in the middle of a path', async () => {
+        // Arrange
+        const a = '$.screens.home.children.list.children.a';
+        const start = await revision();
+
+        // Act: the text gets a name and a link in place of its literal; then both go and the literal comes back
+        const named = await write([
+            { op: 'set', path: `${a}.@id`, value: 'first' },
+            { op: 'remove', path: `${a}._text` },
+            { op: 'set', path: `${a}.<-_text`, value: '$.data.notes.n1.title' }
+        ]);
+        const linked = (await get(`/node?path=${encodeURIComponent(a)}`)).body;
+        const renamed = await write([{ op: 'set', path: `${a}.@id`, value: 'firstText' }]);
+        const afterRename = (await get(`/node?path=${encodeURIComponent(a)}`)).body;
+        const unlinked = await write([
+            { op: 'remove', path: `${a}.<-_text` },
+            { op: 'remove', path: `${a}.@id` },
+            { op: 'set', path: `${a}._text`, value: 'alpha' }
+        ]);
+        const plain = (await get(`/node?path=${encodeURIComponent(a)}`)).body;
+        const midLink = await write([{ op: 'set', path: '$.screens.home.children.list.<-items.a', value: 'x' }]);
+        const midId = await write([{ op: 'set', path: '$.screens.home.children.@id.a', value: 'x' }]);
+        const twoWay = await write([{ op: 'set', path: `${a}.<->_text`, value: '$.data.notes.n1.title' }]);
+
+        // Assert
+        expect([named.status, renamed.status, unlinked.status]).toEqual([200, 200, 200]);
+        expect(named.body['revision']).toBe(start + 1);
+        expect(linked).toMatchObject({ id: 'first', settings: { component: 'text', '@id': 'first', '<-_text': '$.data.notes.n1.title' } });
+        expect(linked['settings']).not.toHaveProperty('_text');
+        expect(afterRename['id']).toBe('firstText');
+        expect(plain['id']).toBeNull();
+        expect(plain['settings']).toEqual({ component: 'text', _text: 'alpha' });
+        expect([midLink.status, midId.status, twoWay.status]).toEqual([400, 400, 400]);
+        expect(await revision()).toBe(start + 3);
+    });
+
+    it('should refuse a second equal id in a screen, a link to $.server and a link to a record that is not there', async () => {
+        // Arrange
+        const list = '$.screens.home.children.list.children';
+        const start = await revision();
+        await write([{ op: 'set', path: `${list}.a.@id`, value: 'same' }]);
+
+        // Act
+        const twice = await write([{ op: 'set', path: `${list}.b.@id`, value: 'same' }]);
+        const server = await write([{ op: 'remove', path: `${list}.b._text` }, { op: 'set', path: `${list}.b.<-_text`, value: '$.server.secret' }]);
+        const missing = await write([{ op: 'remove', path: `${list}.b._text` }, { op: 'set', path: `${list}.b.<-_text`, value: '$.data.notes.nobody.title' }]);
+        const codes = (answer: { body: Record<string, unknown> }): string[] => (answer.body['errors'] as { code: string }[]).map((error) => error.code);
+
+        // Assert
+        expect([twice.status, server.status, missing.status]).toEqual([400, 400, 400]);
+        expect(codes(twice)).toContain('SUI-NODE-ID-TWICE');
+        expect(codes(server)).toContain('SUI-LINK-SERVER');
+        expect(codes(missing)).toContain('SUI-LINK-MISSING');
+        expect(await revision()).toBe(start + 1);
+
+        // Afterwards
+        await write([{ op: 'remove', path: `${list}.a.@id` }]);
+    });
+
+    it('should answer the revision a change to the screens left, so a node write at it is no conflict, and refuse a screen change at an old one', async () => {
+        // Arrange
+        const start = await revision();
+
+        // Act: the Screens panel adds a screen, then the inspector changes a property with the revision that answered
+        const added = await screens({ action: 'add', name: 'extra', revision: start });
+        const set = await write([{ op: 'set', path: '$.screens.home.children.list.children.a._text', value: 'alpha' }], added.body['revision'] as number);
+        const stale = await screens({ action: 'delete', name: 'extra', revision: start });
+        const deleted = await screens({ action: 'delete', name: 'extra', revision: set.body['revision'] });
+
+        // Assert
+        expect(added.status).toBe(200);
+        expect(added.body['revision']).toBe(start + 1);
+        expect(set.status).toBe(200);
+        expect(set.body['revision']).toBe(start + 2);
+        expect(stale.status).toBe(409);
+        expect(deleted.status).toBe(200);
+        expect(deleted.body['revision']).toBe(await revision());
+    });
+
     it('should list the component library by category, without the app node', async () => {
         // Act
         const { body } = await get('/components');
@@ -303,7 +452,8 @@ describe("The editor's inspector routes", () => {
         // Assert
         expect(status).toBe(200);
         expect(body['data']).toMatchObject({ notes: { n1: { title: 'First' } } });
-        expect(body['bindings']).toContainEqual({ path: '$.data.notes.n1.title', node: '$.screens.home.children.title', property: '_text', twoWay: false });
+        // A linked text only reads its path: the component never writes its content
+        expect(body['bindings']).toContainEqual({ path: '$.data.notes.n1.title', node: '$.screens.home.children.title', property: '_text', writes: false });
         expect(body['logic']).toContainEqual(expect.objectContaining({ name: 'finish', reads: ['$.data.notes.{id}.title'], writes: ['$.data.notes.{id}.done'] }));
     });
 

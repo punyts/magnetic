@@ -165,6 +165,8 @@ async function change(what, body, reread) {
             says((first && first.message) || answer.message || T['views.refused'], true);
             return undefined;
         }
+        // The page's one revision of the app: a + of the tree, a theme taken into use or a unit written moved it on
+        shell.revised(answer.appRevision);
         says(T['views.saved']);
         setTimeout(() => { if (said === T['views.saved']) says(''); }, 1500);
         return answer;
@@ -1373,6 +1375,8 @@ async function loadLogic() {
     try { answer = await getJson('/logic'); } catch (error) { if (turn === readTurn) says(error.message, true); return; }
     if (turn !== readTurn) return;
     logic = answer;
+    // What the Logic view draws from is the app at this revision: its writes go at the one the page holds
+    shell.revised(answer.revision);
     if (view !== 'logic' || !(await enterPage('logic')) || view !== 'logic') return;
     drawLogic();
 }
@@ -1431,7 +1435,7 @@ async function logicHeard(name, payload) {
 
 /** Sets a unit, or removes it (value null), through the person's tools; true when it was written */
 async function writeUnit(id, value) {
-    const answer = await change('logic', { unit: id, revision: logic.revision, ...(value === null ? { remove: true } : { value }) });
+    const answer = await change('logic', { unit: id, revision: shell.revision(), ...(value === null ? { remove: true } : { value }) });
     if (!answer) return false;
     shell.editorChanged();
     closeSide();

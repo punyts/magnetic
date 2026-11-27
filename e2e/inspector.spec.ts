@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { EditorPage, expect, signIn, test, uniqueName } from './fixtures.js';
 
 test.describe('The inspector', () => {
@@ -29,6 +29,141 @@ test.describe('The inspector', () => {
         await expect(part).toBeVisible();
         return (await part.boundingBox())?.y ?? Number.NaN;
     };
+
+    /** The path of the part that shows a text, found through the editor's own route as its page reads it */
+    async function pathOf(page: Page, text: string): Promise<string> {
+        const walk = async (path: string): Promise<string | undefined> => {
+            const node = (await (await page.request.get(`/edit/${editor.appId}/node?path=${encodeURIComponent(path)}`)).json()) as { settings: Record<string, unknown>; children: string[] };
+            if (node.settings['_text'] === text) return path;
+            for (const key of node.children) {
+                const found = await walk(`${path}.children.${key}`);
+                if (found !== undefined) return found;
+            }
+            return undefined;
+        };
+        const found = await walk('$.screens.home');
+        expect(found, `the part that shows ${text}`).toBeDefined();
+        return found as string;
+    }
+    /** A node's settings as the server holds them */
+    async function settingsOf(page: Page, path: string): Promise<Record<string, unknown>> {
+        return ((await (await page.request.get(`/edit/${editor.appId}/node?path=${encodeURIComponent(path)}`)).json()) as { settings: Record<string, unknown> }).settings;
+    }
+    /** A write by another writer of the app (the agent, or another window): one checked write the page did not make */
+    async function writeElsewhere(page: Page, operations: unknown[]): Promise<void> {
+        const response = await page.request.post(`/edit/${editor.appId}/nodes`, { data: { operations }, headers: { Origin: new URL(page.url()).origin } });
+        expect(response.status(), await response.text()).toBe(200);
+    }
+    const panel = (): Locator => editor.editor.getByRole('tabpanel');
+
+    test('a named part shows its name and where it is used; Rename rewrites the links to it, and Undo takes the rename back', async ({ page }) => {
+        // Arrange: One has a name, and Two hides when One does
+        const one = await pathOf(page, 'One');
+        const two = await pathOf(page, 'Two');
+        await writeElsewhere(page, [{ op: 'set', path: `${one}.@id`, value: 'first' }, { op: 'set', path: `${two}.<-hidden`, value: '#first.hidden' }]);
+        await select(page, 'One');
+        await expect(panel().getByText('Named first, used in 1 places', { exact: true })).toBeVisible();
+        await expect(panel().getByRole('button', { name: /^Undo/ })).toBeHidden();
+
+        // Act and Assert: a name with a space, then one another part has, are said in words and nothing is written
+        await panel().getByRole('button', { name: 'Rename', exact: true }).click();
+        const name = panel().getByRole('textbox', { name: 'Rename', exact: true });
+        await expect(name).toHaveValue('first');
+        await name.fill('opening line');
+        await name.press('Enter');
+        await panel().getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(editor.editor.getByText('A name has letters, digits, - and _ and no spaces', { exact: true })).toBeVisible();
+        await name.fill('home');
+        await name.press('Enter');
+        await panel().getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(editor.editor.getByText('Another part is already named home', { exact: true })).toBeVisible();
+        expect((await settingsOf(page, one))['@id']).toBe('first');
+
+        // A free name is written with the link that names the part, in one step
+        await name.fill('opening');
+        await name.press('Enter');
+        await panel().getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(panel().getByText('Named opening, used in 1 places', { exact: true })).toBeVisible();
+        expect((await settingsOf(page, one))['@id']).toBe('opening');
+        expect((await settingsOf(page, two))['<-hidden']).toBe('#opening.hidden');
+
+        // Undo takes both back, and is then gone
+        await panel().getByRole('button', { name: 'Undo: Rename', exact: true }).click();
+        await expect(panel().getByText('Named first, used in 1 places', { exact: true })).toBeVisible();
+        expect((await settingsOf(page, one))['@id']).toBe('first');
+        expect((await settingsOf(page, two))['<-hidden']).toBe('#first.hidden');
+        await expect(panel().getByRole('button', { name: /^Undo/ })).toBeHidden();
+
+        // The place that uses the name selects its part
+        await panel().getByRole('button', { name: 'text · Two', exact: true }).click();
+        await expect(panel().getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Two');
+    });
+
+    test('Cancel leaves the name as it was, another change of the page drops Undo, and a part a rule names is not renamed', async ({ page }) => {
+        // Arrange
+        const one = await pathOf(page, 'One');
+        await writeElsewhere(page, [{ op: 'set', path: `${one}.@id`, value: 'first' }]);
+        await select(page, 'One');
+        await expect(panel().getByText('Named first', { exact: true })).toBeVisible();
+
+        // Act and Assert: Cancel writes nothing
+        await panel().getByRole('button', { name: 'Rename', exact: true }).click();
+        await panel().getByRole('textbox', { name: 'Rename', exact: true }).fill('other');
+        await panel().getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(panel().getByText('Named first', { exact: true })).toBeVisible();
+        expect((await settingsOf(page, one))['@id']).toBe('first');
+
+        // A rename can be undone until the page writes something else: a property changed drops the step
+        await panel().getByRole('button', { name: 'Rename', exact: true }).click();
+        const name = panel().getByRole('textbox', { name: 'Rename', exact: true });
+        await name.fill('second');
+        await name.press('Enter');
+        await panel().getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(panel().getByRole('button', { name: 'Undo: Rename', exact: true })).toBeVisible();
+        const text = panel().getByRole('textbox', { name: 'Text', exact: true });
+        await text.fill('Uno');
+        await text.press('Enter');
+        await expect(editor.app.getByText('Uno', { exact: true })).toBeVisible();
+        await expect(panel().getByRole('button', { name: /^Undo/ })).toBeHidden();
+        await expect(panel().getByText('Named second', { exact: true })).toBeVisible();
+
+        // A rule that names the part: the unit is listed, and Rename says why it is off
+        const ruled = await page.request.post(`/edit/${editor.appId}/views/logic`, {
+            data: { unit: 'rules.showAgain', value: { when: { path: '#second.hidden', is: true }, do: [{ command: 'set', target: '#second.hidden', value: false }] } },
+            headers: { Origin: new URL(page.url()).origin }
+        });
+        expect(ruled.status(), await ruled.text()).toBe(200);
+        await page.keyboard.press('Escape');
+        await select(page, 'Uno');
+        await expect(panel().getByText('Named second, used in 1 places', { exact: true })).toBeVisible();
+        await expect(panel().getByText('rules.showAgain', { exact: true })).toBeVisible();
+        await expect(panel().getByText('A rule names this part', { exact: true })).toBeVisible();
+        await expect(panel().getByRole('button', { name: 'Rename', exact: true })).toBeDisabled();
+    });
+
+    test('a change after the app changed elsewhere is not written: the part is read again and the person is told in their words', async ({ page }) => {
+        // Arrange: One is selected, then another writer changes the app
+        const two = await pathOf(page, 'Two');
+        await select(page, 'One');
+        await writeElsewhere(page, [{ op: 'set', path: `${two}._text`, value: 'Deux' }]);
+        await expect(editor.app.getByText('Deux', { exact: true })).toBeVisible();
+        const text = panel().getByRole('textbox', { name: 'Text', exact: true });
+
+        // Act
+        await text.fill('Uno');
+        await text.press('Enter');
+
+        // Assert: said in words, nothing written, the field back at what the app holds
+        await expect(editor.editor.getByText('This changed somewhere else. It was read again; try once more.', { exact: true })).toBeVisible();
+        await expect(text).toHaveValue('One');
+        await expect(editor.app.getByText('One', { exact: true })).toBeVisible();
+
+        // Once more, and it is written
+        await text.fill('Uno');
+        await text.press('Enter');
+        await expect(editor.app.getByText('Uno', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('Deux', { exact: true })).toBeVisible();
+    });
 
     test("Delete in the inspector removes the part from the app", async ({ page }) => {
         // Arrange

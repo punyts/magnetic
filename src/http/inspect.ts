@@ -12,10 +12,17 @@ import { LIBRARY_RANK_JS } from './libraryRank.js';
  * follows the live app's element on its card (`magneticScreens.liveApp`) and scales with the canvas. With the Move
  * tool a drag on the layer pans the board (`magneticScreens.panBy`), which leaves the live app's own presses to it.
  * Every change goes to the server as one checked
- * `ui_nodes_write` (`POST /edit/<id>/nodes`), and the app follows through its sync, as it does for the agent.
+ * `ui_nodes_write` (`POST /edit/<id>/nodes`) at the revision the page holds (`magneticShell.revision`), one write at a
+ * time, and the app follows through its sync, as it does for the agent. A write refused because the app is at another
+ * revision now (the agent or another window wrote it) reads the part again and says so in the person's words.
  *
  * - Select (S): hover outlines a node, a click selects it; the breadcrumb selects a parent; Escape lets go.
- * - Properties: a field per property of the node's component, saved as a `set`; Delete removes the node. A node
+ * - Properties: a field per property of the node's component a person sets (what the component keeps while it runs,
+ *   such as a field's Touched, is left out), saved as a `set`; Delete removes the node. A part with a name (its `@id`)
+ *   ends with its name line: the name, how many places use it (each listed; a part's selects it), and Rename, which
+ *   opens a field with Save and Cancel and rewrites the links and `on` targets of the part's own tree in the same
+ *   write. A part a rule names is not renamed here. The last name written can be taken back with Undo, at the top:
+ *   one step, dropped by any other write of the page. A node
  *   that lays out parts has a Layout section (its type, then that type's settings, from stateui-app's `LAYOUTS`), and
  *   a node inside a layout has a Placement section (the fields its parent's layout gives a child). Changing the type
  *   keeps the settings both types share and drops the rest, and clears the children's placements the new type lacks,
@@ -31,7 +38,8 @@ import { LIBRARY_RANK_JS } from './libraryRank.js';
  *   selected node moves it; Alt+Arrow moves it before or after its sibling. Where it lands: between the children of a column or row, beside the nearest child in a
  *   grid, at the point in an `adhoc` layout (its placement in pixels). While a component is placed or a part moved,
  *   every layout section of the screen is outlined with its name and layout, so the places it can go show.
- * - State: `$.data` as a tree, what shows, reads and writes each path, and the changes as they happen.
+ * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
+ *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
 export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
@@ -103,6 +111,14 @@ let sections = [];
 let sectionsRun = 0;
 let crumbPaths = [];
 let fieldNames = [];
+/** A name logic, links and on targets find a part by */
+const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+/** The last setting write's way back: { what, operations, revision }, or null. One step; any other write of the page drops it */
+let undoStep = null;
+/** The open name field: { path, typed }, or null. It stays open, with what was typed, when the part is read again */
+let naming = null;
+/** The parts the name line lists, by the index of their button */
+let placePaths = [];
 let library = [];
 /** stateui-app's layouts, by type: each with its settings and the placement fields of a child */
 let layouts = {};
@@ -147,15 +163,49 @@ async function getJson(path) {
     return body;
 }
 
-async function writeNodes(operations) {
+/**
+ * One checked write of nodes, after the ones before it: each goes at the revision the page holds then, which the
+ * answer moves on. way is how a setting write is taken back: { what, operations }, kept as the one Undo step
+ */
+let writing = Promise.resolve();
+function writeNodes(operations, way) {
+    const sent = writing.then(() => sendNodes(operations, way));
+    writing = sent.catch(() => undefined);
+    return sent;
+}
+
+/** What a refusal says in the person's words, by its code; any other shows the tool's message */
+function refusalText(error, operations) {
+    if (error && error.code === 'SUI-NODE-ID-TWICE') {
+        const named = operations.find((operation) => operation.op === 'set' && /\.@id$/.test(operation.path));
+        if (named) return fill(T['inspect.nameTaken'], { name: named.value });
+    }
+    return error && error.message;
+}
+
+async function sendNodes(operations, way) {
     says(T['inspect.saving']);
-    const response = await fetch(base + '/nodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operations }) });
+    const revision = shell.revision();
+    const response = await fetch(base + '/nodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operations, ...(revision !== null && { revision }) }) });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        const first = Array.isArray(body.errors) ? body.errors.find((error) => error.severity !== 'warning') || body.errors[0] : undefined;
-        says((first && first.message) || body.message || T['inspect.changeRefused'], true);
+    if (response.status === 409) {
+        // The app changed elsewhere: what is shown is read again, and the step back no longer fits
+        forgetUndo();
+        await reread(true);
+        says(T['views.changedElsewhere']);
         return undefined;
     }
+    if (!response.ok) {
+        const first = Array.isArray(body.errors) ? body.errors.find((error) => error.severity !== 'warning') || body.errors[0] : undefined;
+        says(refusalText(first, operations) || body.message || T['inspect.changeRefused'], true);
+        // What the part may name is read again; the fields stay as the person left them
+        await reread(false);
+        return undefined;
+    }
+    // The revision moves on, which drops the step before; this write's own way back is kept from here
+    shell.revised(body.revision);
+    undoStep = way ? { what: way.what, operations: way.operations, revision: body.revision } : null;
+    showUndo();
     says(T['inspect.saved']);
     shell.editorChanged();
     shell.appChanged();
@@ -547,10 +597,111 @@ function crumbsOf(path) {
 
 const FIELD_TYPES = ['string', 'number', 'integer', 'boolean', 'icon'];
 
+/** The Undo button: what it shows while there is a step to take back */
+function undoButton() {
+    return { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-back-up', _title: undoStep ? fill(T['inspect.undo'], { what: undoStep.what }) : '', hidden: !undoStep, '@id': 'undoLast' };
+}
+
+/** Shows or hides Undo where it is, without drawing the fields again: a field being typed in keeps its focus */
+function showUndo() {
+    const at = editor.pathOf('propertyFields');
+    if (!at || !selected) return;
+    const button = undoButton();
+    editor.write([{ path: at + '.children.undo._title', value: button._title }, { path: at + '.children.undo.hidden', value: button.hidden }]);
+}
+
+function forgetUndo() {
+    if (!undoStep) return;
+    undoStep = null;
+    showUndo();
+}
+
+/** Takes the last setting write back: one write of its inverse, at the page's revision */
+async function undoLast() {
+    const step = undoStep;
+    if (!step) return;
+    if (await writeNodes(step.operations)) await reread(true);
+}
+
+/** A part by its path, as the name line calls it: its component and its label, or its name */
+function partLabel(scope, path) {
+    const part = (scope.parts || []).find((each) => each.path === path);
+    return part ? part.component + ' · ' + (part.label || part.name) : lastKey(path);
+}
+
+/**
+ * The name line of a part that has a name: the name, the places that use it, and Rename. Rename opens a field with
+ * Save and Cancel; a part a logic unit names is not renamed here, and says why
+ */
+function nameSection(info, scope) {
+    placePaths = [];
+    if (typeof info.id !== 'string' || !scope) return {};
+    const namedBy = Array.isArray(scope.namedBy) ? scope.namedBy : [];
+    const fixed = namedBy.some((entry) => entry.kind === 'logic');
+    const children = {
+        nameLine: { component: 'text', _text: fill(T['inspect.named'], { name: info.id }) + (namedBy.length > 0 ? ', ' + fill(T['inspect.namedBy'], { count: namedBy.length }) : '') }
+    };
+    namedBy.forEach((entry, index) => {
+        if (entry.kind === 'logic') { children['namePlace' + index] = { component: 'text', muted: true, _text: String(entry.unit) }; return; }
+        placePaths[index] = entry.node;
+        children['namePlace' + index] = { component: 'button', variant: 'link', size: 'sm', _title: entry.node === info.path ? T['inspect.thisPart'] : partLabel(scope, entry.node), '@id': 'namePlace' + index };
+    });
+    if (naming && naming.path === info.path) {
+        children.nameField = { component: 'textField', size: 'sm', _label: T['inspect.rename'], value: naming.typed, '@id': 'nameField' };
+        children.nameApply = { component: 'button', size: 'sm', _title: T['inspect.nameSave'], '@id': 'nameApply' };
+        children.nameCancel = { component: 'button', variant: 'soft', size: 'sm', _title: T['screens.cancel'], '@id': 'nameCancel' };
+    } else {
+        children.nameEdit = { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.rename'], disabled: fixed, '@id': 'nameEdit' };
+        if (fixed) children.nameFixed = { component: 'text', muted: true, _text: T['inspect.nameFixed'] };
+    }
+    return children;
+}
+
+/** A value with every #old in its texts made #next: a link's target, or a node's on */
+function renamedIn(value, old, next) {
+    if (typeof value === 'string') return value.replace(new RegExp('#' + old + '(?![A-Za-z0-9_-])', 'g'), '#' + next);
+    if (Array.isArray(value)) return value.map((inner) => renamedIn(inner, old, next));
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, renamedIn(inner, old, next)]));
+    return value;
+}
+
+/**
+ * Writes the name typed: the part's @id with every link and on target of its tree that names it, in one write. The
+ * name is checked here first, in the person's words: its letters, and that no other part of the app has it (the
+ * validator looks at one tree only). An emptied name takes the @id away, while nothing names the part
+ */
+async function applyName() {
+    if (!selected || !naming || naming.path !== selected.path) return;
+    const node = selected;
+    const old = node.info.id;
+    const next = String(naming.typed === undefined || naming.typed === null ? '' : naming.typed).trim();
+    const namedBy = (node.scope && node.scope.namedBy) || [];
+    if (next === old) { naming = null; writeFields(fieldsOf(node.info)); return; }
+    const at = node.path + '.@id';
+    let operations;
+    let back;
+    if (next === '') {
+        if (namedBy.length > 0) { says(T['inspect.nameShape'], true); return; }
+        operations = [{ op: 'remove', path: at }];
+        back = [{ op: 'set', path: at, value: old }];
+    } else {
+        if (!NAME.test(next)) { says(T['inspect.nameShape'], true); return; }
+        if (((node.scope && node.scope.takenNames) || []).includes(next)) { says(fill(T['inspect.nameTaken'], { name: next }), true); return; }
+        if (namedBy.some((entry) => entry.kind === 'logic')) { says(T['inspect.nameFixed'], true); return; }
+        operations = [{ op: 'set', path: at, value: next }, ...namedBy.map((entry) => ({ op: 'set', path: entry.path, value: renamedIn(entry.value, old, next) }))];
+        back = [{ op: 'set', path: at, value: old }, ...namedBy.map((entry) => ({ op: 'set', path: entry.path, value: entry.value }))];
+    }
+    if (await writeNodes(operations, { what: T['inspect.rename'], operations: back })) {
+        naming = null;
+        await reread(true);
+    }
+}
+
 function fieldsOf(info) {
     const properties = (info.component && info.component.properties) || {};
     const settings = info.settings || {};
-    const entries = Object.entries(properties).filter(([, shape]) => shape && FIELD_TYPES.includes(shape.type));
+    // What the component keeps while it runs (a field's Touched, Dirty, Score) is not a setting: it is not drawn
+    const entries = Object.entries(properties).filter(([, shape]) => shape && FIELD_TYPES.includes(shape.type) && shape.runtime !== true);
     entries.sort((a, b) => Number(b[1].kind === 'content') - Number(a[1].kind === 'content'));
     const children = {};
     fieldNames = [];
@@ -559,7 +710,7 @@ function fieldsOf(info) {
         fieldNames.push(name);
         const key = 'f' + index;
         const label = labelFor(name);
-        const linked = settings['<-' + name] || settings['<->' + name];
+        const linked = settings['<-' + name];
         const value = name in settings ? settings[name] : shape.default;
         const on = { '@id': 'prop' + index };
         if (typeof linked === 'string') children[key] = { component: 'textField', size: 'sm', _label: fill(T['inspect.linked'], { label }), value: linked, readonly: true };
@@ -568,10 +719,11 @@ function fieldsOf(info) {
         else if (shape.type === 'number' || shape.type === 'integer') children[key] = { component: 'numberField', size: 'sm', _label: label, value: typeof value === 'number' ? value : '', ...on };
         else children[key] = { component: 'textField', size: 'sm', _label: label, value: typeof value === 'string' ? value : '', ...on };
     }
-    // Layout and placement first, where they are found without scrolling past the component's own properties
+    // Undo first; then layout and placement, where they are found without scrolling past the component's own
+    // properties; the name line last
     const sections = layoutSections(info);
-    if (Object.keys(sections).length === 0) return { component: 'panel', padding: 'none', children };
-    return { component: 'panel', padding: 'none', children: { ...sections, propertiesTitle: { component: 'text', textRole: 'label', _text: T['inspector.properties'] }, ...children } };
+    const title = Object.keys(sections).length === 0 ? {} : { propertiesTitle: { component: 'text', textRole: 'label', _text: T['inspector.properties'] } };
+    return { component: 'panel', padding: 'none', children: { undo: undoButton(), ...sections, ...title, ...children, ...nameSection(info, selected && selected.info === info ? selected.scope : null) } };
 }
 
 /** A field for a setting of a layout or a placement (a FieldSpec of stateui-app), heard by its id (onRaised) */
@@ -715,6 +867,8 @@ function showProperties(info) {
 function clearProperties() {
     crumbPaths = [];
     fieldNames = [];
+    placePaths = [];
+    naming = null;
     editor.set({ crumbs: {}, crumb: '', noSelection: true, heading: T['inspect.pressS'], cannotRemove: true });
     writeFields({ component: 'panel', padding: 'none', children: {} });
 }
@@ -733,16 +887,47 @@ function settle() {
     for (const wait of [300, 1000, 2500]) setTimeout(refreshRect, wait);
 }
 
+/** A node and what it may name, read together; the page's revision is the one both were read at */
+async function readNode(path) {
+    const [info, scope] = await Promise.all([getJson('/node?path=' + encodeURIComponent(path)), getJson('/scope?path=' + encodeURIComponent(path))]);
+    shell.revised(Math.min(info.revision, scope.revision));
+    return { info, scope };
+}
+
+/**
+ * Reads the selected part and what it may name again, after a refusal or a write that changed more than a setting.
+ * redraw draws its fields again; an open name field keeps what was typed. A part that is gone is let go of. With no
+ * part to read, the app's revision alone is read (the screens answer it), so the next write is not refused again
+ */
+async function reread(redraw) {
+    const node = selected;
+    let read;
+    try {
+        if (!node) throw new Error('nothing selected');
+        read = await readNode(node.path);
+    } catch {
+        if (node && selected === node) unselect();
+        try { shell.revised((await getJson('/screens')).revision); } catch { /* the next write says so again */ }
+        return;
+    }
+    if (selected !== node) return;
+    node.info = read.info;
+    node.scope = read.scope;
+    if (redraw) showProperties(node.info);
+}
+
 async function select(path) {
     hover = null;
-    let info;
+    let read;
     try {
-        info = await getJson('/node?path=' + encodeURIComponent(path));
+        read = await readNode(path);
     } catch (error) {
         says(error.message, true);
         return;
     }
-    selected = { path, info, rect: null, label: info.settings.component + ' · ' + lastKey(path) };
+    const info = read.info;
+    if (naming && naming.path !== path) naming = null;
+    selected = { path, info, scope: read.scope, rect: null, label: info.settings.component + ' · ' + lastKey(path) };
     showProperties(info);
     shell.showInspector(true);
     showTab('properties');
@@ -906,7 +1091,11 @@ function showDetail(path) {
     const names = (list) => (list.length === 0 ? T['inspect.nothing'] : (list.length > 8 ? fill(T['inspect.andMore'], { list: list.slice(0, 8).join(', '), count: list.length - 8 }) : list.join(', ')));
     const shownBy = stateInfo.bindings.filter((binding) => related(binding.path, path)).map((binding) => lastKey(binding.node) + '.' + binding.property);
     const readBy = stateInfo.logic.filter((unit) => unit.reads.some((read) => related(read, path))).map((unit) => unit.kind + ' ' + unit.name);
-    const writtenBy = stateInfo.logic.filter((unit) => unit.writes.some((write) => related(write, path))).map((unit) => unit.kind + ' ' + unit.name);
+    // A link is two way: a part whose component writes the linked property (a field's value) writes the path too
+    const writtenBy = [
+        ...stateInfo.bindings.filter((binding) => binding.writes && related(binding.path, path)).map((binding) => lastKey(binding.node) + '.' + binding.property),
+        ...stateInfo.logic.filter((unit) => unit.writes.some((write) => related(write, path))).map((unit) => unit.kind + ' ' + unit.name)
+    ];
     editor.set({
         noDetail: false,
         detailPath: path,
@@ -970,9 +1159,33 @@ addEventListener('stateui:change', (event) => {
     traceTimer = setTimeout(readTrace, 800);
 });
 
-/** The fields this script draws into the editor (a property's, a layout's or a placement's, the layout type): heard by their ids */
+/** A press of a button this script draws into the editor, by its id */
+function onPressed(name) {
+    if (name === 'undoLast') { void undoLast(); return; }
+    if (name === 'nameEdit') {
+        if (!selected || typeof selected.info.id !== 'string') return;
+        naming = { path: selected.path, typed: selected.info.id };
+        writeFields(fieldsOf(selected.info));
+        return;
+    }
+    if (name === 'nameCancel') { naming = null; if (selected) writeFields(fieldsOf(selected.info)); return; }
+    if (name === 'nameApply') { void applyName(); return; }
+    const place = /^namePlace(\d+)$/.exec(name);
+    if (place && placePaths[Number(place[1])]) void select(placePaths[Number(place[1])]);
+}
+
+/**
+ * The controls this script draws into the editor, heard by their ids: a change of a field (a property's, a layout's
+ * or a placement's, the layout type), a press of a button (Undo, the name line's), and what is typed in the name field
+ */
 function onRaised(report) {
-    if (!report || typeof report.id !== 'string' || report.event !== 'change') return;
+    if (!report || typeof report.id !== 'string') return;
+    if (report.event === 'press') { onPressed(report.id); return; }
+    if (report.id === 'nameField' && (report.event === 'change' || report.event === 'input')) {
+        if (naming) naming.typed = valueOf(report.value);
+        return;
+    }
+    if (report.event !== 'change') return;
     const name = report.id;
     const payload = report.value;
     const prop = /^prop(\d+)$/.exec(name);
@@ -1068,6 +1281,8 @@ document.addEventListener('keydown', (event) => {
     if (!host || !shell) return;
     editor.onRaised(onRaised);
     editor.onHeard(onHeard);
+    // Any other write of the page (a property, the Screens panel, a view) moves the revision on and drops the Undo step
+    shell.onRevision((next) => { if (undoStep && next !== undoStep.revision) forgetUndo(); });
     // The editor writes again what it shows each time it (re)loads
     editor.onReady(() => { showLibrary(); showFeed(); if (selected) showProperties(selected.info); else clearProperties(); });
     try {

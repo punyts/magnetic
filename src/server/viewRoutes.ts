@@ -9,6 +9,7 @@ import { LOGIC_GROUPS as GROUPS } from '../logic/LogicPage.js';
 import { THEME_PRESETS } from '../theme/ThemePage.js';
 import { ownerTreeOf, screenInfoOf, themeTokensOf, unitsOf } from '../inspector/viewInfo.js';
 import type { GraphConnection, ThemeBody } from '../inspector/viewInfo.js';
+import type { Shapes } from '../inspector/editInfo.js';
 
 type JsonRecord = Record<string, unknown>;
 type AppPart = NonNullable<Awaited<ReturnType<Services['instanceViews']['find']>>>;
@@ -33,6 +34,8 @@ export interface ViewRouteContext {
     readonly sharedCount: (workspaceId: string, appId: string) => Promise<number>;
     /** Where each person left a view of the editor */
     readonly kept: Pick<EditorViews, 'of' | 'keep'>;
+    /** The shapes of the library's components by name: which linked properties a component writes */
+    readonly shapes: Shapes;
     readonly report: (message: string, fields?: Record<string, unknown>) => void;
 }
 
@@ -69,6 +72,7 @@ class Refused extends Error {
  *   `POST connections`: a change to a connection, for those who manage them.
  * - `GET theme?theme=` and `POST theme`: the app's themes and one theme's tokens in each mode; its changes.
  * - `GET logic` and `POST logic`: the app's units with where each runs; one unit set or removed.
+ *   Every `POST add`, `POST theme` and `POST logic` also answers `appRevision`, the app's revision after the change.
  * - `GET kept?view=statenet` and `POST kept`: where the person left the view of this app (`EditorViews`).
  */
 export function viewRoutes(context: ViewRouteContext) {
@@ -407,7 +411,7 @@ export function viewRoutes(context: ViewRouteContext) {
             }
         }
         const screens = isRecord(document['screens']) ? Object.keys(document['screens']) : [];
-        const handlers = screens.flatMap((screen) => (screenInfoOf(document, screen)?.handlers ?? []).map((handler) => ({ screen, ...handler })));
+        const handlers = screens.flatMap((screen) => (screenInfoOf(document, screen, context.shapes)?.handlers ?? []).map((handler) => ({ screen, ...handler })));
         const connections = (await context.connections.list(place.workspaceId)).map((connection) => ({ name: connection.name, endpoints: connection.endpoints.map((endpoint) => endpoint.name) }));
         return { revision: app.revision, units, handlers, screens, connections };
     }
@@ -480,7 +484,7 @@ export function viewRoutes(context: ViewRouteContext) {
             const key = `${method} ${what}`;
             switch (key) {
                 case 'GET screen': {
-                    const info = screenInfoOf(await documentOf(place), url.searchParams.get('screen') ?? '');
+                    const info = screenInfoOf(await documentOf(place), url.searchParams.get('screen') ?? '', context.shapes);
                     if (info === undefined) throw new Refused(404, 'No such screen.');
                     answer = { revision: place.app.revision, ...info };
                     break;
@@ -540,6 +544,9 @@ export function viewRoutes(context: ViewRouteContext) {
                     return false;
             }
             if (method === 'POST') context.report('Editor view changed', { app: place.app.id, view: what });
+            // A + of the tree, a theme taken into use and a unit written may each move the app on: the page keeps one
+            // revision of the app for all its writers, and this answer gives it the one the change left
+            if (method === 'POST' && (what === 'add' || what === 'theme' || what === 'logic') && isRecord(answer)) answer = { ...answer, appRevision: (await appNow(place)).revision };
             context.sendJson(response, 200, answer);
         } catch (error) {
             if (!(error instanceof Refused)) throw error;

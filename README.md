@@ -345,6 +345,34 @@ workspace, and stops when you sign out of that browser.
     The routes are `/edit/<appId>/views/<name>` (`src/server/viewRoutes.ts`), each through the person's own tools.
     Each turn carries the view's part of the app (`ui_get` of the theme, `ui_state_get` on `$.data`, `ui_tree`
     with `logic`, `ui_list` of screens with the layers that are on) as a `<context>` block.
+  - **The inspector** (`src/http/inspect.ts`, docs/design/magnetic-editor-links-and-presses.md). The Select tool (S)
+    opens it on the part pressed. Its Properties tab has a field for each property a person sets (string, number,
+    boolean and icon properties; what a component keeps while it runs, such as a field's Touched, Dirty and Score,
+    is not drawn), the part's Layout and its place in its parent. A part with a name (its `@id`, which logic, links
+    and `on` targets find it by as `#name`) ends with its name line: "Named addBook", how many places use it, each
+    place listed (a part's selects it), and **Rename**, which opens a field with Save and Cancel. The name is checked
+    first, in words: letters, digits, `-` and `_`, and no other part of the app has it, on any screen. A rename
+    writes the `@id` and every link and `on` target of the part's own tree that names it in one write; a part a
+    logic unit names is not renamed here, and says so. An emptied name takes the `@id` away while nothing names the
+    part. **Undo**, at the top, takes the last name written back: one step, dropped by any other write of the page
+    and by a reload. The State tab lists `$.data`, what shows each path, and what writes it: the logic units, and
+    the parts whose component writes a property linked to it (a link is one kind, `<-`, and a field writes its
+    value through it; a text never writes).
+    - `GET /edit/<appId>/node?path=` answers a node's settings, its `id`, the nodes of its `slots` (a list's row),
+      its children, the layout around it and its component (properties, events, `commands`, `commandValues`).
+      `GET /edit/<appId>/scope?path=` answers what the node may name: the app's `screens`, the other `parts` of
+      its tree and of the app node's (each with its name, the name the editor would give it, its label, the
+      properties a `#name` link may name and its commands), the node around it that takes `$parent` commands,
+      the `takenNames` of the app's other nodes and `namedBy` (the links, `on` entries and logic units that name
+      it). Answers hold data, never words, and nothing of `$.server`.
+    - `POST /edit/<appId>/nodes` is one checked `ui_nodes_write` of one tree. A path may end in a link key
+      (`….<-value`) or in `@id`; either in the middle of a path is refused.
+    - **One revision for the page.** The page holds the app's revision (`magneticShell.revision`). The inspector,
+      the Screens panel and the Logic view send it with every write of the app and take the one the answer gives
+      (`/nodes`, `/screens`, and `appRevision` of `views/add`, `views/theme` and `views/logic`); the inspector
+      also takes it from `/node` and `/scope`. So a person's own changes never conflict with each other, while a
+      write by the agent or another window in between answers 409: what is shown is read again and the page says
+      "This changed somewhere else. It was read again; try once more." The inspector's writes go one at a time.
   - The activity drawer, at the foot of the chat, opens the chat and itself when a turn starts. It shows the model's progress notes and one line per tool call
     with its outcome, and has Stop and "Keep open". It closes 4 s after the turn ends, unless the pointer or the
     focus is in it, or it is kept open.
@@ -657,8 +685,9 @@ The org settings, Shared by me, Data, Agent use and privacy pages are plain HTML
 | `editor.spec.ts` | The bars and tools; the ideas of a blank app; a turn of the agent and the chat; frame sizes; zoom and fit; selecting a part, its properties, and editing its text by hand; zooming into the app and out again; going home. The library: shown and hidden (button, `A`, phone), narrowed by letter and category, a component pressed then placed, dragged and dropped onto the app, and dropped outside it. Layout and placement: a column made a grid, a part spanning two columns, a setting kept across types |
 | `address.spec.ts` | (Desktop only) The address: opening on the screen it names and Back to the screen before one chosen; a sheet in `?open=`, closed by Back and opened from a link; Ctrl+Shift+= loading the app alone, with nothing over it, and Ctrl+Shift+- the editor on that screen, and zooming out of the editor to its workspace's board |
 | `apps.spec.ts` | A workspace's board of apps: zooming out of the editor to it, on the app's card, and back in with the chord; Back; a press on a card opening the app; zooming out of a workspace to the Orgs level and back in; the editor growing out of a tile as a view transition |
+| `inspector.spec.ts` | A named part's name line and where it is used; Rename refusing a name with a space and one another part has, then rewriting the link that names the part, and Undo taking it back; Cancel; Undo dropped by another change; a part a rule names not renamed; a change after the app changed elsewhere told in words and written on the second try; Delete, the Delete key, Alt+Up and Alt+Down; Add to chat; Escape |
 | `screens.spec.ts` | (Desktop only) The Screens panel and a frame per screen in order; pressing a preview to work on it in its place; copy, rename, open-on and delete; a bad name refused; previews out of view not running |
-| `build-by-hand.spec.ts` | (Desktop only) A "Reading list" app built with the editor's controls alone, in order on one page: parts placed from the library, edited, moved with Alt+Up and deleted; a second screen added, renamed and reached by a link; a theme from a preset, another made the default, a token set for all modes and for dark; a model, its fields, a dataset with records, bound to the app; a rule that counts the records, another moved to the browser and deleted; then the app as a visitor sees it, in light and in dark. Its `test.fixme` steps name what the editor cannot do by hand: what a button's press does, a link of a part to state, a press that reaches the logic, and an app's languages |
+| `build-by-hand.spec.ts` | (Desktop only) A "Reading list" app built with the editor's controls alone, in order on one page: parts placed from the library, edited, moved with Alt+Up and deleted; a second screen added, renamed and reached by a link; a theme from a preset, another made the default, a token set for all modes and for dark; a model, its fields, a dataset with records, bound to the app; a rule that counts the records, another moved to the browser and deleted; then the app as a visitor sees it, in light and in dark. A field's Touched and Dirty are not among its settings. Its `test.fixme` steps name what the editor cannot do by hand: what a button's press does, a link of a part to state, a press that reaches the logic, and an app's languages |
 | `connections.spec.ts` | The Connections page from Your apps; a key connection made, its endpoint added and tried, with the key never on the page; a URL that is not https refused; an OAuth connection connected through the stand-in provider (port + 3) and called with its token; deleting only with the box ticked; the page in German for someone who chose no language; the editor's Connections panel listing an endpoint and asking the agent, with "Yours" in the top bar; an org with connections turned off: its page says so with no Try, and its app's editor names the org and says so too |
 | `feedback.spec.ts` | The editor's bug button: a feature request sent and emailed to the operator with the frame size, the box cleared; an empty one refused, and the sheet closed by its button |
 | `admin.spec.ts` | No Admin on Your apps for someone who is not one; an admin (a verified email listed in `admins`) reading a bug sent from the editor, marking it done and opening it again, and giving another person $3 of agent use |
