@@ -17,16 +17,44 @@ const NODE_PATH = /^\$\.(app|screens\.[A-Za-z_][\w-]*)(\.[A-Za-z_][\w-]*)*$/;
  */
 const WRITE_PATH = /^\$\.(app|screens\.[A-Za-z_][\w-]*)(\.[A-Za-z_][\w-]*)*(\.(<-[A-Za-z_][\w-]*|@id))?$/;
 
+/**
+ * The key no path, node or name may be: assigning it to an object sets the object's prototype instead of a key, so a
+ * write of it would be reported as made, and move the revision on, with nothing stored
+ */
+const UNSAFE_KEY = '__proto__';
+
+function isSafePath(path: string): boolean {
+    return !path.split('.').includes(UNSAFE_KEY);
+}
+
+/** Whether a value holds the key no node may have (`__proto__`), at any depth, or names a node so (`@id`) */
+function holdsUnsafeKey(value: unknown): boolean {
+    if (Array.isArray(value)) return value.some(holdsUnsafeKey);
+    if (!isRecord(value)) return false;
+    return Object.entries(value).some(([key, inner]) => key === UNSAFE_KEY || (key === '@id' && inner === UNSAFE_KEY) || holdsUnsafeKey(inner));
+}
+
+/**
+ * Whether an operation of a node write would write `__proto__`: as the key of a node it adds, as the name it sets
+ * (`….@id`), or as a key or a name inside its value. A path with such a step has no tree (`treeOf`)
+ */
+export function isUnsafeOperation(operation: unknown): boolean {
+    if (!isRecord(operation)) return false;
+    const path = operation['path'];
+    const names = typeof path === 'string' && path.endsWith('.@id') && operation['value'] === UNSAFE_KEY;
+    return operation['key'] === UNSAFE_KEY || names || holdsUnsafeKey(operation['value']);
+}
+
 /** The tree `ui_nodes_write` writes for a path of a node write: `app`, or the screen's name; undefined for any other path */
 export function treeOf(path: string): string | undefined {
-    if (!WRITE_PATH.test(path)) return undefined;
+    if (!WRITE_PATH.test(path) || !isSafePath(path)) return undefined;
     if (path === '$.app' || path.startsWith('$.app.')) return 'app';
     return path.split('.')[2];
 }
 
 /** The value at a node path of the assembled document, or undefined */
 export function nodeAt(document: JsonRecord, path: string): JsonRecord | undefined {
-    if (!NODE_PATH.test(path)) return undefined;
+    if (!NODE_PATH.test(path) || !isSafePath(path)) return undefined;
     const [top, screen, ...rest] = path.slice(2).split('.');
     // The runtime path of a screen's root node is `$.screens.<name>`; the document keeps it as `screens.<name>.root`
     let current: unknown = top === 'app' ? document['app'] : screenRoot(document, screen as string);
@@ -174,18 +202,66 @@ function nameOf(placed: Placed): string {
     return typeof id === 'string' ? id : placed.key;
 }
 
-/** The names a value's texts refer to as `#name`, each once */
-function namesIn(value: unknown, found = new Set<string>()): Set<string> {
-    if (typeof value === 'string') for (const match of value.matchAll(/#([A-Za-z_][\w-]*)/g)) found.add(match[1] as string);
-    else if (Array.isArray(value)) for (const inner of value) namesIn(inner, found);
-    else if (isRecord(value)) for (const inner of Object.values(value)) namesIn(inner, found);
+/** The name a reference starts with: `entry` for `#entry.hidden`; undefined for a text that is no reference */
+function leadingName(text: unknown): string | undefined {
+    return typeof text === 'string' ? /^#([A-Za-z_][\w-]*)(?![\w-])/.exec(text)?.[1] : undefined;
+}
+
+/** Where an `on` holds a reference: the event, the place in its list of commands (null for one command) and the key */
+export type OnPlace = readonly [event: string, index: number | null, key: 'target' | 'from'];
+
+/** The keys of an `on` command that hold a target (`#name.path`); its `value` is a literal and names nothing */
+const ON_REFERENCE_KEYS = ['target', 'from'] as const;
+
+/**
+ * The references of a node's `on`, where the runtime resolves them: the `target` and the `from` of each command. A
+ * text a command writes (`value: 'Issue #entry closed'`) is no reference
+ */
+function onReferences(on: unknown): { place: OnPlace; name: string }[] {
+    const found: { place: OnPlace; name: string }[] = [];
+    if (!isRecord(on)) return found;
+    for (const [event, entry] of Object.entries(on)) {
+        const commands: [number | null, unknown][] = Array.isArray(entry) ? entry.map((command, index) => [index, command]) : [[null, entry]];
+        for (const [index, command] of commands) {
+            if (!isRecord(command)) continue;
+            for (const key of ON_REFERENCE_KEYS) {
+                const name = leadingName(command[key]);
+                if (name !== undefined) found.push({ place: [event, index, key], name });
+            }
+        }
+    }
+    return found;
+}
+
+/** A hex colour, which a logic value keeps as a literal (stateui-app's `HEX_COLOR`) */
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+/** The keys of a logic unit whose text is a path, where `#fff` would be a node too */
+const LOGIC_PATH_KEYS = new Set(['path', 'target', 'from', 'into', 'form', 'record']);
+const NAME_IN_EXPRESSION = /#([A-Za-z_][\w-]*)/g;
+
+/**
+ * The names a logic unit refers to, where the engine resolves them: a text that is a reference as a whole (a trigger
+ * path, a command's target, a value such as `#title.value`; a hex colour in a value is a literal), every `#name` of a
+ * `{{ }}` template and of an `if` expression. A text that only holds `#name` among other words names nothing
+ */
+function logicNames(value: unknown, key = '', found = new Set<string>()): Set<string> {
+    if (typeof value === 'string') {
+        if (key === 'if') for (const match of value.matchAll(NAME_IN_EXPRESSION)) found.add(match[1] as string);
+        else if (value.includes('{{')) {
+            for (const template of value.matchAll(/\{\{([\s\S]*?)\}\}/g)) for (const match of (template[1] as string).matchAll(NAME_IN_EXPRESSION)) found.add(match[1] as string);
+        } else {
+            const name = leadingName(value);
+            if (name !== undefined && (LOGIC_PATH_KEYS.has(key) || !HEX_COLOR.test(value))) found.add(name);
+        }
+    } else if (Array.isArray(value)) for (const inner of value) logicNames(inner, key, found);
+    else if (isRecord(value)) for (const [inner, child] of Object.entries(value)) logicNames(child, inner, found);
     return found;
 }
 
 /**
  * Something that names a node as `#name`: a link or the `on` of a node of the same tree (links and `on` targets find a
- * name in their own tree), or a unit of the app's logic. `value` is what a rename rewrites: the link's target, or the
- * node's whole `on`
+ * name in their own tree), or a unit of the app's logic. `value` is what holds the name: the link's target, or the
+ * node's whole `on`, in which `at` lists the places a rename rewrites
  */
 export interface NamedBy {
     readonly kind: 'link' | 'on' | 'logic';
@@ -197,12 +273,15 @@ export interface NamedBy {
     readonly unit?: string;
     readonly tree?: string;
     readonly value?: unknown;
+    /** For an `on`: where it names this node. A rename rewrites these texts and nothing else of the `on` */
+    readonly at?: readonly OnPlace[];
 }
 
-/** A reference with the names it holds */
+/** A reference with the names it holds, and for an `on` where it holds each */
 interface Reference {
     readonly entry: NamedBy;
     readonly names: ReadonlySet<string>;
+    readonly places?: readonly { readonly place: OnPlace; readonly name: string }[];
 }
 
 /** Every `#name` reference of the app: the links and `on` entries of its nodes, and its logic units */
@@ -211,17 +290,19 @@ function referencesOf(document: JsonRecord, nodes: readonly Placed[]): Reference
     for (const placed of nodes) {
         for (const [key, value] of Object.entries(placed.node)) {
             if (!key.startsWith('<-') || typeof value !== 'string') continue;
-            const names = namesIn(value);
-            if (names.size > 0) found.push({ entry: { kind: 'link', path: `${placed.path}.${key}`, node: placed.path, tree: placed.tree, value }, names });
+            const name = leadingName(value);
+            if (name !== undefined) found.push({ entry: { kind: 'link', path: `${placed.path}.${key}`, node: placed.path, tree: placed.tree, value }, names: new Set([name]) });
         }
-        const names = namesIn(placed.node['on']);
-        if (names.size > 0) found.push({ entry: { kind: 'on', path: `${placed.path}.on`, node: placed.path, tree: placed.tree, value: placed.node['on'] }, names });
+        const places = onReferences(placed.node['on']);
+        if (places.length > 0) {
+            found.push({ entry: { kind: 'on', path: `${placed.path}.on`, node: placed.path, tree: placed.tree, value: placed.node['on'] }, names: new Set(places.map((each) => each.name)), places });
+        }
     }
     const logic = isRecord(document['logic']) ? document['logic'] : {};
     for (const [group, records] of Object.entries(logic)) {
         if (!isRecord(records)) continue;
         for (const [name, unit] of Object.entries(records)) {
-            const names = namesIn(unit);
+            const names = logicNames(unit);
             if (names.size > 0) found.push({ entry: { kind: 'logic', unit: `${group}.${name}` }, names });
         }
     }
@@ -231,7 +312,58 @@ function referencesOf(document: JsonRecord, nodes: readonly Placed[]): Reference
 /** What names a node: the links and `on` entries of its own tree and the logic units that hold `#<its name>` */
 function namedByOf(placed: Placed, references: readonly Reference[]): NamedBy[] {
     const name = nameOf(placed);
-    return references.filter((reference) => reference.names.has(name) && (reference.entry.kind === 'logic' || reference.entry.tree === placed.tree)).map((reference) => reference.entry);
+    return references
+        .filter((reference) => reference.names.has(name) && (reference.entry.kind === 'logic' || reference.entry.tree === placed.tree))
+        .map((reference) => (reference.places === undefined ? reference.entry : { ...reference.entry, at: reference.places.filter((each) => each.name === name).map((each) => each.place) }));
+}
+
+/** A name a node write gives a node while another node of the app has it */
+export interface NameClash {
+    readonly name: string;
+    /** The path of the operation that writes the name */
+    readonly path: string;
+    /** The node that has the name already */
+    readonly other: string;
+}
+
+/** The `@id`s a value of a node write holds, at any depth */
+function idsIn(value: unknown, found: string[] = []): string[] {
+    if (Array.isArray(value)) for (const inner of value) idsIn(inner, found);
+    else if (isRecord(value)) {
+        if (typeof value['@id'] === 'string') found.push(value['@id']);
+        for (const [key, inner] of Object.entries(value)) if (!SETTING_KEYS.has(key)) idsIn(inner, found);
+    }
+    return found;
+}
+
+/**
+ * The names the operations of a node write give (a `set` of a node's `@id`, or the `@id` of a node a value holds) that
+ * another node of the app has already, as its `@id` or else its key. The validator looks for an id twice in one tree
+ * only, while logic finds a name on any screen, so a name is one node's in the whole app. A node an operation writes
+ * over is not another node: a `set` or a `merge` leaves out the node at its path and those below it
+ */
+export function nameClashes(document: JsonRecord, operations: readonly unknown[]): NameClash[] {
+    const nodes = appNodes(document);
+    const clashes: NameClash[] = [];
+    for (const operation of operations) {
+        if (!isRecord(operation) || typeof operation['path'] !== 'string') continue;
+        const path = operation['path'];
+        const named = /^(.*)\.@id$/.exec(path);
+        let names: string[];
+        let own: (other: string) => boolean;
+        if (named !== null) {
+            names = operation['op'] === 'set' && typeof operation['value'] === 'string' ? [operation['value']] : [];
+            own = (other) => other === named[1];
+        } else {
+            names = idsIn(operation['value']);
+            own = operation['op'] === 'add' ? () => false : (other) => other === path || other.startsWith(`${path}.`);
+        }
+        for (const name of names) {
+            const other = nodes.find((placed) => nameOf(placed) === name && !own(placed.path));
+            if (other !== undefined) clashes.push({ name, path, other: other.path });
+        }
+    }
+    return clashes;
 }
 
 /** What a person sees of a part: its label, its title or its text */

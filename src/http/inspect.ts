@@ -1,5 +1,6 @@
 import { SCRIPT_TEXTS } from './text.js';
 import { LIBRARY_RANK_JS } from './libraryRank.js';
+import { MAX_NODE_OPERATIONS } from '../inspector/constants.js';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -13,7 +14,7 @@ import { LIBRARY_RANK_JS } from './libraryRank.js';
  * tool a drag on the layer pans the board (`magneticScreens.panBy`), which leaves the live app's own presses to it.
  * Every change goes to the server as one checked
  * `ui_nodes_write` (`POST /edit/<id>/nodes`) at the revision the page holds (`magneticShell.revision`), one write at a
- * time, and the app follows through its sync, as it does for the agent. A write refused because the app is at another
+ * time with the page's other writes of the app (`magneticShell.write`), and the app follows through its sync, as it does for the agent. A write refused because the app is at another
  * revision now (the agent or another window wrote it) reads the part again and says so in the person's words.
  *
  * - Select (S): hover outlines a node, a click selects it; the breadcrumb selects a parent; Escape lets go.
@@ -163,15 +164,16 @@ async function getJson(path) {
     return body;
 }
 
+/** The most operations one node write holds (the tool's limit): a rename that needs more is not sent */
+const MAX_NODE_OPERATIONS = ${MAX_NODE_OPERATIONS};
+
 /**
- * One checked write of nodes, after the ones before it: each goes at the revision the page holds then, which the
- * answer moves on. way is how a setting write is taken back: { what, operations }, kept as the one Undo step
+ * One checked write of nodes, after the page's writes before it (the inspector's, the Screens panel's, a view's): each
+ * goes at the revision the page holds then, which the answer moves on. way is how a setting write is taken back:
+ * { what, operations }, kept as the one Undo step
  */
-let writing = Promise.resolve();
 function writeNodes(operations, way) {
-    const sent = writing.then(() => sendNodes(operations, way));
-    writing = sent.catch(() => undefined);
-    return sent;
+    return shell.write((revision) => sendNodes(operations, way, revision));
 }
 
 /** What a refusal says in the person's words, by its code; any other shows the tool's message */
@@ -183,15 +185,14 @@ function refusalText(error, operations) {
     return error && error.message;
 }
 
-async function sendNodes(operations, way) {
+async function sendNodes(operations, way, revision) {
     says(T['inspect.saving']);
-    const revision = shell.revision();
-    const response = await fetch(base + '/nodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operations, ...(revision !== null && { revision }) }) });
+    const response = await fetch(base + '/nodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operations, revision }) });
     const body = await response.json().catch(() => ({}));
     if (response.status === 409) {
         // The app changed elsewhere: what is shown is read again, and the step back no longer fits
         forgetUndo();
-        await reread(true);
+        await reread(true, true);
         says(T['views.changedElsewhere']);
         return undefined;
     }
@@ -199,7 +200,7 @@ async function sendNodes(operations, way) {
         const first = Array.isArray(body.errors) ? body.errors.find((error) => error.severity !== 'warning') || body.errors[0] : undefined;
         says(refusalText(first, operations) || body.message || T['inspect.changeRefused'], true);
         // What the part may name is read again; the fields stay as the person left them
-        await reread(false);
+        await reread(false, true);
         return undefined;
     }
     // The revision moves on, which drops the step before; this write's own way back is kept from here
@@ -657,12 +658,24 @@ function nameSection(info, scope) {
     return children;
 }
 
-/** A value with every #old in its texts made #next: a link's target, or a node's on */
-function renamedIn(value, old, next) {
-    if (typeof value === 'string') return value.replace(new RegExp('#' + old + '(?![A-Za-z0-9_-])', 'g'), '#' + next);
-    if (Array.isArray(value)) return value.map((inner) => renamedIn(inner, old, next));
-    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, renamedIn(inner, old, next)]));
-    return value;
+/** A reference that starts with #old (#old.hidden) with the name made next; what follows the name stays */
+function renamedReference(text, old, next) {
+    return '#' + next + String(text).slice(old.length + 1);
+}
+
+/**
+ * What a rename writes for something that names the part: a link's target, or a node's on with only the places that
+ * name the part changed (entry.at: each a command's target or from). Every other text of the on, such as a value a
+ * command writes that happens to hold #old, stays as it is
+ */
+function renamedIn(entry, old, next) {
+    if (entry.kind !== 'on') return renamedReference(entry.value, old, next);
+    const on = JSON.parse(JSON.stringify(entry.value));
+    for (const [event, index, key] of entry.at || []) {
+        const command = index === null ? on[event] : on[event][index];
+        command[key] = renamedReference(command[key], old, next);
+    }
+    return on;
 }
 
 /**
@@ -681,14 +694,16 @@ async function applyName() {
     let operations;
     let back;
     if (next === '') {
-        if (namedBy.length > 0) { says(T['inspect.nameShape'], true); return; }
+        if (namedBy.length > 0) { says(fill(T['inspect.nameInUse'], { count: namedBy.length }), true); return; }
         operations = [{ op: 'remove', path: at }];
         back = [{ op: 'set', path: at, value: old }];
     } else {
         if (!NAME.test(next)) { says(T['inspect.nameShape'], true); return; }
         if (((node.scope && node.scope.takenNames) || []).includes(next)) { says(fill(T['inspect.nameTaken'], { name: next }), true); return; }
         if (namedBy.some((entry) => entry.kind === 'logic')) { says(T['inspect.nameFixed'], true); return; }
-        operations = [{ op: 'set', path: at, value: next }, ...namedBy.map((entry) => ({ op: 'set', path: entry.path, value: renamedIn(entry.value, old, next) }))];
+        // One write renames the part and everything that names it; more than the tool takes is said, not sent
+        if (1 + namedBy.length > MAX_NODE_OPERATIONS) { says(fill(T['inspect.nameTooMany'], { count: namedBy.length }), true); return; }
+        operations = [{ op: 'set', path: at, value: next }, ...namedBy.map((entry) => ({ op: 'set', path: entry.path, value: renamedIn(entry, old, next) }))];
         back = [{ op: 'set', path: at, value: old }, ...namedBy.map((entry) => ({ op: 'set', path: entry.path, value: entry.value }))];
     }
     if (await writeNodes(operations, { what: T['inspect.rename'], operations: back })) {
@@ -887,8 +902,13 @@ function settle() {
     for (const wait of [300, 1000, 2500]) setTimeout(refreshRect, wait);
 }
 
-/** A node and what it may name, read together; the page's revision is the one both were read at */
-async function readNode(path) {
+/**
+ * A node and what it may name, read together, once the page's writes sent so far are done: a read that started before
+ * a write of the page would show the part as it was before it. inWrite is true for a read a write makes itself (after
+ * a refusal), which does not wait for the write it is part of. The page's revision moves on to the one both were read at
+ */
+async function readNode(path, inWrite) {
+    if (!inWrite) await shell.written();
     const [info, scope] = await Promise.all([getJson('/node?path=' + encodeURIComponent(path)), getJson('/scope?path=' + encodeURIComponent(path))]);
     shell.revised(Math.min(info.revision, scope.revision));
     return { info, scope };
@@ -897,17 +917,18 @@ async function readNode(path) {
 /**
  * Reads the selected part and what it may name again, after a refusal or a write that changed more than a setting.
  * redraw draws its fields again; an open name field keeps what was typed. A part that is gone is let go of. With no
- * part to read, the app's revision alone is read (the screens answer it), so the next write is not refused again
+ * part to read, the app's revision alone is read (the screens answer it), so the next write is not refused again.
+ * inWrite is true when a write of the page reads again itself (readNode)
  */
-async function reread(redraw) {
+async function reread(redraw, inWrite) {
     const node = selected;
     let read;
     try {
         if (!node) throw new Error('nothing selected');
-        read = await readNode(node.path);
+        read = await readNode(node.path, inWrite);
     } catch {
         if (node && selected === node) unselect();
-        try { shell.revised((await getJson('/screens')).revision); } catch { /* the next write says so again */ }
+        await shell.readRevision();
         return;
     }
     if (selected !== node) return;
@@ -1282,7 +1303,13 @@ document.addEventListener('keydown', (event) => {
     editor.onRaised(onRaised);
     editor.onHeard(onHeard);
     // Any other write of the page (a property, the Screens panel, a view) moves the revision on and drops the Undo step
-    shell.onRevision((next) => { if (undoStep && next !== undoStep.revision) forgetUndo(); });
+    // A revision the page read (a view's load, a list read again) instead of getting as its own write's answer means
+    // the app may have changed elsewhere: the selected part is read again, so a setting built from what it shows
+    // (a layout, a rename) is not built from what the part was
+    shell.onRevision((next, read) => {
+        if (undoStep && next !== undoStep.revision) forgetUndo();
+        if (read && selected && selected.info.revision !== next) void reread(true);
+    });
     // The editor writes again what it shows each time it (re)loads
     editor.onReady(() => { showLibrary(); showFeed(); if (selected) showProperties(selected.info); else clearProperties(); });
     try {

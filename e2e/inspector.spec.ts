@@ -49,9 +49,13 @@ test.describe('The inspector', () => {
     async function settingsOf(page: Page, path: string): Promise<Record<string, unknown>> {
         return ((await (await page.request.get(`/edit/${editor.appId}/node?path=${encodeURIComponent(path)}`)).json()) as { settings: Record<string, unknown> }).settings;
     }
+    /** The revision the app is at, as another writer reads it */
+    async function revisionNow(page: Page): Promise<number> {
+        return ((await (await page.request.get(`/edit/${editor.appId}/screens`)).json()) as { revision: number }).revision;
+    }
     /** A write by another writer of the app (the agent, or another window): one checked write the page did not make */
     async function writeElsewhere(page: Page, operations: unknown[]): Promise<void> {
-        const response = await page.request.post(`/edit/${editor.appId}/nodes`, { data: { operations }, headers: { Origin: new URL(page.url()).origin } });
+        const response = await page.request.post(`/edit/${editor.appId}/nodes`, { data: { operations, revision: await revisionNow(page) }, headers: { Origin: new URL(page.url()).origin } });
         expect(response.status(), await response.text()).toBe(200);
     }
     const panel = (): Locator => editor.editor.getByRole('tabpanel');
@@ -99,6 +103,69 @@ test.describe('The inspector', () => {
         await expect(panel().getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Two');
     });
 
+    test('Rename changes only the targets that name the part, never a text that mentions the name, and a part in use keeps a name', async ({ page }) => {
+        // Arrange: One has a name; a button hides it and writes a text that holds the name into a field
+        const one = await pathOf(page, 'One');
+        const parent = one.replace(/\.children\.[^.]+$/, '');
+        await writeElsewhere(page, [
+            { op: 'set', path: `${one}.@id`, value: 'first' },
+            { op: 'add', path: parent, key: 'note', value: { component: 'textField', '@id': 'note', _label: 'Note' } },
+            {
+                op: 'add',
+                path: parent,
+                key: 'go',
+                value: {
+                    component: 'button',
+                    _title: 'Go',
+                    on: { press: [{ command: 'set', target: '#first.hidden', value: true }, { command: 'set', target: '#note.value', value: 'see #first' }] }
+                }
+            }
+        ]);
+        await select(page, 'One');
+        await expect(panel().getByText('Named first, used in 1 places', { exact: true })).toBeVisible();
+
+        // Act
+        await panel().getByRole('button', { name: 'Rename', exact: true }).click();
+        const name = panel().getByRole('textbox', { name: 'Rename', exact: true });
+        await name.fill('opening');
+        await name.press('Enter');
+        await panel().getByRole('button', { name: 'Save', exact: true }).click();
+
+        // Assert: the target follows the name; the text the button writes is the person's and stays
+        await expect(panel().getByText('Named opening, used in 1 places', { exact: true })).toBeVisible();
+        expect((await settingsOf(page, `${parent}.children.go`))['on']).toEqual({
+            press: [{ command: 'set', target: '#opening.hidden', value: true }, { command: 'set', target: '#note.value', value: 'see #first' }]
+        });
+
+        // An emptied name is not written while something names the part, and the line says why
+        await panel().getByRole('button', { name: 'Rename', exact: true }).click();
+        const again = panel().getByRole('textbox', { name: 'Rename', exact: true });
+        await again.fill('');
+        await again.press('Enter');
+        await panel().getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(editor.editor.getByText('This part is used in 1 places, so it keeps a name', { exact: true })).toBeVisible();
+        expect((await settingsOf(page, one))['@id']).toBe('opening');
+    });
+
+    test('the selected part is read again when the page reads the app at a later revision, so a change is not built from what the part was', async ({ page }) => {
+        // Arrange: One is selected
+        const one = await pathOf(page, 'One');
+        const two = await pathOf(page, 'Two');
+        await select(page, 'One');
+        const text = panel().getByRole('textbox', { name: 'Text', exact: true });
+
+        // Act: another writer changes the part; the page reads the new document and takes its revision
+        await writeElsewhere(page, [{ op: 'set', path: `${one}._text`, value: 'Uno' }, { op: 'set', path: `${two}._text`, value: 'Dos' }]);
+        await expect(editor.app.getByText('Uno', { exact: true })).toBeVisible();
+
+        // Assert: the inspector shows the part as the app holds it, and the next change is written at once
+        await expect(text).toHaveValue('Uno');
+        await text.fill('Un');
+        await text.press('Enter');
+        await expect(editor.app.getByText('Un', { exact: true })).toBeVisible();
+        expect((await settingsOf(page, two))['_text']).toBe('Dos');
+    });
+
     test('Cancel leaves the name as it was, another change of the page drops Undo, and a part a rule names is not renamed', async ({ page }) => {
         // Arrange
         const one = await pathOf(page, 'One');
@@ -129,7 +196,7 @@ test.describe('The inspector', () => {
 
         // A rule that names the part: the unit is listed, and Rename says why it is off
         const ruled = await page.request.post(`/edit/${editor.appId}/views/logic`, {
-            data: { unit: 'rules.showAgain', value: { when: { path: '#second.hidden', is: true }, do: [{ command: 'set', target: '#second.hidden', value: false }] } },
+            data: { unit: 'rules.showAgain', revision: await revisionNow(page), value: { when: { path: '#second.hidden', is: true }, do: [{ command: 'set', target: '#second.hidden', value: false }] } },
             headers: { Origin: new URL(page.url()).origin }
         });
         expect(ruled.status(), await ruled.text()).toBe(200);
@@ -142,9 +209,11 @@ test.describe('The inspector', () => {
     });
 
     test('a change after the app changed elsewhere is not written: the part is read again and the person is told in their words', async ({ page }) => {
-        // Arrange: One is selected, then another writer changes the app
+        // Arrange: One is selected, then another writer changes the app before the page has read it again (the read
+        // of the screens, which the page takes the app's revision from with each new document, does not get through)
         const two = await pathOf(page, 'Two');
         await select(page, 'One');
+        await page.route('**/screens', (route) => (route.request().method() === 'GET' ? route.abort() : route.continue()));
         await writeElsewhere(page, [{ op: 'set', path: `${two}._text`, value: 'Deux' }]);
         await expect(editor.app.getByText('Deux', { exact: true })).toBeVisible();
         const text = panel().getByRole('textbox', { name: 'Text', exact: true });

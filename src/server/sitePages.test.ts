@@ -54,8 +54,12 @@ describe("Magnetic's own pages, edited", () => {
     const get = (path: string, cookie?: string): Promise<Response> => fetch(`${magnetic.origin}${path}`, { redirect: 'manual', headers: cookie === undefined ? {} : { Cookie: cookie } });
     const post = (path: string, cookie: string): Promise<Response> =>
         fetch(`${magnetic.origin}${path}`, { method: 'POST', redirect: 'manual', headers: { Cookie: cookie, Origin: magnetic.origin, 'Content-Type': 'application/x-www-form-urlencoded' }, body: '' });
-    const write = (appId: string, cookie: string, operations: unknown[]): Promise<Response> =>
-        fetch(`${magnetic.origin}/edit/${appId}/nodes`, { method: 'POST', headers: { Cookie: cookie, Origin: magnetic.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ operations }) });
+    /** A node write at the revision the app is at, read as a page reads it (the screens answer it) */
+    const write = async (appId: string, cookie: string, operations: unknown[]): Promise<Response> => {
+        const read = await get(`/edit/${appId}/screens`, cookie);
+        const revision = read.ok ? ((await read.json()) as { revision: number }).revision : 0;
+        return fetch(`${magnetic.origin}/edit/${appId}/nodes`, { method: 'POST', headers: { Cookie: cookie, Origin: magnetic.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ operations, revision }) });
+    };
     /** The document a page serves, as its HTML carries it */
     const served = async (path: string, cookie?: string): Promise<{ document: Record<string, unknown>; published: boolean }> => {
         const html = await (await get(path, cookie)).text();

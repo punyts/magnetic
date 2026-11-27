@@ -1,6 +1,50 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A rename changes only the places that name the part, and a write of the app always says the revision it was
+  made at.** Fixes to stage L1 of docs/design/magnetic-editor-links-and-presses.md, found in review.
+  - Fix: `namedBy` of `GET /scope` counted every `#word` in every text of a node's `on` and of a logic unit, and
+    Rename rewrote them all, so a text a button writes ("Issue #entry closed") was changed with the name, and a rule
+    whose message held the name turned Rename off. A name now counts only where the runtime resolves it: a link's
+    target, the `target` and `from` of an `on` command, and in a logic unit a text that is a reference as a whole
+    (a hex colour in a value is a literal), a `{{ }}` template and an `if`. An `on` entry answers `at`, the places
+    that name the part (`[event, index | null, 'target' | 'from']`), and Rename rewrites those and nothing else.
+  - Fix: an emptied name of a part something names said `inspect.nameShape`; it says `inspect.nameInUse` ("This part
+    is used in {count} places, so it keeps a name").
+  - Fix: `POST /nodes` took 20 operations, so a part 20 others name could not be renamed. It takes what
+    `ui_nodes_write` takes (`MAX_NODE_OPERATIONS`, 50), and a rename that needs more says `inspect.nameTooMany`
+    instead of being sent.
+  - Breaking. `POST /nodes`, `POST /screens` and the changes of `POST views/add`, `views/theme` and `views/logic`
+    that write the app answer 400 without `revision` as a whole number; they used the app's current revision
+    instead, so the write won unseen. `views/add` and `views/theme` take the revision too (they wrote at the
+    current one), check it before they make a dataset, a module or a theme, and answer `appRevision` only when the
+    app was written (a theme's tokens, a module's unit and a new model answer none).
+  - Fix: the page reads the app's revision when it loads (`magneticShell.readRevision`), and every write of the app
+    by the inspector, the Screens panel and the views goes through `magneticShell.write`, one at a time at the
+    revision the one before left, so two of the page's own changes no longer leave at the same revision.
+    `revised` never moves the revision back (an answer read before a write of the page and arriving after it put
+    the page one behind), and the inspector reads a part only once the writes sent so far are done.
+  - Fix: a revision the page reads instead of getting as its own write's answer (the Logic view's load, the screens
+    read again) hid a change made elsewhere from the inspector. `onRevision` listeners are told (`read`), and the
+    inspector reads its selected part again.
+  - The page follows the app: the Screens panel reads the screens with every new document (a turn of the agent,
+    another window) and the page takes the revision it was read at, so the first change by hand after a turn of the
+    agent is not a conflict now that every write carries a revision. A write is a 409 only when the app changed and
+    the page has not read it yet.
+  - Fix: `POST /nodes` holds a name to one node of the whole app. A name written (`….@id`, or the `@id` of a node in
+    a value) that another node has, as its `@id` or else its key, on any screen or the app node, is 400 with
+    `SUI-NODE-ID-TWICE` (`nameClashes`); the validator looks at ids of one tree.
+  - Fix: `__proto__` as a step of a path, a key of a value or a name is 400; it was answered as written and moved
+    the revision on with nothing stored.
+  - Tests: `src/inspector/editInfo.test.ts` ("should count a name only where the runtime resolves it…", "should
+    count a logic unit that names a part in a path…", "should find a name a node write gives while another node of
+    the app has it…", "should give no tree and no node for a path with a __proto__ step…"),
+    `src/server/inspectRoutes.test.ts` ("should refuse a node write and a screen change without the revision…",
+    "should refuse a name another node of the app has…", "should refuse __proto__…", "should take a write of more
+    than twenty operations…", "should not count a text that only holds #name…"), `src/server/viewRoutes.test.ts`
+    (the theme, logic and + tests), `e2e/inspector.spec.ts` ("Rename changes only the targets that name the
+    part…", "the selected part is read again when the page reads the app at a later revision…", "a change after the app
+    changed elsewhere is not written…").
 - **A part with a name shows it in the inspector and can be renamed by hand.** Stage L1 of
   docs/design/magnetic-editor-links-and-presses.md. A part that has an `@id` ends its Properties tab with its name
   line: "Named addBook", "used in 2 places" when something names it, each place listed (a part's is a button that
@@ -9,7 +53,7 @@
   that no other part of the app has it, on any screen (`inspect.nameTaken`; the validator's `SUI-NODE-ID-TWICE`
   looks at one tree). One `POST /nodes` writes the `@id` and every link and `on` target of the part's own tree that
   names it. A part a logic unit names has Rename off and says "A rule names this part". An emptied name removes the
-  `@id` while nothing names the part. Texts in en, de, fr and es. Tests: `e2e/inspector.spec.ts` ("a named part
+  `@id` while nothing names the part, and says that the part is in use otherwise. Texts in en, de, fr and es. Tests: `e2e/inspector.spec.ts` ("a named part
   shows its name…", "Cancel leaves the name as it was…").
 - **Undo takes the last name written back.** The inspector keeps the inverse of its last setting write and shows
   "Undo: Rename" at the top of the Properties tab. It is one step, one `POST /nodes` at the page's revision; any
@@ -19,13 +63,14 @@
   part shows its name…", "…another change of the page drops Undo…").
 - **The page holds one revision of the app, and a change made elsewhere is said in words.** Breaking. The inspector
   sent no revision, so its writes always won. Now `magneticShell` holds the app's revision (`revision`, `revised`,
-  `onRevision`): the inspector sets it from `GET /node` and `GET /scope` and from each `POST /nodes` answer, the
-  Screens panel from `POST /screens` (which now answers `revision` and takes one), the views from the
-  `appRevision` that `POST views/add`, `views/theme` and `views/logic` now answer, and the Logic view from
-  `GET views/logic`; each sends it with its next write of the app. A person's own changes do not conflict with
+  `onRevision`, `readRevision`, `write`): it is read when the page loads, the inspector sets it from `GET /node`
+  and `GET /scope` and from each `POST /nodes` answer, the Screens panel from `POST /screens` (which now answers
+  `revision` and takes one), the views from the `appRevision` that `POST views/add`, `views/theme` and
+  `views/logic` answer when they wrote the app, and the Logic view from `GET views/logic`; each sends it with its
+  next write of the app. A person's own changes do not conflict with
   each other; a write by the agent or another window in between answers 409, the part (or the screens) is read
-  again and the status line says `views.changedElsewhere`. The inspector's writes go one at a time, so two
-  settings changed together do not conflict. After a refusal (400) what the part may name is read again and the
+  again and the status line says `views.changedElsewhere`. The page's writes of the app go one at a time
+  (`magneticShell.write`), so two changes made together do not conflict. After a refusal (400) what the part may name is read again and the
   fields stay as typed. Tests: `src/server/inspectRoutes.test.ts` ("should answer the revision a change to the
   screens left…"), `src/server/viewRoutes.test.ts` ("should make a model, a dataset bound in the app…"),
   `e2e/inspector.spec.ts` ("a change after the app changed elsewhere is not written…").

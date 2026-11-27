@@ -1,4 +1,4 @@
-import { bindingsOf, linkWrites, nameFrom, nodeAt, scopeOf, slotsOf, treeOf } from './editInfo.js';
+import { bindingsOf, isUnsafeOperation, linkWrites, nameClashes, nameFrom, nodeAt, scopeOf, slotsOf, treeOf } from './editInfo.js';
 
 /** The shapes of the components the app places, as the catalog holds them */
 const SHAPES = {
@@ -77,6 +77,23 @@ describe('What the inspector writes and what a node may name', () => {
         expect(treeOf(`${HOME}.entry.<->value`)).toBeUndefined();
         expect(treeOf(`${HOME}.entry.@name`)).toBeUndefined();
         expect(treeOf('$.data.books.<-value')).toBeUndefined();
+    });
+
+    it('should give no tree and no node for a path with a __proto__ step, and find the key and the name in a value', () => {
+        // Arrange: JSON text makes __proto__ a key of the value's own, as a request body does
+        const merged = JSON.parse('{ "op": "merge", "path": "$.app", "value": { "children": { "a": { "__proto__": { "x": 1 } } } } }') as unknown;
+
+        // Act and Assert
+        expect(treeOf(`${HOME}.entry.__proto__`)).toBeUndefined();
+        expect(treeOf('$.screens.__proto__.children.a')).toBeUndefined();
+        expect(treeOf(`${HOME}.__proto__.@id`)).toBeUndefined();
+        expect(nodeAt(DOCUMENT, `${HOME}.entry.__proto__`)).toBeUndefined();
+        expect(isUnsafeOperation(merged)).toBe(true);
+        expect(isUnsafeOperation({ op: 'set', path: `${HOME}.entry`, value: { component: 'text', '@id': '__proto__' } })).toBe(true);
+        expect(isUnsafeOperation({ op: 'set', path: `${HOME}.entry.@id`, value: '__proto__' })).toBe(true);
+        expect(isUnsafeOperation({ op: 'add', path: HOME, key: '__proto__', value: { component: 'text' } })).toBe(true);
+        expect(isUnsafeOperation({ op: 'set', path: `${HOME}.entry`, value: { component: 'text', _text: '__proto__', children: {} } })).toBe(false);
+        expect(isUnsafeOperation({ op: 'set', path: `${HOME}.entry._text`, value: '__proto__' })).toBe(false);
     });
 
     it('should find a node only at a plain node path, a slot and a cell included', () => {
@@ -196,14 +213,87 @@ describe('What the inspector writes and what a node may name', () => {
         // Assert
         expect(form).toEqual([
             { kind: 'link', path: `${HOME}.heading.<-hidden`, node: `${HOME}.heading`, tree: 'home', value: '#entry.hidden' },
-            { kind: 'on', path: `${HOME}.reset.on`, node: `${HOME}.reset`, tree: 'home', value: DOCUMENT.screens.home.root.children.reset.on }
+            { kind: 'on', path: `${HOME}.reset.on`, node: `${HOME}.reset`, tree: 'home', value: DOCUMENT.screens.home.root.children.reset.on, at: [['press', 0, 'target']] }
         ]);
-        expect(heading).toEqual([{ kind: 'on', path: `${HOME}.reset.on`, node: `${HOME}.reset`, tree: 'home', value: expect.any(Object) }]);
+        expect(heading).toEqual([{ kind: 'on', path: `${HOME}.reset.on`, node: `${HOME}.reset`, tree: 'home', value: expect.any(Object), at: [['press', 1, 'target']] }]);
         expect(button).toEqual([{ kind: 'logic', unit: 'rules.addBookPressed' }]);
         // A link of another screen names that screen's own part; logic finds the name on any screen
         expect(field).toEqual([{ kind: 'logic', unit: 'rules.addBookPressed' }]);
         expect(aboutField).toEqual([{ kind: 'link', path: '$.screens.about.children.list.<-_text', node: '$.screens.about.children.list', tree: 'about', value: '#textField.value' }, { kind: 'logic', unit: 'rules.addBookPressed' }]);
         expect(plain).toEqual([]);
+    });
+
+    it('should count a name only where the runtime resolves it: a target or a from of an on, never a text a command writes', () => {
+        // Arrange: a button that writes texts holding #entry and a colour, copies from the part and tells it to reset
+        const on = {
+            press: [
+                { command: 'set', target: '$.data.draft.note', value: 'Issue #entry closed, see #shown' },
+                { command: 'set', target: '$.data.draft.colour', value: '#entry' },
+                { command: 'set', target: '$.data.draft.pages', from: '#entry.status' },
+                { command: 'reset', target: '#entry' }
+            ],
+            change: { command: 'navigate', target: 'about', value: { from: '#entry' } }
+        };
+        const document = structuredClone(DOCUMENT) as typeof DOCUMENT;
+        (document.screens.home.root.children.reset as Record<string, unknown>)['on'] = on;
+        (document.screens.home.root.children.plain as Record<string, unknown>)['on'] = { press: { command: 'set', target: '$.data.draft.note', value: 'only a text with #entry.hidden in it' } };
+        (document.screens.home.root.children.heading as Record<string, unknown>)['<-hidden'] = '$.data.draft.hidden';
+
+        // Act
+        const form = scopeOf(document, `${HOME}.entry`, SHAPES)?.namedBy;
+        const heading = scopeOf(document, `${HOME}.heading`, SHAPES)?.namedBy;
+
+        // Assert: the two places of reset's on that name the form, and nothing for a text that mentions a name
+        expect(form).toEqual([{ kind: 'on', path: `${HOME}.reset.on`, node: `${HOME}.reset`, tree: 'home', value: on, at: [['press', 2, 'from'], ['press', 3, 'target']] }]);
+        expect(heading).toEqual([]);
+    });
+
+    it('should count a logic unit that names a part in a path, a value that is a reference or an expression, and not one that only writes its name in a text', () => {
+        // Arrange
+        const document = structuredClone(DOCUMENT) as Record<string, unknown>;
+        document['logic'] = {
+            rules: {
+                says: { when: { path: '$.data.books' }, do: [{ command: 'notify', target: 'saved', value: 'Saved by #addBook, see #entry' }] },
+                paints: { when: { path: '$.data.books' }, do: [{ command: 'set', target: '$.data.draft.colour', value: '#add' }] },
+                reads: { when: { path: '$.data.books' }, do: [{ command: 'set', target: '$.data.draft.title', value: '#shown.hidden' }] },
+                counts: { when: { path: '$.data.books', if: '#entry.status == "sent"' }, do: [{ command: 'set', target: '$.data.draft.pages', value: '{{ size($.data.books) }} of #banner' }] },
+                clears: { when: { path: '$.data.books' }, do: [{ command: 'reset', target: '#add' }] }
+            }
+        };
+        (document['screens'] as typeof DOCUMENT.screens).home.root.children.plain = { component: 'panel', '@id': 'add' } as never;
+        const unitsOf = (path: string): unknown[] => (scopeOf(document, path, SHAPES)?.namedBy ?? []).filter((entry) => entry.kind === 'logic').map((entry) => entry.unit);
+
+        // Act and Assert: a text among words names nothing; #add is a colour as a value and a part as a target
+        expect(unitsOf(`${HOME}.entry.actions`)).toEqual([]);
+        expect(unitsOf(`${HOME}.entry`)).toEqual(['rules.counts']);
+        expect(unitsOf(`${HOME}.heading`)).toEqual(['rules.reads']);
+        expect(unitsOf(`${HOME}.plain`)).toEqual(['rules.clears']);
+        expect(unitsOf('$.app.children.banner')).toEqual([]);
+    });
+
+    it('should find a name a node write gives while another node of the app has it, as its id or its key, on any screen', () => {
+        // Act
+        const otherTree = nameClashes(DOCUMENT, [{ op: 'set', path: '$.app.@id', value: 'entry' }]);
+        const key = nameClashes(DOCUMENT, [{ op: 'set', path: `${HOME}.again.@id`, value: 'second' }]);
+        const carried = nameClashes(DOCUMENT, [{ op: 'add', path: `${HOME}.plain`, key: 'x', value: { component: 'text', '@id': 'banner' } }]);
+        const nested = nameClashes(DOCUMENT, [{ op: 'set', path: '$.screens.about.children.list', value: { component: 'panel', children: { inner: { component: 'text', '@id': 'shown' } } } }]);
+        const free = nameClashes(DOCUMENT, [
+            { op: 'set', path: `${HOME}.again.@id`, value: 'again' },
+            { op: 'set', path: `${HOME}.heading.@id`, value: 'shown' },
+            { op: 'set', path: `${HOME}.heading`, value: { component: 'text', '@id': 'shown', _text: 'Title' } },
+            { op: 'merge', path: `${HOME}.entry`, value: { '@id': 'entry' } },
+            { op: 'remove', path: `${HOME}.heading.@id` },
+            { op: 'set', path: `${HOME}.again._text`, value: 'entry' },
+            // The form's key is entry-less: a node with an @id is not found by its key, so heading is free
+            { op: 'set', path: `${HOME}.second.@id`, value: 'heading' }
+        ]);
+
+        // Assert
+        expect(otherTree).toEqual([{ name: 'entry', path: '$.app.@id', other: `${HOME}.entry` }]);
+        expect(key).toEqual([{ name: 'second', path: `${HOME}.again.@id`, other: `${HOME}.second` }]);
+        expect(carried).toEqual([{ name: 'banner', path: `${HOME}.plain`, other: '$.app.children.banner' }]);
+        expect(nested).toEqual([{ name: 'shown', path: '$.screens.about.children.list', other: `${HOME}.heading` }]);
+        expect(free).toEqual([]);
     });
 
     it('should answer nothing for a path that is no node, and never anything of $.server', () => {

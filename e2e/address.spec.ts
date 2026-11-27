@@ -11,7 +11,8 @@ const panel = (editor: EditorPage): Locator => editor.editor.locator('*')
 
 /** Adds a screen through the editor's own route, as the Screens panel does */
 async function addScreen(page: Page, appId: string, name: string): Promise<void> {
-    const answer = await page.request.post(`/edit/${appId}/screens`, { headers: { Origin: new URL(page.url()).origin }, data: { action: 'add', name } });
+    const { revision } = (await (await page.request.get(`/edit/${appId}/screens`)).json()) as { revision: number };
+    const answer = await page.request.post(`/edit/${appId}/screens`, { headers: { Origin: new URL(page.url()).origin }, data: { action: 'add', name, revision } });
     expect(answer.ok()).toBe(true);
 }
 

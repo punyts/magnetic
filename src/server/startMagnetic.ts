@@ -60,9 +60,9 @@ import type { ServerOrg } from '../orgs/ServerOrgs.js';
 import { Stripe } from '../billing/Stripe.js';
 import type { StripeOptions } from '../billing/Stripe.js';
 import { orgTextsOf } from '../http/orgText.js';
-import { bindingsOf, childPlacements, layoutTypeOf, logicOf, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
+import { bindingsOf, childPlacements, isUnsafeOperation, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
-import { COMPONENT_CATEGORIES, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
+import { COMPONENT_CATEGORIES, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { SitePages } from '../pages/SitePages.js';
 import { LAYOUTS } from '@punyts/stateui-app/core';
 import { EDITOR, EDITOR_APP, EditorApps } from '../editor/EditorApp.js';
@@ -151,9 +151,10 @@ const MAX_TURN_BYTES = 16_384;
 const MAX_REQUEST_CHARS = 4000;
 /** The routes of the editor's inspector under `/edit/<id>` */
 const INSPECT_ROUTES = new Set(['/node', '/scope', '/nodes', '/components', '/state', '/trace', '/screens']);
-/** The largest node write the inspector sends, and its most operations */
+/** The largest node write the inspector sends; its most operations are the tool's (`MAX_NODE_OPERATIONS`) */
 const MAX_NODE_WRITE_BYTES = 65_536;
-const MAX_NODE_OPERATIONS = 20;
+/** What a write of the app without the revision it was made at is told: a write is never made at whatever the app is at now */
+const REVISION_NEEDED = 'Send "revision": the revision of the app the change was made at, a whole number.';
 /** A state or node path a person points the agent at ("Ask the agent" in the State tab), and how many a turn takes */
 const FOCUS_PATH = /^\$\.(data|app|screens)(\.[A-Za-z0-9_-]{1,64}){0,16}$/;
 const MAX_FOCUS = 5;
@@ -2174,7 +2175,32 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 sendJson(response, 400, { message: `Send 1 to ${MAX_NODE_OPERATIONS} operations, each with a node path of one screen ("$.screens.<name>…") or of the app node ("$.app…").` });
                 return;
             }
-            const expected = isRecord(body) && typeof body['revision'] === 'number' ? body['revision'] : app.revision;
+            // The revision the person saw is part of the change: without it the write would land on a tree they have not read
+            const expected = isRecord(body) ? body['revision'] : undefined;
+            if (typeof expected !== 'number' || !Number.isInteger(expected)) {
+                sendJson(response, 400, { message: REVISION_NEEDED });
+                return;
+            }
+            if (operations.some(isUnsafeOperation)) {
+                sendJson(response, 400, { message: 'A key or a name of a node cannot be "__proto__".' });
+                return;
+            }
+            // A name is one node's in the whole app: the validator looks at one tree, logic finds a name on any screen
+            if (operations.some((operation) => isRecord(operation) && typeof operation['path'] === 'string' && (operation['path'].endsWith('.@id') || JSON.stringify(operation['value'] ?? null).includes('"@id"')))) {
+                const { document } = await services.instanceViews.message(app, 'attach');
+                const clashes = nameClashes(document as Record<string, unknown>, operations);
+                if (clashes.length > 0) {
+                    const errors = clashes.map((clash) => ({
+                        code: 'SUI-NODE-ID-TWICE',
+                        severity: 'error',
+                        message: `The name "${clash.name}" at ${clash.path} is the name of another node of the app too, at ${clash.other}`,
+                        path: clash.path,
+                        statePath: clash.path
+                    }));
+                    sendJson(response, 400, { message: (errors[0] as { message: string }).message, errors });
+                    return;
+                }
+            }
             const write = tools.find((tool) => tool.name === 'ui_nodes_write');
             if (write === undefined) throw new HttpError(500, 'No node write tool', 'internal');
             const outcome = await write.run({ app: app.name, screen: tree, expectedRevision: expected, operations } as never);
@@ -2198,7 +2224,11 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             const to = isRecord(body) && typeof body['to'] === 'string' ? body['to'] : '';
             const order = isRecord(body) && Array.isArray(body['order']) ? body['order'].filter((item): item is string => typeof item === 'string') : [];
             const title = isRecord(body) && typeof body['title'] === 'string' ? body['title'].trim() : '';
-            const expectedRevision = isRecord(body) && typeof body['revision'] === 'number' ? body['revision'] : app.revision;
+            const expectedRevision = isRecord(body) ? body['revision'] : undefined;
+            if (typeof expectedRevision !== 'number' || !Number.isInteger(expectedRevision)) {
+                sendJson(response, 400, { message: REVISION_NEEDED });
+                return;
+            }
             const call = async (tool: string, args: Record<string, unknown>): Promise<void> => {
                 const found = tools.find((candidate) => candidate.name === tool);
                 if (found === undefined) throw new HttpError(500, `No tool ${tool}`, 'internal');

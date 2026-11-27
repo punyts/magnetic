@@ -145,18 +145,38 @@ async function getJson(path) {
     return body;
 }
 /**
- * A change through the person's tools; the answer, or undefined after saying why it was refused. A change refused
- * because what it changes is at another revision now (the agent or another window wrote it: 409) is not the person's
- * mistake: what they see is read again (reread, or else the view's own load) and they are told so in their words, not
- * the tool's, which are written for the agent
+ * Whether a change writes the app itself, and so goes at the app's revision the page holds: a unit of the app's own
+ * logic, a + of the tree that puts a part to use in the app (all but a new model), a theme taken into or out of use.
+ * A theme's tokens, a module's unit, a dataset's records and a model's fields are parts with revisions of their own
  */
-async function change(what, body, reread) {
+function writesApp(what, body) {
+    if (what === 'logic') return body.module === undefined;
+    if (what === 'add') return body.what !== 'model';
+    if (what === 'theme') return body.action !== 'write';
+    return false;
+}
+
+/**
+ * A change through the person's tools; the answer, or undefined after saying why it was refused. A change of the app
+ * itself (writesApp) is made after the page's writes before it and carries the app's revision the page holds then
+ * (magneticShell.write). A change refused because what it changes is at another revision now (the agent or another
+ * window wrote it: 409) is not the person's mistake: what they see is read again (reread, or else the view's own
+ * load), with the app's revision, and they are told so in their words, not the tool's, which are written for the agent
+ */
+function change(what, body, reread) {
+    if (!writesApp(what, body)) return sendChange(what, body, reread);
+    return shell.write((revision) => sendChange(what, { ...body, revision }, reread, true));
+}
+
+async function sendChange(what, body, reread, ofApp) {
     says(T['views.saving']);
     try {
         const response = await fetch(base + '/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const answer = await response.json().catch(() => ({}));
         if (response.status === 409) {
             try { await (reread ? reread() : load()); } catch { /* what shows stays; the sentence says to try again */ }
+            // The next try goes at the revision the app is at now; what the inspector shows of it is read again too
+            if (ofApp) await shell.readRevision();
             says(T['views.changedElsewhere'], true);
             return undefined;
         }
@@ -165,7 +185,7 @@ async function change(what, body, reread) {
             says((first && first.message) || answer.message || T['views.refused'], true);
             return undefined;
         }
-        // The page's one revision of the app: a + of the tree, a theme taken into use or a unit written moved it on
+        // The page's one revision of the app: the answer of a change that wrote the app has the one it left
         shell.revised(answer.appRevision);
         says(T['views.saved']);
         setTimeout(() => { if (said === T['views.saved']) says(''); }, 1500);
@@ -687,15 +707,23 @@ function above(node, levels) {
 }
 /** A + made something: the tree again, and the app's views, as its document may have changed */
 async function added() { closeSide(); shell.editorChanged(); await loadGraph(); }
-async function post(path, body) {
-    says(T['views.saving']);
-    try {
-        const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
-        const answer = await response.json().catch(() => ({}));
-        if (!response.ok) { says(answer.message || T['views.refused'], true); return undefined; }
-        says(T['views.saved']);
-        return answer;
-    } catch { says(T['views.refused'], true); return undefined; }
+/**
+ * A screen added from the tree's +, through the Screens panel's route: a write of the app, after the page's writes
+ * before it and at the revision the page holds then (magneticShell.write). The answer, or undefined after saying why not
+ */
+function addScreen(name) {
+    return shell.write(async (revision) => {
+        says(T['views.saving']);
+        try {
+            const response = await fetch('/edit/' + encodeURIComponent(appId) + '/screens', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ action: 'add', name, revision }) });
+            const answer = await response.json().catch(() => ({}));
+            if (response.status === 409) { await shell.readRevision(); says(T['views.changedElsewhere'], true); return undefined; }
+            if (!response.ok) { says(answer.message || T['views.refused'], true); return undefined; }
+            shell.revised(answer.revision);
+            says(T['views.saved']);
+            return answer;
+        } catch { says(T['views.refused'], true); return undefined; }
+    });
 }
 function namesOf(kind) { return graph.nodes.filter((node) => node.kind === kind && node.parent && node.parent.split('.').length === 2).map(nameOf); }
 
@@ -748,7 +776,7 @@ async function addUnder(node) {
                 });
             case 'screen':
                 return addForm(node, T['views.new.screen'], { name: T['views.name'] }, async (form) => {
-                    if (await post('/edit/' + encodeURIComponent(appId) + '/screens', { action: 'add', name: (form.name || '').trim() })) await added();
+                    if (await addScreen((form.name || '').trim())) await added();
                 });
             case 'binding': {
                 const bound = new Set(graph.nodes.filter((each) => each.kind === 'binding').map((each) => each.note));
@@ -1375,8 +1403,9 @@ async function loadLogic() {
     try { answer = await getJson('/logic'); } catch (error) { if (turn === readTurn) says(error.message, true); return; }
     if (turn !== readTurn) return;
     logic = answer;
-    // What the Logic view draws from is the app at this revision: its writes go at the one the page holds
-    shell.revised(answer.revision);
+    // What the Logic view draws from is the app at this revision, and its writes go at the one the page holds. The
+    // page read it here, so what the inspector shows of a part is read again when this moves the revision on
+    shell.revised(answer.revision, true);
     if (view !== 'logic' || !(await enterPage('logic')) || view !== 'logic') return;
     drawLogic();
 }
@@ -1435,7 +1464,7 @@ async function logicHeard(name, payload) {
 
 /** Sets a unit, or removes it (value null), through the person's tools; true when it was written */
 async function writeUnit(id, value) {
-    const answer = await change('logic', { unit: id, revision: shell.revision(), ...(value === null ? { remove: true } : { value }) });
+    const answer = await change('logic', { unit: id, ...(value === null ? { remove: true } : { value }) });
     if (!answer) return false;
     shell.editorChanged();
     closeSide();

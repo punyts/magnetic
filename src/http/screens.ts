@@ -44,7 +44,7 @@ import { SCRIPT_TEXTS } from './text.js';
  *   or typed, pushes an entry; the board following the view replaces it. Back and Forward choose the screen and set
  *   the view of their entry; an entry with no screen is the one the page opened on, with no view the fit. The page
  *   opens on the screen and view the address names, before the one the app is on and the view kept on the server.
- * - A new document (the body's `data-revision`) reloads the list.
+ * - A new document (the body's `data-revision`) reloads the list, and the page takes the app's revision it was read at.
  * - `window.magneticScreens.choose(name)` makes a screen the one worked on, for the views (`/assets/views.js`).
  *
  */
@@ -138,13 +138,18 @@ function titleOf(name) {
     return screen ? screen.title : name;
 }
 
-/** Reads the screens; after a change refused as made elsewhere (adopt), the page takes the revision read as its own */
-async function load(adopt) {
+/**
+ * Reads the screens, and with them the app's revision, which the page takes as its own: the list is read again with
+ * every new document (a turn of the agent, another window), so the page follows the app, and what the inspector shows
+ * of a part is read again with it (magneticShell.onRevision). A write is then a conflict only when the app changed
+ * and the page has not read it yet
+ */
+async function load() {
     try {
         const response = await fetch(base + '/screens');
         if (!response.ok) return;
         const answer = await response.json();
-        if (adopt) shell.revised(answer.revision);
+        shell.revised(answer.revision, true);
         apply(answer);
     } catch { /* offline: the panel keeps what it had */ }
 }
@@ -719,21 +724,22 @@ function choose(name, how) {
 }
 
 /**
- * One change to the screens, at the revision the page holds; the answer is the new list and the revision it left. A
- * change refused because the app is at another revision now (the agent or another window wrote it) reads the list
- * again and says so in the person's words
+ * One change to the screens, after the page's writes before it (magneticShell.write) and at the revision the page
+ * holds then; the answer is the new list and the revision it left. A change refused because the app is at another
+ * revision now (the agent or another window wrote it) reads the list again and says so in the person's words
  */
 async function change(body) {
     says('');
     try {
-        const revision = shell.revision();
-        const response = await fetch(base + '/screens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...(revision !== null && { revision }) }) });
-        const answer = await response.json().catch(() => ({}));
-        if (response.status === 409) { await load(true); says(T['views.changedElsewhere']); return false; }
-        if (!response.ok) { says(answer.message || T['inspect.changeRefused']); return false; }
-        shell.revised(answer.revision);
-        apply(answer);
-        return true;
+        return await shell.write(async (revision) => {
+            const response = await fetch(base + '/screens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, revision }) });
+            const answer = await response.json().catch(() => ({}));
+            if (response.status === 409) { await load(); says(T['views.changedElsewhere']); return false; }
+            if (!response.ok) { says(answer.message || T['inspect.changeRefused']); return false; }
+            shell.revised(answer.revision);
+            apply(answer);
+            return true;
+        });
     } catch {
         says(T['inspect.requestFailed']);
         return false;

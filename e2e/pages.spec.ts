@@ -4,7 +4,8 @@ import { expect, signIn, SignInPage, test, verifyEmail } from './fixtures.js';
 /** Writes nodes of an app the signed-in person may edit, as the editor's inspector does */
 async function writeNodes(page: Page, appId: string, operations: unknown[]): Promise<void> {
     const origin = new URL(page.url()).origin;
-    const response = await page.request.post(`/edit/${appId}/nodes`, { headers: { Origin: origin }, data: { operations } });
+    const { revision } = (await (await page.request.get(`/edit/${appId}/screens`)).json()) as { revision: number };
+    const response = await page.request.post(`/edit/${appId}/nodes`, { headers: { Origin: origin }, data: { operations, revision } });
     expect(response.status()).toBe(200);
 }
 

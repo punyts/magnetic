@@ -57,22 +57,19 @@ describe("The editor's inspector routes", () => {
         const response = await fetch(`${magnetic.origin}/edit/${appId}${what}`, { headers: { Cookie: alice } });
         return { status: response.status, body: (await response.json()) as Record<string, unknown> };
     };
-    const write = async (operations: unknown[], revision?: number): Promise<{ status: number; body: Record<string, unknown> }> => {
-        const response = await fetch(`${magnetic.origin}/edit/${appId}/nodes`, {
+    /** A request body as it is: what a write is sent with when the test says the revision itself, or leaves it out */
+    const send = async (what: string, body: Record<string, unknown>): Promise<{ status: number; body: Record<string, unknown> }> => {
+        const response = await fetch(`${magnetic.origin}/edit/${appId}/${what}`, {
             method: 'POST',
             headers: { Cookie: alice, Origin: magnetic.origin, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ operations, ...(revision !== undefined && { revision }) })
+            body: JSON.stringify(body)
         });
         return { status: response.status, body: (await response.json()) as Record<string, unknown> };
     };
-    const screens = async (change: Record<string, unknown>): Promise<{ status: number; body: Record<string, unknown> }> => {
-        const response = await fetch(`${magnetic.origin}/edit/${appId}/screens`, {
-            method: 'POST',
-            headers: { Cookie: alice, Origin: magnetic.origin, 'Content-Type': 'application/json' },
-            body: JSON.stringify(change)
-        });
-        return { status: response.status, body: (await response.json()) as Record<string, unknown> };
-    };
+    /** A node write at a revision; without one, at the revision the app is at, as a page that just read it sends */
+    const write = async (operations: unknown[], at?: number): Promise<{ status: number; body: Record<string, unknown> }> => send('nodes', { operations, revision: at ?? (await revision()) });
+    /** A change to the screens, at the revision it names or else the one the app is at */
+    const screens = async (change: Record<string, unknown>): Promise<{ status: number; body: Record<string, unknown> }> => send('screens', { revision: await revision(), ...change });
     const revision = async (): Promise<number> => (await (await magnetic.workspaces.get(aliceUser())).instanceViews.find(appId))?.revision as number;
     let aliceId = '';
     const aliceUser = (): string => aliceId;
@@ -412,6 +409,107 @@ describe("The editor's inspector routes", () => {
 
         // Afterwards
         await write([{ op: 'remove', path: `${list}.a.@id` }]);
+    });
+
+    it('should refuse a node write and a screen change without the revision they were made at, or with one that is not a whole number', async () => {
+        // Arrange
+        const start = await revision();
+        const operations = [{ op: 'set', path: '$.screens.home.children.list.children.a._text', value: 'unseen' }];
+
+        // Act: one behind as a text was written as if no revision had been sent
+        const unsaid = await send('nodes', { operations });
+        const worded = await send('nodes', { operations, revision: String(start - 1) });
+        const part = await send('nodes', { operations, revision: start + 0.5 });
+        const screenUnsaid = await send('screens', { action: 'add', name: 'unseen' });
+        const screenWorded = await send('screens', { action: 'add', name: 'unseen', revision: String(start) });
+
+        // Assert
+        expect([unsaid.status, worded.status, part.status, screenUnsaid.status, screenWorded.status]).toEqual([400, 400, 400, 400, 400]);
+        expect(String(unsaid.body['message'])).toContain('revision');
+        expect(await revision()).toBe(start);
+    });
+
+    it('should refuse a name another node of the app has, as its id or its key, in the same tree or another', async () => {
+        // Arrange: a named text on the home screen
+        const list = '$.screens.home.children.list.children';
+        await write([{ op: 'set', path: `${list}.a.@id`, value: 'entry' }]);
+        const start = await revision();
+
+        // Act
+        const otherTree = await write([{ op: 'set', path: '$.app.@id', value: 'entry' }]);
+        const siblingKey = await write([{ op: 'set', path: `${list}.a.@id`, value: 'b' }]);
+        const carried = await write([{ op: 'add', path: '$.screens.home.children.list', key: 'c', value: { component: 'text', '@id': 'entry', _text: 'gamma' } }]);
+        const ownKey = await write([{ op: 'set', path: `${list}.b.@id`, value: 'b' }]);
+        const same = await write([{ op: 'set', path: `${list}.a`, value: { component: 'text', '@id': 'entry', _text: 'alpha' } }]);
+
+        // Assert: the validator looks at one tree and at ids; the route holds a name to one node of the whole app
+        expect([otherTree.status, siblingKey.status, carried.status]).toEqual([400, 400, 400]);
+        expect((otherTree.body['errors'] as { code: string; path: string }[])[0]).toMatchObject({ code: 'SUI-NODE-ID-TWICE', path: '$.app.@id' });
+        expect(String(siblingKey.body['message'])).toContain(`${list}.b`);
+        // A node's own key as its id, and a node written over with the id it had, name no other node
+        expect([ownKey.status, same.status]).toEqual([200, 200]);
+        expect(await revision()).toBe(start + 2);
+
+        // Afterwards
+        await write([{ op: 'remove', path: `${list}.a.@id` }, { op: 'remove', path: `${list}.b.@id` }]);
+    });
+
+    it('should refuse __proto__ as a step of a path, a key of a value and a name, and write nothing', async () => {
+        // Arrange
+        const a = '$.screens.home.children.list.children.a';
+        const start = await revision();
+
+        // Act: JSON text, so the key is the value's own
+        const step = await write([{ op: 'set', path: `${a}.__proto__`, value: { x: 1 } }]);
+        const raw = await fetch(`${magnetic.origin}/edit/${appId}/nodes`, {
+            method: 'POST',
+            headers: { Cookie: alice, Origin: magnetic.origin, 'Content-Type': 'application/json' },
+            body: `{ "revision": ${start}, "operations": [{ "op": "merge", "path": "${a}", "value": { "__proto__": { "x": 1 } } }] }`
+        });
+        const name = await write([{ op: 'set', path: `${a}.@id`, value: '__proto__' }]);
+
+        // Assert: none is reported as written, and the revision stays
+        expect([step.status, raw.status, name.status]).toEqual([400, 400, 400]);
+        expect(await revision()).toBe(start);
+    });
+
+    it('should take a write of more than twenty operations, as a rename of a part many others name sends, and refuse more than the tool takes', async () => {
+        // Arrange
+        const start = await revision();
+        const one = { op: 'set', path: '$.screens.home.children.list.children.a._text', value: 'alpha' };
+
+        // Act
+        const many = await write(Array.from({ length: 23 }, () => one));
+        const tooMany = await write(Array.from({ length: 51 }, () => one));
+
+        // Assert
+        expect(many.status, JSON.stringify(many.body)).toBe(200);
+        expect(tooMany.status).toBe(400);
+        expect(String(tooMany.body['message'])).toContain('1 to 50');
+        expect(await revision()).toBe(start + 1);
+    });
+
+    it('should not count a text that only holds #name as a place that names the part', async () => {
+        // Arrange: b writes a text that mentions #entry, and hides the part named entry
+        const list = '$.screens.home.children.list.children';
+        await write([
+            { op: 'set', path: `${list}.a.@id`, value: 'entry' },
+            { op: 'set', path: `${list}.b`, value: { component: 'button', _title: 'Go', on: { press: [{ command: 'set', target: '$.data.notes.n1.title', value: 'Issue #entry closed' }, { command: 'set', target: '#entry.hidden', value: true }] } } }
+        ]);
+        const plain = await write([{ op: 'set', path: `${list}.b.on`, value: { press: { command: 'set', target: '$.data.notes.n1.title', value: 'Issue #entry closed' } } }]);
+
+        // Act
+        const told = (await get(`/scope?path=${encodeURIComponent(`${list}.a`)}`)).body['namedBy'];
+        await write([{ op: 'set', path: `${list}.b.on`, value: { press: [{ command: 'set', target: '$.data.notes.n1.title', value: 'Issue #entry closed' }, { command: 'set', target: '#entry.hidden', value: true }] } }]);
+        const named = (await get(`/scope?path=${encodeURIComponent(`${list}.a`)}`)).body['namedBy'];
+
+        // Assert: only the target is a place; the value is the person's text
+        expect(plain.status).toBe(200);
+        expect(told).toEqual([]);
+        expect(named).toEqual([expect.objectContaining({ kind: 'on', path: `${list}.b.on`, at: [['press', 1, 'target']] })]);
+
+        // Afterwards
+        await write([{ op: 'set', path: `${list}.b`, value: { component: 'text', _text: 'beta' } }, { op: 'remove', path: `${list}.a.@id` }]);
     });
 
     it('should answer the revision a change to the screens left, so a node write at it is no conflict, and refuse a screen change at an old one', async () => {

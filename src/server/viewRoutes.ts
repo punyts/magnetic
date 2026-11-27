@@ -72,7 +72,10 @@ class Refused extends Error {
  *   `POST connections`: a change to a connection, for those who manage them.
  * - `GET theme?theme=` and `POST theme`: the app's themes and one theme's tokens in each mode; its changes.
  * - `GET logic` and `POST logic`: the app's units with where each runs; one unit set or removed.
- *   Every `POST add`, `POST theme` and `POST logic` also answers `appRevision`, the app's revision after the change.
+ *   A `POST add`, `POST theme` or `POST logic` that writes the app (a part put to use in it, a theme taken into or
+ *   out of use, a unit of its own) takes `revision`, the app's revision the change was made at (400 without one, 409
+ *   when the app is at another), and answers `appRevision`, the one the change left. A change that leaves the app as
+ *   it is (a theme's tokens, a module's unit, a new model) answers none.
  * - `GET kept?view=statenet` and `POST kept`: where the person left the view of this app (`EditorViews`).
  */
 export function viewRoutes(context: ViewRouteContext) {
@@ -208,10 +211,23 @@ export function viewRoutes(context: ViewRouteContext) {
         return name;
     }
 
-    /** The app's `uses` with one more data binding or logic module, written through `ui_app_configure` */
-    async function useInApp(place: ViewPlace, change: (uses: JsonRecord) => JsonRecord): Promise<void> {
+    /**
+     * The app's revision a change of the app was made at, from its body: the page sends the one it holds. A change
+     * without one is refused, and one made at another revision than the app is at now is a conflict, said before
+     * anything is made, so a dataset or a theme is not left behind unused
+     */
+    async function madeAt(place: ViewPlace, body: JsonRecord): Promise<number> {
+        const revision = body['revision'];
+        if (typeof revision !== 'number' || !Number.isInteger(revision)) throw new Refused(400, 'Send "revision": the revision of the app the change was made at, a whole number.');
+        if ((await appNow(place)).revision !== revision) throw new Refused(409, 'The app changed since it was read.');
+        return revision;
+    }
+
+    /** The app's `uses` with one more data binding or logic module, written through `ui_app_configure` at the revision the change was made at; the revision it left */
+    async function useInApp(place: ViewPlace, revision: number, change: (uses: JsonRecord) => JsonRecord): Promise<number> {
         const app = await appNow(place);
-        await call(place.services, 'ui_app_configure', { name: app.name, expectedRevision: app.revision, uses: change(usesOf(app)) });
+        await call(place.services, 'ui_app_configure', { name: app.name, expectedRevision: revision, uses: change(usesOf(app)) });
+        return (await appNow(place)).revision;
     }
 
     /**
@@ -231,12 +247,13 @@ export function viewRoutes(context: ViewRouteContext) {
                 const model = typeof body['model'] === 'string' ? body['model'] : '';
                 const record = isRecord(body['record']) ? body['record'] : {};
                 if ((await place.services.parts.findByName('data', name)) !== undefined) throw new Refused(409, 'A dataset with that name exists.');
+                const revision = await madeAt(place, body);
                 await call(place.services, 'ui_data_write', { dataset: name, model, operations: [{ op: 'add', value: record }] });
-                await useInApp(place, (uses) => {
+                const appRevision = await useInApp(place, revision, (uses) => {
                     const data = isRecord(uses['data']) ? uses['data'] : {};
                     return { ...uses, data: { ...data, [bindingFor(name, data)]: { dataset: name } } };
                 });
-                return { path: `$.data.${name}` };
+                return { path: `$.data.${name}`, appRevision };
             }
             case 'model': {
                 named('model');
@@ -250,6 +267,7 @@ export function viewRoutes(context: ViewRouteContext) {
             case 'module': {
                 named('module');
                 if ((await place.services.parts.findByName('logic', name)) !== undefined) throw new Refused(409, 'A logic module with that name exists.');
+                const revision = await madeAt(place, body);
                 // A module works on the data it needs: one of the app's dataset bindings, by the same name, with its model
                 const need = typeof body['need'] === 'string' ? body['need'] : '';
                 const use = usesOf(await appNow(place))['data'];
@@ -258,26 +276,26 @@ export function viewRoutes(context: ViewRouteContext) {
                 const model = dataset === undefined ? undefined : (dataset.body as unknown as JsonRecord)['model'];
                 if (typeof model !== 'string') throw new Refused(400, 'A module works on a dataset the app binds: name one of its bindings.');
                 await call(place.services, 'ui_logic_write', { module: name, needs: { [need]: { model } }, params: {}, operations: [] });
-                await useInApp(place, (uses) => ({ ...uses, logic: { ...(isRecord(uses['logic']) ? uses['logic'] : {}), [name]: {} } }));
-                return { path: `$.logic.${name}` };
+                const appRevision = await useInApp(place, revision, (uses) => ({ ...uses, logic: { ...(isRecord(uses['logic']) ? uses['logic'] : {}), [name]: {} } }));
+                return { path: `$.logic.${name}`, appRevision };
             }
             case 'binding': {
                 // A dataset the owner has, bound in the app; a module of the owner, used by it
                 const dataset = typeof body['dataset'] === 'string' ? body['dataset'] : '';
                 if ((await place.services.parts.findByName('data', dataset)) === undefined) throw new Refused(404, 'No dataset with that name.');
                 let binding = '';
-                await useInApp(place, (uses) => {
+                const appRevision = await useInApp(place, await madeAt(place, body), (uses) => {
                     const data = isRecord(uses['data']) ? uses['data'] : {};
                     binding = typeof body['binding'] === 'string' && body['binding'] !== '' ? body['binding'] : bindingFor(dataset, data);
                     if (Object.hasOwn(data, binding)) throw new Refused(409, `The app already has a binding named ${binding}.`);
                     return { ...uses, data: { ...data, [binding]: { dataset } } };
                 });
-                return { path: `$.data.${binding}` };
+                return { path: `$.data.${binding}`, appRevision };
             }
             case 'useModule': {
                 if ((await place.services.parts.findByName('logic', name)) === undefined) throw new Refused(404, 'No logic module with that name.');
-                await useInApp(place, (uses) => ({ ...uses, logic: { ...(isRecord(uses['logic']) ? uses['logic'] : {}), [name]: {} } }));
-                return { path: `$.logic.${name}` };
+                const appRevision = await useInApp(place, await madeAt(place, body), (uses) => ({ ...uses, logic: { ...(isRecord(uses['logic']) ? uses['logic'] : {}), [name]: {} } }));
+                return { path: `$.logic.${name}`, appRevision };
             }
             default:
                 throw new Refused(400, 'Say dataset, model, module, binding or useModule.');
@@ -350,7 +368,11 @@ export function viewRoutes(context: ViewRouteContext) {
         const themes = themesOf(app);
         const action = typeof body['action'] === 'string' ? body['action'] : 'write';
         const name = typeof body['theme'] === 'string' ? body['theme'] : '';
-        const configure = (next: string[]): Promise<JsonRecord> => call(place.services, 'ui_app_configure', { name: app.name, expectedRevision: app.revision, uses: { ...usesOf(app), themes: next } });
+        /** The app's themes written at the revision the change was made at; the revision that left */
+        const configure = async (revision: number, next: string[]): Promise<number> => {
+            await call(place.services, 'ui_app_configure', { name: app.name, expectedRevision: revision, uses: { ...usesOf(app), themes: next } });
+            return (await appNow(place)).revision;
+        };
         switch (action) {
             case 'write': {
                 const operations = Array.isArray(body['operations']) ? body['operations'] : [];
@@ -364,30 +386,27 @@ export function viewRoutes(context: ViewRouteContext) {
                 const to = typeof body['to'] === 'string' ? body['to'] : '';
                 if (!NAME.test(to)) throw new Refused(400, 'A theme name is lower case letters, digits and dashes, starting with a letter.');
                 if (!themes.includes(name)) throw new Refused(404, 'The app does not use that theme.');
+                const revision = await madeAt(place, body);
                 await call(place.services, 'ui_theme_create', { name: to, from: name });
-                await configure(themes.map((each) => (each === name ? to : each)));
-                return { theme: to };
+                return { theme: to, appRevision: await configure(revision, themes.map((each) => (each === name ? to : each))) };
             }
             case 'create': {
                 const preset = typeof body['preset'] === 'string' && THEME_PRESETS.includes(body['preset']) ? body['preset'] : 'clean';
                 if (!NAME.test(name)) throw new Refused(400, 'A theme name is lower case letters, digits and dashes, starting with a letter.');
+                const revision = await madeAt(place, body);
                 await call(place.services, 'ui_theme_create', { name, preset });
-                await configure([...themes, name]);
-                return { theme: name };
+                return { theme: name, appRevision: await configure(revision, [...themes, name]) };
             }
             case 'add':
                 if (themes.includes(name)) return { theme: name };
                 if ((await place.services.parts.findByName('themes', name)) === undefined) throw new Refused(404, 'No theme with that name.');
-                await configure([...themes, name]);
-                return { theme: name };
+                return { theme: name, appRevision: await configure(await madeAt(place, body), [...themes, name]) };
             case 'default':
                 if (!themes.includes(name)) throw new Refused(404, 'The app does not use that theme.');
-                await configure([name, ...themes.filter((each) => each !== name)]);
-                return { theme: name };
+                return { theme: name, appRevision: await configure(await madeAt(place, body), [name, ...themes.filter((each) => each !== name)]) };
             case 'remove':
                 if (!themes.includes(name)) throw new Refused(404, 'The app does not use that theme.');
-                await configure(themes.filter((each) => each !== name));
-                return { theme: themes.find((each) => each !== name) ?? null };
+                return { theme: themes.find((each) => each !== name) ?? null, appRevision: await configure(await madeAt(place, body), themes.filter((each) => each !== name)) };
             default:
                 throw new Refused(400, 'Say write, clone, create, add, default or remove.');
         }
@@ -427,8 +446,11 @@ export function viewRoutes(context: ViewRouteContext) {
             const written = await call(place.services, 'ui_logic_write', { module: body['module'], ...(typeof body['revision'] === 'number' && { expectedRevision: body['revision'] }), operations: [operation] });
             return { revision: written['revision'], units: written['units'] ?? [], warnings: written['warnings'] ?? [] };
         }
-        const written = await call(place.services, 'ui_logic_write', { app: app.name, expectedRevision: typeof body['revision'] === 'number' ? body['revision'] : app.revision, operations: [operation] });
-        return { revision: written['revision'], units: written['units'] ?? [], warnings: written['warnings'] ?? [] };
+        // A unit of the app: at the revision the person saw, never at whatever the app is at now
+        const revision = body['revision'];
+        if (typeof revision !== 'number' || !Number.isInteger(revision)) throw new Refused(400, 'Send "revision": the revision of the app the change was made at, a whole number.');
+        const written = await call(place.services, 'ui_logic_write', { app: app.name, expectedRevision: revision, operations: [operation] });
+        return { revision: written['revision'], appRevision: written['revision'], units: written['units'] ?? [], warnings: written['warnings'] ?? [] };
     }
 
     async function changeData(place: ViewPlace, body: JsonRecord): Promise<JsonRecord> {
@@ -544,9 +566,6 @@ export function viewRoutes(context: ViewRouteContext) {
                     return false;
             }
             if (method === 'POST') context.report('Editor view changed', { app: place.app.id, view: what });
-            // A + of the tree, a theme taken into use and a unit written may each move the app on: the page keeps one
-            // revision of the app for all its writers, and this answer gives it the one the change left
-            if (method === 'POST' && (what === 'add' || what === 'theme' || what === 'logic') && isRecord(answer)) answer = { ...answer, appRevision: (await appNow(place)).revision };
             context.sendJson(response, 200, answer);
         } catch (error) {
             if (!(error instanceof Refused)) throw error;

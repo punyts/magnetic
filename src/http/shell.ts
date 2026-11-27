@@ -1134,14 +1134,37 @@ function editorChanged() {
 
 // The app's revision as this page last read or wrote it: one for all the page's writers (the inspector, the Screens
 // panel, the views), so a change of one is not a conflict for the next. Each sets it from the answer of its write and
-// from what it draws from, and sends it with its next write; a write by the agent or another window is then a conflict
+// from what it draws from, and sends it with its next write; a write by the agent or another window is then a conflict.
+// A revision only moves on: an answer that was read before a write of the page and arrives after it does not put the
+// page back. read says the page read the revision (a view's load, a list read again after a conflict) instead of
+// getting it as the answer of its own write: what another script drew at the revision before may be stale, and its
+// listener reads that again
 let appRevision = null;
 const revisionListeners = [];
-function revised(next) {
-    if (typeof next !== 'number' || next === appRevision) return;
+function revised(next, read) {
+    if (typeof next !== 'number' || (appRevision !== null && next <= appRevision)) return;
     appRevision = next;
-    for (const listener of revisionListeners) listener(next);
+    for (const listener of revisionListeners) listener(next, read === true);
 }
+/** Reads the app's revision (the screens answer it); the one the page then holds, null when it could not be read */
+async function readRevision() {
+    try {
+        const response = await fetch(base + '/screens');
+        if (response.ok) revised((await response.json()).revision, true);
+    } catch { /* offline: the next write says so */ }
+    return appRevision;
+}
+// The page's writes of the app go one at a time, whichever script makes them: each is sent at the revision the one
+// before it left, so two of the page's own changes never leave at the same revision and conflict with each other.
+// send(revision) makes the request; before the first one the revision is read
+let appWrites = Promise.resolve();
+function writeApp(send) {
+    const sent = appWrites.then(async () => send(appRevision === null ? await readRevision() : appRevision));
+    appWrites = sent.catch(() => undefined);
+    return sent;
+}
+// The page holds a revision from the start, so its first write is never sent without one
+if (document.body.classList.contains('editing')) void readRevision();
 
 // What /assets/inspect.js uses of the editor: the tools, the editor and the paths the next turn is about
 const magneticShell = {
@@ -1220,10 +1243,18 @@ const magneticShell = {
     },
     editorChanged,
     appChanged,
-    /** The app's revision the page holds, or null before it read one; revised(next) sets it; onRevision hears it move */
+    /**
+     * The app's revision the page holds, or null before it read one. revised(next, read) moves it on (never back);
+     * onRevision(listener(next, read)) hears it move; readRevision() reads it from the server. write(send) makes one
+     * write of the app after the ones before it, with the revision held then; written() is done when those sent so
+     * far are
+     */
     revision: () => appRevision,
     revised,
+    readRevision,
     onRevision: (listener) => revisionListeners.push(listener),
+    write: writeApp,
+    written: () => appWrites,
     onEscape: (listener) => escapeListeners.push(listener),
     /** Lets go of the first thing Escape lets go of; true when there was one */
     escape: () => TOOL_KEYS.escape(),

@@ -66,6 +66,9 @@ describe("The editor's view routes", () => {
         return { status: response.status, body: (await response.json()) as Record<string, any> };
     };
 
+    /** The app's revision now, as the page holds it */
+    const appAt = async (): Promise<number> => (await get('logic')).body['revision'] as number;
+
     beforeAll(async () => {
         magnetic = await startMagnetic({ database: await freshDb(), host: '127.0.0.1', port: 0, report: silent, devUsers: ['alice'], starter: 'none', browser: noBrowser, secretKey: 'a-test-secret-key-of-length' });
         alice = await signIn(magnetic.origin, 'alice');
@@ -218,7 +221,8 @@ describe("The editor's view routes", () => {
         });
         const after = await get('theme?theme=calm');
 
-        // Assert
+        // Assert: a theme's tokens are the theme's, so the answer has no revision of the app for the page to take
+        expect(written.body).not.toHaveProperty('appRevision');
         expect(before.body['theme']).toBe('calm');
         expect(before.body['usedBy']).toEqual(['Other']);
         expect(before.body['modes']).toEqual(expect.arrayContaining(['light', 'dark']));
@@ -230,16 +234,25 @@ describe("The editor's view routes", () => {
     });
 
     it("should clone a shared theme into the app's place for it, make a theme, choose the default and remove one", async () => {
-        // Act
-        const cloned = await post('theme', { action: 'clone', theme: 'calm', to: 'calm-notes' });
-        const made = await post('theme', { action: 'create', theme: 'bold', preset: 'playful' });
-        const chosen = await post('theme', { action: 'default', theme: 'bold' });
-        const themes = (await get('theme')).body['themes'] as { name: string; isDefault: boolean }[];
-        const removed = await post('theme', { action: 'remove', theme: 'bold' });
-        const bad = await post('theme', { action: 'clone', theme: 'calm-notes', to: 'Not A Name' });
+        // Arrange
+        const start = await appAt();
 
-        // Assert
-        expect(cloned.body).toEqual({ theme: 'calm-notes', appRevision: expect.any(Number) });
+        // Act: each change of the app's themes goes at the revision the one before it answered
+        const unsaid = await post('theme', { action: 'clone', theme: 'calm', to: 'calm-notes' });
+        const worded = await post('theme', { action: 'clone', theme: 'calm', to: 'calm-notes', revision: String(start) });
+        const stale = await post('theme', { action: 'clone', theme: 'calm', to: 'calm-notes', revision: start - 1 });
+        const cloned = await post('theme', { action: 'clone', theme: 'calm', to: 'calm-notes', revision: start });
+        const made = await post('theme', { action: 'create', theme: 'bold', preset: 'playful', revision: cloned.body['appRevision'] });
+        const again = await post('theme', { action: 'default', theme: 'bold', revision: cloned.body['appRevision'] });
+        const chosen = await post('theme', { action: 'default', theme: 'bold', revision: made.body['appRevision'] });
+        const themes = (await get('theme')).body['themes'] as { name: string; isDefault: boolean }[];
+        const removed = await post('theme', { action: 'remove', theme: 'bold', revision: chosen.body['appRevision'] });
+        const bad = await post('theme', { action: 'clone', theme: 'calm-notes', to: 'Not A Name', revision: removed.body['appRevision'] });
+
+        // Assert: a change without the revision it was made at, or at an old one, writes nothing and makes no theme
+        expect([unsaid.status, worded.status, stale.status, again.status]).toEqual([400, 400, 409, 409]);
+        expect(cloned.body).toEqual({ theme: 'calm-notes', appRevision: start + 1 });
+        expect(removed.body['appRevision']).toBe(start + 4);
         expect(made.status, JSON.stringify(made.body)).toBe(200);
         expect(chosen.status, JSON.stringify(chosen.body)).toBe(200);
         expect(themes.map((theme) => theme.name)).toEqual(['bold', 'calm-notes']);
@@ -257,6 +270,8 @@ describe("The editor's view routes", () => {
         const moved = await post('logic', { unit: 'rules.finish', revision: before.body['revision'], value: { when: { path: '$.data.notes.{id}.title' }, do: [{ command: 'set', target: '$.data.notes.{id}.done', value: false }], runs: 'browser' } });
         const after = await get('logic');
         const guard = await post('logic', { unit: 'rules.keep', revision: after.body['revision'], value: { when: { path: '$.data.notes.{id}' }, do: [{ command: 'reject', value: 'no' }], runs: 'browser' } });
+        const unsaid = await post('logic', { unit: 'rules.finish', remove: true });
+        const worded = await post('logic', { unit: 'rules.finish', revision: String(after.body['revision']), remove: true });
         const removed = await post('logic', { unit: 'rules.finish', revision: after.body['revision'], remove: true });
 
         // Assert
@@ -266,6 +281,8 @@ describe("The editor's view routes", () => {
         expect(after.body['units']).toContainEqual(expect.objectContaining({ name: 'finish', runs: 'browser' }));
         expect(guard.status).toBe(400);
         expect(JSON.stringify(guard.body)).toContain('server');
+        // A unit of the app is written at the revision the person saw: none, or one that is not a number, is refused
+        expect([unsaid.status, worded.status]).toEqual([400, 400]);
         expect(removed.status, JSON.stringify(removed.body)).toBe(200);
         expect((await get('logic')).body['units']).toEqual([]);
     });
@@ -286,15 +303,22 @@ describe("The editor's view routes", () => {
     });
 
     it("should make a model, a dataset bound in the app, a module the app uses, and bind a dataset the owner has, from the tree's +", async () => {
-        // Act
+        // Arrange
+        const modelAt = await appAt();
+
+        // Act: what is put to use in the app goes at the revision the one before it answered
         const model = await post('add', { what: 'model', name: 'task', field: 'title', type: 'string' });
-        const dataset = await post('add', { what: 'dataset', name: 'open-tasks', model: 'task', record: { title: 'First' } });
-        const module = await post('add', { what: 'module', name: 'chores', need: 'notes' });
+        const unsaid = await post('add', { what: 'dataset', name: 'open-tasks', model: 'task', record: { title: 'First' } });
+        const stale = await post('add', { what: 'dataset', name: 'open-tasks', model: 'task', record: { title: 'First' }, revision: modelAt - 1 });
+        const madeUnused = (await get('graph')).body['nodes'] as { id: string }[];
+        const dataset = await post('add', { what: 'dataset', name: 'open-tasks', model: 'task', record: { title: 'First' }, revision: modelAt });
+        const module = await post('add', { what: 'module', name: 'chores', need: 'notes', revision: dataset.body['appRevision'] });
         await tool(tools, 'ui_data_write', { dataset: 'later', model: 'task', operations: [{ op: 'add', value: { title: 'Later' } }] });
-        const bound = await post('add', { what: 'binding', dataset: 'later', binding: 'someday' });
-        const taken = await post('add', { what: 'binding', dataset: 'later', binding: 'someday' });
-        const badName = await post('add', { what: 'module', name: 'Not A Name', need: 'notes' });
-        const noNeed = await post('add', { what: 'module', name: 'loose' });
+        const boundStale = await post('add', { what: 'binding', dataset: 'later', binding: 'someday', revision: dataset.body['appRevision'] });
+        const bound = await post('add', { what: 'binding', dataset: 'later', binding: 'someday', revision: module.body['appRevision'] });
+        const taken = await post('add', { what: 'binding', dataset: 'later', binding: 'someday', revision: bound.body['appRevision'] });
+        const badName = await post('add', { what: 'module', name: 'Not A Name', need: 'notes', revision: bound.body['appRevision'] });
+        const noNeed = await post('add', { what: 'module', name: 'loose', revision: bound.body['appRevision'] });
         const rule = await post('logic', { module: 'chores', unit: 'rules.example', revision: (await get('part?kind=logic&name=chores')).body['revision'], value: { when: { path: '$.data.notes.{id}.title', is: 'example' }, do: [{ command: 'set', target: '$.data.notes.{id}.title', value: '' }] } });
         const machine = await post('logic', { module: 'chores', unit: 'machines.example', revision: rule.body['revision'], value: { state: '$.data.notes.status', initial: 'idle', transitions: [{ from: 'idle', when: { path: '$.data.notes.{id}.title', is: 'example' }, to: 'done' }] } });
         const table = await post('logic', { module: 'chores', unit: 'tables.example', revision: machine.body['revision'], value: { inputs: { value: '$.data.notes.{id}.title' }, outputs: { copy: '$.data.notes.{id}.done' }, rows: [{ copy: '{{ $value }}' }] } });
@@ -304,9 +328,11 @@ describe("The editor's view routes", () => {
         const atOld = await post('logic', { unit: 'rules.afterBinding', revision: bound.body['appRevision'], remove: true });
         const removed = await post('logic', { unit: 'rules.afterBinding', revision: atAnswered.body['appRevision'], remove: true });
 
-        // Assert: each answer has the app's revision after the change; a model alone does not move the app on
-        const modelAt = model.body['appRevision'] as number;
-        expect(model.body, JSON.stringify(model.body)).toEqual({ path: '$.models.task', appRevision: expect.any(Number) });
+        // Assert: each answer of a change to the app has its revision after it; a model alone does not move the app on
+        // and answers none. Without the revision, or at an old one, nothing is made: no dataset is left behind unused
+        expect(model.body, JSON.stringify(model.body)).toEqual({ path: '$.models.task' });
+        expect([unsaid.status, stale.status, boundStale.status]).toEqual([400, 409, 409]);
+        expect(madeUnused.map((node) => node.id)).not.toContain('$.data.open-tasks');
         expect(dataset.body, JSON.stringify(dataset.body)).toEqual({ path: '$.data.open-tasks', appRevision: modelAt + 1 });
         expect(module.body, JSON.stringify(module.body)).toEqual({ path: '$.logic.chores', appRevision: modelAt + 2 });
         expect(bound.body, JSON.stringify(bound.body)).toEqual({ path: '$.data.someday', appRevision: modelAt + 3 });
