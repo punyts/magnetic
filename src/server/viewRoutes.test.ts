@@ -565,6 +565,28 @@ describe("The editor's view routes", () => {
             expect(again.status).toBe(404);
         });
 
+        it('should remove a language from a tree whose overlay holds only empty objects and one where they sit beside a text', async () => {
+            // Arrange: an agent's set of an empty object leaves German on home holding nothing; on the second screen an empty object sits beside a text
+            const created = await tool(tools, 'ui_app_create', { name: 'hollow', app: { _title: 'Hollow' }, home: { component: 'panel', children: { title: { component: 'text', _text: 'Orders' }, add: { component: 'button', _title: 'Add' } } } });
+            const id = created['id'] as string;
+            await tool(tools, 'ui_locale_write', { app: 'hollow', screen: 'home', language: 'de', expectedRevision: await revisionOf('hollow'), operations: [{ op: 'set', path: 'root.children.title', value: {} }] });
+            await tool(tools, 'ui_screen_create', { app: 'hollow', name: 'more', title: 'More', expectedRevision: await revisionOf('hollow'), root: { component: 'panel', children: { intro: { component: 'text', _text: 'Intro' }, add: { component: 'button', _title: 'Add' } } } });
+            await tool(tools, 'ui_locale_write', { app: 'hollow', screen: 'more', language: 'de', expectedRevision: await revisionOf('hollow'), operations: [{ op: 'set', path: 'root.children.intro', value: {} }, { op: 'set', path: 'root.children.add._title', value: 'Hinzu' }] });
+            const start = await revisionOf('hollow');
+            const before = await bodyOf('hollow');
+
+            // Act
+            const removed = await postTo(id, { revision: start, language: 'de', remove: true });
+            const body = await bodyOf('hollow');
+
+            // Assert
+            expect(before['screens']['home']['locales']).toEqual({ de: { children: { title: {} } } });
+            expect(removed).toEqual({ status: 200, body: { appRevision: start + 2 } });
+            expect(body['screens']['home']).not.toHaveProperty('locales');
+            expect(body['screens']['more']).not.toHaveProperty('locales');
+            expect((await readOf(id))['languages']).toEqual([]);
+        });
+
         it('should remove the translations whose texts are gone in two trees and two languages, and then save a translation', async () => {
             // Arrange: German on the app node and French on home, each beside a translation whose text is gone, written past the tools' checks
             const created = await tool(tools, 'ui_app_create', { name: 'gone', app: { _title: 'Gone' }, home: { component: 'panel', children: { title: { component: 'text', _text: 'Orders' } } } });

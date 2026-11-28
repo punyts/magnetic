@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: Remove a language takes out an overlay that holds no translation.** An agent's set of an empty object left
+  an overlay such as `{ children: { title: {} } }`; Remove answered 200 without a write and the language stayed.
+  `overlayPaths` (`src/locale/localeInfo.ts`) now also names each empty object and each value that is not an object, so
+  their removal empties the overlay. Test: "should remove a language from a tree whose overlay holds only empty objects
+  and one where they sit beside a text" in `src/server/viewRoutes.test.ts`.
 - **A person translates their app in the Locale view.**
   - Each text's translation is a field (`translationValue`, heard with its row), saved once it rests for 600ms or is
     left, and removed when emptied; the languages' counts change at once and the rows are read again once the person

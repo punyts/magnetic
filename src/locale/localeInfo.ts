@@ -164,15 +164,16 @@ function leaves(overlay: JsonRecord, prefix: readonly string[], into: { segments
 }
 
 /**
- * The path of each translation an overlay holds, below `prefix`: each content key (`_text`, or a content map such as
- * `_errors` whole), and below every other key that holds an object
+ * The paths whose removal empties an overlay, below `prefix`: each content key (`_text`, or a content map such as
+ * `_errors` whole), below every other key that holds an object with keys, and each other key itself (an empty object
+ * or a value that is not an object), which holds no translation but keeps the overlay and its language in the app
  */
 export function overlayPaths(overlay: JsonRecord, prefix: readonly string[]): string[] {
     const paths: string[] = [];
     for (const [key, value] of Object.entries(overlay)) {
         const segments = [...prefix, key];
-        if (key.startsWith('_')) paths.push(segments.join('.'));
-        else if (isRecord(value)) paths.push(...overlayPaths(value, segments));
+        if (!key.startsWith('_') && isRecord(value) && Object.keys(value).length > 0) paths.push(...overlayPaths(value, segments));
+        else paths.push(segments.join('.'));
     }
     return paths;
 }
