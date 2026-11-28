@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The inspector lets go of a part of the screen just left.** When the live app's route goes to another screen (the
+  Screens panel, a link pressed in the app, Back), a selected part of a screen's tree is let go of and the inspector
+  says how to select; a part of the app's tree stays selected. Test: `e2e/inspector.spec.ts` ("a part of the screen
+  just left is let go of, …").
 - **Undo of a link puts the text's translations back.** Linking a text drops its translations (an overlay may not set a
   linked property); the link's Undo step now writes the node back and then each translation the text held, one
   Locale write per language (`linkBack` in `src/http/history.ts`), so the language comes back too when it held only

@@ -990,6 +990,25 @@ test.describe('The inspector', () => {
         await expect(editor.editor.getByText('Press S, then click a part of the app to see its properties.')).toBeVisible();
     });
 
+    test('a part of the screen just left is let go of, and the inspector says how to select', async ({ page }) => {
+        // Arrange: One on the home screen selected, and a button beside it that goes to About
+        test.skip((page.viewportSize()?.width ?? 1440) < 760, 'the Use tool is pressed from the desktop toolbar');
+        await withAbout(page, { go: { component: 'button', _title: 'Go', on: { press: { command: 'navigate', target: 'about' } } } });
+        await select(page, 'One');
+
+        // Act: the app is used, and the button goes to About
+        await editor.button('Use the app (V)').filter({ visible: true }).first().click();
+        await expect.poll(() => editor.tool()).toBe('use');
+        await editor.app.getByRole('button', { name: 'Go', exact: true }).click();
+        await expect(editor.app.getByText('About here', { exact: true })).toBeVisible();
+
+        // Assert: back on the Select tool, nothing of the home screen is selected any more
+        await editor.button('Select a part of the app (S)').filter({ visible: true }).first().click();
+        await expect.poll(() => editor.tool()).toBe('select');
+        await expect(page.locator('.inspect-layer .overlay .box.selected')).toHaveCount(0);
+        await expect(editor.editor.getByText('Press S, then click a part of the app to see its properties.')).toBeVisible();
+    });
+
     test('three Undos take three changes back, the line saying each next one, and Redo and Ctrl+Shift+Z make them again', async ({ page }) => {
         // Arrange: a button given Go to a screen, then an Undo action, then its first action removed
         const go = `${await withAbout(page, { go: { component: 'button', _title: 'Go' } })}.children.go`;

@@ -2874,6 +2874,25 @@ addEventListener('stateui:change', (event) => {
     traceTimer = setTimeout(readTrace, 800);
 });
 
+/**
+ * The screen a part is on, by its path ($.screens.home.children.title is on home); null for a part of the app's tree,
+ * which every screen shows
+ */
+function screenOf(path) {
+    const found = /^\$\.screens\.([^.]+)/.exec(path);
+    return found ? found[1] : null;
+}
+
+// The live app goes to another screen (the Screens panel, a link pressed, Back): a part of the screen left is let go of
+addEventListener('stateui:change', (event) => {
+    const change = event.detail;
+    if (!selected || !change || typeof change.path !== 'string' || !change.path.startsWith('$.route')) return;
+    const snapshot = host && host.snapshot ? host.snapshot() : undefined;
+    const shown = snapshot && snapshot.route ? snapshot.route.screen : null;
+    const on = screenOf(selected.path);
+    if (typeof shown === 'string' && on !== null && on !== shown) unselect();
+});
+
 /** A press of a button this script draws into the editor, by its id */
 function onPressed(name) {
     if (name === 'undoLast') { stepHistory(false); return; }
