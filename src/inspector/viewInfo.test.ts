@@ -327,7 +327,7 @@ describe("The editor's views of an app", () => {
     });
 
     it("should give each token its value in every mode and what the theme writes for it, base and per mode", () => {
-        // Arrange: the base tokens win over a mode's overlay, as the runtime merges them, so a per-mode value lives in the overlays only
+        // Arrange: a mode's own value wins over the base tokens in that mode, as the runtime layers them
         const theme = { tokens: { color: { text: { base: '#112233' } } }, overlays: { dark: { kind: 'mode', tokens: { color: { accent: { base: '#ff6600' }, text: { base: '#eeeeee' } } } }, dusk: { kind: 'mode', tokens: {} } } };
 
         // Act
@@ -342,7 +342,7 @@ describe("The editor's views of an app", () => {
         expect(accent?.values['dark']).toBe('#ff6600');
         expect(accent?.values['light']).not.toBe('#ff6600');
         const text = tokens.find((token) => token.path === 'color.text.base');
-        expect(text).toMatchObject({ own: '#112233', modes: { dark: '#eeeeee' }, values: { light: '#112233', dark: '#112233' } });
+        expect(text).toMatchObject({ own: '#112233', modes: { dark: '#eeeeee' }, values: { light: '#112233', dark: '#eeeeee' } });
         // A reference is followed to its value
         expect(String(tokens.find((token) => token.path === 'color.surface.base')?.values['light'])).not.toMatch(/^\{/);
     });

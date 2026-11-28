@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: the Theme view shows each mode's values as the app shows them.** `themeTokensOf` laid a theme's every-mode
+  tokens over its own mode values; it now uses stateui-app's `themeTokens`, so a colour set for one mode shows in that
+  mode's column and on the app at mount. Test: `src/inspector/viewInfo.test.ts`.
 - **Fix: a turn that used the web also refuses the other ways to an image on an unnamed host.** After a web call, any
   string the browser reads as a URL on a host the person did not name is refused whatever its key (a hidden field's
   value that an image links to), and the check covers `ui_logic_write`, `ui_data_write`, `ui_state_set` and

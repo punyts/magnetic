@@ -1,4 +1,4 @@
-import { buildOverlayCatalog, composeOverlays, DEFAULT_TOKENS, flattenTokens, functionPaths, KIND_GROUPS, mergeOverDefaults, mergeTokenTrees, OVERLAY_KINDS, SHIPPED_OVERLAYS, tokenTypeOf } from '@punyts/stateui-app/core';
+import { DEFAULT_TOKENS, flattenTokens, functionPaths, KIND_GROUPS, OVERLAY_KINDS, SHIPPED_OVERLAYS, themeTokens, tokenTypeOf } from '@punyts/stateui-app/core';
 import type { FunctionEntry, JsonObject, ThemeSource } from '@punyts/stateui-app/core';
 import { logicRunOrder } from '@punyts/stateui-mcp';
 import type { LogicDocument } from '@punyts/stateui-mcp';
@@ -778,12 +778,11 @@ function flatOf(tree: JsonRecord): Map<string, unknown> {
  */
 export function themeTokensOf(theme: ThemeBody, active: { brand?: string; motion?: string } = {}): { modes: string[]; tokens: ThemeToken[] } {
     const source = { tokens: (theme.tokens ?? {}) as JsonObject, ...(theme.overlays !== undefined && { overlays: theme.overlays }) } as unknown as ThemeSource;
-    const { overlays } = buildOverlayCatalog(source.overlays);
     const modes = modesOf(theme);
     const perMode = new Map<string, Map<string, unknown>>();
     for (const mode of modes) {
         const names: Record<string, string> = { mode, brand: active.brand ?? 'default', motion: active.motion ?? 'full' };
-        perMode.set(mode, flatOf(mergeOverDefaults(mergeTokenTrees(composeOverlays(overlays, names), source.tokens)) as JsonRecord));
+        perMode.set(mode, flatOf(themeTokens(source, names) as unknown as JsonRecord));
     }
     const own = flatOf(theme.tokens ?? {});
     const ownModes = new Map<string, Map<string, unknown>>();
