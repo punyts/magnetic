@@ -772,9 +772,10 @@ function flatOf(tree: JsonRecord): Map<string, unknown> {
 }
 
 /**
- * The tokens of a theme as the app shows them in each mode: the mode's overlay (shipped, refined by the theme's own of
- * the name) and the brand and motion given, under the theme's base tokens, over the defaults, as the runtime merges
- * them (`themeTokens` in stateui-app). Each token has its plain value per mode and what the theme writes for it
+ * The tokens of a theme as the app shows them in each mode, the brand and motion given, as the runtime layers them
+ * (`themeTokens` in stateui-app): the defaults, the theme's base tokens over light and each mode the theme writes, its
+ * own mode values over those, and a shipped mode it does not write (high contrast) over the base. Each token has its
+ * plain value per mode and what the theme writes for it
  */
 export function themeTokensOf(theme: ThemeBody, active: { brand?: string; motion?: string } = {}): { modes: string[]; tokens: ThemeToken[] } {
     const source = { tokens: (theme.tokens ?? {}) as JsonObject, ...(theme.overlays !== undefined && { overlays: theme.overlays }) } as unknown as ThemeSource;

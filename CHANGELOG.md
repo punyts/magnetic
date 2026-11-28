@@ -1,6 +1,17 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Tell a part to… never offers a command that takes the event's payload.** A viewport's `lookAt` needs a `box` and a
+  map's a `place` (stateui-app's payload kinds in `commandNeeds`), given as a value or carried by the event; a sentence
+  gives neither, so When pressed leaves them out (`actionChoices` offers only an unmarked, `value` or `row` command), as
+  it did the `payload` need they replace. The README and `actionChoices` now say so; the behaviour is unchanged.
+- **Fix: the Theme view shows high contrast and a mode the theme leaves alone as the app shows them.** stateui-app now
+  keeps a shipped mode the theme does not write (high contrast, dark without the theme's own) over its base tokens, and
+  `themeTokensOf` follows it. A value set in one mode for a token the base sets moves the base's value only into light
+  and the modes the theme writes that have no value of their own, so it no longer adds a High contrast overlay that
+  would take the base over the shipped contrast colours (`writeToken`); a mode's own value shows in its cell even when
+  the base sets one. Test: `src/inspector/viewInfo.test.ts` ("should show high contrast as shipped over the base
+  tokens while the theme does not write that mode").
 - **Fix: the Theme view shows each mode's values as the app shows them.** `themeTokensOf` laid a theme's every-mode
   tokens over its own mode values; it now uses stateui-app's `themeTokens`, so a colour set for one mode shows in that
   mode's column and on the app at mount. Test: `src/inspector/viewInfo.test.ts`.

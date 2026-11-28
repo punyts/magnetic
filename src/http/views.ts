@@ -1294,8 +1294,8 @@ async function loadTheme(name) {
         row.allShown = '';
         row.allLabel = token.path + ' ' + T['views.allModes'];
         for (const mode of THEME_MODES) {
-            // A value for all modes hides what a mode's overlay sets: the mode then shows the value it has, not one it set
-            const set = !own && Object.hasOwn(token.modes, mode);
+            // A mode's own value wins over the value for all modes, so it shows whether or not the base sets one
+            const set = Object.hasOwn(token.modes, mode);
             row[mode] = set ? shown(token.modes[mode]) : '';
             row[mode + 'Shown'] = theme.modes.includes(mode) ? shown(token.values[mode]) : '';
             row[mode + 'Label'] = token.path + ' ' + (T['views.mode.' + mode] || mode);
@@ -1351,18 +1351,20 @@ async function tokenChanged(record) {
 }
 
 /**
- * Writes a token for all modes or in one. The base wins over a mode's overlay (as the runtime merges them), so a
- * value for one mode of a token the base sets moves it into every mode: the others keep what they showed
+ * Writes a token for all modes or in one. The runtime lays the base over light and over each mode the theme writes
+ * itself, a mode's own value over the base, and leaves a shipped mode the theme does not write (dark without its own,
+ * high contrast) as shipped. So a value for one mode of a token the base sets moves the base's value into light and
+ * each mode the theme writes that has no value of its own: the others keep what they showed
  */
 async function writeToken(token, mode, value) {
     if (mode === null) return writeTheme([{ op: 'set', path: token.path, value }]);
     const operations = [];
     const overlay = (name) => { if (!theme.overlays[name] && !operations.some((each) => each.op === 'add-overlay' && each.overlay === name)) operations.push({ op: 'add-overlay', overlay: name, kind: 'mode' }); };
     if ('own' in token) {
-        // What another mode's overlay sets was hidden under the base, so it takes the base's value too
         operations.push({ op: 'remove', path: token.path });
         for (const other of theme.modes) {
-            if (other === mode) continue;
+            // A mode with its own value showed that one, and a shipped mode the theme leaves alone its shipped value
+            if (other === mode || Object.hasOwn(token.modes, other) || (other !== THEME_MODES[0] && !theme.overlays[other])) continue;
             overlay(other);
             operations.push({ op: 'set', path: token.path, value: token.own, overlay: other });
         }

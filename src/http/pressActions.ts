@@ -83,7 +83,8 @@ export interface ActionChoices {
  * - Tell a part to… offers the part itself, the part around it and the row it lies in when their components have
  *   commands, then the other parts that have; a command named as a system command (`toggle`, `undo`) is never offered,
  *   since `on` reads it as the system's, nor one that needs what the sentence cannot give (`commandNeeds`): a value
- *   with no keys to choose from, a row other than through `$row`, or a value or an event's payload (`payload`).
+ *   with no keys to choose from, a row other than through `$row`, or a value or else an event's payload (`box`,
+ *   `place`: a viewport's or a map's `lookAt`), which a sentence cannot give.
  * A part is named `#name` where that name reaches it alone (`unique`); one with no name gets it in the same write
  * (`name`). Any other part, such as one of the app node seen from a screen, is named by its path (`$.app.toasts`),
  * which stateui-app resolves against its own tree. On `change` and `input` nothing the node itself links to is offered

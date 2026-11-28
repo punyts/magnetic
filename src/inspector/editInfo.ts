@@ -419,7 +419,7 @@ export interface ScopePart {
     readonly commands: readonly string[];
     /** The keys a command's value may be, for each command whose shape names a map property for it (`commandValues`) */
     readonly commandValues: Readonly<Record<string, readonly string[]>>;
-    /** What a command needs to act, for each command its shape marks (`commandNeeds`): a `value`, the `row` of a row template, or a value or the event's `payload` */
+    /** What a command needs to act, for each command its shape marks (`commandNeeds`): a `value`, the `row` of a row template, or a value or else the event's payload of a kind (`box`, `place`) */
     readonly commandNeeds: Readonly<Record<string, string>>;
     /** Its own links, by property: what each `<-x` reads (`{ value: '#title.value' }`), so a link to it that would loop is not offered */
     readonly links: Readonly<Record<string, string>>;
@@ -555,7 +555,7 @@ function commandValuesOf(shapes: Shapes, node: JsonRecord): Record<string, strin
     return found;
 }
 
-/** What a component's commands need to act (`commandNeeds`): `value`, `row` or `payload`, by command */
+/** What a component's commands need to act (`commandNeeds`): `value`, `row`, `box` or `place`, by command */
 function commandNeedsOf(shapes: Shapes, component: unknown): Record<string, string> {
     const shape = shapeOf(shapes, component);
     const needs = shape !== undefined && isRecord(shape['commandNeeds']) ? shape['commandNeeds'] : {};

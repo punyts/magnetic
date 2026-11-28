@@ -347,6 +347,21 @@ describe("The editor's views of an app", () => {
         expect(String(tokens.find((token) => token.path === 'color.surface.base')?.values['light'])).not.toMatch(/^\{/);
     });
 
+    it('should show high contrast as shipped over the base tokens while the theme does not write that mode', () => {
+        // Arrange
+        const plain = { tokens: { color: { text: { base: '#112233' } } } };
+        const written = { tokens: { color: { text: { base: '#112233' } } }, overlays: { contrast: { kind: 'mode', tokens: {} } } };
+
+        // Act
+        const shipped = themeTokensOf(plain).tokens.find((token) => token.path === 'color.text.base');
+        const own = themeTokensOf(written).tokens.find((token) => token.path === 'color.text.base');
+
+        // Assert
+        expect(shipped?.values['light']).toBe('#112233');
+        expect(shipped?.values['contrast']).not.toBe('#112233');
+        expect(own?.values['contrast']).toBe('#112233');
+    });
+
     it('should mark the tokens a mode may set, the color and elevation groups, and no others', () => {
         // Arrange
         const theme = { tokens: {} };

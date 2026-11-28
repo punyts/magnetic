@@ -494,7 +494,8 @@ workspace, and stops when you sign out of that browser.
     Redo. Each is written once what it needs is chosen, and a part it names that has no name is named in the same
     write. A part is named `#name` only when no other node of its tree goes by that name; any other, and every part
     of the app node, is named by its path (`$.app.toasts`). A command that needs a value or a row (`commandNeeds`)
-    is offered only with keys, or only to This row. Nothing that would
+    is offered only with keys, or only to This row; one that takes a value or else the event's payload (`box`,
+    `place`: a viewport's or a map's `lookAt`) is never offered, since a sentence gives it neither. Nothing that would
     not validate is offered: on `change` and `input` not what the part itself links to (`SUI-ON-LINKED`), never a
     command named like a system one (a panel's `toggle`), the connection, a list's Selected unless it selects one
     row, or a `hidden` as a place to set (Show or hide a part writes it) (`actionChoices` in `src/http/pressActions.ts`;
