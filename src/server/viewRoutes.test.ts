@@ -393,7 +393,7 @@ describe("The editor's view routes", () => {
         expect(noView.status).toBe(400);
     });
 
-    it("should list the texts of the app node and two screens with their translations, the components' own and the stale ones, leaving out linked texts, handlers, arrays and content maps", async () => {
+    it("should list the texts of the app node and two screens with their translations, the components' own (spelled as the default too) and the stale ones with their counts, leaving out linked texts, handlers, arrays and content maps", async () => {
         // Arrange
         const created = await tool(tools, 'ui_app_create', {
             name: 'words',
@@ -408,7 +408,7 @@ describe("The editor's view routes", () => {
                     add: { component: 'button', _title: 'Add', on: { press: { command: 'set', target: '$.data.mine.done', value: true } } },
                     name: { component: 'textField', _label: 'Name', _errors: { required: 'A name is needed' } },
                     fruit: { component: 'selectField', _label: 'Fruit', options: [{ value: 'apple', _label: 'Apple' }] },
-                    notice: { component: 'alert', _text: 'Saved', _closeLabel: 'Close' }
+                    notice: { component: 'alert', _text: 'Message', _closeLabel: 'Close' }
                 }
             }
         });
@@ -422,7 +422,7 @@ describe("The editor's view routes", () => {
         const parts = (await magnetic.workspaces.get(aliceId)).parts;
         const stored = (await parts.findByName('apps', 'words')) as { body: Record<string, any>; revision: number };
         const body = structuredClone(stored.body);
-        body['locales']['de']['gone'] = { _text: 'Weg' };
+        body['locales']['de']['gone'] = { _text: 'Weg', _title: 'Fort' };
         body['screens']['more']['locales']['fr']['children']['old'] = { _text: 'Vieux' };
         await parts.write('apps', 'words', body as never, stored.revision);
 
@@ -451,11 +451,13 @@ describe("The editor's view routes", () => {
         ]);
         expect(rows[0]).toEqual({ tree: 'app', path: 'root._title', node: '$.app', part: 'root', component: 'app', property: '_title', base: 'Words', values: { de: 'Wörter' }, library: {} });
         expect(rows[1]).toEqual({ tree: 'home', path: 'root.children.title._text', node: '$.screens.home.children.title', part: 'heading', component: 'text', property: '_text', base: 'Orders', values: { de: 'Bestellungen' }, library: {} });
+        // The library's French for the alert's default text is spelled as the English: a visitor sees it, so it counts
+        expect(rows[5]).toMatchObject({ part: 'notice', component: 'alert', base: 'Message', values: {}, library: { de: 'Nachricht', es: 'Mensaje', fr: 'Message' } });
         expect(rows[6]).toMatchObject({ part: 'notice', component: 'alert', base: 'Close', values: {}, library: { de: 'Schließen', fr: 'Fermer' } });
         expect(rows[7]).toMatchObject({ node: '$.screens.more.children.intro', values: { fr: 'Plus de mots' } });
         expect(answer['stale']).toEqual([
-            { tree: 'app', language: 'de', path: 'root.gone' },
-            { tree: 'more', language: 'fr', path: 'root.children.old' }
+            { tree: 'app', language: 'de', path: 'root.gone', count: 2 },
+            { tree: 'more', language: 'fr', path: 'root.children.old', count: 1 }
         ]);
     });
 

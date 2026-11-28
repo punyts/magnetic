@@ -39,7 +39,7 @@ describe("The Locale view's page", () => {
         await test.drop();
     });
 
-    it('should serve a signed-in person the languages and the texts, in every language, with every node id of its contract', async () => {
+    it('should serve a signed-in person the languages and the texts, in every language, with every node id of its contract, whole texts and named Translate buttons', async () => {
         // Act
         const anonymous = await fetch(`${magnetic.origin}/assets/locale.json`);
         const served = await fetch(`${magnetic.origin}/assets/locale.json`, { headers: { Cookie: alice } });
@@ -54,7 +54,11 @@ describe("The Locale view's page", () => {
         const ids = idsOf(home.root);
         for (const id of hearingIds(LOCALE_HEARING)) expect(ids.has(id), id).toBe(true);
         expect(home.root['children']['languages']).toMatchObject({ component: 'list', '<-items': '$.data.locale.languages' });
-        expect(home.root['children']['rows']).toMatchObject({ component: 'list', '<-items': '$.data.locale.rows' });
+        // A text's rows grow with it: one column, the text whole on as many lines as it needs
+        expect(home.root['children']['rows']).toMatchObject({ component: 'recordGrid', '<-records': '$.data.locale.rows', theme: { recordgrid: { itemmin: '100%' } } });
+        expect(home.root['children']['rows']['row']['children']['base']).toEqual({ component: 'text', '<-_text': '$row.base' });
+        // Each Translate is named with its language
+        expect(home.root['children']['languages']['row']['children']['translate']).toMatchObject({ '<-_title': '$row.translate' });
         expect(home.root['children']['choices']['layout']).toMatchObject({ type: 'row', collapseBelow: 'sm' });
     }, 60_000);
 });

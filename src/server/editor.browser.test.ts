@@ -564,14 +564,14 @@ describe.skipIf(!installed)("The editor's inspector in a browser (Chromium throu
         // Act
         await editor.getByRole('radio', { name: 'Locale', exact: true }).click();
         await expect.poll(viewNow, { timeout: 10_000 }).toBe('locale');
-        await localePage.getByText('Languages', { exact: true }).waitFor({ timeout: 20_000 });
-        const wide = await localePage.getByText('English · en').isVisible();
+        // The rows are drawn after the page's title: wait for the default language's row, not a look at one moment
+        const wide = await localePage.getByText('English · en').waitFor({ timeout: 20_000 }).then(() => true, () => false);
         await editor.getByRole('radio', { name: 'Screens', exact: true }).click();
         await expect.poll(viewNow, { timeout: 10_000 }).toBe('screens');
         await page.setViewportSize({ width: 375, height: 812 });
         await editor.getByRole('combobox', { name: 'View' }).selectOption({ label: 'Locale' });
         await expect.poll(viewNow, { timeout: 10_000 }).toBe('locale');
-        await localePage.getByText('Languages', { exact: true }).waitFor({ timeout: 20_000 });
+        await localePage.getByText('English · en').waitFor({ timeout: 20_000 });
 
         // Assert
         expect(wide).toBe(true);

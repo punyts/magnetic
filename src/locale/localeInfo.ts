@@ -84,8 +84,17 @@ export interface LocaleInfo {
     readonly rows: readonly LocaleRow[];
     /** How many linked texts the trees hold: they follow their data and are not translated */
     readonly linked: number;
-    /** The overlay paths whose base text is gone, by tree and language */
-    readonly stale: readonly { readonly tree: string; readonly language: string; readonly path: string }[];
+    /** The overlay paths whose base text is gone, by tree and language, each with how many translations it holds */
+    readonly stale: readonly StalePath[];
+}
+
+/** An overlay path whose base text is gone: named at its first missing segment, so it may hold several translations */
+export interface StalePath {
+    readonly tree: string;
+    readonly language: string;
+    readonly path: string;
+    /** The translations (string leaves) the overlay holds at the path */
+    readonly count: number;
 }
 
 /** One tree of the app: the app node or a screen's root, with its overlays by language */
@@ -136,6 +145,12 @@ function linkedContent(value: unknown, path: string, into: string[]): void {
         if (key.startsWith('<-_')) into.push(`${path}.${key.slice(2)}`);
         else linkedContent(item, `${path}.${key}`, into);
     }
+}
+
+/** How many strings a value holds, itself included */
+function strings(value: unknown): number {
+    if (typeof value === 'string') return 1;
+    return isRecord(value) ? Object.values(value).reduce<number>((sum, item) => sum + strings(item), 0) : 0;
 }
 
 /** Every string leaf of an overlay, with its keys; a content map (`_errors`) holds no string at its own key and is left out */
@@ -192,7 +207,7 @@ export function localeInfo(document: JsonRecord, body: JsonRecord, library: Loca
     const trees = treesOf(document, body);
     const languages = new Set<string>();
     const rows: LocaleRow[] = [];
-    const stale: { tree: string; language: string; path: string }[] = [];
+    const stale: StalePath[] = [];
     let linked = 0;
     for (const tree of trees) {
         for (const code of Object.keys(tree.overlays)) languages.add(code);
@@ -218,7 +233,8 @@ export function localeInfo(document: JsonRecord, body: JsonRecord, library: Loca
             const own: Record<string, string> = {};
             for (const [code, overlay] of Object.entries(componentTexts)) {
                 const value = at(overlay, segments);
-                if (typeof value === 'string' && value !== text) own[code] = value;
+                // buildAppOverlay holds only the components' own words, so a word spelled as the default ('Menu' in French) counts too
+                if (typeof value === 'string') own[code] = value;
             }
             rows.push({
                 tree: tree.tree,
@@ -237,7 +253,8 @@ export function localeInfo(document: JsonRecord, body: JsonRecord, library: Loca
             const errors = validateLocaleOverlay(code, overlay as unknown as JsonObject, resolved.tree, { linkedPaths: resolved.linkedPaths, library: library.library, path: tree.base });
             for (const error of errors) {
                 if (error.code !== LOCALE_PATH || error.statePath === undefined) continue;
-                stale.push({ tree: tree.tree, language: code, path: 'root' + error.statePath.slice(tree.base.length) });
+                const path = 'root' + error.statePath.slice(tree.base.length);
+                stale.push({ tree: tree.tree, language: code, path, count: strings(at(overlay, path.split('.').slice(1))) });
             }
         }
     }

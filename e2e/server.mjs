@@ -150,9 +150,13 @@ async function seedDataApp({ user, app, dataset, key, field, value }) {
 /**
  * POST /locale-app: a dev user's app with texts on its app node and two screens, as the agent would make it: { user, app }
  * makes the app `app` (title "Shop") whose home screen has the heading "Orders", the button "Add order", a text linked
- * to the app's data and a text field labelled "Customer", and whose screen cart has the heading "Cart". German
- * translates the heading "Orders" ("Bestellungen") and the app's title ("Laden"). Answers { id }
+ * to the app's data and a text field labelled "Customer", and whose screen cart has the heading "Cart" and a note of
+ * several lines (`LOCALE_NOTE`). German translates the heading "Orders" ("Bestellungen") and the app's title ("Laden"),
+ * French the heading "Cart" ("Panier"). Answers { id }
  */
+/** The note on the Locale seed's screen cart: a text longer than a line */
+const LOCALE_NOTE = 'Orders placed before noon leave the warehouse the same day. Orders placed later leave the next working day, and every order can be changed or cancelled until it leaves. A changed order keeps its place in the queue, a cancelled one is refunded within three working days, and the customer is told by mail at each step of the way.';
+
 async function seedLocaleApp({ user, app }) {
     const id = await devUserId(user);
     if (id === undefined) throw new Error(`${user} has not signed in`);
@@ -175,9 +179,10 @@ async function seedLocaleApp({ user, app }) {
         }
     });
     const revision = async () => (await run('ui_get', { kind: 'apps', name: app, depth: 0 })).revision;
-    await run('ui_screen_create', { app, name: 'cart', title: 'Cart', expectedRevision: await revision(), root: { component: 'panel', children: { heading: { component: 'text', textRole: 'heading', element: 'h2', _text: 'Cart' } } } });
+    await run('ui_screen_create', { app, name: 'cart', title: 'Cart', expectedRevision: await revision(), root: { component: 'panel', children: { heading: { component: 'text', textRole: 'heading', element: 'h2', _text: 'Cart' }, note: { component: 'text', _text: LOCALE_NOTE } } } });
     await run('ui_locale_write', { app, screen: 'home', language: 'de', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root.children.title._text', value: 'Bestellungen' }] });
     await run('ui_locale_write', { app, screen: 'app', language: 'de', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root._title', value: 'Laden' }] });
+    await run('ui_locale_write', { app, screen: 'cart', language: 'fr', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root.children.heading._text', value: 'Panier' }] });
     return { id: created.id };
 }
 

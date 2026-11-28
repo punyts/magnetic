@@ -15,7 +15,8 @@ export interface LocaleAnswer {
     readonly trees: readonly { readonly tree: string; readonly title: string }[];
     readonly rows: readonly LocaleAnswerRow[];
     readonly linked: number;
-    readonly stale: readonly unknown[];
+    /** Each stale path with how many translations it holds */
+    readonly stale: readonly { readonly count: number }[];
 }
 
 /** What the person chose in the texts list: the language to translate into, where, Only missing, and how many rows show */
@@ -29,9 +30,10 @@ export interface LocaleChoice {
 /**
  * The Locale view's page fields (src/locale/LocalePage.ts) from the read and the person's choices: the languages with how
  * many texts each has translated (the default marked Default), the choices of the texts list, the rows that show and
- * why none does, the stale and linked lines. The language to translate into is never the default: a choice of a
- * language the app no longer holds falls back to its first. A text with the component's own translation counts as
- * translated. `texts` are the page's texts (`T`), `nameOf` a language's name in the editor's language.
+ * why none does (for the whole app, or for the place Where names), the stale and linked lines. Each language but the
+ * default has a Translate button named with the language. The language to translate into is never the default: a
+ * choice of a language the app no longer holds falls back to its first. A text with the component's own translation
+ * counts as translated. `texts` are the page's texts (`T`), `nameOf` a language's name in the editor's language.
  *
  * It runs in the page script too (`LOCALE_FIELDS_JS`), so it uses nothing from outside itself
  */
@@ -42,12 +44,13 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
     const total = answer.rows.length;
     const named = (code: string): string => nameOf(code) + ' · ' + code;
     const languageRows = [
-        { id: answer.locale, code: answer.locale, name: named(answer.locale), count: texts['views.locale.default'] ?? '', isDefault: true, notDefault: false, saved: true },
+        { id: answer.locale, code: answer.locale, name: named(answer.locale), count: texts['views.locale.default'] ?? '', translate: '', isDefault: true, notDefault: false, saved: true },
         ...languages.map((code) => ({
             id: code,
             code,
             name: named(code),
             count: fill(texts['views.locale.translated'] ?? '', { count: answer.rows.filter((row) => translated(row, code)).length, total }),
+            translate: fill(texts['views.locale.translateInto'] ?? '', { language: nameOf(code) }),
             isDefault: false,
             notDefault: true,
             saved: true
@@ -58,9 +61,8 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
     const whereOptions: Record<string, { _label: string }> = { all: { _label: texts['views.locale.all'] ?? '' } };
     for (const tree of answer.trees) whereOptions[tree.tree === 'app' ? 'app' : 'screen-' + tree.tree] = { _label: titles.get(tree.tree) ?? tree.tree };
     const where = Object.hasOwn(whereOptions, choice.where) ? choice.where : 'all';
-    const matches = answer.rows.filter(
-        (row) => (where === 'all' || where === (row.tree === 'app' ? 'app' : 'screen-' + row.tree)) && (!choice.onlyMissing || !translated(row, language))
-    );
+    const here = answer.rows.filter((row) => where === 'all' || where === (row.tree === 'app' ? 'app' : 'screen-' + row.tree));
+    const matches = here.filter((row) => !choice.onlyMissing || !translated(row, language));
     const showing = language === '' ? [] : matches.slice(0, choice.shown);
     const rows = showing.map((row) => {
         const at = titles.get(row.tree) ?? row.tree;
@@ -75,10 +77,19 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
             shown: fill(texts['views.locale.row'] ?? '', { where: at, part: row.part })
         };
     });
-    const empty = total === 0 ? 'views.locale.noTexts' : languages.length === 0 ? 'views.locale.noLanguages' : choice.onlyMissing ? 'views.locale.allDone' : 'views.locale.noTexts';
+    const empty =
+        total === 0
+            ? 'views.locale.noTexts'
+            : languages.length === 0
+              ? 'views.locale.noLanguages'
+              : here.length === 0
+                ? 'views.locale.noTextsHere'
+                : where === 'all'
+                  ? 'views.locale.allDone'
+                  : 'views.locale.allDoneHere';
     return {
         languages: languageRows,
-        stale: fill(texts['views.locale.stale'] ?? '', { count: answer.stale.length }),
+        stale: fill(texts['views.locale.stale'] ?? '', { count: answer.stale.reduce((sum, path) => sum + path.count, 0) }),
         noStale: answer.stale.length === 0,
         language,
         languageOptions: Object.fromEntries(languages.map((code) => [code, { _label: nameOf(code) }])),

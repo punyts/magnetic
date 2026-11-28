@@ -22,6 +22,27 @@
   - The agent has a `locale` context toggle: the turn says the person is in the Locale view and gives the default
     language, the language chosen (`translating`, sent with each turn from the view and checked as a language code by
     `/turns`) and each tree's translations. Tests: "the context of the view" in `src/agent/AgentTurns.test.ts`.
+- **Fix: the Locale view after review.**
+  - A text the component library translates counts as translated in that language even when the library's word is
+    spelled as the default (French "Menu", "Message"): `localeInfo` no longer compares the word with the text, since
+    `buildAppOverlay` holds only the components' own words. Test: "should list the texts of the app node and two
+    screens … (spelled as the default too) …" in `src/server/viewRoutes.test.ts`.
+  - An empty list says why of the place Where names: "There are no texts to translate here" for a place with none,
+    "Every text here is translated" under Only missing; "This app has no texts to translate yet" only when the app has
+    none. Test: "should say why no row shows in the place Where names …" in `src/locale/localeFields.test.ts`.
+  - A text shows whole: the base text wraps, and the texts list is one column of a `recordGrid` whose rows grow with
+    their text, where a fixed-height `list` cut it to one line. Tests: `src/locale/LocalePage.test.ts` and the long
+    note in `e2e/locale-view.spec.ts`.
+  - The app node's Where option reads "The app itself" (de "Die App selbst", fr "L’app elle-même", es "La app en
+    sí"), not "Every screen (the app)", which read as every screen.
+  - Each language's Translate button is named with it ("Translate into German", key `views.locale.translateInto`,
+    which replaces `views.locale.translate`), so a screen reader tells them apart. Tests: `localeFields.test.ts` and
+    "picks the language to translate into with a language's Translate and with Translate into" in
+    `e2e/locale-view.spec.ts`, whose seed (`POST /locale-app`) now holds a French translation.
+  - The stale line counts translations, not the places the validator names (one per first missing segment): each
+    stale path of `GET locale` carries `count`, and the line reads "Translations of texts that are gone: {count}".
+    The linked line reads "Linked texts follow their data and are not translated here: {count}", right for one.
+    Tests: "should count the translations of the texts that are gone …" in `localeFields.test.ts` and the route test.
 - **Fix: the end of a turn and its prices after review.**
   - A turn that has reached a limit (a late answer past the deadline, or web calls that brought the tool calls to the
     limit) is no longer checked by the server's `ui_validate`: the model could not act on the errors, and the errors
