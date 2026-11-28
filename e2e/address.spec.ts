@@ -73,7 +73,24 @@ test.describe('The address', () => {
         await expect(liveFrame(page, 'About')).toBeVisible();
         await expect(editor.app.getByText('About here', { exact: true })).toBeVisible();
         await expect(page).toHaveURL(new RegExp(`/edit/${appId}/screens/about$`));
-        await page.waitForTimeout(500);
+        // Once the click has been handled and the live app has rendered the document it holds (two frames on, at its
+        // revision), it is still on About: a press taken by the card it left would have chosen Home by then
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        new Promise<boolean>((resolve) => {
+                            requestAnimationFrame(() =>
+                                requestAnimationFrame(() => {
+                                    const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { revision: number } | undefined } }).stateuiHost?.snapshot?.();
+                                    resolve(shown !== undefined && document.body.dataset['revision'] === String(shown.revision));
+                                })
+                            );
+                        })
+                )
+            )
+            .toBe(true);
+        await expect(page).toHaveURL(new RegExp(`/edit/${appId}/screens/about$`));
         await expect(liveFrame(page, 'About')).toBeVisible();
 
         // Back is the home screen; the link leads to About as the button did; and a press on a card still chooses it
