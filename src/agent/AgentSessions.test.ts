@@ -50,12 +50,21 @@ describe("The agent's browser tools", () => {
 
     it('should tell an agent with a browser to look at what it built, and one without that it cannot', () => {
         // Act
-        const withBrowser = magneticInstructions(true);
-        const without = magneticInstructions(false);
+        const withBrowser = magneticInstructions(true, 40);
+        const without = magneticInstructions(false, 40);
 
         // Assert
         expect(withBrowser).toContain('then ui_screenshot each screen you changed');
         expect(withBrowser).not.toContain('are not available here');
         expect(without).toContain('ui_preview, ui_screenshot and ui_interact are not available here');
+    });
+
+    it('should tell the agent the tool-call limit of a turn from the limits', () => {
+        // Act
+        const instructions = magneticInstructions(false, 25);
+
+        // Assert
+        expect(instructions).toContain('Each turn has a limit of 25 tool calls');
+        expect(instructions).not.toContain('{toolCalls}');
     });
 });

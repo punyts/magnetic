@@ -1,7 +1,7 @@
 import type { ToolOutcome, UiToolDefinition } from '@punyts/stateui-mcp';
 import { describe, expect, it } from 'vitest';
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from './AgentModel.js';
-import { AgentTurns, changesApp, CHECK_FAILED_NOTE } from './AgentTurns.js';
+import { AgentTurns, changesApp, CHECK_FAILED_NOTE, LIMIT_REACHED_NOTE } from './AgentTurns.js';
 import type { AgentEvent, TurnLimits } from './AgentTurns.js';
 import type { Budgets, ChargeDetail } from './Budgets.js';
 import type { ChatEntry, Chats } from './Chats.js';
@@ -195,6 +195,132 @@ describe('AgentTurns', () => {
             // Assert
             expect(done.outcome).toBe('finished');
             expect(run.validations()).toBe(2);
+        });
+    });
+
+    describe('a turn at its limits', () => {
+        const limits = (toolCalls: number, ms = 60_000): TurnLimits => ({ toolCalls, ms, maxTokens: 1000 });
+
+        it('should remind the model after the results when five tool calls or fewer are left, and not before', async () => {
+            // Arrange
+            const run = harness([call('toolu_1', 'ui_tree'), call('toolu_2', 'ui_tree'), say('Done.')], { limits: limits(7) });
+
+            // Act
+            await run.turn();
+
+            // Assert
+            const [, second, third] = run.model.requests as [ModelRequest, ModelRequest, ModelRequest];
+            expect(userTexts(second).filter((text) => text.startsWith('This turn has'))).toEqual([]);
+            expect(userTexts(third).at(-1)).toBe('This turn has 5 tool calls left. Finish the step you are on, then tell the person what is done and what is left.');
+            expect(third.tool_choice).toBeUndefined();
+        });
+
+        it('should remind the model when 45 seconds or fewer are left', async () => {
+            // Arrange
+            const run = harness([call('toolu_1', 'ui_tree'), say('Done.')], { limits: limits(40, 30_000) });
+
+            // Act
+            await run.turn();
+
+            // Assert
+            expect(userTexts(run.model.requests[1]).at(-1)).toMatch(/^This turn has about \d+ seconds left\. Finish the step you are on/);
+        });
+
+        it('should end a turn at its tool-call limit with one last request that runs no tool, and keep its answer', async () => {
+            // Arrange
+            const closing: Step = (_params, listener) => {
+                listener.text('I added the list; the form is left.');
+                return answer([{ type: 'text', text: 'I added the list; the form is left.' }], 'end_turn');
+            };
+            const run = harness([call('toolu_1', 'ui_tree'), call('toolu_2', 'ui_tree'), closing], { limits: limits(2) });
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done).toMatchObject({ outcome: 'limit', message: 'The turn reached its limit of 2 tool calls. Continue, or ask again, to carry on.' });
+            expect(run.model.requests).toHaveLength(3);
+            const last = run.model.requests[2] as ModelRequest;
+            expect(last.tool_choice).toEqual({ type: 'none' });
+            // The tools stay, so the cached prefix holds
+            expect(JSON.stringify(last.tools)).toBe(JSON.stringify(run.model.requests[0]?.tools));
+            expect(userTexts(last).at(-1)).toBe(LIMIT_REACHED_NOTE);
+            expect(lastAgent(run.entries)).toMatchObject({ text: 'I added the list; the form is left.', outcome: 'limit' });
+        });
+
+        it('should not run the tool calls past the limit, and close with one last request', async () => {
+            // Arrange
+            const both: Step = () =>
+                answer(
+                    [
+                        { type: 'tool_use', id: 'toolu_1', name: 'ui_tree', input: { app: 'shop' } },
+                        { type: 'tool_use', id: 'toolu_2', name: 'ui_tree', input: { app: 'shop' } }
+                    ],
+                    'tool_use'
+                );
+            const run = harness([both, say('Read the app once.')], { limits: limits(1) });
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done.outcome).toBe('limit');
+            const last = run.model.requests[1] as ModelRequest;
+            const results = last.messages.at(-1)?.content as { type: string; is_error?: boolean; content?: unknown }[];
+            expect(results.map((block) => [block.type, block.is_error ?? false])).toEqual([
+                ['tool_result', false],
+                ['tool_result', true],
+                ['text', false]
+            ]);
+            expect(results[1]?.content).toBe('Not run: the turn has reached its limit.');
+            expect(last.tool_choice).toEqual({ type: 'none' });
+        });
+
+        it('should stop new tool calls at the time limit and close with one last request', async () => {
+            // Arrange
+            const slow: Step = () => new Promise((resolve) => setTimeout(() => resolve(answer([{ type: 'tool_use', id: 'toolu_1', name: 'ui_tree', input: { app: 'shop' } }], 'tool_use')), 80));
+            const run = harness([slow, say('Out of time; the list is done.')], { limits: limits(40, 50) });
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done).toMatchObject({ outcome: 'limit', message: 'The turn reached its time limit. Continue, or ask again, to carry on.' });
+            expect(run.events.filter((event) => event.type === 'tool')).toEqual([]);
+            expect(run.model.requests[1]?.tool_choice).toEqual({ type: 'none' });
+        });
+
+        it('should send a paused answer back unchanged, with no message after it, as the last request at the limit', async () => {
+            // Arrange
+            const fetched: Step = () =>
+                answer(
+                    [
+                        { type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_fetch', input: { url: 'https://docs.example.com/' } },
+                        { type: 'web_fetch_tool_result', tool_use_id: 'srvtoolu_1', content: { type: 'web_fetch_result', url: 'https://docs.example.com/', content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'text' } } } }
+                    ],
+                    'pause_turn'
+                );
+            const run = harness([fetched, say('I read the page.')], { limits: limits(1) });
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done.outcome).toBe('limit');
+            const last = run.model.requests[1] as ModelRequest;
+            expect(last.tool_choice).toEqual({ type: 'none' });
+            expect(last.messages.at(-1)?.role).toBe('assistant');
+        });
+
+        it('should end an answer cut off at its length limit with no tool call as a limit, not as finished', async () => {
+            // Arrange
+            const run = harness([() => answer([{ type: 'text', text: 'Here is a long' }], 'max_tokens')]);
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done).toMatchObject({ outcome: 'limit', message: 'The answer reached its length limit and was cut off. Continue, or ask again, to carry on.' });
         });
     });
 });

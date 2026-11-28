@@ -462,7 +462,7 @@ describe('Agent turns', () => {
         expect(model.requests).toHaveLength(3);
     });
 
-    it('should end a turn that reaches its tool-call limit', async () => {
+    it('should end a turn that reaches its tool-call limit with a last answer that runs no tool', async () => {
         const limited = await startMagnetic({
             database: await freshDb(),
             host: '127.0.0.1',
@@ -478,12 +478,16 @@ describe('Agent turns', () => {
             const made = await fetch(`${limited.origin}/new`, { method: 'POST', headers: { Cookie: carol, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=loop', redirect: 'manual' });
             const id = decodeURIComponent((made.headers.get('location') ?? '').replace('/edit/', ''));
             const look = (n: number): Step => () => answer([{ type: 'tool_use', id: `toolu_${n}`, name: 'ui_tree', input: { app: 'loop' } }], 'tool_use');
-            model.steps = [look(1), look(2), look(3)];
+            model.steps = [look(1), look(2), () => answer([{ type: 'text', text: 'I looked twice.' }], 'end_turn')];
             const { all: events } = await opened(limited.origin, id, carol, (event) => event.type === 'done');
             await postTurn(limited.origin, id, carol, 'Look forever');
             const seen = await events;
             expect(seen.filter((event) => event.type === 'tool')).toHaveLength(2);
-            expect(seen.at(-1)).toMatchObject({ type: 'done', outcome: 'limit' });
+            expect(seen.at(-1)).toMatchObject({ type: 'done', outcome: 'limit', message: 'The turn reached its limit of 2 tool calls. Continue, or ask again, to carry on.' });
+            expect(model.requests).toHaveLength(3);
+            expect(model.requests[2]?.tool_choice).toEqual({ type: 'none' });
+            // The prompt names the limit of this server
+            expect((model.requests[0]?.system as { text: string }[])[0]?.text).toContain('Each turn has a limit of 2 tool calls');
         } finally {
             await limited.stop();
         }
@@ -833,7 +837,10 @@ describe('Agent turns with web access', () => {
             // Assert
             expect(seen.filter((event) => event.type === 'tool')).toHaveLength(2);
             expect(seen.at(-1)).toMatchObject({ type: 'done', outcome: 'limit' });
-            expect(model.requests).toHaveLength(1);
+            // The paused answer goes back unchanged as the last request, which runs no tool
+            expect(model.requests).toHaveLength(2);
+            expect(model.requests[1]?.tool_choice).toEqual({ type: 'none' });
+            expect(model.requests[1]?.messages.at(-1)?.role).toBe('assistant');
             expect(toolTypes(model.requests[0] as ModelRequest)).toEqual(['web_fetch_20250910']);
         } finally {
             await limited.stop();

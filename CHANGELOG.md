@@ -1,6 +1,20 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A turn that reaches a limit ends with the agent's answer.**
+  - With 5 tool calls or 45 seconds left, a text block after the tool results says what is left and asks the model to
+    finish its step and tell the person what is done and what is left. At the tool-call limit or the deadline the
+    results end with `LIMIT_REACHED_NOTE` and one last request goes out with `tool_choice: { type: "none" }`; after a
+    `pause_turn` the answer goes back unchanged with no message after it. The deadline no longer aborts the request
+    in flight: it stops new tool calls, and the turn is stopped only a minute past it. The outcome stays `limit`, with
+    a message that offers Continue.
+  - An answer cut off by `max_tokens` with no tool call ends as `limit`, not `finished`.
+  - The system prompt's tool-call limit comes from `TurnLimits`. Breaking: `magneticInstructions(browser, toolCalls)`
+    and `agentSystemPrompt(services, browser, toolCalls)` take it.
+  - Tests: "a turn at its limits" in `src/agent/AgentTurns.test.ts`; "should tell the agent the tool-call limit of a
+    turn from the limits" in `src/agent/AgentSessions.test.ts`; "should end a turn that reaches its tool-call limit
+    with a last answer that runs no tool" and "should end a turn when the API's web calls reach the tool-call limit"
+    in `src/server/agentRoutes.test.ts`.
 - **The server validates an app the agent changed and did not check, at the end of a turn.**
   - When the model answers with no tool call after a tool that changes the app succeeded (`changesApp`: not
     read-only, and not a tool that only shows the app, as `ui_preview` and `ui_screenshot`) with no `ui_validate`

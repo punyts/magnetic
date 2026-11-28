@@ -11,7 +11,7 @@ import { Accounts } from '../accounts/Accounts.js';
 import { ClaudeModel } from '../agent/AgentModel.js';
 import type { AgentModel } from '../agent/AgentModel.js';
 import { AGENT_COOKIE, AgentSessions, fromThisMachine } from '../agent/AgentSessions.js';
-import { AgentTurns, CONTEXT_TOGGLES, withheldTools } from '../agent/AgentTurns.js';
+import { AgentTurns, CONTEXT_TOGGLES, DEFAULT_TURN_LIMITS, withheldTools } from '../agent/AgentTurns.js';
 import { agentRoutes } from '../agent/agentRoutes.js';
 import type { SignInButton } from '../agent/agentRoutes.js';
 import { AgentTokens } from '../accounts/AgentTokens.js';
@@ -764,7 +764,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             const release = workspaces.retain(workspaceId);
             try {
                 const services = await workspaces.get(workspaceId);
-                system ??= agentSystemPrompt(services, agentBrowser);
+                system ??= agentSystemPrompt(services, agentBrowser, (options.agent?.limits ?? DEFAULT_TURN_LIMITS).toolCalls);
                 return { tools: [...toolsOf(services), ...(search?.tools(userId, workspaceId) ?? []), ...(similarity === undefined ? [] : [similarTool(similarity, userId, workspaceId, services.parts)])], system, release };
             } catch (error) {
                 release();

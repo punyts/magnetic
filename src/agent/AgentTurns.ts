@@ -100,6 +100,14 @@ export function changesApp(tool: UiToolDefinition): boolean {
     return hints.readOnlyHint !== true && !(hints.idempotentHint === true && hints.destructiveHint === false);
 }
 
+/** The model is reminded of the limits after the tool results once this few tool calls are left, or this few seconds */
+const REMIND_CALLS_LEFT = 5;
+const REMIND_SECONDS_LEFT = 45;
+/** How long past its time limit a turn's last answer may take before the turn is stopped */
+const LAST_ANSWER_GRACE_MS = 60_000;
+/** Said to the model after the tool results that reach a limit: its next answer, with no tools, ends the turn */
+export const LIMIT_REACHED_NOTE = 'This turn has reached its limit, so no more tools can run. Tell the person what is done and what is left, so they can continue in their next turn.';
+
 /** The earlier exchanges of the chat given to each turn, as text */
 const RECALL = 6;
 
@@ -326,11 +334,14 @@ export class AgentTurns {
         let outcome: TurnOutcome = 'finished';
         let message: string | undefined;
         const deadline = Date.now() + this.limits.ms;
-        const timer = setTimeout(() => {
+        // The deadline stops new tool calls and leaves time for the last answer; past the grace too, the turn is stopped
+        let timeUp = false;
+        const timer = setTimeout(() => (timeUp = true), this.limits.ms);
+        const hardTimer = setTimeout(() => {
             outcome = 'limit';
             message = 'The turn took too long and was stopped.';
             stopTurn();
-        }, this.limits.ms);
+        }, this.limits.ms + LAST_ANSWER_GRACE_MS);
         const turnStarted = performance.now();
         reportCategory('magnetic.agent', 'Turn started', { appId: app.id, model });
         const at = new Date().toISOString();
@@ -348,7 +359,19 @@ export class AgentTurns {
         // A tool that changes the app succeeded after the last `ui_validate`; and how often the server checked
         let unchecked = false;
         let serverChecks = 0;
-        const limitMessage = `The turn reached its limit of ${this.limits.toolCalls} tool calls. Ask again to continue.`;
+        /** The limit the turn has reached, said to the person, or undefined while it has none */
+        const reached = (): string | undefined =>
+            toolCalls >= this.limits.toolCalls ? `The turn reached its limit of ${this.limits.toolCalls} tool calls. Continue, or ask again, to carry on.` : timeUp ? 'The turn reached its time limit. Continue, or ask again, to carry on.' : undefined;
+        /** Said to the model after the tool results near a limit, so it can finish the step it is on and say where it stands */
+        const reminder = (): string | undefined => {
+            const left = this.limits.toolCalls - toolCalls;
+            const seconds = Math.ceil((deadline - Date.now()) / 1000);
+            if (left > REMIND_CALLS_LEFT && seconds > REMIND_SECONDS_LEFT) return undefined;
+            const what = left <= REMIND_CALLS_LEFT ? `${left} tool call${left === 1 ? '' : 's'} left` : `about ${Math.max(seconds, 0)} seconds left`;
+            return `This turn has ${what}. Finish the step you are on, then tell the person what is done and what is left.`;
+        };
+        // Set once the turn has reached a limit: the next request is its last, with no tools, for the closing answer
+        let closing: string | undefined;
         // The web calls the API ran in its answers, by id: a call and its result may come in different answers (a
         // call beside client tool calls runs only after their results go back)
         const webCalls = new Map<string, { readonly name: string; readonly summary: string; readonly host: string | undefined }>();
@@ -395,7 +418,7 @@ export class AgentTurns {
                 const requestStarted = performance.now();
                 try {
                     response = await this.options.model.request(
-                        this.request(model, workspace.system, tools, messages, web, container),
+                        this.request(model, workspace.system, tools, messages, web, container, closing !== undefined),
                         {
                             text: (delta) => {
                                 spoken += delta;
@@ -438,17 +461,25 @@ export class AgentTurns {
                     message = 'The model declined this request.';
                     break;
                 }
+                if (closing !== undefined) {
+                    // The last request of a turn at its limit: whatever it answered, the turn ends here
+                    outcome = 'limit';
+                    message = closing;
+                    break;
+                }
                 if (response.stop_reason === 'pause_turn') {
-                    // The API paused its own loop (web calls run inside the request): the answer goes back unchanged to continue
+                    // The API paused its own loop (web calls run inside the request): the answer goes back unchanged to
+                    // continue, with no message after it, also when the next request is the last one
                     messages.push({ role: 'assistant', content });
-                    if (toolCalls >= this.limits.toolCalls) {
-                        outcome = 'limit';
-                        message = limitMessage;
-                        break;
-                    }
+                    closing = reached();
                     continue;
                 }
                 const uses = content.filter((block): block is Anthropic.Beta.Messages.BetaToolUseBlock => block.type === 'tool_use');
+                if (uses.length === 0 && response.stop_reason === 'max_tokens') {
+                    outcome = 'limit';
+                    message = 'The answer reached its length limit and was cut off. Continue, or ask again, to carry on.';
+                    break;
+                }
                 if (uses.length === 0) {
                     // The model ends the turn: an app it changed and did not check is checked by the server, which
                     // sends errors back for the model to fix, at most twice a turn and never as one of its tool calls
@@ -460,6 +491,7 @@ export class AgentTurns {
                     if (errors === undefined || turnAbort.signal.aborted) break;
                     messages.push({ role: 'assistant', content });
                     messages.push({ role: 'user', content: [{ type: 'text', text: `${CHECK_FAILED_NOTE}\n${clip(JSON.stringify(errors), MAX_RESULT_CHARS)}` }] });
+                    closing = reached();
                     continue;
                 }
                 if (response.stop_reason === 'max_tokens') {
@@ -470,7 +502,7 @@ export class AgentTurns {
                 messages.push({ role: 'assistant', content });
                 const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = [];
                 for (const use of uses) {
-                    if (toolCalls >= this.limits.toolCalls || Date.now() > deadline || turnAbort.signal.aborted) {
+                    if (toolCalls >= this.limits.toolCalls || timeUp || turnAbort.signal.aborted) {
                         results.push({ type: 'tool_result', tool_use_id: use.id, is_error: true, content: 'Not run: the turn has reached its limit.' });
                         continue;
                     }
@@ -488,12 +520,10 @@ export class AgentTurns {
                     if (use.name === 'ui_validate') unchecked = false;
                     else if (!result.isError && tool !== undefined && changesApp(tool)) unchecked = true;
                 }
-                messages.push({ role: 'user', content: results });
-                if (toolCalls >= this.limits.toolCalls) {
-                    outcome = 'limit';
-                    message = limitMessage;
-                    break;
-                }
+                // Near a limit the model is told so after the results; at one, the next request is the last, with no tools
+                closing = reached();
+                const note = closing !== undefined ? LIMIT_REACHED_NOTE : reminder();
+                messages.push({ role: 'user', content: note === undefined ? results : [...results, { type: 'text', text: note }] });
             }
             if (signal.aborted) {
                 outcome = 'stopped';
@@ -507,6 +537,7 @@ export class AgentTurns {
             } else if (outcome === 'stopped') message = 'Stopped.';
         } finally {
             clearTimeout(timer);
+            clearTimeout(hardTimer);
             signal.removeEventListener('abort', stopTurn);
         }
         // A web call whose result never came, as the turn ended first
@@ -544,9 +575,11 @@ export class AgentTurns {
      * system prompt gains the web rules and the tools the API's web tools, after the client tools, so each form (web
      * on, web off) keeps a cached prefix of its own. The tools stay the same bytes for the whole turn, `max_uses`
      * included, even near its tool-call limit: an edit to them would invalidate the thinking blocks sent back. A
-     * request after the first names the turn's code execution container, when the API made one
+     * request after the first names the turn's code execution container, when the API made one. The last request of a
+     * turn at its limit keeps the tools and sets `tool_choice` none, so the model answers without calling one (a change
+     * of `tool_choice` leaves the cached system prompt and tools as they are)
      */
-    private request(modelName: string, system: string, tools: readonly UiToolDefinition[], messages: Anthropic.Beta.Messages.BetaMessageParam[], web: TurnWeb, container: string | undefined): ModelRequest {
+    private request(modelName: string, system: string, tools: readonly UiToolDefinition[], messages: Anthropic.Beta.Messages.BetaMessageParam[], web: TurnWeb, container: string | undefined, last: boolean): ModelRequest {
         const { effort } = this.options;
         const fallback = FALLBACK_MODELS.has(modelName);
         return {
@@ -562,6 +595,7 @@ export class AgentTurns {
                 ...webTools(modelName, web)
             ],
             cache_control: { type: 'ephemeral' },
+            ...(last && { tool_choice: { type: 'none' as const } }),
             ...(container !== undefined && { container }),
             messages
         };

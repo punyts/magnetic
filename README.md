@@ -499,7 +499,14 @@ workspace, and stops when you sign out of that browser.
     `--effort`, `eager_input_streaming` on each tool, and `fallbacks: "default"` on Opus 5.5 and Sonnet 5.5, so a
     request the model declines is retried on the fallback model.
   - A turn ends when the model answers without a tool call, after 40 tool calls, after 5 minutes, on a refusal, or
-    on Stop.
+    on Stop (the limits are `TurnLimits`, and the system prompt names the tool-call limit from them).
+  - **A turn at a limit ends with an answer.** With 5 tool calls or 45 seconds left, a note after the tool results
+    says how many are left and asks the model to finish its step and say what is done and what is left. At the limit
+    (the last tool call, or the deadline, which stops new tool calls) the results end with a note that no more tools
+    can run, and one last request with `tool_choice: { type: "none" }` (the same tools, so the cache holds) gets the
+    closing answer; after a `pause_turn` the answer goes back unchanged with no note. The outcome is `limit`. A turn
+    still running a minute past its deadline is stopped. An answer cut off by `max_tokens` with no tool call is a
+    `limit` too, not `finished`.
   - **The server's check.** When the model ends a turn after a tool that changes the app succeeded (any tool not marked
     read-only, except `ui_preview` and `ui_screenshot`, which only show it) and it has not run `ui_validate` since,
     the server runs `ui_validate` itself, shown as a tool line. A valid app ends the turn with no more requests; the

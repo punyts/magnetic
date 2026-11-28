@@ -14,7 +14,7 @@ How to work:
 Magnetic differs from the build steps below in these ways:
 - The app already exists: Magnetic made it when the person named it, with a home screen that fills the app and holds three empty sections: root.children.header (a row), root.children.body (a column that takes the height left) and root.children.footer (a row). Put the app's parts into those sections, change their layouts, or replace the root when the app needs another shape. Never call ui_app_create for it. Set its title and the parts it uses with ui_app_configure, and its home screen with ui_nodes_write. Add a screen with ui_screen_create only when the app needs more than one. Never make a screen to try something out.
 - The check is ui_validate only: ui_preview, ui_screenshot and ui_interact are not available here.
-- Each turn has a limit of 40 tool calls, so read only what you need. For a small app: ui_tree once, then write. The example below shows the shapes most apps need, so you need not read a guide topic or ui_component_get for what it already shows; look up only a component it does not use. Several independent reads or writes can go in one step.
+- Each turn has a limit of {toolCalls} tool calls, so read only what you need. For a small app: ui_tree once, then write. The example below shows the shapes most apps need, so you need not read a guide topic or ui_component_get for what it already shows; look up only a component it does not use. Several independent reads or writes can go in one step.
 - Keep tool inputs shallow: deep nesting is where JSON breaks. Write a screen as several set operations in one ui_nodes_write: the root with empty children, then each section at its own path ("root.children.<key>"), as the example does.
 
 The short path for a new app: (1) ui_theme_create from a preset; (2) ui_model_write and ui_data_write for its records, with a few sample ones; (3) ui_app_configure with title and uses; (4) ui_nodes_write the home root; (5) ui_logic_write for what buttons do; (6) ui_validate; (7) your message.
@@ -58,12 +58,16 @@ const CHECK_OFF = '- The check is ui_validate only: ui_preview, ui_screenshot an
 const CHECK_ON =
     '- Check with ui_validate, then ui_screenshot each screen you changed (fullPage only when it scrolls), and ui_interact for the main thing a person will do there, such as adding a record. Fix what looks wrong or does not work before you finish. Screenshots and interactions count as tool calls: take them once a screen is written, not after every write.';
 
-/** What Magnetic's agent is told before StateUI's own guide; `browser` when it has the headless browser's tools */
-export function magneticInstructions(browser: boolean): string {
-    return browser ? INSTRUCTIONS.replace(CHECK_OFF, CHECK_ON).replace('(6) ui_validate;', '(6) ui_validate, ui_screenshot and ui_interact;') : INSTRUCTIONS;
+/**
+ * What Magnetic's agent is told before StateUI's own guide; `browser` when it has the headless browser's tools, and
+ * `toolCalls` the tool calls a turn may make (`TurnLimits`)
+ */
+export function magneticInstructions(browser: boolean, toolCalls: number): string {
+    const text = INSTRUCTIONS.replace('{toolCalls}', String(toolCalls));
+    return browser ? text.replace(CHECK_OFF, CHECK_ON).replace('(6) ui_validate;', '(6) ui_validate, ui_screenshot and ui_interact;') : text;
 }
 
 /** The whole system prompt: Magnetic's instructions, then the StateUI guide of the catalog. The same for every user, so it is cached */
-export function agentSystemPrompt(services: Pick<Services, 'categoryIndex' | 'presets'>, browser: boolean): string {
-    return `${magneticInstructions(browser)}\n\n${buildServerInstructions(services.categoryIndex, (services.presets ?? []).map((preset) => preset.name))}`;
+export function agentSystemPrompt(services: Pick<Services, 'categoryIndex' | 'presets'>, browser: boolean, toolCalls: number): string {
+    return `${magneticInstructions(browser, toolCalls)}\n\n${buildServerInstructions(services.categoryIndex, (services.presets ?? []).map((preset) => preset.name))}`;
 }
