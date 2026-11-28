@@ -7,6 +7,7 @@ import { DATA_CHOICES_JS } from './dataChoices.js';
 import { CRUMBS_JS } from './crumbs.js';
 import { SAVE_RECORD_JS } from './saveRecord.js';
 import { COMPUTED_VALUE_JS } from './computedValue.js';
+import { LOGIC_FUNCTIONS } from '@punyts/stateui-app/core';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -179,7 +180,10 @@ let unitLines = [];
 const actionQueue = [];
 /** The properties drawn as a choice of the app's screens: their change is saved at once, and "Not set" is the empty text */
 let screenChoices = [];
-/** The Link chooser while it is open: the part, the property and the key of the group chosen under From (null before) */
+/**
+ * The Link chooser while it is open: the part, the property and the key of the group chosen under From (null before);
+ * with an expression being typed, what is typed and what is wrong with it once Show this was pressed
+ */
 let linking = null;
 /** The keys of the groups and the targets the open chooser offers, by the index of their options */
 let linkGroupKeys = [];
@@ -253,6 +257,9 @@ async function getJson(path) {
 
 /** The most operations one node write holds (the tool's limit): a rename that needs more is not sent */
 const MAX_NODE_OPERATIONS = ${MAX_NODE_OPERATIONS};
+
+/** The functions a logic expression may call by name: the fixed library and the logic engine's lookup */
+const EXPRESSION_FUNCTIONS = ${JSON.stringify([...Object.keys(LOGIC_FUNCTIONS), 'lookup'])};
 
 /**
  * One checked write of nodes, after the page's writes before it (the inspector's, the Screens panel's, a view's): each
@@ -750,7 +757,7 @@ function chooserGroups(scope, info, name, shape) {
     const settings = info.settings || {};
     const offered = computedTakes(name, shape) && typeof settings['<-' + name] !== 'string' ? computedChoices(scope) : [];
     const computed = offered.length > 0 ? [{ key: 'computed', kind: 'computed', targets: offered.map((choice) => ({ path: '', computed: choice })) }] : [];
-    if (computedAt(scope, name)) return computed;
+    if (computedAt(scope, name) && typeof settings['<-' + name] !== 'string') return computed;
     return [...linkGroups(scope || {}, info.path, name, shape), ...computed];
 }
 
@@ -853,7 +860,9 @@ function linkChooser(label, groups, scope, path) {
             '@id': 'linkField'
         };
         if (typed >= 0) {
-            children.computedExpr = { component: 'textField', size: 'sm', _label: T['inspect.expressionField'], value: linking.expression, '@id': 'computedExpr' };
+            // What is wrong with the expression is the field's own error: shown under it in full, and read with it
+            const problem = { error: linking.problem ? 'expression' : '', _errors: { expression: linking.problem || '' } };
+            children.computedExpr = { component: 'textField', size: 'sm', _label: T['inspect.expressionField'], value: linking.expression, ...problem, '@id': 'computedExpr' };
             children.computedHint = { component: 'text', muted: true, _text: fill(T['inspect.expressionHint'], { example: expressionExample(scope) }) };
             children.computedApply = { component: 'button', size: 'sm', _title: T['inspect.computedApply'], '@id': 'computedApply' };
         }
@@ -940,7 +949,7 @@ async function unlinkProperty(name) {
     const node = selected;
     const at = node.path + '.' + name;
     const settings = node.info.settings || {};
-    if (computedAt(node.scope, name)) { removeComputed(name); return; }
+    if (computedAt(node.scope, name) && typeof settings['<-' + name] !== 'string') { void removeComputed(name); return; }
     if (unlinking.has(at) || typeof settings['<-' + name] !== 'string') return;
     const properties = (node.info.component && node.info.component.properties) || {};
     const writes = unlinkWrites(node.path, name, settings, properties, keptLiterals.get(at));
@@ -966,10 +975,10 @@ async function applyComputed(choice, expression) {
     const info = node.info;
     const scope = node.scope || {};
     const name = linking.name;
+    if (scope.row) return;
     if (choice.kind === 'expression') {
-        const problem = expressionProblem(expression || '');
-        if (problem === 'braces') { says(T['inspect.expressionBraces'], true); return; }
-        if (problem) { says(fill(T['inspect.expressionReads'], { example: expressionExample(scope) }), true); return; }
+        const problem = expressionWords(expression || '', scope);
+        if (problem) { showProblem(node, problem); return; }
     }
     const own = typeof info.id === 'string' ? info.id : scope.suggested;
     const rule = computedRule(own, name, choice, expression);
@@ -983,7 +992,11 @@ async function applyComputed(choice, expression) {
         if (typeof info.id !== 'string' && !(await writeNodes([{ op: 'set', path: info.path + '.@id', value: own }]))) return;
         linking = null;
         if (!(await writeUnits([{ unit, value: rule }]))) {
-            if (selected === node) { linking = open; redrawFields(); }
+            if (selected === node) {
+                linking = open;
+                if (choice.kind === 'expression' && unitsRefused === 'SUI-LOGIC-EXPRESSION') showProblem(node, T['inspect.expressionInvalid']);
+                else redrawFields();
+            }
             return;
         }
         if (selected === node) focusProperty(name);
@@ -993,12 +1006,39 @@ async function applyComputed(choice, expression) {
     }
 }
 
-/** Removes the rule that computes a property once the person confirms it; the literal the part holds shows again */
-function removeComputed(name) {
-    const computed = selected && computedAt(selected.scope, name);
+/**
+ * What is wrong with a typed expression in words, null when a rule can be made of it: its text, then the functions it
+ * calls and the data it reads against what the app has
+ */
+function expressionWords(expression, scope) {
+    const known = { functions: EXPRESSION_FUNCTIONS, data: (scope.datasets || []).map((each) => each.path) };
+    const problem = expressionProblem(expression, known);
+    if (problem === null) return null;
+    if (problem === 'braces') return T['inspect.expressionBraces'];
+    if (problem === 'brackets') return T['inspect.expressionBrackets'];
+    if (problem === 'function') return fill(T['inspect.expressionFunction'], { name: expressionCalls(expression).find((each) => !EXPRESSION_FUNCTIONS.includes(each)) || '' });
+    if (problem === 'data') return fill(T['inspect.expressionData'], { path: expressionPaths(expression).find((each) => each.startsWith('$.data.') && !known.data.some((bound) => each === bound || each.startsWith(bound + '.'))) || '' });
+    return fill(T['inspect.expressionReads'], { example: expressionExample(scope) });
+}
+
+/** Draws the chooser again with a problem under the expression field, which takes the focus */
+function showProblem(node, problem) {
+    if (!linking || selected !== node) return;
+    linking.problem = problem;
+    redrawFields();
+    focusIn(linking.name, ['computedExpr']);
+}
+
+/**
+ * Removes the rule that computes a property once the person confirms it; the literal the part holds shows again, and
+ * the focus goes to the property's Link button
+ */
+async function removeComputed(name) {
+    const node = selected;
+    const computed = node && computedAt(node.scope, name);
     if (!computed || !computed.choice || savingActions) return;
-    if (!window.confirm(fill(T['inspect.rulesRemove'], { units: lastKey(computed.unit) }))) return;
-    void writeUnits([{ unit: computed.unit, remove: true }]);
+    if (!window.confirm(fill(T['inspect.ruleRemove'], { unit: lastKey(computed.unit) }))) return;
+    if ((await writeUnits([{ unit: computed.unit, remove: true }])) && selected === node) focusProperty(name);
 }
 
 /** The Undo button: what it shows while there is a step to take back */
@@ -1538,8 +1578,12 @@ async function writeUnits(units) {
     return true;
 }
 
+/** The code of the error the last refused write of logic units was refused with */
+let unitsRefused = null;
+
 async function sendUnits(units, revision) {
     says(T['inspect.saving']);
+    unitsRefused = null;
     const response = await fetch(base + '/views/logic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision, units }) });
     const body = await response.json().catch(() => ({}));
     if (response.status === 409) {
@@ -1550,7 +1594,9 @@ async function sendUnits(units, revision) {
     }
     if (!response.ok) {
         const first = Array.isArray(body.errors) ? body.errors.find((error) => error.severity !== 'warning') || body.errors[0] : undefined;
-        says(first && first.code === 'SUI-LOGIC-PATH' ? T['inspect.refused.rule'] : (first && first.message) || body.message || T['inspect.changeRefused'], true);
+        unitsRefused = first ? first.code : null;
+        const words = first && first.code === 'SUI-LOGIC-PATH' ? T['inspect.refused.rule'] : first && first.code === 'SUI-LOGIC-EXPRESSION' ? T['inspect.expressionInvalid'] : null;
+        says(words || (first && first.message) || body.message || T['inspect.changeRefused'], true);
         await reread(false, true);
         return undefined;
     }
@@ -2080,7 +2126,7 @@ function fieldsOf(info) {
         const on = { '@id': 'prop' + index };
         const computed = computedAt(scope, name);
         if (linking && linking.path === info.path && linking.name === name) children[key] = linkChooser(label, chooserGroups(scope, info, name, shape), scope, info.path);
-        else if (computed) children[key] = computedLine(index, name, label, computed, scope);
+        else if (computed && typeof linked !== 'string') children[key] = computedLine(index, name, label, computed, scope);
         else if (typeof linked === 'string') children[key] = linkedLine(index, name, label, linked, scope, unlinkWrites(info.path, name, settings, properties, keptLiterals.get(info.path + '.' + name)) !== null);
         // The line keys its text field, as withLink does: a part drawn again keeps its children in their order only when the keys are the same
         else if (linkDrawn(shape) === 'line') children[key] = { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center' }, children: { field: { component: 'text', placement: { grow: 1 }, _text: fill(T['inspect.notLinked'], { label }) }, link: linkButton(index, label) } };
@@ -2667,7 +2713,11 @@ function onRaised(report) {
         return;
     }
     if (report.id === 'computedExpr' && (report.event === 'change' || report.event === 'input')) {
-        if (linking && linking.expression !== undefined) linking.expression = String(valueOf(report.value) ?? '');
+        if (linking && linking.expression !== undefined) {
+            const typed = String(valueOf(report.value) ?? '');
+            if (typed !== linking.expression) delete linking.problem;
+            linking.expression = typed;
+        }
         return;
     }
     const typedName = /^saveName(\d+)$/.exec(report.id);

@@ -50,9 +50,11 @@ export function computedTakes(name: string, property: { readonly type?: unknown 
 /**
  * The choices for a property that takes a computed value, in the order the chooser lists them: for each dataset of the
  * app (not a binding to a model), its count, then the sum, the smallest and the largest of each number field; last an
- * expression. None when the app has no dataset
+ * expression. None when the app has no dataset, and none for a node inside a row template (a list's row, a table
+ * column's cell): a rule names a part by its name, which a row template's nodes do not answer to
  */
-export function computedChoices(scope: { readonly datasets?: readonly ComputedDataset[] } | null | undefined): ComputedChoice[] {
+export function computedChoices(scope: { readonly datasets?: readonly ComputedDataset[]; readonly row?: unknown } | null | undefined): ComputedChoice[] {
+    if (scope && scope.row) return [];
     const datasets = ((scope && scope.datasets) || []).filter((each) => each.kind === 'dataset' && /^\$\.data\.[A-Za-z_][\w-]*$/.test(each.path));
     if (datasets.length === 0) return [];
     const choices: ComputedChoice[] = [];
@@ -68,14 +70,47 @@ export function computedChoices(scope: { readonly datasets?: readonly ComputedDa
     return choices;
 }
 
+/** An expression with each quoted text emptied, so what it quotes is not read as a path, a call or a bracket */
+export function expressionBare(expression: string): string {
+    return expression.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, "''");
+}
+
+/**
+ * The `$.` paths an expression reads, as the expression library reads them: a step is an identifier, so `total-5` is
+ * a subtraction, except a dashed screen name right after `$.screens.`, which the logic engine reads as the screen
+ */
+export function expressionPaths(expression: string): string[] {
+    return expressionBare(expression).match(/\$\.(?:screens\.[a-z0-9]+(?:-[a-z0-9]+)+|[A-Za-z_][\w$]*)(?:\.[A-Za-z_$][\w$]*)*/g) || [];
+}
+
+/** The names of the functions an expression calls by name (`size(`), once each; a call at a path (`$.functions.x(`) is not one */
+export function expressionCalls(expression: string): string[] {
+    const names: string[] = [];
+    for (const found of expressionBare(expression).matchAll(/(?<![\w$.])([A-Za-z_][\w$]*)\s*\(/g)) {
+        if (!names.includes(found[1] as string)) names.push(found[1] as string);
+    }
+    return names;
+}
+
+/** Whether an expression's round and square brackets pair up outside its quoted texts */
+export function expressionBalanced(expression: string): boolean {
+    const open: string[] = [];
+    for (const character of expressionBare(expression)) {
+        if (character === '(' || character === '[') open.push(character);
+        else if (character === ')' || character === ']') {
+            if (open.pop() !== (character === ')' ? '(' : '[')) return false;
+        }
+    }
+    return open.length === 0;
+}
+
 /**
  * The state path a rule on an expression listens to: the steps every `$.` path the expression reads shares, at least
  * the root, under `$.data`, `$.app`, `$.screens` or `$.route`. Quoted texts are not read. Null when it reads no path or
  * paths under two roots (no one rule hears both)
  */
 export function expressionTrigger(expression: string): string | null {
-    const bare = expression.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, "''");
-    const paths = bare.match(/\$\.[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*/g) || [];
+    const paths = expressionPaths(expression);
     if (paths.length === 0) return null;
     let common = (paths[0] as string).split('.');
     for (const path of paths) {
@@ -88,20 +123,43 @@ export function expressionTrigger(expression: string): string | null {
     return common.join('.');
 }
 
-/** What a typed expression lacks, null when a rule can be made of it: `empty`, `braces` (it may not hold `{{` or `}}`) or `reads` (no trigger, see expressionTrigger) */
-export function expressionProblem(expression: string): 'empty' | 'braces' | 'reads' | null {
+/** What the app has that an expression may name: the functions of logic expressions, and the paths of its data bindings */
+export interface ExpressionKnown {
+    readonly functions?: readonly string[];
+    readonly data?: readonly string[];
+}
+
+/**
+ * What a typed expression lacks, null when a rule can be made of it: `empty`, `braces` (it may not hold `{{` or `}}`),
+ * `brackets` (its brackets do not pair up, which could close the `string()` around it early), `function` (it calls a
+ * function `known.functions` lacks), `reads` (no trigger, see expressionTrigger) or `data` (it reads `$.data.<name>`
+ * where the app binds no data of that name, given `known.data`). The page passes what the app has; without it only the
+ * text is checked
+ */
+export function expressionProblem(expression: string, known?: ExpressionKnown): 'empty' | 'braces' | 'brackets' | 'function' | 'reads' | 'data' | null {
     const typed = expression.trim();
     if (typed === '') return 'empty';
     if (typed.includes('{{') || typed.includes('}}')) return 'braces';
-    return expressionTrigger(typed) === null ? 'reads' : null;
+    if (!expressionBalanced(typed)) return 'brackets';
+    const functions = known && known.functions;
+    if (functions && expressionCalls(typed).some((name) => !functions.includes(name))) return 'function';
+    if (expressionTrigger(typed) === null) return 'reads';
+    const data = known && known.data;
+    const bound = (path: string): boolean => !path.startsWith('$.data.') || (data || []).some((each) => path === each || path.startsWith(each + '.'));
+    return data && !expressionPaths(typed).every(bound) ? 'data' : null;
 }
 
-/** The expression a choice computes, inside `string()`; null for an expression with a problem */
+/**
+ * The expression a choice computes, inside `string()`; null for an expression with a problem. The smallest and the
+ * largest of no number are a dash, so the text does not go blank while the dataset is empty
+ */
 export function computedFormula(choice: ComputedChoice, expression?: string): string | null {
     if (choice.kind === 'expression') return expression !== undefined && expressionProblem(expression) === null ? expression.trim() : null;
     if (!choice.into) return null;
     if (choice.kind === 'count') return 'size(' + choice.into + ')';
-    return choice.field ? choice.kind + '(' + choice.into + ", '" + choice.field + "')" : null;
+    if (!choice.field) return null;
+    const folded = choice.kind + '(' + choice.into + ", '" + choice.field + "')";
+    return choice.kind === 'sum' ? folded : 'coalesce(' + folded + ", '-')";
 }
 
 /**
@@ -117,32 +175,37 @@ export function computedRule(name: string, property: string, choice: ComputedCho
 }
 
 /**
- * The property a rule sets of the part named `name`, and what it computes when it has the shape computedRule writes;
- * undefined when the rule sets no property of the part by its name. A rule of any other shape is read back with a
- * null choice: the editor does not rewrite it
+ * The property a rule holds of the part named `name`, and what it computes when it has the shape computedRule writes;
+ * undefined when the rule does not hold a property of the part. A rule holds one when it runs on a change of the app's
+ * state (its when is only a `$.` path) and does nothing but set properties of the part by its name. A rule that runs
+ * on a result, a press or an event, or that does anything else, sets a property once and holds nothing: Save a
+ * record's clear rule is one. A held property of any other shape is read back with a null choice: the editor does not
+ * rewrite it
  */
 export function computedOf(rule: unknown, name: string): ComputedReadBack | undefined {
     const plain = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
     if (!plain(rule) || !Array.isArray(rule['do'])) return undefined;
+    const keys = (value: Record<string, unknown>, ...wanted: string[]): boolean => Object.keys(value).length === wanted.length && wanted.every((key) => key in value);
+    const when = rule['when'];
+    if (!plain(when) || !keys(when, 'path') || typeof when['path'] !== 'string' || !when['path'].startsWith('$.')) return undefined;
     const prefix = '#' + name + '.';
     const sets = rule['do'].filter((command): command is Record<string, unknown> => plain(command) && command['command'] === 'set' && typeof command['target'] === 'string' && command['target'].startsWith(prefix) && /^[A-Za-z_][\w-]*$/.test(command['target'].slice(prefix.length)));
     const first = sets[0];
-    if (first === undefined) return undefined;
+    if (first === undefined || sets.length !== rule['do'].length) return undefined;
     const property = String(first['target']).slice(prefix.length);
     const other: ComputedReadBack = { property, choice: null, expression: null };
-    const keys = (value: Record<string, unknown>, ...wanted: string[]): boolean => Object.keys(value).length === wanted.length && wanted.every((key) => key in value);
-    const when = rule['when'];
-    if (!keys(rule, 'when', 'do') || rule['do'].length !== 1 || !plain(when) || !keys(when, 'path') || typeof when['path'] !== 'string' || !keys(first, 'command', 'target', 'value') || typeof first['value'] !== 'string') return other;
+    if (!keys(rule, 'when', 'do') || rule['do'].length !== 1 || !keys(first, 'command', 'target', 'value') || typeof first['value'] !== 'string') return other;
     const inner = /^\{\{ string\((.*)\) \}\}$/s.exec(first['value']);
     if (!inner) return other;
     const formula = inner[1] as string;
     const trigger = when['path'];
     if (formula === 'size(' + trigger + ')' && /^\$\.data\.[A-Za-z_][\w-]*$/.test(trigger)) return { property, choice: { kind: 'count', into: trigger }, expression: formula };
-    const folded = /^(sum|min|max)\((\$\.data\.[A-Za-z_][\w-]*), '([A-Za-z_][\w-]*)'\)$/.exec(formula);
-    if (folded && folded[2] === trigger) return { property, choice: { kind: folded[1] as ComputedKind, into: trigger, field: folded[3] as string }, expression: formula };
+    const folded = /^(?:(sum)\((\$\.data\.[A-Za-z_][\w-]*), '([A-Za-z_][\w-]*)'\)|coalesce\((min|max)\((\$\.data\.[A-Za-z_][\w-]*), '([A-Za-z_][\w-]*)'\), '-'\))$/.exec(formula);
+    const [kind, into, field] = folded ? (folded[1] ? folded.slice(1, 4) : folded.slice(4, 7)) : [];
+    if (into === trigger) return { property, choice: { kind: kind as ComputedKind, into: trigger, field: field as string }, expression: formula };
     if (expressionProblem(formula) === null && expressionTrigger(formula) === trigger) return { property, choice: { kind: 'expression' }, expression: formula };
     return other;
 }
 
 /** The functions of this file in the inspector script, each by its own name */
-export const COMPUTED_VALUE_JS = `${[computedTakes, computedChoices, expressionTrigger, expressionProblem, computedFormula, computedRule, computedOf].map((each) => each.toString()).join('\n')}\n`;
+export const COMPUTED_VALUE_JS = `${[computedTakes, computedChoices, expressionBare, expressionPaths, expressionCalls, expressionBalanced, expressionTrigger,expressionProblem, computedFormula, computedRule, computedOf].map((each) => each.toString()).join('\n')}\n`;

@@ -1,6 +1,35 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: Shows a computed value after the stage L7 review.**
+  - Fix: a rule that sets a part once is no longer read as a computed value. Only a rule whose when is a `$.` state
+    path and that does nothing but set properties of the part holds one; Save a record's clear rule, a press, a
+    condition (`is`) or a set beside other commands do not, so a field Save a record clears keeps its Value field and
+    Link button. A linked property always shows its link line, with Change and Unlink, before any rule. Tests: "should
+    not read as a computed value a rule that sets a part once …" and "should keep a linked Value of a field that Save
+    a record clears …" in `src/http/computedValue.test.ts`.
+  - Fix: a text inside a row template (a list's row, a table column's cell) is offered no computed value: a rule
+    cannot name it, and the write left the row with a name nobody asked for and a false refusal. Tests: "should offer
+    no computed value for a text inside a list row …" in `src/http/computedValue.test.ts`, "a text in a list's row is
+    offered no computed value …" in `e2e/inspector.spec.ts`.
+  - Fix: a typed expression whose brackets do not pair up is refused, since it could close the `string()` around it
+    early and write a number into the text. An expression that calls a function logic expressions lack, or reads
+    `$.data.<name>` where the app binds no data, is refused too, each in words naming the function or the path. A
+    syntax error the server finds (`SUI-LOGIC-EXPRESSION`) reads "This expression cannot be read: check its brackets
+    and operators" in the person's language, not the catalog's message. Each problem is the expression field's own
+    error, shown in full under it, marked invalid and read with it, with the focus on the field. Tests: "should refuse
+    an expression whose brackets do not pair up …" in `src/http/computedValue.test.ts`, "a text shows a computed value
+    …" in `e2e/inspector.spec.ts`.
+  - Fix: path steps of an expression are identifiers, so `$.data.stats.total-5` listens to `$.data.stats.total`; a
+    dashed screen name after `$.screens.` stays one step, as the logic engine reads it. Test: "should read a dash in a
+    path as a subtraction …" in `src/http/computedValue.test.ts`.
+  - Fix: Smallest and Largest of no record show a dash (`coalesce(min(…), '-')`) instead of a blank text. Test: "should
+    show a dash for the smallest and the largest of no record …" in `src/http/computedValue.test.ts`.
+  - Fix: Remove asks "Delete the rule {unit}?" (a new singular text in four languages) and puts the focus on the
+    property's Link button once the rule is gone. Test: "a text shows a computed value …" in `e2e/inspector.spec.ts`.
+  - Tests: the Logic step of `e2e/build-by-hand.spec.ts` also shows the sum of the records' pages, which follows a
+    record added in Statenet, and the visitor step adds a fifth book on the run page and sees the count follow it,
+    also after a reload.
 - **Shows a computed value on a text (stage L7).**
   - Link beside an unlinked Text (a `_text` of type string) in an app with a dataset offers the group Shows a computed
     value: Count of each dataset, Sum of, Smallest and Largest of each number field ("Sum of pages in books"), and An

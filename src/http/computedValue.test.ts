@@ -1,9 +1,9 @@
-import { libraryFromCatalog, validateDocument } from '@punyts/stateui-app/core';
+import { LOGIC_FUNCTIONS, libraryFromCatalog, validateDocument } from '@punyts/stateui-app/core';
 import type { CatalogSource } from '@punyts/stateui-app/core';
 import { loadCatalogFile } from '@punyts/stateui-mcp';
 import { scopeOf } from '../inspector/editInfo.js';
 import type { ScopeParts, Shapes } from '../inspector/editInfo.js';
-import { computedChoices, computedOf, computedRule, computedTakes, expressionProblem, expressionTrigger } from './computedValue.js';
+import { computedChoices, computedOf, computedRule, computedTakes, expressionCalls, expressionPaths, expressionProblem, expressionTrigger } from './computedValue.js';
 import type { ComputedChoice } from './computedValue.js';
 
 type Json = Record<string, unknown>;
@@ -94,7 +94,7 @@ describe('Shows a computed value', () => {
             [{ kind: 'max', into: '$.data.books', field: 'pages' }, undefined],
             [{ kind: 'expression' }, 'size($.data.books) * 2']
         ];
-        const other = { when: { path: '$.data.books', is: 3 }, do: [{ command: 'set', target: '#count._text', value: 'three' }] };
+        const other = { when: { path: '$.data.books' }, do: [{ command: 'set', target: '#count._text', value: 'three' }] };
 
         // Act
         const read = choices.map(([choice, expression]) => computedOf(computedRule('count', '_text', choice, expression), 'count')?.choice);
@@ -103,6 +103,84 @@ describe('Shows a computed value', () => {
         expect(read).toEqual([{ kind: 'count', into: '$.data.books' }, { kind: 'max', into: '$.data.books', field: 'pages' }, { kind: 'expression' }]);
         expect(computedOf(other, 'count')).toEqual({ property: '_text', choice: null, expression: null });
         expect(computedOf(other, 'title')).toBeUndefined();
+    });
+
+    it('should not read as a computed value a rule that sets a part once: on a result, a press, a condition, or beside other commands', () => {
+        // Arrange: Save a record's clear rule, a press that hides the part, a condition on the data, and a set beside a save
+        const clear = { when: { result: 'rules.saveBookPressed', is: 'accepted' }, do: [{ command: 'set', target: '#title.value', value: '' }] };
+        const pressed = { when: { path: '#hide.pressed' }, do: [{ command: 'set', target: '#title.hidden', value: true }] };
+        const condition = { when: { path: '$.data.books', is: 3 }, do: [{ command: 'set', target: '#title.value', value: 'three' }] };
+        const mixed = { when: { path: '$.data.books' }, do: [{ command: 'set', target: '#title.value', value: '' }, { command: 'navigate', screen: 'home' }] };
+
+        // Act
+        const read = [clear, pressed, condition, mixed].map((rule) => computedOf(rule, 'title'));
+
+        // Assert
+        expect(read).toEqual([undefined, undefined, undefined, undefined]);
+    });
+
+    it('should keep a linked Value of a field that Save a record clears out of its computed values', () => {
+        // Arrange: a textField whose value is linked and the clear rule Save a record writes
+        const document = documentWith('textField', { saveCountResult: { when: { result: 'rules.saveCountPressed', is: 'accepted' }, do: [{ command: 'set', target: '#count.value', value: '' }] } });
+        ((((document['screens'] as Json)['home'] as Json)['root'] as Json)['children'] as Json)['count'] = { component: 'textField', '@id': 'count', '<-value': '$.data.draft.title' };
+
+        // Act
+        const scope = scopeOf(document, PATH, shapes, PARTS);
+
+        // Assert
+        expect(scope?.computed).toEqual([]);
+    });
+
+    it('should offer no computed value for a text inside a list row, which a rule cannot name', () => {
+        // Arrange: a list of the books whose row is a text
+        const document = documentWith('text');
+        ((((document['screens'] as Json)['home'] as Json)['root'] as Json)['children'] as Json)['list'] = { component: 'list', '<-items': '$.data.books', row: { component: 'text', _text: 'x' } };
+
+        // Act
+        const scope = scopeOf(document, '$.screens.home.children.list.row', shapes, PARTS);
+
+        // Assert
+        expect(scope?.row).not.toBeNull();
+        expect(computedChoices(scope)).toEqual([]);
+    });
+
+    it('should refuse an expression whose brackets do not pair up, which would close string() early, and one that calls an unknown function or reads unbound data', () => {
+        // Arrange
+        const known = { functions: ['size', 'sum', 'string'], data: ['$.data.books', '$.data.draft'] };
+
+        // Act and Assert
+        expect(expressionProblem('size($.data.books)) * (1')).toBe('brackets');
+        expect(expressionProblem("size($.data.books[0]")).toBe('brackets');
+        expect(expressionProblem("size($.data.books) + ')'")).toBeNull();
+        expect(computedRule('count', '_text', { kind: 'expression' }, 'size($.data.books)) * (1')).toBeNull();
+        expect(expressionProblem('length($.data.books)', known)).toBe('function');
+        expect(expressionCalls('$.functions.text.slug($.data.books)')).toEqual([]);
+        expect(expressionProblem('size($.data.bookz)', known)).toBe('data');
+        expect(expressionProblem("sum($.data.books, 'pages') * 2", known)).toBeNull();
+        expect(expressionCalls("sum($.data.books, 'size(') + string(1)")).toEqual(['sum', 'string']);
+    });
+
+    it('should read a dash in a path as a subtraction, except in a screen name right after $.screens', () => {
+        // Act and Assert
+        expect(expressionTrigger('$.data.stats.total-5')).toBe('$.data.stats.total');
+        expect(computedRule('t', '_text', { kind: 'expression' }, '$.data.stats.total-5')?.when.path).toBe('$.data.stats.total');
+        expect(expressionPaths('$.screens.new-order.total + 1')).toEqual(['$.screens.new-order.total']);
+    });
+
+    it('should show a dash for the smallest and the largest of no record, and read that rule back', () => {
+        // Arrange
+        const min = computedRule('count', '_text', { kind: 'min', into: '$.data.books', field: 'pages' });
+        const max = computedRule('count', '_text', { kind: 'max', into: '$.data.books', field: 'pages' });
+        const call = (name: string, ...args: unknown[]): unknown => (LOGIC_FUNCTIONS[name] as (...each: unknown[]) => unknown)(...args);
+
+        // Act
+        const read = [computedOf(min, 'count')?.choice, computedOf(max, 'count')?.choice];
+        const empty = call('string', call('coalesce', call('min', {}, 'pages'), '-'));
+
+        // Assert
+        expect(min?.do[0]?.['value']).toBe("{{ string(coalesce(min($.data.books, 'pages'), '-')) }}");
+        expect(read).toEqual([{ kind: 'min', into: '$.data.books', field: 'pages' }, { kind: 'max', into: '$.data.books', field: 'pages' }]);
+        expect(empty).toBe('-');
     });
 
     it("should answer the rules that set the node in its scope", () => {

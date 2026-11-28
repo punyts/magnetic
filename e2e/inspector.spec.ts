@@ -1193,10 +1193,32 @@ test.describe("The inspector's Data section", () => {
         await panel().getByRole('button', { name: 'Change', exact: true }).click();
         await choice('Field').selectOption({ label: 'An expression…' });
         await expect(panel().getByRole('textbox', { name: 'Expression', exact: true })).toBeFocused();
-        await panel().getByRole('textbox', { name: 'Expression', exact: true }).fill('{{ size($.data.menu) }}');
+        const expression = panel().getByRole('textbox', { name: 'Expression', exact: true });
+        await expression.fill('{{ size($.data.menu) }}');
         await panel().getByRole('button', { name: 'Show this', exact: true }).click();
-        await expect(editor.editor.getByText('Type the expression without {{ and }}', { exact: true })).toBeVisible();
-        await panel().getByRole('textbox', { name: 'Expression', exact: true }).fill('size($.data.menu) * 10');
+
+        // Assert: what is wrong is said in full under the field, which is marked invalid and has the focus
+        await expect(panel().getByText('Type the expression without {{ and }}', { exact: true })).toBeVisible();
+        await expect(expression).toHaveAttribute('aria-invalid', 'true');
+        await expect(expression).toBeFocused();
+
+        // Act and Assert: no state read, an unknown function, data the app lacks, unbalanced brackets, and an operator with nothing after it
+        const problems: [string, string][] = [
+            ['size(3)', "An expression must read the app’s state, such as size($.data.menu), from one place: $.data, $.app, $.screens or $.route"],
+            ['length($.data.menu)', 'There is no function named length: use one such as size, sum, min, max, round or string'],
+            ['size($.data.menus)', 'The app has no data at $.data.menus: check its name in Statenet'],
+            ['size($.data.menu)) * (1', 'The brackets of this expression do not pair up: each ( needs its ) and each [ its ]'],
+            ['size($.data.menu) *', 'This expression cannot be read: check its brackets and operators']
+        ];
+        for (const [typed, said] of problems) {
+            await expression.fill(typed);
+            await panel().getByRole('button', { name: 'Show this', exact: true }).click();
+            await expect(panel().getByText(said, { exact: true })).toBeVisible();
+        }
+        expect(((await (await page.request.get(`/edit/${editor.appId}/views/logic`)).json()) as { units: { name: string; value: unknown }[] }).units.find((unit) => unit.name === 'tallyText')?.value).toEqual({ when: { path: '$.data.menu' }, do: [{ command: 'set', target: '#tally._text', value: '{{ string(size($.data.menu)) }}' }] });
+
+        // Act
+        await expression.fill('size($.data.menu) * 10');
         await panel().getByRole('button', { name: 'Show this', exact: true }).click();
 
         // Assert: the same rule rewritten, read back as the expression, and the app shows its value
@@ -1211,12 +1233,27 @@ test.describe("The inspector's Data section", () => {
         });
         await panel().getByRole('button', { name: 'Remove', exact: true }).click();
 
-        // Assert: the text's own field is back, and the app has no rule of it
+        // Assert: the text's own field is back with the focus on its Link button, and the app has no rule of it
         await expect(panel().getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Tally');
-        expect(asked).toBe('Delete the rules tallyText?');
+        await expect(panel().getByRole('button', { name: 'Link Text to state', exact: true })).toBeFocused();
+        expect(asked).toBe('Delete the rule tallyText?');
         const after = (await (await page.request.get(`/edit/${editor.appId}/views/logic`)).json()) as { units: { name: string }[] };
         expect(after.units.map((unit) => unit.name)).not.toContain('tallyText');
         expect(await settingsOf(page, '$.screens.home.children.tally')).toEqual({ component: 'text', _text: 'Tally', '@id': 'tally' });
+    });
+
+    test("a text in a list's row is offered no computed value, which a rule could not name", async ({ page }) => {
+        // Arrange: a list of the menu whose row is a text of its own
+        await addParts(page, { shelf: { component: 'list', '<-items': '$.data.menu', row: { component: 'text', _text: 'Each' } } });
+        await selectIn(page, editor.app.getByText('Each', { exact: true }).first());
+        await panel().getByRole('button', { name: 'Edit the row', exact: true }).click();
+
+        // Act
+        await panel().getByRole('button', { name: 'Link Text to state', exact: true }).click();
+
+        // Assert: the row's own groups only
+        await expect(choice('From')).toBeVisible();
+        await expect(choice('From').locator('option', { hasText: 'Shows a computed value' })).toHaveCount(0);
     });
 
     test('a part whose key is columns keeps its crumbs below it', async ({ page }) => {

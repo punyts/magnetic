@@ -528,7 +528,7 @@ test.describe('An app built by hand', () => {
 
     // ---- Logic ----------------------------------------------------------------------------------------------------
 
-    test('Logic: a text shows the count of the records and follows when one is added; another rule is moved to the browser and deleted', async () => {
+    test('Logic: a text shows the count of the records and another the sum of their pages, each following when one is added; another rule is moved to the browser and deleted', async () => {
         // Act: a text under the list, its Text showing a computed value: the count of the dataset
         await pickView('Screens');
         await place('text', editor.app.locator('ui-list'));
@@ -541,6 +541,18 @@ test.describe('An app built by hand', () => {
         await expect(inspector().getByText(`Text: Count of ${dataset}`, { exact: true })).toBeVisible();
         await expect(editor.app.getByText('2', { exact: true })).toBeVisible();
         await expect(editor.app.getByText('Count', { exact: true })).toHaveCount(0);
+
+        // Act: a second text under the count, showing the sum of the records' pages, a number field of the model
+        await place('text', editor.app.getByText('2', { exact: true }));
+        await type('Text', 'Total');
+        await inspector().getByRole('button', { name: 'Link Text to state', exact: true }).click();
+        await choice('From').selectOption({ label: 'Shows a computed value' });
+        await choice('Field').selectOption({ label: `Sum of pages in ${dataset}` });
+
+        // Assert: the app shows 612 + 474
+        await expect(inspector().getByText(`Text: Sum of pages in ${dataset}`, { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('1086', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('Total', { exact: true })).toHaveCount(0);
 
         // Assert: the Logic view shows the rule the choice wrote under the name the part was given (text2), on the server, with what it reads and writes
         await pickView('Logic');
@@ -569,14 +581,16 @@ test.describe('An app built by hand', () => {
         await pickView('Statenet');
         await open(`$.data.${dataset}`);
         await side().getByRole('textbox', { name: 'title', exact: true }).fill('Middlemarch');
+        await side().getByRole('textbox', { name: 'pages', exact: true }).fill('880');
         await side().getByRole('button', { name: 'Add', exact: true }).click();
         await expect(side().getByRole('textbox', { name: /^\S+ title$/ })).toHaveCount(3);
         await side().getByRole('button', { name: 'Close' }).click();
 
-        // Assert: the rule ran again, and the text shows the new count
+        // Assert: the rules ran again, and the texts show the new count and the new sum
         await pickView('Screens');
         await expect(editor.app.getByText('3', { exact: true })).toBeVisible();
         await expect(editor.app.getByText('2', { exact: true })).toHaveCount(0);
+        await expect(editor.app.getByText('1966', { exact: true })).toBeVisible();
     });
 
     test('Logic: pressing Add book saves the title typed as a record of the dataset', async () => {
@@ -724,6 +738,18 @@ test.describe('An app built by hand', () => {
         await app.getByText('Back to the list', { exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`/apps/${appId}/screens/home$`));
         await expect(heading).toBeVisible();
+
+        // Act: a fifth book added on the run page
+        await title.fill('Sense and Sensibility');
+        await button.click();
+
+        // Assert: the count follows the new record, here and once the page is loaded again
+        await expect(rows.getByText('Sense and Sensibility', { exact: true })).toBeVisible();
+        await expect(app.getByText('5', { exact: true })).toBeVisible();
+        await expect(app.getByText('4', { exact: true })).toHaveCount(0);
+        await page.reload();
+        await expect(app.getByText('5', { exact: true })).toBeVisible();
+        await expect(app.getByText('4', { exact: true })).toHaveCount(0);
 
         // A visitor whose system is dark sees the accent set for dark alone
         const dark = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: info.project.use.viewport ?? null, colorScheme: 'dark', storageState: await context.storageState() });
