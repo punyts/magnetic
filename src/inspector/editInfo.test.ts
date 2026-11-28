@@ -3,15 +3,21 @@ import { bindingsOf, isUnsafeOperation, linkWrites, nameClashes, nameFrom, nodeA
 /** The shapes of the components the app places, as the catalog holds them */
 const SHAPES = {
     panel: { properties: { hidden: { type: 'boolean' } }, commands: [] },
-    text: { properties: { _text: { type: 'string', kind: 'content' }, hidden: { type: 'boolean' } }, commands: [] },
+    text: { properties: { _text: { type: 'string', kind: 'content' }, hidden: { type: 'boolean' }, tone: { type: 'string' } }, shared: ['tone'], commands: [] },
     button: { properties: { _title: { type: 'string', kind: 'content' }, pressed: { type: 'object' }, disabled: { type: 'boolean' } }, commands: ['focus'] },
     textField: {
         properties: { value: { type: 'string' }, _label: { type: 'string', kind: 'content' }, touched: { type: 'boolean', runtime: true }, error: { type: 'string', runtime: true, exposed: true } },
         commands: ['validate', 'reset', 'focus', 'clear']
     },
     form: { properties: { actions: { type: 'node' }, status: { type: 'string', runtime: true } }, commands: ['submit', 'reset'] },
-    list: { properties: { items: { type: ['array', 'object'] }, row: { type: 'node', row: true }, empty: { type: 'node' }, current: { type: 'object', runtime: true, exposed: true } }, commands: [] },
-    table: { properties: { items: { type: ['array', 'object'] }, columns: { type: 'map' } }, commands: [] }
+    list: {
+        properties: { items: { type: ['array', 'object'] }, selectable: { type: 'string', default: 'none' }, row: { type: 'node', row: true }, empty: { type: 'node' }, current: { type: 'object', runtime: true, exposed: true } },
+        commands: []
+    },
+    table: {
+        properties: { items: { type: ['array', 'object'] }, selectable: { type: 'string', default: 'none' }, columns: { type: 'map', items: { field: { type: 'string' }, cell: { type: 'node', row: true } } }, current: { type: 'object', runtime: true, exposed: true } },
+        commands: []
+    }
 };
 
 /**
@@ -60,6 +66,13 @@ const DOCUMENT = {
 };
 
 const HOME = '$.screens.home.children';
+
+/** The app's bindings: books, a dataset of the book model, and draft, a binding to the same model as one record */
+const PARTS = {
+    uses: { books: { dataset: 'books' }, draft: { model: 'book' }, gone: { dataset: 'gone' } },
+    datasets: { books: { model: 'book', records: { r1: { title: 'Emma', pages: 474 } } } },
+    models: { book: { fields: { title: { type: 'string', required: true }, pages: { type: 'number', default: 0 } } } }
+};
 
 describe('What the inspector writes and what a node may name', () => {
     it('should give the tree of a node path that ends in a link key or @id, and none for a link key or @id elsewhere', () => {
@@ -140,7 +153,7 @@ describe('What the inspector writes and what a node may name', () => {
         };
 
         // Act
-        const screens = scopeOf(document, `${HOME}.reset`, SHAPES)?.screens ?? [];
+        const screens = scopeOf(document, `${HOME}.reset`, SHAPES, PARTS)?.screens ?? [];
 
         // Assert
         expect(screens.slice(2)).toEqual([
@@ -151,7 +164,7 @@ describe('What the inspector writes and what a node may name', () => {
 
     it("should give the app's screens, and the other parts of the node's tree and of the app node's, each with what a link and a command may name", () => {
         // Act
-        const scope = scopeOf(DOCUMENT, `${HOME}.reset`, SHAPES);
+        const scope = scopeOf(DOCUMENT, `${HOME}.reset`, SHAPES, PARTS);
         const parts = Object.fromEntries((scope?.parts ?? []).map((part) => [part.path, part]));
 
         // Assert
@@ -172,6 +185,8 @@ describe('What the inspector writes and what a node may name', () => {
             field: true,
             // Stored properties and the runtime one the shape exposes; never content or what only the component keeps
             properties: [{ name: 'value', type: 'string' }, { name: 'error', type: 'string' }],
+            records: [],
+            inRow: false,
             commands: ['validate', 'reset', 'focus', 'clear']
         });
         expect(parts[`${HOME}.entry.actions`]).toMatchObject({ name: 'addBook', named: true, suggested: 'addBook', field: false, commands: ['focus'] });
@@ -179,7 +194,7 @@ describe('What the inspector writes and what a node may name', () => {
 
     it('should suggest a name from the label, the key when something names the part by it, and a number after a name that is taken', () => {
         // Act
-        const parts = Object.fromEntries((scopeOf(DOCUMENT, `${HOME}.plain`, SHAPES)?.parts ?? []).map((part) => [part.path, part.suggested]));
+        const parts = Object.fromEntries((scopeOf(DOCUMENT, `${HOME}.plain`, SHAPES, PARTS)?.parts ?? []).map((part) => [part.path, part.suggested]));
 
         // Assert: from a label
         expect(parts[`${HOME}.entry.children.pages`]).toBe('numberOfPages');
@@ -198,9 +213,9 @@ describe('What the inspector writes and what a node may name', () => {
 
     it('should give the node around it that takes $parent commands, with the keys of its field children', () => {
         // Act
-        const button = scopeOf(DOCUMENT, `${HOME}.entry.actions`, SHAPES);
-        const field = scopeOf(DOCUMENT, `${HOME}.entry.children.pages`, SHAPES);
-        const outside = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES);
+        const button = scopeOf(DOCUMENT, `${HOME}.entry.actions`, SHAPES, PARTS);
+        const field = scopeOf(DOCUMENT, `${HOME}.entry.children.pages`, SHAPES, PARTS);
+        const outside = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS);
 
         // Assert
         expect(button?.parent).toEqual({ path: `${HOME}.entry`, component: 'form', commands: ['submit', 'reset'], fields: ['textField', 'pages'] });
@@ -210,8 +225,8 @@ describe('What the inspector writes and what a node may name', () => {
 
     it("should list the names taken by the app's other nodes, on any screen, and not the node's own key and name", () => {
         // Act
-        const taken = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES)?.takenNames ?? [];
-        const sharedKey = scopeOf(DOCUMENT, `${HOME}.list`, SHAPES)?.takenNames ?? [];
+        const taken = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS)?.takenNames ?? [];
+        const sharedKey = scopeOf(DOCUMENT, `${HOME}.list`, SHAPES, PARTS)?.takenNames ?? [];
 
         // Assert: ids and keys of the app node's tree and of every screen, slots and cells included
         expect(taken).toEqual(expect.arrayContaining(['app', 'banner', 'home', 'about', 'entry', 'addBook', 'actions', 'textField', 'pages', 'list', 'row', 'table', 'cell', 'again', 'reset']));
@@ -224,12 +239,12 @@ describe('What the inspector writes and what a node may name', () => {
 
     it('should list what names a node: the links and on entries of its own tree with what a rename rewrites, and the logic units', () => {
         // Act
-        const form = scopeOf(DOCUMENT, `${HOME}.entry`, SHAPES)?.namedBy;
-        const heading = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES)?.namedBy;
-        const button = scopeOf(DOCUMENT, `${HOME}.entry.actions`, SHAPES)?.namedBy;
-        const field = scopeOf(DOCUMENT, `${HOME}.entry.children.textField`, SHAPES)?.namedBy;
-        const aboutField = scopeOf(DOCUMENT, '$.screens.about.children.textField', SHAPES)?.namedBy;
-        const plain = scopeOf(DOCUMENT, `${HOME}.plain`, SHAPES)?.namedBy;
+        const form = scopeOf(DOCUMENT, `${HOME}.entry`, SHAPES, PARTS)?.namedBy;
+        const heading = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS)?.namedBy;
+        const button = scopeOf(DOCUMENT, `${HOME}.entry.actions`, SHAPES, PARTS)?.namedBy;
+        const field = scopeOf(DOCUMENT, `${HOME}.entry.children.textField`, SHAPES, PARTS)?.namedBy;
+        const aboutField = scopeOf(DOCUMENT, '$.screens.about.children.textField', SHAPES, PARTS)?.namedBy;
+        const plain = scopeOf(DOCUMENT, `${HOME}.plain`, SHAPES, PARTS)?.namedBy;
 
         // Assert
         expect(form).toEqual([
@@ -261,8 +276,8 @@ describe('What the inspector writes and what a node may name', () => {
         (document.screens.home.root.children.heading as Record<string, unknown>)['<-hidden'] = '$.data.draft.hidden';
 
         // Act
-        const form = scopeOf(document, `${HOME}.entry`, SHAPES)?.namedBy;
-        const heading = scopeOf(document, `${HOME}.heading`, SHAPES)?.namedBy;
+        const form = scopeOf(document, `${HOME}.entry`, SHAPES, PARTS)?.namedBy;
+        const heading = scopeOf(document, `${HOME}.heading`, SHAPES, PARTS)?.namedBy;
 
         // Assert: the two places of reset's on that name the form, and nothing for a text that mentions a name
         expect(form).toEqual([{ kind: 'on', path: `${HOME}.reset.on`, node: `${HOME}.reset`, tree: 'home', value: on, at: [['press', 2, 'from'], ['press', 3, 'target']] }]);
@@ -282,7 +297,7 @@ describe('What the inspector writes and what a node may name', () => {
             }
         };
         (document['screens'] as typeof DOCUMENT.screens).home.root.children.plain = { component: 'panel', '@id': 'add' } as never;
-        const unitsOf = (path: string): unknown[] => (scopeOf(document, path, SHAPES)?.namedBy ?? []).filter((entry) => entry.kind === 'logic').map((entry) => entry.unit);
+        const unitsOf = (path: string): unknown[] => (scopeOf(document, path, SHAPES, PARTS)?.namedBy ?? []).filter((entry) => entry.kind === 'logic').map((entry) => entry.unit);
 
         // Act and Assert: a text among words names nothing; #add is a colour as a value and a part as a target
         expect(unitsOf(`${HOME}.entry.actions`)).toEqual([]);
@@ -319,14 +334,92 @@ describe('What the inspector writes and what a node may name', () => {
 
     it('should answer nothing for a path that is no node, and never anything of $.server', () => {
         // Act
-        const scope = scopeOf(DOCUMENT, `${HOME}.entry`, SHAPES);
+        const scope = scopeOf(DOCUMENT, `${HOME}.entry`, SHAPES, PARTS);
 
         // Assert
-        expect(scopeOf(DOCUMENT, `${HOME}.nothing`, SHAPES)).toBeUndefined();
-        expect(scopeOf(DOCUMENT, '$.data.books', SHAPES)).toBeUndefined();
-        expect(scopeOf(DOCUMENT, `${HOME}.entry.@id`, SHAPES)).toBeUndefined();
+        expect(scopeOf(DOCUMENT, `${HOME}.nothing`, SHAPES, PARTS)).toBeUndefined();
+        expect(scopeOf(DOCUMENT, '$.data.books', SHAPES, PARTS)).toBeUndefined();
+        expect(scopeOf(DOCUMENT, `${HOME}.entry.@id`, SHAPES, PARTS)).toBeUndefined();
         expect(JSON.stringify(scope)).not.toContain('never shown');
         expect(JSON.stringify(scope)).not.toContain('$.server');
+    });
+
+    it("should give the app's bindings with their models' fields: all of a dataset's, only those a binding to a model holds, and none it does not hold", () => {
+        // Act
+        const scope = scopeOf(DOCUMENT, `${HOME}.plain`, SHAPES, PARTS);
+
+        // Assert: "gone" is not in the assembled document, so it is not offered
+        expect(scope?.datasets).toEqual([
+            {
+                binding: 'books',
+                name: 'books',
+                path: '$.data.books',
+                kind: 'dataset',
+                owned: true,
+                fields: [
+                    { name: 'title', type: 'string', required: true },
+                    { name: 'pages', type: 'number', required: false }
+                ]
+            },
+            { binding: 'draft', name: 'book', path: '$.data.draft', kind: 'model', owned: true, fields: [{ name: 'pages', type: 'number', required: false }] }
+        ]);
+        // No record is sent
+        expect(JSON.stringify(scope)).not.toContain('Emma');
+    });
+
+    it('should give the fields of an empty dataset from its model, and none of a dataset the person does not hold', () => {
+        // Arrange
+        const document = { ...DOCUMENT, data: { books: {}, shared: {} } };
+        const parts = { ...PARTS, uses: { books: { dataset: 'books' }, shared: { dataset: 'theirs' } } };
+
+        // Act
+        const datasets = scopeOf(document, `${HOME}.plain`, SHAPES, parts)?.datasets ?? [];
+
+        // Assert
+        expect(datasets.map((dataset) => [dataset.binding, dataset.owned, dataset.fields.map((field) => field.name)])).toEqual([
+            ['books', true, ['title', 'pages']],
+            ['shared', false, []]
+        ]);
+    });
+
+    it("should give the row template a node lies in, through a list's row and a table's cell, with the binding of the owner's items", () => {
+        // Act
+        const row = scopeOf(DOCUMENT, `${HOME}.list.row`, SHAPES, PARTS)?.row;
+        const cell = scopeOf(DOCUMENT, `${HOME}.table.columns.title.cell`, SHAPES, PARTS)?.row;
+        const outside = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS)?.row;
+
+        // Assert
+        expect(row).toEqual({ owner: `${HOME}.list`, binding: 'books' });
+        expect(cell).toEqual({ owner: `${HOME}.table`, binding: 'books' });
+        expect(outside).toBeNull();
+    });
+
+    it("should give each list's records with their binding, its selectable, and whether a part lies in a row template", () => {
+        // Arrange: the table selects one row
+        const document = structuredClone(DOCUMENT);
+        Object.assign(document.screens.home.root.children.table, { selectable: 'single' });
+
+        // Act
+        const parts = Object.fromEntries((scopeOf(document, `${HOME}.plain`, SHAPES, PARTS)?.parts ?? []).map((part) => [part.path, part]));
+
+        // Assert
+        expect(parts[`${HOME}.list`]).toMatchObject({ records: [{ name: 'current', binding: 'books' }], selectable: 'none', inRow: false });
+        expect(parts[`${HOME}.table`]).toMatchObject({ records: [{ name: 'current', binding: 'books' }], selectable: 'single', inRow: false });
+        expect(parts[`${HOME}.list.row`]).toMatchObject({ records: [], inRow: true });
+        expect(parts[`${HOME}.table.columns.title.cell`]?.inRow).toBe(true);
+        expect(parts[`${HOME}.heading`]).not.toHaveProperty('selectable');
+    });
+
+    it("should give the node's properties SUI-LINK-OWN watches and its own link targets", () => {
+        // Act
+        const heading = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS);
+        const field = scopeOf(DOCUMENT, `${HOME}.entry.children.pages`, SHAPES, PARTS);
+
+        // Assert
+        expect(heading?.own).toEqual(['hidden', 'tone']);
+        expect(heading?.linked).toEqual(['#entry.hidden']);
+        expect(field?.own).toEqual([]);
+        expect(field?.linked).toEqual(['$.data.draft.pages']);
     });
 
     it("should give the nodes of a node's slots by the shape: each one's component, or null while it is empty", () => {

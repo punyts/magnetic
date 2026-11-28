@@ -494,6 +494,34 @@ test.describe('The inspector', () => {
         await expect(editor.app.getByText('About here', { exact: true })).toBeVisible();
     });
 
+    test("on a phone a text is linked to another part's value from the sheet, shows it, and Unlink brings its own text back", async ({ page }) => {
+        test.skip((page.viewportSize()?.width ?? 1440) >= 760, 'The inspector as a sheet, below 760px');
+        // Arrange: a named field holding a name, and a text beside it
+        const parent = await withAbout(page, { name: { component: 'textField', '@id': 'name', _label: 'Name', value: 'Ada' }, echo: { component: 'text', _text: 'Echo' } });
+        const echo = `${parent}.children.echo`;
+        await select(page, 'Echo');
+
+        // Act: Link beside Text, From: Parts of this screen, Field: Name › Value
+        await panel().getByRole('button', { name: 'Link Text to state', exact: true }).click();
+        await choice('From').selectOption({ label: 'Parts of this screen' });
+        await choice('Field').selectOption({ label: 'Name › Value' });
+
+        // Assert: the linked line says where the text reads from and that it is not translated; the app shows the name
+        await expect(panel().getByText('Text: Name › Value', { exact: true })).toBeVisible();
+        await expect(panel().getByText('A linked text is not translated', { exact: true })).toBeVisible();
+        await expect(panel().getByRole('button', { name: 'Undo: Link Text to state', exact: true })).toBeVisible();
+        expect(await settingsOf(page, echo)).toEqual({ component: 'text', '<-_text': '#name.value' });
+        await expect(editor.app.getByText('Ada', { exact: true })).toBeVisible();
+
+        // Act: Unlink
+        await panel().getByRole('button', { name: 'Unlink', exact: true }).click();
+
+        // Assert: the text it had comes back, in its own field
+        await expect(panel().getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Echo');
+        expect(await settingsOf(page, echo)).toEqual({ component: 'text', _text: 'Echo' });
+        await expect(editor.app.getByText('Echo', { exact: true })).toBeVisible();
+    });
+
     test('a change after the app changed elsewhere is not written: the part is read again and the person is told in their words', async ({ page }) => {
         // Arrange: One is selected, then another writer changes the app before the page has read it again (the read
         // of the screens, which the page takes the app's revision from with each new document, does not get through)

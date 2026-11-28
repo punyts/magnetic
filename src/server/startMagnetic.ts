@@ -61,6 +61,7 @@ import { Stripe } from '../billing/Stripe.js';
 import type { StripeOptions } from '../billing/Stripe.js';
 import { orgTextsOf } from '../http/orgText.js';
 import { bindingsOf, childPlacements, isUnsafeOperation, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
+import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { COMPONENT_CATEGORIES, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { SitePages } from '../pages/SitePages.js';
@@ -2115,6 +2116,27 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
      * component (`/node`), what it may name (`/scope`), one checked node write (`/nodes`), the component library (`/components`), the state with
      * the nodes and logic that use each path (`/state`), the latest logic runs (`/trace`) and the screens (`/screens`)
      */
+    /**
+     * The app's data bindings with the datasets and models they name, read through the person's own parts: what a
+     * scope offers to link to, which the assembled document does not hold. A part they do not hold is left out
+     */
+    async function scopePartsOf(services: Services, app: AppPart): Promise<ScopeParts> {
+        const body = app.body as unknown as Record<string, unknown>;
+        const uses = isRecord(body['uses']) && isRecord(body['uses']['data']) ? body['uses']['data'] : {};
+        const bodyOf = async (kind: 'data' | 'models', name: string): Promise<readonly [string, unknown] | undefined> => {
+            const found = await services.parts.findByName(kind, name);
+            return found === undefined ? undefined : [name, found.body];
+        };
+        const named = (key: 'dataset' | 'model'): string[] => [
+            ...new Set(Object.values(uses).flatMap((use) => (isRecord(use) && typeof use[key] === 'string' ? [use[key]] : [])))
+        ];
+        const datasets = Object.fromEntries((await Promise.all(named('dataset').map((name) => bodyOf('data', name)))).filter((entry) => entry !== undefined));
+        const models = new Set(named('model'));
+        for (const dataset of Object.values(datasets)) if (isRecord(dataset) && typeof dataset['model'] === 'string') models.add(dataset['model']);
+        const modelBodies = Object.fromEntries((await Promise.all([...models].map((name) => bodyOf('models', name)))).filter((entry) => entry !== undefined));
+        return { uses, datasets, models: modelBodies };
+    }
+
     async function inspectRoute(request: IncomingMessage, response: ServerResponse, method: string, services: Services, app: AppPart, what: string): Promise<void> {
         const tools = toolsOf(services);
         const url = new URL(request.url ?? '/', 'http://localhost');
@@ -2160,8 +2182,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         }
         // What the node may name: the app's screens, the other parts of its tree, the names taken and what names it
         if (what === '/scope' && method === 'GET') {
-            const { document } = await services.instanceViews.message(app, 'attach');
-            const scope = scopeOf(document as Record<string, unknown>, url.searchParams.get('path') ?? '', shapes);
+            const [{ document }, parts] = await Promise.all([services.instanceViews.message(app, 'attach'), scopePartsOf(services, app)]);
+            const scope = scopeOf(document as Record<string, unknown>, url.searchParams.get('path') ?? '', shapes, parts);
             if (scope === undefined) sendJson(response, 404, { message: 'No node at this path.' });
             else sendJson(response, 200, { revision: app.revision, ...scope });
             return;

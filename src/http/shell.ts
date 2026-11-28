@@ -1268,6 +1268,8 @@ const magneticShell = {
     },
     /** What the next request tells the agent about, by what views.js shows: set by views.js */
     contextOf: null,
+    /** Shows a view by its name (statenet, as the inspector's Open Statenet asks): set by views.js */
+    showView: null,
     /** Shows what the view sends the agent, as fixed chips before the focus, each a key and a text (views.js) */
     showContext(chips) {
         ed({ contextItems: Object.fromEntries(chips.map((chip) => [chip.key, { text: chip.text }])) });

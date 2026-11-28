@@ -2,6 +2,7 @@ import { SCRIPT_TEXTS } from './text.js';
 import { LIBRARY_RANK_JS } from './libraryRank.js';
 import { MAX_NODE_OPERATIONS } from '../inspector/constants.js';
 import { PRESS_ACTIONS_JS } from './pressActions.js';
+import { LINK_CHOICES_JS } from './linkChoices.js';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -20,7 +21,13 @@ import { PRESS_ACTIONS_JS } from './pressActions.js';
  *
  * - Select (S): hover outlines a node, a click selects it; the breadcrumb selects a parent; Escape lets go.
  * - Properties: a field per property of the node's component a person sets (what the component keeps while it runs,
- *   such as a field's Touched, is left out), saved as a `set`; Delete removes the node. A part with a name (its `@id`)
+ *   such as a field's Touched, is left out), saved as a `set`; Delete removes the node. Each has a Link button
+ *   beside it, and a property that takes no literal field (a union, an object, a list, a url) is a line "Not linked"
+ *   with the same button. Link opens the chooser in its place: From (This row, Selected in a list, each binding of
+ *   the app, Parts of this screen, The connection; only the groups with a target that fits, `linkChoices.ts`) and
+ *   Field, which writes the link at once; with nothing to link to it says so and offers Open Statenet. A linked
+ *   property is a line saying what it reads from, with Change and Unlink; Unlink writes back the literal the link
+ *   replaced this session, else the default of a required property. A part with a name (its `@id`)
  *   ends with its name line: the name, how many places use it (each listed; a part's selects it), and Rename, which
  *   opens a field with Save and Cancel and rewrites the links and `on` targets of the part's own tree in the same
  *   write. A part a rule names is not renamed here. A part with a `press` event starts with "When pressed": the
@@ -50,7 +57,7 @@ import { PRESS_ACTIONS_JS } from './pressActions.js';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}const appId = document.body.dataset.appId;
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
 const host = window.stateuiHost;
@@ -142,6 +149,13 @@ let savingActions = false;
 const actionQueue = [];
 /** The properties drawn as a choice of the app's screens: their change is saved at once, and "Not set" is the empty text */
 let screenChoices = [];
+/** The Link chooser while it is open: the part, the property and the key of the group chosen under From (null before) */
+let linking = null;
+/** The keys of the groups and the targets the open chooser offers, by the index of their options */
+let linkGroupKeys = [];
+let linkTargets = [];
+/** The literal each link replaced this session, by the property's path: what Unlink writes back */
+const keptLiterals = new Map();
 /**
  * The words for the library's common events (text.ts); any other event is shown through its name in words. An alias
  * (changed, submitted) has its event's words only on a component that does not have that event too
@@ -217,6 +231,7 @@ function refusalText(error, operations) {
         if (!own) return fill(T['inspect.refused.elsewhere'], { path: at });
         return T[error.code === 'SUI-ROUTE-SCREEN' ? 'inspect.refused.screen' : 'inspect.refused.params'];
     }
+    if (error && error.code === 'SUI-LINK-MISSING' && operations.some((operation) => /\.<-[^.]+$/.test(operation.path))) return T['inspect.refused.link'];
     return error && error.message;
 }
 
@@ -596,7 +611,7 @@ shield.addEventListener('pointerup', async (event) => {
     }
     if (was.dragging) return;
     const answer = await host.inspect({ at: point });
-    if (answer && answer.at) void select(answer.at);
+    if (answer && answer.nodes.length > 0) void select(answer.nodes.map((node) => node.path));
 });
 shield.addEventListener('pointerleave', () => { if (!press) { hover = null; draw(); } });
 
@@ -631,7 +646,151 @@ function crumbsOf(path) {
     return list;
 }
 
-const FIELD_TYPES = ['string', 'number', 'integer', 'boolean', 'icon'];
+/** The words of the connection's targets */
+const SYNC_WORDS = { status: 'inspect.syncStatus', mode: 'inspect.syncMode', waiting: 'inspect.syncWaiting' };
+
+/** A link's target in words, as its linked line says it ("Selected in Books › title", "This row › title") */
+function linkWords(target, scope) {
+    const said = describeLink(target, scope || {});
+    if (said.kind === 'row') return T['inspect.fromRow'] + ' › ' + said.field;
+    if (said.kind === 'selected') return fill(T['inspect.fromSelected'], { part: said.part }) + ' › ' + said.field;
+    if (said.kind === 'records') return said.name + ' › ' + T['inspect.allRecords'];
+    if (said.kind === 'field') return said.name + ' › ' + said.field;
+    if (said.kind === 'record') return said.name + ' › ' + said.key + ' › ' + said.field;
+    if (said.kind === 'part') return said.part + ' › ' + labelFor(said.property);
+    if (said.kind === 'sync') return T['inspect.fromSync'] + ' › ' + T[SYNC_WORDS[said.which]];
+    return said.text;
+}
+
+/** A group of the chooser's From in words */
+function groupWords(group) {
+    if (group.kind === 'row') return T['inspect.fromRow'];
+    if (group.kind === 'selected') return fill(T['inspect.fromSelected'], { part: group.title });
+    if (group.kind === 'parts') return T['inspect.fromParts'];
+    if (group.kind === 'sync') return T['inspect.fromSync'];
+    return group.title;
+}
+
+/** A target of the chooser's Field in words */
+function targetWords(target) {
+    if (target.word) return T['inspect.' + target.word];
+    if (target.part) return target.part + ' › ' + labelFor(target.property);
+    return target.field;
+}
+
+/** The Link button of a property: an icon whose name says which property it links */
+function linkButton(index, label) {
+    return { component: 'button', variant: 'soft', icon: 'link', iconPosition: 'only', _title: fill(T['inspect.link'], { label }), '@id': 'link' + index };
+}
+
+/** A property's field with its Link button beside it, in one row */
+function withLink(field, index, label) {
+    return { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'end' }, children: { field: { ...field, placement: { grow: 1 } }, link: linkButton(index, label) } };
+}
+
+/**
+ * A linked property: what it reads from in words, then Change and Unlink. A link to the row chosen in a list says it
+ * is empty until one is chosen; a linked text says it is not translated (a locale may not set a linked property)
+ */
+function linkedLine(index, name, label, target, scope) {
+    const children = {
+        linkedTo: { component: 'text', _text: fill(T['inspect.linkedTo'], { label, target: linkWords(target, scope) }) },
+        buttons: {
+            component: 'panel',
+            padding: 'none',
+            layout: { type: 'row', gap: 'sm' },
+            children: {
+                change: { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.linkChange'], '@id': 'link' + index },
+                unlink: { component: 'button', variant: 'soft', size: 'sm', icon: 'x', _title: T['inspect.unlink'], '@id': 'unlink' + index }
+            }
+        }
+    };
+    if (describeLink(target, scope || {}).kind === 'selected') children.empty = { component: 'text', muted: true, _text: T['inspect.emptyUntilChosen'] };
+    if (name.startsWith('_')) children.notTranslated = { component: 'text', muted: true, _text: T['inspect.notTranslated'] };
+    return { component: 'panel', padding: 'none', children };
+}
+
+/**
+ * The Link chooser in place of a property's field: From, then Field once a group is chosen, and Cancel. With no group
+ * it says the app has no data yet, with Open Statenet, and, when the screen has no list or table, to place one
+ */
+function linkChooser(label, groups, scope, path) {
+    const children = { linkTitle: { component: 'text', textRole: 'label', _text: label } };
+    linkGroupKeys = groups.map((group) => group.key);
+    linkTargets = [];
+    if (groups.length === 0) {
+        const tree = (at) => (/^\$\.(app|screens\.[^.]+)/.exec(at) || [])[1];
+        const hasList = ((scope && scope.parts) || []).some((part) => tree(part.path) === tree(path) && Array.isArray(part.records) && part.records.length > 0);
+        children.noData = { component: 'text', _text: T['inspect.noData'] };
+        children.dataOpen = { component: 'button', size: 'sm', _title: T['inspect.openStatenet'], '@id': 'dataOpen' };
+        if (!hasList) children.noList = { component: 'text', muted: true, _text: T['inspect.noList'] };
+    } else {
+        const at = groups.findIndex((group) => group.key === linking.group);
+        children.linkFrom = {
+            component: 'selectField',
+            size: 'sm',
+            _label: T['inspect.linkFrom'],
+            options: { [UNSET]: { _label: '…' }, ...Object.fromEntries(groups.map((group, index) => ['g' + index, { _label: groupWords(group) }])) },
+            value: at < 0 ? UNSET : 'g' + at,
+            '@id': 'linkFrom'
+        };
+        if (at >= 0) {
+            linkTargets = groups[at].targets;
+            // A key of its own per group: the choice of another group is another field, with nothing chosen
+            children['linkField' + at] = {
+                component: 'selectField',
+                size: 'sm',
+                _label: T['inspect.linkField'],
+                options: { [UNSET]: { _label: '…' }, ...Object.fromEntries(linkTargets.map((target, index) => ['t' + index, { _label: targetWords(target) }])) },
+                value: UNSET,
+                '@id': 'linkField'
+            };
+        }
+    }
+    children.linkCancel = { component: 'button', variant: 'soft', size: 'sm', _title: T['screens.cancel'], '@id': 'linkCancel' };
+    return { component: 'panel', padding: 'none', bordered: true, children };
+}
+
+/** Opens the Link chooser of a property of the selected part in place of its field */
+function openLink(name) {
+    if (!selected || name === undefined) return;
+    linking = { path: selected.path, name, group: null };
+    writeFields(fieldsOf(selected.info));
+}
+
+/**
+ * Writes the link chosen: the link in place of the literal (kept for Unlink), with the list's name and selectable a
+ * Selected group needs, as one write that Undo takes back. The part is read again, so its line shows the link
+ */
+async function applyLink(target) {
+    if (!selected || !linking || linking.path !== selected.path) return;
+    const node = selected;
+    const name = linking.name;
+    const shape = (node.info.component && node.info.component.properties[name]) || {};
+    const group = linkGroups(node.scope || {}, node.path, name, shape).find((each) => each.key === linking.group);
+    if (!group) return;
+    const settings = node.info.settings || {};
+    const writes = linkWrites(node.path, name, settings, group, target);
+    if (name in settings) keptLiterals.set(node.path + '.' + name, settings[name]);
+    linking = null;
+    if (await writeNodes(writes.operations, { what: fill(T['inspect.link'], { label: labelFor(name) }), operations: writes.back })) await reread(true);
+    else if (selected === node) writeFields(fieldsOf(node.info));
+}
+
+/** Takes a property's link away: the literal it replaced this session comes back, else a required property's default */
+async function unlinkProperty(name) {
+    if (!selected || name === undefined) return;
+    const node = selected;
+    const settings = node.info.settings || {};
+    if (typeof settings['<-' + name] !== 'string') return;
+    const shape = (node.info.component && node.info.component.properties[name]) || {};
+    const kept = keptLiterals.get(node.path + '.' + name);
+    const writes = unlinkWrites(node.path, name, settings, shape, kept);
+    if (await writeNodes(writes.operations, { what: fill(T['inspect.unlinkWhat'], { label: labelFor(name) }), operations: writes.back })) {
+        keptLiterals.delete(node.path + '.' + name);
+        await reread(true);
+    }
+}
 
 /** The Undo button: what it shows while there is a step to take back */
 function undoButton() {
@@ -955,7 +1114,7 @@ function fieldsOf(info) {
     const settings = info.settings || {};
     const scope = selected && selected.info === info ? selected.scope : null;
     // What the component keeps while it runs (a field's Touched, Dirty, Score) is not a setting: it is not drawn
-    const entries = Object.entries(properties).filter(([, shape]) => shape && FIELD_TYPES.includes(shape.type) && shape.runtime !== true);
+    const entries = Object.entries(properties).filter(([, shape]) => shape && linkDrawn(shape) !== null);
     entries.sort((a, b) => Number(b[1].kind === 'content') - Number(a[1].kind === 'content'));
     const children = {};
     fieldNames = [];
@@ -968,19 +1127,22 @@ function fieldsOf(info) {
         const linked = settings['<-' + name];
         const value = name in settings ? settings[name] : shape.default;
         const on = { '@id': 'prop' + index };
-        if (typeof linked === 'string') children[key] = { component: 'textField', size: 'sm', _label: fill(T['inspect.linked'], { label }), value: linked, readonly: true };
+        if (linking && linking.path === info.path && linking.name === name) children[key] = linkChooser(label, linkGroups(scope || {}, info.path, name, shape), scope, info.path);
+        else if (typeof linked === 'string') children[key] = linkedLine(index, name, label, linked, scope);
+        // The line keys its text field, as withLink does: a part drawn again keeps its children in their order only when the keys are the same
+        else if (linkDrawn(shape) === 'line') children[key] = { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center' }, children: { field: { component: 'text', placement: { grow: 1 }, _text: fill(T['inspect.notLinked'], { label }) }, link: linkButton(index, label) } };
         else if (name === 'screen' && settings.component === 'link' && scope) {
             // A link's screen is one of the app's: a choice, with a screen that is no longer there kept as it is named
             screenChoices.push(name);
             const options = screenOptions(scope, T['inspector.notSet'], linkParams(settings));
             const held = typeof value === 'string' && value !== '' ? value : UNSET;
             if (!(held in options)) options[held] = { _label: held };
-            children[key] = { component: 'selectField', size: 'sm', _label: label, options, value: held, ...on };
+            children[key] = withLink({ component: 'selectField', size: 'sm', _label: label, options, value: held, ...on }, index, label);
         }
-        else if (shape.type === 'boolean') children[key] = { component: 'switchField', size: 'sm', _label: label, checked: value === true, ...on };
-        else if (Array.isArray(shape.values) && shape.values.every((option) => typeof option === 'string' && option !== '')) children[key] = { component: 'selectField', size: 'sm', _label: label, options: Object.fromEntries(shape.values.map((option) => [option, { _label: option }])), value: typeof value === 'string' ? value : '', ...on };
-        else if (shape.type === 'number' || shape.type === 'integer') children[key] = { component: 'numberField', size: 'sm', _label: label, value: typeof value === 'number' ? value : '', ...on };
-        else children[key] = { component: 'textField', size: 'sm', _label: label, value: typeof value === 'string' ? value : '', ...on };
+        else if (shape.type === 'boolean') children[key] = withLink({ component: 'switchField', size: 'sm', _label: label, checked: value === true, ...on }, index, label);
+        else if (Array.isArray(shape.values) && shape.values.every((option) => typeof option === 'string' && option !== '')) children[key] = withLink({ component: 'selectField', size: 'sm', _label: label, options: Object.fromEntries(shape.values.map((option) => [option, { _label: option }])), value: typeof value === 'string' ? value : '', ...on }, index, label);
+        else if (shape.type === 'number' || shape.type === 'integer') children[key] = withLink({ component: 'numberField', size: 'sm', _label: label, value: typeof value === 'number' ? value : '', ...on }, index, label);
+        else children[key] = withLink({ component: 'textField', size: 'sm', _label: label, value: typeof value === 'string' ? value : '', ...on }, index, label);
     }
     // Undo first; then what its events do, a button's press before anything else; then layout and placement, where
     // they are found without scrolling past the component's own properties; under the properties the events that
@@ -1139,6 +1301,7 @@ function clearProperties() {
     openedEvents = { path: null, events: [] };
     draft = null;
     naming = null;
+    linking = null;
     editor.set({ crumbs: {}, crumb: '', noSelection: true, heading: T['inspect.pressS'], cannotRemove: true });
     writeFields({ component: 'panel', padding: 'none', children: {} });
 }
@@ -1192,18 +1355,29 @@ async function reread(redraw, inWrite) {
     if (redraw) showProperties(node.info);
 }
 
-async function select(path) {
+/**
+ * Selects a part. Given the paths a click went through, innermost first, it selects the first the document holds: a
+ * part a component draws itself, such as a list's record view, is not one, so a click on it selects the list
+ */
+async function select(pathOrPaths) {
     hover = null;
+    const paths = Array.isArray(pathOrPaths) ? pathOrPaths : [pathOrPaths];
     let read;
-    try {
-        read = await readNode(path);
-    } catch (error) {
-        says(error.message, true);
-        return;
+    let path;
+    for (const each of paths) {
+        try {
+            read = await readNode(each);
+            path = each;
+            break;
+        } catch (error) {
+            if (each === paths[paths.length - 1]) says(error.message, true);
+        }
     }
+    if (!read) return;
     const info = read.info;
     if (naming && naming.path !== path) naming = null;
     if (draft && draft.path !== path) draft = null;
+    if (linking && linking.path !== path) linking = null;
     if (openedEvents.path !== path) openedEvents = { path: null, events: [] };
     selected = { path, info, scope: read.scope, rect: null, label: info.settings.component + ' · ' + lastKey(path) };
     showProperties(info);
@@ -1451,6 +1625,12 @@ function onPressed(name) {
     }
     if (name === 'nameCancel') { naming = null; if (selected) writeFields(fieldsOf(selected.info)); return; }
     if (name === 'nameApply') { void applyName(); return; }
+    const link = /^link(\d+)$/.exec(name);
+    if (link) { openLink(fieldNames[Number(link[1])]); return; }
+    const unlink = /^unlink(\d+)$/.exec(name);
+    if (unlink) { void unlinkProperty(fieldNames[Number(unlink[1])]); return; }
+    if (name === 'linkCancel') { linking = null; if (selected) writeFields(fieldsOf(selected.info)); return; }
+    if (name === 'dataOpen') { linking = null; if (shell.showView) shell.showView('statenet'); return; }
     const place = /^namePlace(\d+)$/.exec(name);
     if (place && placePaths[Number(place[1])]) { void select(placePaths[Number(place[1])]); return; }
     const up = /^actUp(\d+)_(\d+)$/.exec(name);
@@ -1484,6 +1664,18 @@ function onRaised(report) {
         const typed = !chosen && shape && (shape.type === 'string' || shape.type === 'icon') && !Array.isArray(shape.values);
         const value = valueOf(payload);
         void saveProperty(field, chosen && value === UNSET ? '' : value, typed ? TEXT_SAVE_MS : 0);
+        return;
+    }
+    if (name === 'linkFrom') {
+        const key = linkGroupKeys[Number(String(valueOf(payload)).replace(/^g/, ''))];
+        if (!selected || !linking || key === undefined || key === linking.group) return;
+        linking.group = key;
+        writeFields(fieldsOf(selected.info));
+        return;
+    }
+    if (name === 'linkField') {
+        const target = linkTargets[Number(String(valueOf(payload)).replace(/^t/, ''))];
+        if (target) void applyLink(target);
         return;
     }
     if (name === 'evAdd') {

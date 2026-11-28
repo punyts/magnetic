@@ -206,6 +206,7 @@ function contextOf() {
     return ['screens', ...LAYERS.filter((name) => layers[name])];
 }
 shell.contextOf = contextOf;
+shell.showView = (name) => setView(name);
 
 function showSelector() {
     editor.set({

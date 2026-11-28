@@ -1,3 +1,4 @@
+import { ownState } from '@punyts/stateui-app/core';
 import { logicRunOrder } from '@punyts/stateui-mcp';
 import type { LogicDocument } from '@punyts/stateui-mcp';
 
@@ -400,7 +401,43 @@ export interface ScopePart {
     readonly field: boolean;
     /** The properties a `#name` link may name: stored ones, and runtime ones the shape exposes; never content */
     readonly properties: readonly { readonly name: string; readonly type: unknown }[];
+    /** Its exposed runtime records (a list's `current`), each with the binding of `$.data` its `items` link to; null when they link to none */
+    readonly records: readonly { readonly name: string; readonly binding: string | null }[];
+    /** The list's or table's `selectable`: its own value, else the shape's default; absent when its shape has none */
+    readonly selectable?: string;
+    /** Whether it lies in a row template: a `#name` link from outside the template does not reach it */
+    readonly inRow: boolean;
     readonly commands: readonly string[];
+}
+
+/** A field of a model, as a link target offers it */
+export interface ScopeField {
+    readonly name: string;
+    readonly type: string;
+    readonly required: boolean;
+}
+
+/** One binding of the app's `uses.data`: a dataset (records) or a model (one record) */
+export interface ScopeDataset {
+    readonly binding: string;
+    /** The dataset's or model's part name */
+    readonly name: string;
+    readonly path: string;
+    readonly kind: 'dataset' | 'model';
+    /** Whether the part is the person's own, read from their workspace; a binding to a part they do not hold has no fields */
+    readonly owned: boolean;
+    /** The model's fields; for a binding to a model only those the assembled document holds (the ones with a default) */
+    readonly fields: readonly ScopeField[];
+}
+
+/** The parts of the person's workspace a scope reads, which the assembled document does not hold */
+export interface ScopeParts {
+    /** The app part's `uses.data`: each binding's `{ dataset }` or `{ model }` */
+    readonly uses: Readonly<Record<string, unknown>>;
+    /** The bodies of the datasets the bindings name, by name: those the person holds */
+    readonly datasets: Readonly<Record<string, unknown>>;
+    /** The bodies of the models the bindings and those datasets name, by name: those the person holds */
+    readonly models: Readonly<Record<string, unknown>>;
 }
 
 /**
@@ -417,7 +454,14 @@ export interface ScopeScreen {
 /** What the selected node may name (`GET /edit/<id>/scope`) */
 export interface Scope {
     readonly screens: readonly ScopeScreen[];
+    readonly datasets: readonly ScopeDataset[];
     readonly parts: readonly ScopePart[];
+    /** The row template the node lies in: the list or table that owns it and the binding its `items` link to; null outside one */
+    readonly row: { readonly owner: string; readonly binding: string | null } | null;
+    /** The node's properties `SUI-LINK-OWN` watches: `hidden`, `open` and the shared looks its shape has */
+    readonly own: readonly string[];
+    /** The node's own link targets */
+    readonly linked: readonly string[];
     /** The nearest node above it whose component has commands (`$parent`), with its field children's keys; null when none has */
     readonly parent: { readonly path: string; readonly component: string; readonly commands: readonly string[]; readonly fields: readonly string[] } | null;
     /** Every `@id` and key of the app's other nodes: the names a new name of this node must differ from */
@@ -454,12 +498,105 @@ function nameableProperties(shapes: Shapes, component: unknown): { name: string;
     return found;
 }
 
+/** The shape of a component; undefined when the library has none */
+function shapeOf(shapes: Shapes, component: unknown): JsonRecord | undefined {
+    const shape = typeof component === 'string' ? shapes[component] : undefined;
+    return isRecord(shape) ? shape : undefined;
+}
+
+/** The fields of a model body as a link target offers them */
+function modelFields(body: unknown): ScopeField[] {
+    const fields = isRecord(body) && isRecord(body['fields']) ? body['fields'] : {};
+    return Object.entries(fields).map(([name, field]) => ({
+        name,
+        type: isRecord(field) && typeof field['type'] === 'string' ? field['type'] : 'any',
+        required: isRecord(field) && field['required'] === true
+    }));
+}
+
+/**
+ * The app's data bindings with their models' fields. A binding the assembled document does not hold is left out, so
+ * every `$.data` path offered is one `SUI-LINK-MISSING` accepts
+ */
+function datasetsOf(document: JsonRecord, parts: ScopeParts): ScopeDataset[] {
+    const data = isRecord(document['data']) ? document['data'] : {};
+    const found: ScopeDataset[] = [];
+    for (const [binding, use] of Object.entries(parts.uses)) {
+        if (!isRecord(use) || !Object.hasOwn(data, binding)) continue;
+        const path = `$.data.${binding}`;
+        if (typeof use['dataset'] === 'string') {
+            const name = use['dataset'];
+            const body = Object.hasOwn(parts.datasets, name) ? parts.datasets[name] : undefined;
+            const model = isRecord(body) && typeof body['model'] === 'string' ? body['model'] : undefined;
+            const fields = model !== undefined && Object.hasOwn(parts.models, model) ? modelFields(parts.models[model]) : [];
+            found.push({ binding, name, path, kind: 'dataset', owned: body !== undefined, fields });
+        } else if (typeof use['model'] === 'string') {
+            const name = use['model'];
+            const held = data[binding];
+            const body = Object.hasOwn(parts.models, name) ? parts.models[name] : undefined;
+            const fields = modelFields(body).filter((field) => isRecord(held) && Object.hasOwn(held, field.name));
+            found.push({ binding, name, path, kind: 'model', owned: body !== undefined, fields });
+        }
+    }
+    return found;
+}
+
+/** A link target of one binding of `$.data`: `$.data.books` is `books` */
+const BINDING_PATH = /^\$\.data\.([A-Za-z_][\w-]*)$/;
+
+/** The binding a node's `items` link to (`<-items` of `$.data.<binding>`); null when they link to none */
+function itemsBinding(node: JsonRecord): string | null {
+    const target = node['<-items'];
+    return typeof target === 'string' ? (BINDING_PATH.exec(target)?.[1] ?? null) : null;
+}
+
+/**
+ * The node whose row template holds a node: the nearest node above it reached through a `row: true` slot (a list's
+ * `row`) or a `row: true` entry of a map's items (a table's `columns.<key>.cell`); undefined outside a template
+ */
+function rowOwnerOf(placed: Placed, shapes: Shapes): Placed | undefined {
+    for (const above of [...placed.above].reverse()) {
+        const steps = placed.path.slice(above.path.length + 1).split('.');
+        const property = shapeProperties(shapes, above.node['component'])[steps[0] ?? ''];
+        if (!isRecord(property)) continue;
+        if (property['row'] === true) return above;
+        const items = property['items'];
+        const entry = isRecord(items) && steps.length >= 3 ? items[steps[2] ?? ''] : undefined;
+        if (property['type'] === 'map' && isRecord(entry) && entry['row'] === true) return above;
+    }
+    return undefined;
+}
+
+/** The exposed runtime records of a component (a list's `current`) */
+function recordProperties(shapes: Shapes, component: unknown): string[] {
+    return Object.entries(shapeProperties(shapes, component))
+        .filter(([, property]) => isRecord(property) && property['runtime'] === true && property['exposed'] === true && property['type'] === 'object')
+        .map(([name]) => name);
+}
+
+/** A node's `selectable`: its own literal, else the shape's default; undefined when the shape has none */
+function selectableOf(shapes: Shapes, node: JsonRecord): string | undefined {
+    const property = shapeProperties(shapes, node['component'])['selectable'];
+    if (!isRecord(property)) return undefined;
+    const own = node['selectable'];
+    if (typeof own === 'string') return own;
+    return typeof property['default'] === 'string' ? property['default'] : undefined;
+}
+
+/** The properties of a node's shape that `SUI-LINK-OWN` watches (stateui-app's `ownState`) */
+function ownOf(shapes: Shapes, component: unknown): string[] {
+    const shape = shapeOf(shapes, component);
+    if (shape === undefined) return [];
+    const shared = Array.isArray(shape['shared']) ? shape['shared'].filter((name): name is string => typeof name === 'string') : [];
+    return Object.keys(shapeProperties(shapes, component)).filter((name) => ownState({ shared }, name));
+}
+
 /**
  * What the node at `path` may name, read from the assembled document and the library's shapes: the app's screens, the
  * other parts of its tree and of the app node's, the node around it that takes `$parent` commands, the names taken and
  * what names it. Undefined when there is no node at the path. `$.server` and state values are never part of it
  */
-export function scopeOf(document: JsonRecord, path: string, shapes: Shapes): Scope | undefined {
+export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, parts: ScopeParts): Scope | undefined {
     if (nodeAt(document, path) === undefined) return undefined;
     const nodes = appNodes(document);
     const self = nodes.find((placed) => placed.path === path);
@@ -481,8 +618,10 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes): Sco
         return name;
     };
     const around = [...self.above].reverse().find((placed) => commandsOf(shapes, placed.node['component']).length > 0);
+    const rowOwner = rowOwnerOf(self, shapes);
     return {
         screens: screensOf(document).screens.map((screen) => ({ ...screen, ...routeParamsOf(document, screen.name) })),
+        datasets: datasetsOf(document, parts),
         parts: nodes
             .filter((placed) => placed !== self && (placed.tree === self.tree || placed.tree === 'app'))
             .map((placed) => ({
@@ -494,8 +633,12 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes): Sco
                 label: labelOf(placed.node),
                 field: String(placed.node['component']).endsWith('Field'),
                 properties: nameableProperties(shapes, placed.node['component']),
+                records: recordProperties(shapes, placed.node['component']).map((name) => ({ name, binding: itemsBinding(placed.node) })),
+                ...(selectableOf(shapes, placed.node) !== undefined && { selectable: selectableOf(shapes, placed.node) }),
+                inRow: rowOwnerOf(placed, shapes) !== undefined,
                 commands: commandsOf(shapes, placed.node['component'])
             })),
+        row: rowOwner === undefined ? null : { owner: rowOwner.path, binding: itemsBinding(rowOwner.node) },
         parent:
             around === undefined
                 ? null
@@ -507,6 +650,8 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes): Sco
                           .filter(([, child]) => isRecord(child) && typeof child['component'] === 'string' && child['component'].endsWith('Field'))
                           .map(([key]) => key)
                   },
+        own: ownOf(shapes, self.node['component']),
+        linked: Object.entries(self.node).flatMap(([key, value]) => (key.startsWith('<-') && typeof value === 'string' ? [value] : [])),
         takenNames: [...held.keys()].filter(takenFor(self)),
         namedBy: namedByOf(self, references)
     };

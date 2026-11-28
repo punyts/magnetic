@@ -456,17 +456,69 @@ test.describe('An app built by hand', () => {
         await side().getByRole('button', { name: 'Close' }).click();
     });
 
-    // GAP: no control links a part of the app to state. The inspector's Properties tab shows a linked property as a
-    // read-only field ("… (linked)", `fieldsOf` in src/http/inspect.ts) and never writes a `<-` key, though the route
-    // takes one now (`POST /edit/<id>/nodes` with a path ending in `<-value`); its
-    // State tab (`stateTab` in src/editor/EditorApp.ts) lists `$.data` and what reads and writes each path, with one
-    // button, Ask the agent about it. A list's `items` and `row` and a table's `columns` are not fields at all (only
-    // string, number, boolean and icon properties are drawn), and a text does not read `{{ }}`. So the dataset bound
-    // above cannot be shown by the list, nor the field's value kept in state, without the agent. A "Link to state"
-    // control would go on each field of the Properties tab (a link is one kind, `<-`, and a field writes through it),
-    // with an editor for a list's row and a table's columns beside it
-    // (docs/design/magnetic-editor-links-and-presses.md, stages L3 and L4).
-    test.fixme("Statenet: the list's items and the field's value are linked to the dataset from the inspector", async () => {});
+    test("Statenet: a field's value is linked to the row chosen in the list from the inspector, and is empty until a row is chosen", async () => {
+        // Arrange: the list's items linked to the dataset from its Items line (a list's Data section is not there yet:
+        // see the gap below)
+        const list = editor.app.locator('ui-list');
+        await pickView('Screens');
+        await select(editor.app.getByText('No books yet'));
+        await expect(inspector().getByText('Items: not linked', { exact: true })).toBeVisible();
+        await inspector().getByRole('button', { name: 'Link Items to state', exact: true }).click();
+        await choice('From').selectOption({ label: dataset });
+        await choice('Field').selectOption({ label: 'All records' });
+        await expect(inspector().getByText(`Items: ${dataset} › All records`, { exact: true })).toBeVisible();
+
+        // Act: a field under the list, its Value linked to the title of the row chosen in it
+        await place('textField', list);
+        await type('Label', 'Selected title');
+        const picked = editor.app.getByRole('textbox', { name: 'Selected title' });
+        await expect(picked).toBeVisible();
+        await inspector().getByRole('button', { name: 'Link Value to state', exact: true }).click();
+        const from = choice('From');
+        const selectedIn = await from.locator('option', { hasText: /^Selected in / }).getAttribute('value');
+        await from.selectOption(selectedIn as string);
+        await choice('Field').selectOption({ label: 'title' });
+
+        // Assert: the linked line, empty until a row is chosen, and one step to take back
+        await expect(inspector().getByText(/^Value: Selected in .+ › title$/)).toBeVisible();
+        await expect(inspector().getByText('Empty until a row is chosen', { exact: true })).toBeVisible();
+        await expect(inspector().getByRole('button', { name: 'Undo: Link Value to state', exact: true })).toBeVisible();
+        await expect(picked).toHaveValue('');
+        // The same write named the list and made it select one row, and the live app has both
+        await expect
+            .poll(() =>
+                page.evaluate(() => {
+                    const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { document: unknown; revision: number } | undefined } }).stateuiHost?.snapshot?.();
+                    if (shown === undefined || document.body.dataset['revision'] !== String(shown.revision)) return false;
+                    const text = JSON.stringify(shown.document);
+                    return text.includes('"selectable":"single"') && /"<-value":"#[\w-]+\.current\.title"/.test(text);
+                })
+            )
+            .toBe(true);
+        await select(list);
+        await expect(choice('Selectable')).toHaveValue('single');
+
+        // Act and Assert: Unlink leaves a plain field, which is then deleted; the list's items are unlinked too, so the
+        // app is left as the next steps find it, showing "No books yet"
+        await select(picked);
+        await inspector().getByRole('button', { name: 'Unlink', exact: true }).click();
+        await expect(field('Value')).toHaveValue('');
+        await page.keyboard.press('Delete');
+        await expect(picked).toHaveCount(0);
+        await select(list);
+        await expect(inspector().getByText(`Items: ${dataset} › All records`, { exact: true })).toBeVisible();
+        await inspector().getByRole('button', { name: 'Unlink', exact: true }).click();
+        await expect(inspector().getByText('Items: not linked', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('No books yet')).toBeVisible();
+    });
+
+    // GAP: a list has no Data section. Its items are linked from their "Not linked" line (above), but what each row
+    // shows is the list's `row` slot, which no control writes, and a table's `columns` likewise. A list with no row
+    // template draws no rows (the record view builds no slots), so no row can be pressed to fill the field linked to
+    // the chosen row, nor the record typed into, without the agent. A Data section would choose the dataset (Shows)
+    // and what each row shows, writing `<-items` and a one-text row together
+    // (docs/design/magnetic-editor-links-and-presses.md, stage L4).
+    test.fixme("Statenet: the list's items and what each row shows are chosen in its Data section, and a row pressed fills the field linked to it", async () => {});
 
     // ---- Logic ----------------------------------------------------------------------------------------------------
 

@@ -1,6 +1,41 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A property is linked to state by hand in the inspector: Link, the chooser, the linked line and Unlink.** Stage
+  L3 of docs/design/magnetic-editor-links-and-presses.md.
+  - Each drawn property has a Link button beside its field; a union, object, array or url property (a list's
+    `items`, a link's `href`) is a line "Not linked" with the button. The chooser's From lists This row, Selected
+    in each list or table that selects at most one row, each binding, Parts of this screen and The connection, each
+    only when it holds a target of a type the property takes; Field writes the `<-` link at once, with Undo. A link to
+    the selected row names the list and sets `selectable` to `single` in the same write. A property
+    `SUI-LINK-OWN` watches is offered the parts of the screen only. With no group the chooser says the app has no
+    data yet, with Open Statenet (`magneticShell.showView`, set by the views), and to place a list.
+  - A linked property is a line in words ("Value: Selected in list › title") with Change and Unlink, "Empty until a
+    row is chosen" and "A linked text is not translated" where they apply. It was a read-only field. Unlink writes
+    back the literal the link replaced this session, else a required property's default. A refused link to what is
+    no longer there (`SUI-LINK-MISSING`) is said in words.
+  - A click selects the innermost part the document holds, so a click on what a component draws itself (a list's
+    record view, once its items are linked) selects the list instead of saying there is no node at that path. A
+    property's "Not linked" line keys its text as its field is keyed, so the switch fields drawn after it keep their order.
+  - `GET /edit/<id>/scope` adds `datasets` (each binding with its model's fields, read through the person's parts),
+    `row` (the row template the node lies in and its binding), `own` (from stateui-app's `ownState`), `linked`, and
+    per part `records`, `selectable` and `inRow`. Breaking: `scopeOf` takes the parts as a fourth argument.
+  - The choices and the writes are `src/http/linkChoices.ts` (`linkDrawn`, `linkFits`, `linkGroups`,
+    `linkWrites`, `unlinkWrites`, `describeLink`), included in the page script as `LINK_CHOICES_JS`.
+  - Texts in four languages: `inspect.link`, `inspect.linkedTo` (in place of `inspect.linked`),
+    `inspect.linkChange`, `inspect.unlink`, `inspect.unlinkWhat`, `inspect.notLinked`, `inspect.linkFrom`,
+    `inspect.linkField`, `inspect.fromRow`, `inspect.fromSelected`, `inspect.emptyUntilChosen`,
+    `inspect.fromParts`, `inspect.fromSync`, `inspect.syncStatus`, `inspect.syncMode`, `inspect.syncWaiting`,
+    `inspect.allRecords`, `inspect.notTranslated`, `inspect.noData`, `inspect.openStatenet`, `inspect.noList`,
+    `inspect.refused.link`.
+  - Tests: `src/http/linkChoices.test.ts` (types that fit, the groups and their order, own state, This row, the
+    writes and their way back, the words, the page's copy); `src/http/linkSweep.test.ts` (every property of every
+    library component, placed plainly and in a row template, linked to every target offered, adds no error or
+    warning; what is left out is what the validator refuses or warns of); `src/inspector/editInfo.test.ts`
+    (datasets, row, records, selectable, own, linked); `src/server/inspectRoutes.test.ts` (`/scope` with a list and
+    a link to its selected row written with its name and selectable); `e2e/build-by-hand.spec.ts` (the field half
+    of the Statenet step: a field linked to the row chosen in the list, empty until one is chosen, unlinked; a row is pressed in L4, since a list with no row template draws no rows);
+    `e2e/inspector.spec.ts` (on a phone, a text linked to a part's value and unlinked).
 - **The inspector offers only screens a press or a link can go to, keeps every change of actions, and says each
   control's action and event.** Fixes to stage L2 of docs/design/magnetic-editor-links-and-presses.md, found in
   review.

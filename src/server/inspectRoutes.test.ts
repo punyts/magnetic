@@ -353,6 +353,57 @@ describe("The editor's inspector routes", () => {
         await write([{ op: 'remove', path: '$.screens.home.children.echo' }, { op: 'remove', path: '$.screens.home.children.entry' }]);
     });
 
+    it("should answer the app's datasets, the row a node lies in, its own properties and links, and take a link to the row chosen in a list", async () => {
+        // Arrange: a list of the notes with a row that shows each title, and a field
+        const home = '$.screens.home.children';
+        await write([
+            { op: 'add', path: '$.screens.home', key: 'shelf', value: { component: 'list', '<-items': '$.data.notes', row: { component: 'text', '<-_text': '$row.title' } } },
+            { op: 'add', path: '$.screens.home', key: 'pick', value: { component: 'textField', _label: 'Picked' } }
+        ]);
+
+        // Act
+        const row = (await get(`/scope?path=${encodeURIComponent(`${home}.shelf.row`)}`)).body;
+        const field = (await get(`/scope?path=${encodeURIComponent(`${home}.pick`)}`)).body;
+        const start = await revision();
+        const linked = await write([
+            { op: 'set', path: `${home}.shelf.@id`, value: 'shelf' },
+            { op: 'set', path: `${home}.shelf.selectable`, value: 'single' },
+            { op: 'set', path: `${home}.pick.<-value`, value: '#shelf.current.title' }
+        ]);
+        const after = (await get(`/scope?path=${encodeURIComponent(`${home}.pick`)}`)).body;
+
+        // Assert
+        expect(row['row']).toEqual({ owner: `${home}.shelf`, binding: 'notes' });
+        expect(row['datasets']).toEqual([
+            {
+                binding: 'notes',
+                name: 'notes',
+                path: '$.data.notes',
+                kind: 'dataset',
+                owned: true,
+                fields: [
+                    { name: 'title', type: 'string', required: true },
+                    { name: 'done', type: 'boolean', required: false }
+                ]
+            }
+        ]);
+        // No record goes out with the fields
+        expect(JSON.stringify(row)).not.toContain('First');
+        expect(field['row']).toBeNull();
+        expect(field['own']).toEqual(expect.arrayContaining(['hidden', 'size']));
+        expect(field['own']).not.toContain('value');
+        expect(field['linked']).toEqual([]);
+        const shelf = (field['parts'] as { path: string }[]).find((part) => part.path === `${home}.shelf`);
+        expect(shelf).toMatchObject({ records: [{ name: 'current', binding: 'notes' }], selectable: 'none', inRow: false });
+        expect(linked.status).toBe(200);
+        expect(linked.body['revision']).toBe(start + 1);
+        expect(after['linked']).toEqual(['#shelf.current.title']);
+        expect((after['parts'] as { path: string }[]).find((part) => part.path === `${home}.shelf`)).toMatchObject({ named: true, selectable: 'single' });
+
+        // Afterwards
+        await write([{ op: 'remove', path: `${home}.pick` }, { op: 'remove', path: `${home}.shelf` }]);
+    });
+
     it('should set and remove a link key and an @id as one checked write each, and refuse either in the middle of a path', async () => {
         // Arrange
         const a = '$.screens.home.children.list.children.a';
