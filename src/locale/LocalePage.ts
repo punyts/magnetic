@@ -8,6 +8,12 @@ import type { Hearing } from '../http/raised.js';
 /** The app name of the Locale view's page, in every workspace that has it */
 export const LOCALE_APP = 'magnetic-locale';
 
+/**
+ * The languages Add a language offers (Decision 9), by code: any other is typed as Another code. Shown by their names in
+ * the editor's language, without the app's default and the languages the app or the page already holds
+ */
+export const LOCALE_LANGUAGES: readonly string[] = ['ar', 'bn', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hu', 'id', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'pt-BR', 'ro', 'ru', 'sv', 'th', 'tr', 'uk', 'vi', 'zh', 'zh-TW'];
+
 /** The most texts the list shows before Show more, and how many more each press shows */
 export const LOCALE_PAGE_ROWS = 100;
 
@@ -15,12 +21,20 @@ const L = '$.data.locale';
 
 /**
  * What the page script hears of the Locale view (src/http/raised.ts): a language's Translate picks it to translate
- * into, the three choices of the texts list change what it shows, and Show more shows the next rows
+ * into and its Remove removes it, Add a language adds the language chosen (or typed as Another code, which the choice
+ * shows), Remove them removes the stale translations, the three choices of the texts list change what it shows, a
+ * translation typed comes with its row, and Show more shows the next rows
  */
 export const LOCALE_HEARING: Hearing = {
     'back.press': { name: 'back' },
     'refused.close': { name: 'dismiss' },
+    'newLanguage.change': { name: 'chooseNew', keep: '$.data.locale.newLanguage' },
+    'otherLanguage.change': { keep: '$.data.locale.otherLanguage' },
+    'addLanguage.press': { name: 'addLanguage' },
     'languageTranslate.press': { name: 'translate', from: 'row.id' },
+    'languageRemove.press': { name: 'removeLanguage', from: 'row.id' },
+    'removeStale.press': { name: 'removeStale' },
+    'translationValue.change': { name: 'translation', from: 'row', merge: 'value' },
     'language.change': { name: 'pickLanguage' },
     'where.change': { name: 'pickWhere' },
     'onlyMissing.change': { name: 'pickMissing' },
@@ -29,12 +43,15 @@ export const LOCALE_HEARING: Hearing = {
 
 const field = (name: string, type: string, value: unknown): Record<string, unknown> => ({ op: 'set', field: name, type, default: value });
 
-/** One language's row: its name and code, how many texts are translated (or Default), and Translate, named with the language */
+/**
+ * One language's row: its name and code, how many texts are translated (Default, or that it is saved with its first
+ * translation), and Translate and Remove, named with the language. On a phone the name and each button are a line each
+ */
 function languageRow(): Record<string, unknown> {
     return {
         component: 'panel',
         padding: 'none',
-        layout: { type: 'row', gap: 'sm', align: 'center' },
+        layout: { type: 'row', gap: 'sm', align: 'center', collapseBelow: 'sm' },
         children: {
             about: {
                 component: 'panel',
@@ -46,12 +63,20 @@ function languageRow(): Record<string, unknown> {
                     count: { component: 'text', textRole: 'caption', muted: true, truncate: 1, '<-_text': '$row.count' }
                 }
             },
-            translate: { component: 'button', size: 'sm', variant: 'outline', '<-_title': '$row.translate', ...hiddenBy('$row.isDefault'), '@id': 'languageTranslate' }
+            actions: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'row', gap: 'sm', align: 'center', collapseBelow: 'sm' },
+                children: {
+                    translate: { component: 'button', size: 'sm', variant: 'outline', '<-_title': '$row.translate', ...hiddenBy('$row.isDefault'), '@id': 'languageTranslate' },
+                    remove: { component: 'button', size: 'sm', variant: 'outline', '<-_title': '$row.remove', ...hiddenBy('$row.isDefault'), '@id': 'languageRemove' }
+                }
+            }
         }
     };
 }
 
-/** One text's row: where it is, the text in the default language (whole, on as many lines as it needs), and its translation in the language picked */
+/** One text's row: where it is, the text in the default language (whole, on as many lines as it needs), and its translation in the language picked, saved as it is typed */
 function textRow(): Record<string, unknown> {
     return {
         component: 'panel',
@@ -60,7 +85,7 @@ function textRow(): Record<string, unknown> {
         children: {
             shown: { component: 'text', textRole: 'caption', tone: 'accent', truncate: 1, '<-_text': '$row.shown' },
             base: { component: 'text', '<-_text': '$row.base' },
-            value: { component: 'textField', readonly: true, titlePosition: 'hidden', '<-value': '$row.value', '<-_label': '$row.label', '<-_placeholder': '$row.placeholder' }
+            value: { component: 'textField', titlePosition: 'hidden', '<-value': '$row.value', '<-_label': '$row.label', '<-_placeholder': '$row.placeholder', '@id': 'translationValue' }
         }
     };
 }
@@ -71,14 +96,17 @@ function textRow(): Record<string, unknown> {
  * drives it through `$.data.locale` and hears it through the ids of its nodes only (`LOCALE_HEARING`):
  *
  * - It writes `languages` (one record per language: `id` and `code` its code, `name`, `count` (how many texts it has
- *   translated, or Default), `translate` (the name of its Translate button), `isDefault`, `notDefault`, `saved`),
- *   `stale` with `noStale`, `language` with
+ *   translated, Default, or that it is saved with its first translation), `translate` and `remove` (the names of its
+ *   buttons), `isDefault`, `notDefault`, `saved` (false for a language the page holds until its first translation)),
+ *   `addOptions` (Add a language's choices: never the default or a language held, and Another code) with `newLanguage`,
+ *   `otherLanguage` and `noOther`, `stale` with `noStale`, `language` with
  *   `languageOptions` (never the default), `where` with `whereOptions` (`all`, `app`, `screen-<name>`), `onlyMissing`,
  *   `rows` (one record per text shown: `id` its tree and path, `where`, `part`, `base`, `value`, `label`,
  *   `placeholder` the component's own translation, `shown` its where and part in a line), `hasRows` with `noRows`,
  *   `empty` (why no row shows), `noMore`, `linked` with `noLinked`, `status`, `refusal` with `noRefusal`, and `noBack`.
- * - It hears `translate` with a language's code, `pickLanguage`, `pickWhere` and `pickMissing` with the choice's value,
- *   `more`, and `back` (to Statenet).
+ * - It hears `translate` and `removeLanguage` with a language's code, `chooseNew` with Add a language's choice (and
+ *   keeps it and the code typed), `addLanguage`, `removeStale`, `translation` with a text's row and the value typed,
+ *   `pickLanguage`, `pickWhere` and `pickMissing` with the choice's value, `more`, and `back` (to Statenet).
  */
 export const LOCALE: PageSpec = pageSpec({
     records: [{ path: L, model: LOCALE_APP }],
@@ -89,9 +117,13 @@ export const LOCALE: PageSpec = pageSpec({
     sample: {
         [L]: {
             languages: [
-                { id: 'en', code: 'en', name: 'English · en', count: 'Default', translate: '', isDefault: true, notDefault: false, saved: true },
-                { id: 'de', code: 'de', name: 'German · de', count: '1 of 2 translated', translate: 'Translate into German', isDefault: false, notDefault: true, saved: true }
+                { id: 'en', code: 'en', name: 'English · en', count: 'Default', translate: '', remove: '', isDefault: true, notDefault: false, saved: true },
+                { id: 'de', code: 'de', name: 'German · de', count: '1 of 2 translated', translate: 'Translate into German', remove: 'Remove German', isDefault: false, notDefault: true, saved: true }
             ],
+            addOptions: { fr: { _label: 'French' }, other: { _label: 'Another code' } },
+            newLanguage: '',
+            otherLanguage: '',
+            noOther: true,
             language: 'de',
             languageOptions: { de: { _label: 'German' } },
             where: 'all',
@@ -109,6 +141,10 @@ export const LOCALE: PageSpec = pageSpec({
     models: {
         [LOCALE_APP]: [
             field('languages', 'array', []),
+            field('addOptions', 'object', {}),
+            field('newLanguage', 'string', ''),
+            field('otherLanguage', 'string', ''),
+            field('noOther', 'boolean', true),
             field('stale', 'string', ''),
             field('noStale', 'boolean', true),
             field('language', 'string', ''),
@@ -152,8 +188,35 @@ export const LOCALE: PageSpec = pageSpec({
                     },
                     refused: { component: 'alert', tone: 'danger', '<-_text': `${L}.refusal`, dismissible: true, 'own:hidden': `${L}.noRefusal`, 'own:open': `${L}.refusalOpen`, '@id': 'refused' },
                     languagesTitle: { component: 'text', textRole: 'label', _text: t['views.locale.languages'] },
-                    stale: { component: 'alert', tone: 'warning', '<-_text': `${L}.stale`, 'own:hidden': `${L}.noStale` },
-                    languages: { component: 'list', divided: true, rowHeight: 'xl', '<-items': `${L}.languages`, row: languageRow() },
+                    // The translations whose texts are gone, above the list, with the way to remove them
+                    staleLine: {
+                        component: 'panel',
+                        padding: 'none',
+                        layout: { type: 'row', gap: 'sm', align: 'center', collapseBelow: 'sm' },
+                        'own:hidden': `${L}.noStale`,
+                        children: {
+                            stale: { component: 'alert', tone: 'warning', placement: { grow: 1 }, '<-_text': `${L}.stale` },
+                            removeStale: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.locale.removeStale'], '@id': 'removeStale' }
+                        }
+                    },
+                    // One column of rows that grow with what they hold: on a phone a row stacks its name and buttons
+                    languages: {
+                        component: 'recordGrid',
+                        theme: { recordgrid: { itemmin: '100%', itemheight: 'calc({size.control.md} * 1.5)' } },
+                        '<-records': `${L}.languages`,
+                        row: languageRow()
+                    },
+                    // Add a language: one of the common languages, or another code typed; it is saved with its first translation
+                    add: {
+                        component: 'panel',
+                        padding: 'none',
+                        layout: { type: 'row', gap: 'sm', align: 'end', collapseBelow: 'sm' },
+                        children: {
+                            newLanguage: { component: 'selectField', _label: t['views.locale.add'], placement: { grow: 1 }, '<-options': `${L}.addOptions`, '<-value': `${L}.newLanguage`, '@id': 'newLanguage' },
+                            otherLanguage: { component: 'textField', _label: t['views.locale.other'], _placeholder: t['views.locale.otherHint'], placement: { grow: 1 }, '<-value': `${L}.otherLanguage`, 'own:hidden': `${L}.noOther`, '@id': 'otherLanguage' },
+                            addLanguage: { component: 'button', variant: 'outline', _title: t['views.locale.addButton'], '@id': 'addLanguage' }
+                        }
+                    },
                     textsTitle: { component: 'text', textRole: 'label', _text: t['views.locale.texts'] },
                     choices: {
                         component: 'panel',

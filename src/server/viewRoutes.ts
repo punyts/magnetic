@@ -10,7 +10,8 @@ import { THEME_PRESETS } from '../theme/ThemePage.js';
 import { ownerTreeOf, screenInfoOf, themeTokensOf, unitsOf } from '../inspector/viewInfo.js';
 import type { GraphConnection, ThemeBody } from '../inspector/viewInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
-import { localeInfo } from '../locale/localeInfo.js';
+import { DEFAULT_LOCALE, isLanguageCode } from '@punyts/stateui-app/core';
+import { APP_TREE, localeInfo, overlayPaths } from '../locale/localeInfo.js';
 import type { LocaleLibrary } from '../locale/localeInfo.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -18,6 +19,12 @@ type AppPart = NonNullable<Awaited<ReturnType<Services['instanceViews']['find']>
 
 /** The units one `POST views/logic` may write: a Save a record writes two */
 export const MAX_LOGIC_UNITS = 4;
+
+/** The operations one `ui_locale_write` takes, and so the writes of one `POST views/locale` and of each step of a removal */
+export const MAX_LOCALE_WRITES = 50;
+
+/** What a translation write warns of that the Locale view counts itself: the texts left untranslated */
+const UNTRANSLATED = new Set(['SUI-LOCALE-MISSING', 'SUI-LOCALE-MORE']);
 
 function isRecord(value: unknown): value is JsonRecord {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -84,7 +91,9 @@ class Refused extends Error {
  *   when the app is at another), and answers `appRevision`, the one the change left. A change that leaves the app as
  *   it is (a theme's tokens, a module's unit, a new model) answers none.
  * - `GET locale`: the app's texts, each with its translations by language and the components' own, the count of linked
- *   texts, and the translations whose text is gone (`localeInfo`).
+ *   texts, and the translations whose text is gone (`localeInfo`). `POST locale` (at the app's revision, answering
+ *   `appRevision`): translations of one tree set or removed, a language removed, or the translations whose text is
+ *   gone removed (`changeLocale`).
  * - `GET kept?view=statenet` and `POST kept`: where the person left the view of this app (`EditorViews`).
  */
 export function viewRoutes(context: ViewRouteContext) {
@@ -451,6 +460,101 @@ export function viewRoutes(context: ViewRouteContext) {
         return { revision: app.revision, ...localeInfo(document, app.body as unknown as JsonRecord, context.locale) };
     }
 
+    /** The overlays of one language by tree, in the app part's body: the app node's `locales` and each screen's own */
+    function overlaysIn(body: JsonRecord, language: string): { tree: string; overlay: JsonRecord }[] {
+        const found: { tree: string; overlay: JsonRecord }[] = [];
+        const of = (holder: unknown): JsonRecord | undefined => {
+            const locales = isRecord(holder) ? holder['locales'] : undefined;
+            return isRecord(locales) && isRecord(locales[language]) ? locales[language] : undefined;
+        };
+        const app = of(body);
+        if (app !== undefined) found.push({ tree: APP_TREE, overlay: app });
+        for (const [name, screen] of Object.entries(isRecord(body['screens']) ? body['screens'] : {})) {
+            const overlay = of(screen);
+            if (overlay !== undefined) found.push({ tree: name, overlay });
+        }
+        return found;
+    }
+
+    /**
+     * Writes removals of one tree and language through `ui_locale_write`, `MAX_LOCALE_WRITES` at a time, each at the
+     * revision the one before answered; the revision the last left
+     */
+    async function removeChained(place: ViewPlace, revision: number, tree: string, language: string, paths: readonly string[]): Promise<number> {
+        let at = revision;
+        for (let start = 0; start < paths.length; start += MAX_LOCALE_WRITES) {
+            const operations = paths.slice(start, start + MAX_LOCALE_WRITES).map((path) => ({ op: 'remove', path }));
+            const written = await call(place.services, 'ui_locale_write', { app: place.app.name, screen: tree, language, expectedRevision: at, operations });
+            at = written['revision'] as number;
+        }
+        return at;
+    }
+
+    /** The warnings of a translation write the view shows: what is left untranslated it counts itself */
+    function shownWarnings(written: JsonRecord): unknown[] {
+        const warnings = Array.isArray(written['warnings']) ? written['warnings'] : [];
+        return warnings.filter((warning) => !(isRecord(warning) && UNTRANSLATED.has(warning['code'] as string)));
+    }
+
+    /**
+     * A change of the app's translations, at the revision the page holds (400 without one; a conflict is the tool's
+     * 409): `writes`, 1 to `MAX_LOCALE_WRITES` set or remove operations of one tree in one language; `remove: true`,
+     * the language taken out of every tree that holds it; or `removeStale: true`, every translation whose text is gone
+     * taken out. A removal is one `ui_locale_write` per tree and language, `MAX_LOCALE_WRITES` paths at a time, chained by
+     * the revision each answers. A language is a `LANGUAGE_CODE` other than the app's default
+     */
+    async function changeLocale(place: ViewPlace, body: JsonRecord): Promise<JsonRecord> {
+        const revision = body['revision'];
+        if (typeof revision !== 'number' || !Number.isInteger(revision)) throw new Refused(400, 'Send "revision": the revision of the app the change was made at, a whole number.');
+        const app = await appNow(place);
+        const appBody = app.body as unknown as JsonRecord;
+        if (body['removeStale'] === true) {
+            if (app.revision !== revision) throw new Refused(409, 'The app changed since it was read.');
+            const { stale } = localeInfo(await documentOf(place), appBody, context.locale);
+            const groups = new Map<string, { tree: string; language: string; paths: string[] }>();
+            for (const each of stale) {
+                const key = `${each.tree}|${each.language}`;
+                const group = groups.get(key) ?? { tree: each.tree, language: each.language, paths: [] };
+                group.paths.push(each.path);
+                groups.set(key, group);
+            }
+            let at = revision;
+            for (const group of groups.values()) at = await removeChained(place, at, group.tree, group.language, group.paths);
+            return { appRevision: at, removed: stale.length };
+        }
+        const language = body['language'];
+        if (!isLanguageCode(language)) throw new Refused(400, 'Name the language by a code such as "de" or "pt-BR".');
+        const locale = typeof appBody['locale'] === 'string' ? appBody['locale'] : DEFAULT_LOCALE;
+        if (language === locale) throw new Refused(400, `${language} is the app's default language: its texts are written in it.`);
+        if (body['remove'] === true) {
+            const trees = overlaysIn(appBody, language);
+            if (trees.length === 0) throw new Refused(404, 'The app has no translations in that language.');
+            let at = revision;
+            for (const { tree, overlay } of trees) {
+                const paths = overlayPaths(overlay, ['root']);
+                if (paths.length > 0) at = await removeChained(place, at, tree, language, paths);
+            }
+            return { appRevision: at };
+        }
+        const writes = body['writes'];
+        if (!Array.isArray(writes) || writes.length === 0 || writes.length > MAX_LOCALE_WRITES || !writes.every(isRecord)) {
+            throw new Refused(400, `Send "writes": 1 to ${MAX_LOCALE_WRITES} writes, each { tree, op, path, value? }.`);
+        }
+        const tree = (writes[0] as JsonRecord)['tree'];
+        if (typeof tree !== 'string' || tree === '') throw new Refused(400, 'Name the tree of the writes: app, or a screen.');
+        const operations = (writes as JsonRecord[]).map((write) => {
+            if (write['tree'] !== tree) throw new Refused(400, 'The writes of one change are of one tree.');
+            const path = write['path'];
+            if (typeof path !== 'string' || !path.startsWith('root.')) throw new Refused(400, 'A write names a path below the tree, starting with root.');
+            if (write['op'] === 'remove') return { op: 'remove', path };
+            if (write['op'] !== 'set') throw new Refused(400, 'A write is set or remove.');
+            if (typeof write['value'] !== 'string' || write['value'] === '') throw new Refused(400, 'A translation is a text; clear it with remove.');
+            return { op: 'set', path, value: write['value'] };
+        });
+        const written = await call(place.services, 'ui_locale_write', { app: app.name, screen: tree, language, expectedRevision: revision, operations });
+        return { appRevision: written['revision'], warnings: shownWarnings(written) };
+    }
+
     /**
      * The operations of one logic write: one unit (`unit` with `value`, or `remove: true`), or `units`, 1 to
      * `MAX_LOGIC_UNITS` entries of the same, written as one `ui_logic_write` and so as one revision step
@@ -583,6 +687,9 @@ export function viewRoutes(context: ViewRouteContext) {
                     break;
                 case 'GET locale':
                     answer = await locale(place);
+                    break;
+                case 'POST locale':
+                    answer = await changeLocale(place, await body());
                     break;
                 case 'POST logic':
                     answer = await changeLogic(place, await body());

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { EditorPage, canvasPage, expect, seedLocaleApp, signIn, test, uniqueName } from './fixtures.js';
+import { EditorPage, canvasPage, expect, seedLocaleApp, seedLocaleStale, seedLocaleToast, signIn, test, uniqueName } from './fixtures.js';
 
 const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 1440) < 760;
 
@@ -15,12 +15,15 @@ async function pickView(editor: EditorPage, page: Page, name: 'Screens' | 'Local
 
 test.describe('The Locale view', () => {
     let editor: EditorPage;
+    let appId: string;
+    let appName: string;
 
     test.beforeEach(async ({ context, page }, info) => {
         // Arrange: alice's app with texts on its app node and two screens, two of them translated into German and one into French
         await signIn(context, 'alice');
         await page.goto('/');
-        const appId = await seedLocaleApp({ user: 'alice', app: uniqueName(info, 'shop') });
+        appName = uniqueName(info, 'shop');
+        appId = await seedLocaleApp({ user: 'alice', app: appName });
         editor = new EditorPage(page);
         await editor.goto(appId);
         await editor.closeLibrary();
@@ -41,11 +44,11 @@ test.describe('The Locale view', () => {
         await expect(localePage.getByText('2 of 6 translated')).toBeVisible();
         await expect(localePage.getByText('French · fr')).toBeVisible();
         await expect(localePage.getByText('1 of 6 translated')).toBeVisible();
-        // Every text, German picked to translate into: where it is, the text and its translation, read only
+        // Every text, German picked to translate into: where it is, the text and its translation
         await expect(localePage.getByRole('combobox', { name: 'Translate into' })).toHaveValue('de');
         await expect(localePage.getByText('Home · title')).toBeVisible();
         await expect(translation('title')).toHaveValue('Bestellungen');
-        await expect(translation('title')).not.toBeEditable();
+        await expect(translation('title')).toBeEditable();
         await expect(translation('root')).toHaveValue('Laden');
         await expect(translation('add')).toHaveValue('');
         await expect(localePage.getByText('Cart · heading')).toBeVisible();
@@ -100,6 +103,152 @@ test.describe('The Locale view', () => {
         // Assert: said of that place, not of the whole app, whose screens still miss German texts
         await expect(localePage.getByText('Every text here is translated')).toBeVisible();
         await expect(localePage.getByRole('textbox', { name: 'root in German', exact: true })).toHaveCount(0);
+    });
+
+    test('translates a text in the list, saved once it is left, and keeps it after a reload', async ({ page }) => {
+        // Arrange
+        const localePage = canvasPage(page, 'Locale');
+        const add = localePage.getByRole('textbox', { name: 'add in German', exact: true });
+        await pickView(editor, page, 'Locale');
+        await expect(localePage.getByText('2 of 6 translated')).toBeVisible();
+
+        // Act: typed, then left
+        await add.fill('Bestellung hinzufügen');
+        await add.press('Tab');
+
+        // Assert: saved, so German counts one more; read again, it is the app's
+        await expect(localePage.getByText('3 of 6 translated')).toBeVisible();
+        await editor.goto(appId);
+        await pickView(editor, page, 'Locale');
+        await expect(canvasPage(page, 'Locale').getByRole('textbox', { name: 'add in German', exact: true })).toHaveValue('Bestellung hinzufügen');
+
+        // Act: cleared, the translation is removed
+        const again = canvasPage(page, 'Locale').getByRole('textbox', { name: 'add in German', exact: true });
+        await again.fill('');
+        await again.press('Tab');
+
+        // Assert
+        await expect(canvasPage(page, 'Locale').getByText('2 of 6 translated')).toBeVisible();
+    });
+
+    test('adds a language from the list and one by another code, each saved with its first translation, and refuses a code of another shape', async ({ page }) => {
+        // Arrange
+        const localePage = canvasPage(page, 'Locale');
+        await pickView(editor, page, 'Locale');
+        await expect(localePage.getByText('German · de')).toBeVisible();
+
+        // Act: Italian from the list
+        await localePage.getByRole('combobox', { name: 'Add a language' }).selectOption({ label: 'Italian' });
+        await localePage.getByRole('button', { name: 'Add', exact: true }).click();
+
+        // Assert: held by the page, picked to translate into, and gone from the choices to add
+        await expect(localePage.getByText('Italian · it')).toBeVisible();
+        await expect(localePage.getByText('Saved with its first translation')).toBeVisible();
+        await expect(localePage.getByRole('combobox', { name: 'Translate into' })).toHaveValue('it');
+        await expect(localePage.getByRole('combobox', { name: 'Add a language' }).locator('option', { hasText: 'Italian' })).toHaveCount(0);
+
+        // Act: its first translation
+        const title = localePage.getByRole('textbox', { name: 'title in Italian', exact: true });
+        await title.fill('Ordini');
+        await title.press('Tab');
+
+        // Assert: Italian is the app's now
+        await expect(localePage.getByText('1 of 6 translated')).toHaveCount(2);
+        await expect(localePage.getByText('Saved with its first translation')).toHaveCount(0);
+
+        // Act: another code, first one that is not a language code
+        await localePage.getByRole('combobox', { name: 'Add a language' }).selectOption({ label: 'Another code' });
+        const other = localePage.getByRole('textbox', { name: 'Another code' });
+        await other.fill('Portuguese');
+        await localePage.getByRole('button', { name: 'Add', exact: true }).click();
+
+        // Assert
+        await expect(localePage.getByText('A language code has 2 or 3 letters, then parts such as -BR')).toBeVisible();
+
+        // Act: a code
+        await other.fill('pt-BR');
+        await localePage.getByRole('button', { name: 'Add', exact: true }).click();
+
+        // Assert: held until its first translation; Remove takes a held language away without asking
+        await expect(localePage.getByText(/ · pt-BR$/)).toBeVisible();
+        await expect(localePage.getByRole('combobox', { name: 'Translate into' })).toHaveValue('pt-BR');
+        await localePage.getByRole('button', { name: /^Remove .*Portuguese/ }).click();
+        await expect(localePage.getByText(/ · pt-BR$/)).toHaveCount(0);
+        await expect(localePage.getByText('Italian · it')).toBeVisible();
+    });
+
+    test('removes a language with translations on two screens and the app node after the confirm', async ({ page }) => {
+        // Arrange: German on the screen cart too, so it is on two screens and the app node
+        const localePage = canvasPage(page, 'Locale');
+        await pickView(editor, page, 'Locale');
+        const heading = localePage.getByRole('textbox', { name: 'heading in German', exact: true });
+        await heading.fill('Warenkorb');
+        await heading.press('Tab');
+        await expect(localePage.getByText('3 of 6 translated')).toBeVisible();
+        let asked = '';
+        page.once('dialog', (dialog) => {
+            asked = dialog.message();
+            void dialog.accept();
+        });
+
+        // Act
+        await localePage.getByRole('button', { name: 'Remove German', exact: true }).click();
+
+        // Assert: asked with its name and count, then gone from the app's languages, also when read again
+        await expect(localePage.getByText('German · de')).toHaveCount(0);
+        expect(asked).toBe('Remove German and its 3 translations?');
+        await expect(localePage.getByRole('combobox', { name: 'Translate into' })).toHaveValue('fr');
+        await editor.goto(appId);
+        await pickView(editor, page, 'Locale');
+        await expect(canvasPage(page, 'Locale').getByText('French · fr')).toBeVisible();
+        await expect(canvasPage(page, 'Locale').getByText('German · de')).toHaveCount(0);
+    });
+
+    test('saves a translation after the agent removed a translated part of the app node', async ({ page }) => {
+        // Arrange: the agent made a toast message on the app node, translated it and removed it
+        await seedLocaleToast({ user: 'alice', app: appName });
+        await editor.goto(appId);
+        const localePage = canvasPage(page, 'Locale');
+        await pickView(editor, page, 'Locale');
+        await expect(localePage.getByText('2 of 6 translated')).toBeVisible();
+
+        // Act
+        const add = localePage.getByRole('textbox', { name: 'add in German', exact: true });
+        await add.fill('Bestellung hinzufügen');
+        await add.press('Tab');
+
+        // Assert
+        await expect(localePage.getByText('3 of 6 translated')).toBeVisible();
+    });
+
+    test('shows the translations whose texts are gone, removes them, and then saves a translation in that tree', async ({ page }) => {
+        // Arrange: three translations of texts that are gone, two German on the app node and one French on the screen cart
+        await seedLocaleStale({ user: 'alice', app: appName });
+        // The runtime refuses a document with a stale overlay path, so the board does not show the app until they go
+        await page.goto('/edit/' + appId);
+        await expect(editor.request).toBeVisible();
+        const localePage = canvasPage(page, 'Locale');
+        await pickView(editor, page, 'Locale');
+        await expect(localePage.getByText('Translations of texts that are gone: 3')).toBeVisible();
+
+        // Act
+        await localePage.getByRole('button', { name: 'Remove them', exact: true }).click();
+
+        // Assert
+        await expect(localePage.getByText('Translations of texts that are gone')).toBeHidden();
+
+        // Act: a translation of the app node's title, in the tree that held German ones
+        const root = localePage.getByRole('textbox', { name: 'root in German', exact: true });
+        const saved = page.waitForResponse((response) => response.url().endsWith('/views/locale') && response.request().method() === 'POST');
+        await root.fill('Geschäft');
+        await root.press('Tab');
+        expect((await saved).status()).toBe(200);
+        await editor.goto(appId);
+        await pickView(editor, page, 'Locale');
+
+        // Assert
+        await expect(canvasPage(page, 'Locale').getByRole('textbox', { name: 'root in German', exact: true })).toHaveValue('Geschäft');
+        await expect(canvasPage(page, 'Locale').getByText('Translations of texts that are gone')).toBeHidden();
     });
 
     test("picks the language to translate into with a language's Translate and with Translate into", async ({ page }) => {

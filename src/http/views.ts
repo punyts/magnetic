@@ -1,4 +1,5 @@
-import { LOCALE, LOCALE_APP, LOCALE_HEARING, LOCALE_PAGE_ROWS } from '../locale/LocalePage.js';
+import { LANGUAGE_CODE } from '@punyts/stateui-app/core';
+import { LOCALE, LOCALE_APP, LOCALE_HEARING, LOCALE_LANGUAGES, LOCALE_PAGE_ROWS } from '../locale/LocalePage.js';
 import { LOCALE_FIELDS_JS } from '../locale/localeFields.js';
 import { LOGIC, LOGIC_APP, LOGIC_HEARING } from '../logic/LogicPage.js';
 import { SCREENS_APP } from '../screens/ScreensPage.js';
@@ -36,10 +37,11 @@ import { COMMANDS_TEXT_JS } from './pressActions.js';
  *   transitions, a rule as when and do, a table and a compute by their inputs and outputs. Each is edited as JSON at
  *   the side, moved to the other lane or deleted; New makes one. The screens' handlers, which run in the browser, are
  *   listed below.
- * - **Locale**: the app's languages, each with how many of its texts are translated (the default marked Default), and
- *   the texts, each with its translation in the language picked to translate into, filtered by where it is and to the
- *   missing ones, a hundred at a time; a line says how many translations name texts that are gone and how many linked
- *   texts follow their data.
+ * - **Locale**: the app's languages, each with how many of its texts are translated (the default marked Default), with
+ *   Add a language (held by the page until its first translation) and Remove (after a confirm), and the texts, each
+ *   with its translation in the language picked to translate into, typed in place and saved after a pause, filtered by
+ *   where it is and to the missing ones, a hundred at a time; a line says how many translations name texts that are
+ *   gone, with Remove them, and how many linked texts follow their data.
  *
  * Every change goes through the person's own tools on the server (`POST /edit/<id>/views/<what>`), as the agent's do;
  * a refusal shows the tool's message, and a change elsewhere meanwhile a sentence of the page's. The views' text is `T` (the page's texts), and the agent's next request is told
@@ -163,6 +165,7 @@ async function getJson(path) {
  * A theme's tokens, a module's unit, a dataset's records and a model's fields are parts with revisions of their own
  */
 function writesApp(what, body) {
+    if (what === 'locale') return true;
     if (what === 'logic') return body.module === undefined;
     if (what === 'add') return body.what !== 'model';
     if (what === 'theme') return body.action !== 'write';
@@ -181,7 +184,10 @@ function change(what, body, reread) {
     return shell.write((revision) => sendChange(what, { ...body, revision }, reread, true));
 }
 
+/** The errors of the last change refused, which a view may say in its own words */
+let lastRefusal = [];
 async function sendChange(what, body, reread, ofApp) {
+    lastRefusal = [];
     says(T['views.saving']);
     try {
         const response = await fetch(base + '/' + what, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -194,6 +200,7 @@ async function sendChange(what, body, reread, ofApp) {
             return undefined;
         }
         if (!response.ok) {
+            lastRefusal = Array.isArray(answer.errors) ? answer.errors : [];
             const first = Array.isArray(answer.errors) ? answer.errors.find((error) => error && error.severity !== 'warning') || answer.errors[0] : undefined;
             says((first && first.message) || answer.message || T['views.refused'], true);
             return undefined;
@@ -1390,19 +1397,34 @@ async function cloneTheme() {
 /*
  * The Locale view reads the app's texts and translations (GET locale) and draws them with localeFields
  * (src/locale/localeFields.ts) from what the person chose: the language to translate into, where, Only missing and how
- * many rows show. A choice changes what shows and reads nothing
+ * many rows show, and the languages they added. A choice changes what shows and reads nothing. A translation typed is
+ * saved after a pause in typing (POST locale, at the page's one revision), and a field cleared removes it; the view is
+ * not drawn again while a save waits or runs, nor while a field is being typed in (the revision's reload waits until
+ * it is left). A language added is held here until its first translation is saved; Remove takes a held one away and
+ * removes a saved one from the app, after a confirm
  */
 /** How many more texts each Show more shows */
 const LOCALE_PAGE_ROWS = ${LOCALE_PAGE_ROWS};
+/** The pause in typing after which a translation is saved, as the inspector's texts */
+const TRANSLATION_SAVE_MS = 600;
+/** The languages Add a language offers, and the one pattern a typed code must match */
+const LOCALE_LANGUAGES = ${JSON.stringify(LOCALE_LANGUAGES)};
+const LANGUAGE_PATTERN = ${JSON.stringify(LANGUAGE_CODE.source)};
 let locale = null;
-const localeChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS };
+const localeChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', offered: LOCALE_LANGUAGES };
+/** The translations waiting for a pause in typing, by row id: { timer, save } */
+const translationsWaiting = new Map();
+/** The translation saves under way */
+let translationsSaving = 0;
 const languageNames = (() => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }); } catch { return null; } })();
 /** A language's name in the editor's language, or its code where the browser has none */
 function languageName(code) { try { return (languageNames && languageNames.of(code)) || code; } catch { return code; } }
 /** The language the person translates into, which the agent is told with the Locale view's context */
 shell.translatingOf = () => (view === 'locale' && localeChoice.language) || '';
 
-async function loadLocale() {
+/** The view read and drawn; not while a translation waits for its pause or is being saved, unless forced (its own conflict) */
+async function loadLocale(force) {
+    if (force !== true && (translationsWaiting.size > 0 || translationsSaving > 0)) return;
     const turn = ++readTurn;
     let answer;
     try { answer = await getJson('/locale'); } catch (error) { if (turn === readTurn) says(error.message, true); return; }
@@ -1415,7 +1437,10 @@ async function loadLocale() {
 
 function drawLocale() {
     if (!locale || !page || page.view !== 'locale') return;
+    // A language added here is the app's once its first translation is saved
+    localeChoice.added = localeChoice.added.filter((code) => !locale.languages.includes(code) && code !== locale.locale);
     const fields = localeFields(locale, localeChoice, T, languageName);
+    localeChoice.newLanguage = fields.newLanguage;
     localeChoice.language = fields.language;
     localeChoice.where = fields.where;
     pageWrite(fields);
@@ -1435,8 +1460,108 @@ function localeHeard(name, payload) {
         case 'pickWhere': if (typeof value === 'string' && value) choose('where', value); return;
         case 'pickMissing': choose('onlyMissing', value === true); return;
         case 'more': localeChoice.shown += LOCALE_PAGE_ROWS; drawLocale(); return;
+        case 'chooseNew': if (typeof value === 'string' && value !== localeChoice.newLanguage) { localeChoice.newLanguage = value; pageWrite({ noOther: value !== 'other' }); } return;
+        case 'addLanguage': addLanguage(); return;
+        case 'removeLanguage': if (typeof value === 'string' && value) void removeLanguage(value); return;
+        case 'removeStale': void removeStale(); return;
+        case 'translation': if (payload && typeof payload === 'object') translationTyped(payload); return;
         default:
     }
+}
+
+/** Add a language: the one chosen, or the code typed; held by the page and picked to translate into, saved with its first translation */
+function addLanguage() {
+    if (!locale) return;
+    const typed = localeHearing.known('$.data.locale.otherLanguage');
+    const adding = languageToAdd(localeChoice.newLanguage, typeof typed === 'string' ? typed : '', locale.locale, LANGUAGE_PATTERN);
+    if (!adding) return;
+    if (adding.refused) { says(fill(T[adding.refused], { name: languageName(locale.locale) }), true); return; }
+    says('');
+    if (!locale.languages.includes(adding.code) && !localeChoice.added.includes(adding.code)) localeChoice.added = [...localeChoice.added, adding.code];
+    localeChoice.language = adding.code;
+    localeChoice.newLanguage = '';
+    localeChoice.shown = LOCALE_PAGE_ROWS;
+    localeHearing.keep('$.data.locale.otherLanguage', '');
+    pageWrite({ otherLanguage: '' });
+    drawLocale();
+}
+
+/** How many translations a language holds in the app: its texts, and those whose text is gone */
+function translationsIn(code) {
+    return locale.rows.filter((row) => typeof row.values[code] === 'string').length + locale.stale.filter((path) => path.language === code).reduce((sum, path) => sum + path.count, 0);
+}
+
+/** Remove: a language held by the page goes; one the app holds is removed from every tree, after a confirm with its name and count */
+async function removeLanguage(code) {
+    if (!locale || code === locale.locale) return;
+    if (!locale.languages.includes(code)) {
+        localeChoice.added = localeChoice.added.filter((each) => each !== code);
+        drawLocale();
+        return;
+    }
+    if (!confirm(fill(T['views.locale.removeConfirm'], { name: languageName(code), count: translationsIn(code) }))) return;
+    const answer = await change('locale', { language: code, remove: true }, loadLocale);
+    localeChoice.added = localeChoice.added.filter((each) => each !== code);
+    if (answer) await loadLocale();
+}
+
+/** Remove them: every translation whose text is gone */
+async function removeStale() {
+    if (!locale || locale.stale.length === 0) return;
+    const answer = await change('locale', { removeStale: true }, loadLocale);
+    if (answer) await loadLocale();
+}
+
+/**
+ * A translation typed in a text's row: saved once typing pauses, in the language picked when it was typed. Each new
+ * keystroke of the same row puts the save off again
+ */
+function translationTyped(record) {
+    if (typeof record.id !== 'string' || typeof record.value !== 'string' || !locale) return;
+    const language = localeChoice.language;
+    const waiting = translationsWaiting.get(record.id);
+    if (waiting) clearTimeout(waiting.timer);
+    const save = () => { translationsWaiting.delete(record.id); void saveTranslation(record.id, language, record.value); };
+    translationsWaiting.set(record.id, { timer: setTimeout(save, TRANSLATION_SAVE_MS), save });
+}
+
+/**
+ * Saves a translation: set, or removed when the field is cleared; nothing when it is what the app holds. The read the
+ * view draws from takes the saved text, so the next draw shows it; the view is read again once no save waits and no
+ * field is typed in. A refusal says why in the person's words for a path that is gone or a linked text
+ */
+async function saveTranslation(id, language, value) {
+    const row = locale && locale.rows.find((each) => each.tree + ':' + each.path === id);
+    if (!row || !language || language === locale.locale) return;
+    const text = value.trim() === '' ? '' : value;
+    const before = typeof row.values[language] === 'string' ? row.values[language] : '';
+    if (text === before) return;
+    const write = text === '' ? { tree: row.tree, op: 'remove', path: row.path } : { tree: row.tree, op: 'set', path: row.path, value: text };
+    translationsSaving++;
+    let answer;
+    try {
+        answer = await change('locale', { language, writes: [write] }, () => loadLocale(true));
+    } finally {
+        translationsSaving--;
+    }
+    if (!answer) { refusedInWords(row); return; }
+    if (text === '') delete row.values[language]; else row.values[language] = text;
+    if (!locale.languages.includes(language) && text !== '') locale.languages = [...locale.languages, language].sort();
+    if (translationsWaiting.size === 0 && translationsSaving === 0) {
+        if (editing()) {
+            // The person is in another field: the counts change now, the rows once they leave it
+            localeChoice.added = localeChoice.added.filter((code) => !locale.languages.includes(code));
+            pageWrite({ languages: localeFields(locale, localeChoice, T, languageName).languages });
+            reloadWaiting = true;
+        } else await loadLocale();
+    }
+}
+
+/** A translation refused for a path that is gone or a linked text, said in the person's words with the path */
+function refusedInWords(row) {
+    const words = { 'SUI-LOCALE-PATH': 'views.locale.refused.path', 'SUI-LOCALE-LINKED': 'views.locale.refused.linked' };
+    const first = lastRefusal && lastRefusal.find((error) => error && error.severity !== 'warning');
+    if (first && words[first.code]) says(fill(T[words[first.code]], { path: first.statePath || row.path }), true);
 }
 
 // ---- Logic ---------------------------------------------------------------------------------------------------------

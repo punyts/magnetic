@@ -53,12 +53,39 @@ describe("The Locale view's page", () => {
         expect(contractGaps(LOCALE, body.document)).toEqual([]);
         const ids = idsOf(home.root);
         for (const id of hearingIds(LOCALE_HEARING)) expect(ids.has(id), id).toBe(true);
-        expect(home.root['children']['languages']).toMatchObject({ component: 'list', '<-items': '$.data.locale.languages' });
+        expect(home.root['children']['languages']).toMatchObject({ component: 'recordGrid', '<-records': '$.data.locale.languages', theme: { recordgrid: { itemmin: '100%' } } });
         // A text's rows grow with it: one column, the text whole on as many lines as it needs
         expect(home.root['children']['rows']).toMatchObject({ component: 'recordGrid', '<-records': '$.data.locale.rows', theme: { recordgrid: { itemmin: '100%' } } });
         expect(home.root['children']['rows']['row']['children']['base']).toEqual({ component: 'text', '<-_text': '$row.base' });
         // Each Translate is named with its language
-        expect(home.root['children']['languages']['row']['children']['translate']).toMatchObject({ '<-_title': '$row.translate' });
+        expect(home.root['children']['languages']['row']['children']['actions']['children']['translate']).toMatchObject({ '<-_title': '$row.translate' });
         expect(home.root['children']['choices']['layout']).toMatchObject({ type: 'row', collapseBelow: 'sm' });
+    }, 60_000);
+
+    it('should let a person translate in the list, add and remove a language and remove the stale translations, each control stacked on a phone', async () => {
+        // Act
+        const served = await fetch(`${magnetic.origin}/assets/locale.json`, { headers: { Cookie: alice } });
+        const root = ((await served.json()) as { document: { screens: { home: { root: Record<string, any> } } } }).document.screens.home.root;
+        const children = root['children'];
+
+        // Assert: a translation is a field of its row, heard with the row, no longer read only
+        expect(children['rows']['row']['children']['value']).toEqual({ component: 'textField', titlePosition: 'hidden', '<-value': '$row.value', '<-_label': '$row.label', '<-_placeholder': '$row.placeholder', '@id': 'translationValue' });
+        expect(LOCALE_HEARING['translationValue.change']).toEqual({ name: 'translation', from: 'row', merge: 'value' });
+        // Each language but the default has Remove, named with the language, beside Translate; on a phone each is a line
+        expect(children['languages']['row']['children']['actions']['children']['remove']).toMatchObject({ component: 'button', '<-_title': '$row.remove', '@id': 'languageRemove' });
+        expect(children['languages']['row']['layout']).toMatchObject({ type: 'row', collapseBelow: 'sm' });
+        expect(children['languages']['row']['children']['actions']['layout']).toMatchObject({ type: 'row', collapseBelow: 'sm' });
+        // Add a language: the choice, Another code hidden until it is chosen, and Add, stacked on a phone
+        expect(children['add']['layout']).toMatchObject({ type: 'row', collapseBelow: 'sm' });
+        expect(children['add']['children']['newLanguage']).toMatchObject({ component: 'selectField', _label: 'Add a language', '<-options': '$.data.locale.addOptions', '@id': 'newLanguage' });
+        expect(children['add']['children']['otherLanguage']).toMatchObject({ component: 'textField', _label: 'Another code', _placeholder: 'A code such as pt-BR', '@id': 'otherLanguage' });
+        expect(LOCALE.own['$.data.locale.noOther']).toEqual(['otherLanguage.hidden']);
+        expect(children['add']['children']['addLanguage']).toMatchObject({ component: 'button', _title: 'Add', '@id': 'addLanguage' });
+        // The stale line above the languages, with Remove them
+        const order = Object.keys(children);
+        expect(order.indexOf('staleLine')).toBeLessThan(order.indexOf('languages'));
+        expect(children['staleLine']).toMatchObject({ layout: { collapseBelow: 'sm' } });
+        expect(LOCALE.own['$.data.locale.noStale']).toEqual(['staleLinePart.hidden']);
+        expect(children['staleLine']['children']['removeStale']).toMatchObject({ component: 'button', _title: 'Remove them', '@id': 'removeStale' });
     }, 60_000);
 });

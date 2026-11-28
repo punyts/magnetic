@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { textsOf } from '../http/text.js';
-import { LOCALE_PAGE_ROWS } from './LocalePage.js';
-import { localeFields } from './localeFields.js';
+import { LANGUAGE_CODE } from '@punyts/stateui-app/core';
+import { LOCALE_LANGUAGES, LOCALE_PAGE_ROWS } from './LocalePage.js';
+import { languageToAdd, localeFields } from './localeFields.js';
 import type { LocaleAnswer, LocaleAnswerRow, LocaleChoice } from './localeFields.js';
 
 const EN = textsOf('en') as unknown as Record<string, string>;
 const names: Record<string, string> = { en: 'English', de: 'German', fr: 'French' };
 const nameOf = (code: string): string => names[code] ?? code;
-const first: LocaleChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS };
+const first: LocaleChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', offered: ['de', 'en', 'fr', 'ja'] };
 
 function row(tree: string, part: string, values: Record<string, string> = {}, library: Record<string, string> = {}): LocaleAnswerRow {
     return { tree, path: `root.children.${part}._text`, part, base: part.toUpperCase(), values, library };
@@ -27,9 +28,9 @@ describe("The Locale view's fields", () => {
 
         // Assert
         expect(fields['languages']).toEqual([
-            { id: 'en', code: 'en', name: 'English · en', count: 'Default', translate: '', isDefault: true, notDefault: false, saved: true },
-            { id: 'de', code: 'de', name: 'German · de', count: '2 of 3 translated', translate: 'Translate into German', isDefault: false, notDefault: true, saved: true },
-            { id: 'fr', code: 'fr', name: 'French · fr', count: '0 of 3 translated', translate: 'Translate into French', isDefault: false, notDefault: true, saved: true }
+            { id: 'en', code: 'en', name: 'English · en', count: 'Default', translate: '', remove: '', isDefault: true, notDefault: false, saved: true },
+            { id: 'de', code: 'de', name: 'German · de', count: '2 of 3 translated', translate: 'Translate into German', remove: 'Remove German', isDefault: false, notDefault: true, saved: true },
+            { id: 'fr', code: 'fr', name: 'French · fr', count: '0 of 3 translated', translate: 'Translate into French', remove: 'Remove French', isDefault: false, notDefault: true, saved: true }
         ]);
         expect(fields.language).toBe('de');
         expect(fields['linked']).toBe('Linked texts follow their data and are not translated here: 2');
@@ -61,6 +62,50 @@ describe("The Locale view's fields", () => {
         expect((all['rows'] as Array<{ shown: string }>)[0]?.shown).toBe('The app itself · toast');
         expect((home['rows'] as Array<{ part: string }>).map((each) => each.part)).toEqual(['title', 'close']);
         expect((missing['rows'] as Array<{ part: string }>).map((each) => each.part)).toEqual(['toast', 'pay']);
+    });
+
+    it('should list a language the person added after the saved ones, saved with its first translation, and offer it to translate into', () => {
+        // Act: Japanese added; German added too, which the app already holds
+        const fields = localeFields(answer([row('home', 'title', { de: 'Titel' })], ['de']), { ...first, added: ['ja', 'de'], language: 'ja' }, EN, nameOf);
+
+        // Assert
+        expect((fields['languages'] as unknown[]).slice(1)).toEqual([
+            { id: 'de', code: 'de', name: 'German · de', count: '1 of 1 translated', translate: 'Translate into German', remove: 'Remove German', isDefault: false, notDefault: true, saved: true },
+            { id: 'ja', code: 'ja', name: 'ja · ja', count: 'Saved with its first translation', translate: 'Translate into ja', remove: 'Remove ja', isDefault: false, notDefault: true, saved: false }
+        ]);
+        expect(fields['languageOptions']).toEqual({ de: { _label: 'German' }, ja: { _label: 'ja' } });
+        expect(fields.language).toBe('ja');
+        expect((fields['rows'] as Array<{ label: string; value: string }>)[0]).toMatchObject({ label: 'title in ja', value: '' });
+    });
+
+    it('should offer to add the languages offered but the default and those held, then Another code, which shows its field', () => {
+        // Act
+        const fields = localeFields(answer([row('home', 'title')], ['de']), first, EN, nameOf);
+        const added = localeFields(answer([row('home', 'title')], ['de']), { ...first, added: ['ja'] }, EN, nameOf);
+        const other = localeFields(answer([row('home', 'title')], ['de']), { ...first, newLanguage: 'other' }, EN, nameOf);
+        const gone = localeFields(answer([row('home', 'title')], ['de']), { ...first, newLanguage: 'de' }, EN, nameOf);
+
+        // Assert
+        expect(fields['addOptions']).toEqual({ fr: { _label: 'French' }, ja: { _label: 'ja' }, other: { _label: 'Another code' } });
+        expect(fields).toMatchObject({ newLanguage: '', noOther: true });
+        expect(Object.keys(added['addOptions'] as object)).toEqual(['fr', 'other']);
+        expect(other).toMatchObject({ newLanguage: 'other', noOther: false });
+        expect(gone).toMatchObject({ newLanguage: '', noOther: true });
+        expect(LOCALE_LANGUAGES.length).toBeGreaterThanOrEqual(30);
+        expect(LOCALE_LANGUAGES.every((code) => LANGUAGE_CODE.test(code))).toBe(true);
+    });
+
+    it('should add the language chosen or the code typed, and refuse a code of another shape or the default', () => {
+        // Act
+        const pattern = LANGUAGE_CODE.source;
+
+        // Assert
+        expect(languageToAdd('fr', '', 'en', pattern)).toEqual({ code: 'fr' });
+        expect(languageToAdd('other', ' pt-BR ', 'en', pattern)).toEqual({ code: 'pt-BR' });
+        expect(languageToAdd('other', 'Portuguese', 'en', pattern)).toEqual({ refused: 'views.locale.codeShape' });
+        expect(languageToAdd('other', 'en', 'en', pattern)).toEqual({ refused: 'views.locale.isDefault' });
+        expect(languageToAdd('other', '  ', 'en', pattern)).toBeUndefined();
+        expect(languageToAdd('', '', 'en', pattern)).toBeUndefined();
     });
 
     it('should count the translations of the texts that are gone, not the places that name them', () => {

@@ -76,6 +76,21 @@ export async function seedLocaleApp(seed: { user: string; app: string }): Promis
     return ((await response.json()) as { id: string }).id;
 }
 
+/**
+ * Gives a Locale seed's app (seedLocaleApp) translations whose texts are gone, as a library change under the stored app
+ * leaves them: two German ones on the app node and a French one on the screen cart
+ */
+export async function seedLocaleStale(seed: { user: string; app: string }): Promise<void> {
+    const response = await fetch(`${CONTROL}/locale-stale`, { method: 'POST', body: JSON.stringify(seed) });
+    expect(response.status, await response.text()).toBe(204);
+}
+
+/** The agent gives a Locale seed's app a toast message on its app node, translates it into German and removes it */
+export async function seedLocaleToast(seed: { user: string; app: string }): Promise<void> {
+    const response = await fetch(`${CONTROL}/locale-toast`, { method: 'POST', body: JSON.stringify(seed) });
+    expect(response.status, await response.text()).toBe(204);
+}
+
 /** Gives a dev user's app a logic module working on one of their datasets (seedDataset), as the agent would make it */
 export async function seedModule(seed: { user: string; app: string; module: string; dataset: string }): Promise<void> {
     const response = await fetch(`${CONTROL}/module`, { method: 'POST', body: JSON.stringify(seed) });

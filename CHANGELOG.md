@@ -1,6 +1,27 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A person translates their app in the Locale view.**
+  - Each text's translation is a field (`translationValue`, heard with its row), saved once it rests for 600ms or is
+    left, and removed when emptied; the languages' counts change at once and the rows are read again once the person
+    leaves the fields. A refusal of a path that is gone or a linked text is said in words
+    (`views.locale.refused.path`, `views.locale.refused.linked`).
+  - Add a language offers the common languages (`LOCALE_LANGUAGES`) the app and the page do not hold, and Another code;
+    `languageToAdd` (`src/locale/localeFields.ts`) refuses a code of another shape (`views.locale.codeShape`) or the
+    default (`views.locale.isDefault`). An added language is held by the page until its first translation saves.
+  - Each language but the default has Remove, named with it; for a saved language it asks with the count first. The
+    languages are a `recordGrid` whose rows grow, so on a phone a language's name and buttons stack.
+  - Translations of texts that are gone show above the languages with Remove them.
+  - `POST /edit/<appId>/views/locale` (`src/server/viewRoutes.ts`) sets and removes up to 50 translations of one tree
+    in one `ui_locale_write`, removes a language from every tree, and removes the stale translations, each removal 50
+    paths a step chained by revision (`overlayPaths` in `src/locale/localeInfo.ts`). It refuses a body without a
+    revision, a language that is not a code or is the default, writes of two trees and an old revision, and reports no
+    text.
+  - Tests: `src/server/viewRoutes.test.ts` (POST locale: set, remove and refusals; a language over three trees and more
+    than 50 paths; stale paths in two trees and two languages), `src/locale/localeFields.test.ts` (added languages,
+    Add a language's choices, `languageToAdd`), `src/locale/LocalePage.test.ts` (the controls and their own state),
+    and `e2e/locale-view.spec.ts` on desktop and phone (control routes `POST /locale-stale` and `POST /locale-toast`
+    in `e2e/server.mjs`).
 - **The Locale view shows every text of an app and what is missing, read only.**
   - The view selector has Locale beside Logic (`EDITOR_VIEWS`, the pane `localePane`); its page `magnetic-locale`
     (`src/locale/LocalePage.ts`, en/de/fr/es) is placed on the stage like Theme's and Logic's and heard by its ids

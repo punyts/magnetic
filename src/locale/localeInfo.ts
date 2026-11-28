@@ -163,6 +163,20 @@ function leaves(overlay: JsonRecord, prefix: readonly string[], into: { segments
     }
 }
 
+/**
+ * The path of each translation an overlay holds, below `prefix`: each content key (`_text`, or a content map such as
+ * `_errors` whole), and below every other key that holds an object
+ */
+export function overlayPaths(overlay: JsonRecord, prefix: readonly string[]): string[] {
+    const paths: string[] = [];
+    for (const [key, value] of Object.entries(overlay)) {
+        const segments = [...prefix, key];
+        if (key.startsWith('_')) paths.push(segments.join('.'));
+        else if (isRecord(value)) paths.push(...overlayPaths(value, segments));
+    }
+    return paths;
+}
+
 /** The node that holds the text at `segments` of the tree: the deepest object on the way with a component */
 function holderOf(root: JsonRecord, segments: readonly string[]): { readonly node: JsonRecord; readonly depth: number } {
     let node = root;

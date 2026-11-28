@@ -17,7 +17,13 @@ afterAll(async () => {
     await Promise.all(databases.splice(0).map((test) => test.drop()));
 });
 
-const silent = { info: () => undefined };
+/** What the server reported, message and fields: the Locale view's writes are reported with no text */
+const reported: string[] = [];
+const silent = {
+    info: (message: string, fields?: unknown): void => {
+        reported.push(JSON.stringify([message, fields ?? {}]));
+    }
+};
 const noBrowser: PreviewBrowser = {
     open: async () => ({ rendered: false }),
     screenshot: async () => {
@@ -459,6 +465,135 @@ describe("The editor's view routes", () => {
             { tree: 'app', language: 'de', path: 'root.gone', count: 2 },
             { tree: 'more', language: 'fr', path: 'root.children.old', count: 1 }
         ]);
+    });
+
+    describe('POST locale', () => {
+        let localeAppId: string;
+        const revisionOf = async (name: string): Promise<number> => (await tool(tools, 'ui_get', { kind: 'apps', name, depth: 0 }))['revision'] as number;
+        const bodyOf = async (name: string): Promise<Record<string, any>> => ((await (await magnetic.workspaces.get(aliceId)).parts.findByName('apps', name)) as { body: Record<string, any> }).body;
+        const postTo = async (id: string, body: Record<string, unknown>): Promise<Answer> => {
+            const response = await fetch(`${magnetic.origin}/edit/${id}/views/locale`, {
+                method: 'POST',
+                headers: { Cookie: alice, Origin: magnetic.origin, 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            return { status: response.status, body: (await response.json()) as Record<string, any> };
+        };
+        const readOf = async (id: string): Promise<Record<string, any>> => (await (await fetch(`${magnetic.origin}/edit/${id}/views/locale`, { headers: { Cookie: alice } })).json()) as Record<string, any>;
+
+        beforeAll(async () => {
+            const created = await tool(tools, 'ui_app_create', {
+                name: 'phrases',
+                app: { _title: 'Phrases' },
+                data: { notes: { dataset: 'notes' } },
+                home: {
+                    component: 'panel',
+                    children: {
+                        title: { component: 'text', _text: 'Orders' },
+                        shown: { component: 'text', '<-_text': '$.data.notes.n1.title' },
+                        add: { component: 'button', _title: 'Add order' }
+                    }
+                }
+            });
+            localeAppId = created['id'] as string;
+        });
+
+        it('should set a translation in a new language, remove it, and refuse a linked text, a bad code, the default language, an old revision and a body without a revision, reporting no text', async () => {
+            // Arrange
+            const start = await revisionOf('phrases');
+            reported.length = 0;
+
+            // Act
+            const set = await postTo(localeAppId, { revision: start, language: 'ja', writes: [{ tree: 'home', op: 'set', path: 'root.children.title._text', value: 'Chumon' }] });
+            const afterSet = await bodyOf('phrases');
+            const read = await readOf(localeAppId);
+            const removed = await postTo(localeAppId, { revision: set.body['appRevision'], language: 'ja', writes: [{ tree: 'home', op: 'remove', path: 'root.children.title._text' }] });
+            const afterRemove = await bodyOf('phrases');
+            const now = await revisionOf('phrases');
+            const linked = await postTo(localeAppId, { revision: now, language: 'de', writes: [{ tree: 'home', op: 'set', path: 'root.children.shown._text', value: 'Verknuepft' }] });
+            const badCode = await postTo(localeAppId, { revision: now, language: 'German', writes: [{ tree: 'home', op: 'set', path: 'root.children.title._text', value: 'Bestellungen' }] });
+            const theDefault = await postTo(localeAppId, { revision: now, language: 'en', writes: [{ tree: 'home', op: 'set', path: 'root.children.title._text', value: 'Purchases' }] });
+            const old = await postTo(localeAppId, { revision: start, language: 'de', writes: [{ tree: 'home', op: 'set', path: 'root.children.title._text', value: 'Bestellungen' }] });
+            const noRevision = await postTo(localeAppId, { language: 'de', writes: [{ tree: 'home', op: 'set', path: 'root.children.title._text', value: 'Bestellungen' }] });
+            const twoTrees = await postTo(localeAppId, { revision: now, language: 'de', writes: [{ tree: 'home', op: 'set', path: 'root.children.title._text', value: 'Bestellungen' }, { tree: 'app', op: 'set', path: 'root._title', value: 'Saetze' }] });
+
+            // Assert: the new language exists with its first translation, and the untranslated texts are not passed on as warnings
+            expect(set).toEqual({ status: 200, body: { appRevision: start + 1, warnings: [] } });
+            expect(afterSet['screens']['home']['locales']).toEqual({ ja: { children: { title: { _text: 'Chumon' } } } });
+            expect(read['languages']).toEqual(['ja']);
+            expect(removed).toEqual({ status: 200, body: { appRevision: start + 2, warnings: [] } });
+            expect(afterRemove['screens']['home']).not.toHaveProperty('locales');
+            expect(linked.status).toBe(400);
+            expect(linked.body['errors'][0]).toMatchObject({ code: 'SUI-LOCALE-LINKED' });
+            expect(badCode.status).toBe(400);
+            expect(theDefault.status).toBe(400);
+            expect(old.status).toBe(409);
+            expect(noRevision.status).toBe(400);
+            expect(twoTrees.status).toBe(400);
+            expect(await revisionOf('phrases')).toBe(now);
+            const locale = reported.filter((line) => line.includes('"view":"locale"'));
+            expect(locale.length).toBeGreaterThanOrEqual(2);
+            for (const line of reported) for (const text of ['Chumon', 'Verknuepft', 'Bestellungen', 'Purchases', 'Saetze']) expect(line).not.toContain(text);
+        });
+
+        it('should remove a language from three trees holding more than fifty of its translations, in steps chained by revision', async () => {
+            // Arrange: sixty texts on home, five on a second screen and the app's title, all in German; one text in French
+            const texts = Object.fromEntries(Array.from({ length: 60 }, (_, index) => [`t${index}`, { component: 'text', _text: `Text ${index}` }]));
+            const created = await tool(tools, 'ui_app_create', { name: 'many', app: { _title: 'Many' }, home: { component: 'panel', children: texts } });
+            const id = created['id'] as string;
+            await tool(tools, 'ui_screen_create', { app: 'many', name: 'more', title: 'More', expectedRevision: await revisionOf('many'), root: { component: 'panel', children: Object.fromEntries(Array.from({ length: 5 }, (_, index) => [`m${index}`, { component: 'text', _text: `More ${index}` }])) } });
+            const german = (from: number, to: number) => Array.from({ length: to - from }, (_, index) => ({ op: 'set', path: `root.children.t${from + index}._text`, value: `Text ${from + index} de` }));
+            await tool(tools, 'ui_locale_write', { app: 'many', screen: 'home', language: 'de', expectedRevision: await revisionOf('many'), operations: german(0, 50) });
+            await tool(tools, 'ui_locale_write', { app: 'many', screen: 'home', language: 'de', expectedRevision: await revisionOf('many'), operations: german(50, 60) });
+            await tool(tools, 'ui_locale_write', { app: 'many', screen: 'more', language: 'de', expectedRevision: await revisionOf('many'), operations: Array.from({ length: 5 }, (_, index) => ({ op: 'set', path: `root.children.m${index}._text`, value: `Mehr ${index}` })) });
+            await tool(tools, 'ui_locale_write', { app: 'many', screen: 'app', language: 'de', expectedRevision: await revisionOf('many'), operations: [{ op: 'set', path: 'root._title', value: 'Viele' }] });
+            await tool(tools, 'ui_locale_write', { app: 'many', screen: 'home', language: 'fr', expectedRevision: await revisionOf('many'), operations: [{ op: 'set', path: 'root.children.t0._text', value: 'Texte 0' }] });
+            const start = await revisionOf('many');
+
+            // Act
+            const removed = await postTo(id, { revision: start, language: 'de', remove: true });
+            const body = await bodyOf('many');
+            const again = await postTo(id, { revision: removed.body['appRevision'], language: 'de', remove: true });
+
+            // Assert: home in two steps, the second screen and the app node in one each
+            expect(removed).toEqual({ status: 200, body: { appRevision: start + 4 } });
+            expect(await revisionOf('many')).toBe(start + 4);
+            expect(body).not.toHaveProperty('locales');
+            expect(body['screens']['more']).not.toHaveProperty('locales');
+            expect(body['screens']['home']['locales']).toEqual({ fr: { children: { t0: { _text: 'Texte 0' } } } });
+            expect((await readOf(id))['languages']).toEqual(['fr']);
+            expect(again.status).toBe(404);
+        });
+
+        it('should remove the translations whose texts are gone in two trees and two languages, and then save a translation', async () => {
+            // Arrange: German on the app node and French on home, each beside a translation whose text is gone, written past the tools' checks
+            const created = await tool(tools, 'ui_app_create', { name: 'gone', app: { _title: 'Gone' }, home: { component: 'panel', children: { title: { component: 'text', _text: 'Orders' } } } });
+            const id = created['id'] as string;
+            await tool(tools, 'ui_locale_write', { app: 'gone', screen: 'app', language: 'de', expectedRevision: await revisionOf('gone'), operations: [{ op: 'set', path: 'root._title', value: 'Weg' }] });
+            await tool(tools, 'ui_locale_write', { app: 'gone', screen: 'home', language: 'fr', expectedRevision: await revisionOf('gone'), operations: [{ op: 'set', path: 'root.children.title._text', value: 'Commandes' }] });
+            const parts = (await magnetic.workspaces.get(aliceId)).parts;
+            const stored = (await parts.findByName('apps', 'gone')) as { body: Record<string, any>; revision: number };
+            const changed = structuredClone(stored.body);
+            changed['locales']['de']['old'] = { _text: 'Alt', _title: 'Alt' };
+            changed['screens']['home']['locales']['fr']['children']['old'] = { _text: 'Vieux' };
+            await parts.write('apps', 'gone', changed as never, stored.revision);
+            const start = await revisionOf('gone');
+            const before = await readOf(id);
+
+            // Act
+            const removed = await postTo(id, { revision: start, removeStale: true });
+            const after = await readOf(id);
+            const saved = await postTo(id, { revision: removed.body['appRevision'], language: 'fr', writes: [{ tree: 'app', op: 'set', path: 'root._title', value: 'Parti' }] });
+            const body = await bodyOf('gone');
+
+            // Assert
+            expect(before['stale']).toHaveLength(2);
+            expect(removed).toEqual({ status: 200, body: { appRevision: start + 2, removed: 2 } });
+            expect(after['stale']).toEqual([]);
+            expect(saved.status).toBe(200);
+            expect(body['locales']).toEqual({ de: { _title: 'Weg' }, fr: { _title: 'Parti' } });
+            expect(body['screens']['home']['locales']).toEqual({ fr: { children: { title: { _text: 'Commandes' } } } });
+        });
     });
 
     it('should keep the view routes to signed-in people who may edit the app', async () => {

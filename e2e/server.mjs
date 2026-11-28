@@ -187,6 +187,37 @@ async function seedLocaleApp({ user, app }) {
 }
 
 /**
+ * POST /locale-stale: translations whose texts are gone in a Locale seed's app (POST /locale-app), as a change of a
+ * library component under the stored app leaves them: { user, app } writes, past the tools' checks, a German text of a
+ * node "gone" under the app node (two translations) and a French text of a node "old" on the screen cart (one)
+ */
+async function seedLocaleStale({ user, app }) {
+    const id = await devUserId(user);
+    if (id === undefined) throw new Error(`${user} has not signed in`);
+    const parts = (await magnetic.workspaces.get(id)).parts;
+    const stored = await parts.findByName('apps', app);
+    const body = structuredClone(stored.body);
+    body.locales.de.gone = { _text: 'Weg', _title: 'Fort' };
+    body.screens.cart.locales.fr.children.old = { _text: 'Vieux' };
+    const written = await parts.write('apps', app, body, stored.revision);
+    if (written.kind !== 'written') throw new Error(`The stale translations were not written: ${written.kind}`);
+}
+
+/**
+ * POST /locale-toast: the agent gives a Locale seed's app (POST /locale-app) a toast message "Saved" on its app node,
+ * translates it into German ("Gespeichert") and then removes the message: { user, app }. Its translation goes with it
+ */
+async function seedLocaleToast({ user, app }) {
+    const id = await devUserId(user);
+    if (id === undefined) throw new Error(`${user} has not signed in`);
+    const run = await toolsOf(id);
+    const revision = async () => (await run('ui_get', { kind: 'apps', name: app, depth: 0 })).revision;
+    await run('ui_nodes_write', { app, screen: 'app', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root.toasts', value: { component: 'toastRegion', messages: { saved: { tone: 'success', _title: 'Saved' } } } }] });
+    await run('ui_locale_write', { app, screen: 'app', language: 'de', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root.toasts.messages.saved._title', value: 'Gespeichert' }] });
+    await run('ui_nodes_write', { app, screen: 'app', expectedRevision: await revision(), operations: [{ op: 'remove', path: 'root.toasts.messages.saved' }] });
+}
+
+/**
  * POST /editor-node: a dev user changes a node of their own copy of the editor, as they would in the editor: { user,
  * path, value } with the node path below the editor's home screen. They must have opened the editor once, which made
  * the copy
@@ -213,7 +244,8 @@ const checkouts = new Map();
 
 // For the tests only, on loopback: who the mock provider signs in next (POST /person with the person's claims), the
 // invites emailed so far (GET /mail), a dev user's dataset (POST /dataset), logic module (POST /module) and app with
-// translations (POST /locale-app), and a node of
+// translations (POST /locale-app) with translations whose texts are gone (POST /locale-stale) or of a toast the agent
+// removed (POST /locale-toast), and a node of
 // their copy of the editor (POST /editor-node)
 const control = createServer((request, response) => {
     let body = '';
@@ -276,6 +308,11 @@ const control = createServer((request, response) => {
         } else if (request.method === 'POST' && request.url === '/locale-app') {
             seedLocaleApp(JSON.parse(body)).then(
                 (made) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(made)),
+                (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
+            );
+        } else if (request.method === 'POST' && (request.url === '/locale-stale' || request.url === '/locale-toast')) {
+            (request.url === '/locale-stale' ? seedLocaleStale : seedLocaleToast)(JSON.parse(body)).then(
+                () => response.writeHead(204).end(),
                 (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
             );
         } else if (request.method === 'POST' && request.url === '/editor-node') {
