@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { domainToASCII } from 'node:url';
 import type { User } from '../accounts/Accounts.js';
 import { orgListPage, orgPage, supportPage } from '../http/orgSettings.js';
 import type { EnterpriseView, OrgAppView } from '../http/orgSettings.js';
@@ -160,8 +161,9 @@ export function orgSettingsRoutes(context: OrgSettingsContext): (request: Incomi
         } else if (action === 'policy') {
             const number = (name: string): number | null => (text(form, name).trim() === '' ? null : Number(text(form, name)));
             const models = form.getAll('agentModels');
-            // One host name per line (or comma), compared in lower case; Policies checks each
-            const domains = [...new Set(text(form, 'agentWebDomains').split(/[\s,]+/).map((domain) => domain.trim().toLowerCase()).filter((domain) => domain !== ''))];
+            // One host name per line (or comma), in lower-case ASCII (an internationalised name in its xn-- form, so the
+            // admin sees what is stored); Policies checks each
+            const domains = [...new Set(text(form, 'agentWebDomains').split(/[\s,]+/).map((domain) => domain.trim().toLowerCase()).filter((domain) => domain !== '').map((domain) => (/^[\x21-\x7e]*$/.test(domain) ? domain : domainToASCII(domain) || domain)))];
             await context.policies.set(user.id, org.id, {
                 personalWorkspaces: form.get('personalWorkspaces') === 'on',
                 externalLinks: form.get('externalLinks') === 'on',

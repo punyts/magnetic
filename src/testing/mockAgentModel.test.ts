@@ -30,4 +30,25 @@ describe('MockAgentModel', () => {
         expect(blocks[1]?.tool_use_id).toBe(blocks[0]?.id);
         expect(withoutWeb.content.map((block) => block.type)).toEqual(['tool_use']);
     });
+
+    it("should refuse a canned fetch of a site outside the turn's allowed domains, as the API does", async () => {
+        // Arrange
+        const model = new MockAgentModel(0);
+        const narrowed = (text: string): ModelRequest => {
+            const request = firstRequest(text, ['ui_tree', 'web_fetch']);
+            (request.tools as { name?: string; allowed_domains?: string[] }[]).forEach((tool) => {
+                if (tool.name === 'web_fetch') tool.allowed_domains = ['example.com'];
+            });
+            return request;
+        };
+
+        // Act
+        const outside = await model.request(narrowed('Look at https://evil.example.net/x'), silentListener, new AbortController().signal);
+        const subdomain = await model.request(narrowed('Look at https://docs.example.com/x'), silentListener, new AbortController().signal);
+
+        // Assert
+        const resultOf = (content: unknown): unknown => (content as { type: string; content?: unknown }[]).find((block) => block.type === 'web_fetch_tool_result')?.content;
+        expect(resultOf(outside.content)).toEqual({ type: 'web_fetch_tool_result_error', error_code: 'url_not_allowed' });
+        expect(resultOf(subdomain.content)).toMatchObject({ type: 'web_fetch_result', url: 'https://docs.example.com/x' });
+    });
 });

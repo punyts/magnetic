@@ -684,6 +684,89 @@ describe('Agent turns with web access', () => {
         for (const secret of ['secret-path', 'private-words', 'search-words-never-logged', 'card layouts', 'page-text-never-logged']) expect(all).not.toContain(secret);
     });
 
+    it("should send the answer's container back on every later request of the turn, with the same tools", async () => {
+        // Arrange
+        const container = { id: 'container_web_1', expires_at: '2026-11-28T12:00:00Z', skills: null };
+        const url = 'https://docs.example.com/long-page';
+        model.steps = [
+            // Dynamic filtering runs in a container; the API paused partway through
+            () => ({ ...webAnswer([{ type: 'server_tool_use', id: 'srvtoolu_c1', name: 'web_fetch', input: { url } }], 'pause_turn'), container }) as unknown as ModelMessage,
+            () =>
+                ({
+                    ...webAnswer(
+                        [
+                            { type: 'web_fetch_tool_result', tool_use_id: 'srvtoolu_c1', content: { type: 'web_fetch_result', url, content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'text' } } } },
+                            { type: 'tool_use', id: 'toolu_c_tree', name: 'ui_tree', input: { app: 'web-notes' } }
+                        ],
+                        'tool_use'
+                    ),
+                    container
+                }) as unknown as ModelMessage,
+            () => answer([{ type: 'text', text: 'Done.' }], 'end_turn')
+        ];
+        const { all: events } = await opened(magnetic.origin, appId, erin, (event) => event.type === 'done');
+
+        // Act
+        await postTurn(magnetic.origin, appId, erin, `Read ${url}`, [], 'claude-opus-5-5');
+        await events;
+
+        // Assert
+        const [first, second, third] = model.requests as [ModelRequest, ModelRequest, ModelRequest];
+        expect(first.container).toBeUndefined();
+        expect(second.container).toBe('container_web_1');
+        expect(third.container).toBe('container_web_1');
+        // The tools stay the same bytes for the whole turn: an edit to them invalidates the thinking blocks sent back
+        expect(JSON.stringify(second.tools)).toBe(JSON.stringify(first.tools));
+        expect(JSON.stringify(third.tools)).toBe(JSON.stringify(first.tools));
+    });
+
+    it('should leave out what a declined partial left before a fallback block, run only the tool calls after it, and keep the block in place', async () => {
+        // Arrange
+        const fallback = { type: 'fallback', from: { model: 'claude-opus-5-5' }, to: { model: 'claude-opus-5' }, trigger: { type: 'refusal' } };
+        model.steps = [
+            () =>
+                webAnswer(
+                    [
+                        { type: 'thinking', thinking: '', signature: 'sig' },
+                        { type: 'text', text: 'Let me look. ' },
+                        { type: 'server_tool_use', id: 'srvtoolu_partial', name: 'web_fetch', input: { url: 'https://docs.example.com/' } },
+                        { type: 'tool_use', id: 'toolu_partial', name: 'ui_tree', input: { app: 'web-notes' } },
+                        fallback,
+                        { type: 'tool_use', id: 'toolu_after', name: 'ui_tree', input: { app: 'web-notes' } }
+                    ],
+                    'tool_use'
+                ),
+            () => answer([{ type: 'text', text: 'Done.' }], 'end_turn')
+        ];
+        const { all: events } = await opened(magnetic.origin, appId, erin, (event) => event.type === 'done');
+
+        // Act
+        await postTurn(magnetic.origin, appId, erin, 'Look at the app', [], 'claude-opus-5-5');
+        const seen = await events;
+
+        // Assert
+        expect(seen.filter((event) => event.type === 'tool').map((event) => (event as { id: string }).id)).toEqual(['toolu_after']);
+        const second = model.requests[1] as ModelRequest;
+        expect(second.messages[1]).toEqual({ role: 'assistant', content: [{ type: 'text', text: 'Let me look. ' }, fallback, { type: 'tool_use', id: 'toolu_after', name: 'ui_tree', input: { app: 'web-notes' } }] });
+        expect((second.messages[2]?.content as { tool_use_id: string }[]).map((block) => block.tool_use_id)).toEqual(['toolu_after']);
+    });
+
+    it('should end a web call whose result never came as a failed line when the turn ends', async () => {
+        // Arrange
+        model.steps = [() => answer([{ type: 'server_tool_use', id: 'srvtoolu_x', name: 'web_fetch', input: { url: 'https://docs.example.com/' } }, { type: 'text', text: 'Stopping.' }], 'end_turn')];
+        const { all: events } = await opened(magnetic.origin, appId, erin, (event) => event.type === 'done');
+
+        // Act
+        await postTurn(magnetic.origin, appId, erin, 'Read https://docs.example.com/', [], 'claude-opus-5-5');
+        const seen = await events;
+
+        // Assert
+        expect(seen).toContainEqual({ type: 'toolDone', id: 'srvtoolu_x', ok: false, result: 'no result' });
+        const chat = await new Chats(magnetic.database).read(erinId, appId);
+        expect((chat.at(-1) as Extract<ChatEntry, { role: 'agent' }>).tools).toEqual([{ name: 'web_fetch', summary: 'docs.example.com', ok: false, result: 'no result' }]);
+        expect(reported.filter((each) => each.message === 'Tool called').map((each) => each.details)).toContainEqual({ appId, tool: 'web_fetch', ok: false, host: 'docs.example.com' });
+    });
+
     it('should give Haiku the basic web tool versions', async () => {
         // Arrange
         model.steps = [() => answer([{ type: 'text', text: 'Hello.' }], 'end_turn')];

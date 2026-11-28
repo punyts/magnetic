@@ -154,6 +154,30 @@ export function describeOutcome(outcome: ToolOutcome): string {
     return parts.length > 0 ? parts.join(', ') : 'done';
 }
 
+/** Blocks of a declined partial the API takes back before a `fallback` block: text, and server tool calls with their results */
+const MODEL_INTERNAL = new Set(['thinking', 'redacted_thinking', 'tool_use', 'server_tool_use']);
+
+/**
+ * An answer's content as it is sent back and acted on. After a fallback mid-answer, what the declined model left before
+ * the last `fallback` block goes, but its text and its server tool calls that have their result: thinking, client tool
+ * calls (never run), server tool calls without a result and any other model-internal block. The `fallback` block stays
+ * where it is, as the API checks the thinking around it by its place
+ */
+export function echoable(content: readonly Anthropic.Beta.Messages.BetaContentBlock[]): Anthropic.Beta.Messages.BetaContentBlock[] {
+    const boundary = content.findLastIndex((block) => block.type === 'fallback');
+    if (boundary < 0) return [...content];
+    const before = content.slice(0, boundary);
+    const answered = new Set(before.flatMap((block) => ('tool_use_id' in block && typeof block.tool_use_id === 'string' ? [block.tool_use_id] : [])));
+    const kept = before.filter((block) => {
+        if (block.type === 'text') return true;
+        if (block.type === 'server_tool_use') return answered.has(block.id);
+        if (MODEL_INTERNAL.has(block.type)) return false;
+        // A server tool's result, kept with its call
+        return 'tool_use_id' in block && before.some((use) => use.type === 'server_tool_use' && use.id === block.tool_use_id);
+    });
+    return [...kept, ...content.slice(boundary)];
+}
+
 /** A tool outcome as the content of a `tool_result` block */
 function resultContent(outcome: ToolOutcome): Anthropic.Beta.Messages.BetaToolResultBlockParam['content'] {
     const text = clip(JSON.stringify(outcome.body), MAX_RESULT_CHARS);
@@ -328,6 +352,8 @@ export class AgentTurns {
                     webSeen.add(block.id);
                     const host = block.name === 'web_fetch' ? hostOf(block.input['url']) : undefined;
                     const summary = block.name === 'web_fetch' ? (host ?? '') : describeCall(block.input);
+                    // Counted once the API has run it: the answer that reaches the limit may pass it by what the
+                    // turn's max_uses still allow (5 fetches and 3 searches a turn at most)
                     toolCalls++;
                     webCalls.set(block.id, { name: block.name, summary, host });
                     this.emit(userId, app.id, { type: 'tool', id: block.id, name: block.name, summary });
@@ -342,6 +368,9 @@ export class AgentTurns {
             const facts = [...(await this.facts(byName, app.name, toggles)), ...(await this.focusFacts(byName, app.name, focus)), ...(connections === undefined ? [] : [connections])];
             const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: 'user', content: this.firstMessage(history, app.name, facts, text) }];
             let jsonRetries = 0;
+            // The code execution container the API ran this turn's dynamic filtering in: every later request of the
+            // turn names it, or the paused or waiting code would resume in a new container without its files
+            let container: string | undefined;
             for (;;) {
                 if (turnAbort.signal.aborted) break;
                 let response: ModelMessage;
@@ -349,7 +378,7 @@ export class AgentTurns {
                 const requestStarted = performance.now();
                 try {
                     response = await this.options.model.request(
-                        this.request(model, workspace.system, tools, messages, web),
+                        this.request(model, workspace.system, tools, messages, web, container),
                         {
                             text: (delta) => {
                                 spoken += delta;
@@ -372,11 +401,13 @@ export class AgentTurns {
                     }
                     throw error;
                 }
+                if (response.container?.id !== undefined) container = response.container.id;
+                const content = echoable(response.content);
                 const spent = costOf(response.model, response.usage);
                 cost += spent;
                 await budgets.charge(userId, spent, { workspaceId: app.workspaceId ?? userId, appId: app.id, model: response.model, usage: response.usage });
                 if (spoken !== '') said.push(spoken);
-                serverBlocks(response.content);
+                serverBlocks(content);
                 // A spent budget ends the turn at once, so a hard limit is passed by one request at most
                 const spentOut = (await budgets.check(userId)) ?? (await this.workspaceRefusal(userId, app));
                 if (spentOut !== undefined) {
@@ -392,7 +423,7 @@ export class AgentTurns {
                 }
                 if (response.stop_reason === 'pause_turn') {
                     // The API paused its own loop (web calls run inside the request): the answer goes back unchanged to continue
-                    messages.push({ role: 'assistant', content: response.content });
+                    messages.push({ role: 'assistant', content });
                     if (toolCalls >= this.limits.toolCalls) {
                         outcome = 'limit';
                         message = limitMessage;
@@ -400,14 +431,14 @@ export class AgentTurns {
                     }
                     continue;
                 }
-                const uses = response.content.filter((block): block is Anthropic.Beta.Messages.BetaToolUseBlock => block.type === 'tool_use');
+                const uses = content.filter((block): block is Anthropic.Beta.Messages.BetaToolUseBlock => block.type === 'tool_use');
                 if (uses.length === 0) break;
                 if (response.stop_reason === 'max_tokens') {
                     outcome = 'failed';
                     message = 'The answer was cut off before a tool call was complete.';
                     break;
                 }
-                messages.push({ role: 'assistant', content: response.content });
+                messages.push({ role: 'assistant', content });
                 const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = [];
                 for (const use of uses) {
                     if (toolCalls >= this.limits.toolCalls || Date.now() > deadline || turnAbort.signal.aborted) {
@@ -459,9 +490,11 @@ export class AgentTurns {
     /**
      * One request of the loop: the cached system prompt and tools, then the turn's messages. With web access the
      * system prompt gains the web rules and the tools the API's web tools, after the client tools, so each form (web
-     * on, web off) keeps a cached prefix of its own
+     * on, web off) keeps a cached prefix of its own. The tools stay the same bytes for the whole turn, `max_uses`
+     * included, even near its tool-call limit: an edit to them would invalidate the thinking blocks sent back. A
+     * request after the first names the turn's code execution container, when the API made one
      */
-    private request(modelName: string, system: string, tools: readonly UiToolDefinition[], messages: Anthropic.Beta.Messages.BetaMessageParam[], web: TurnWeb): ModelRequest {
+    private request(modelName: string, system: string, tools: readonly UiToolDefinition[], messages: Anthropic.Beta.Messages.BetaMessageParam[], web: TurnWeb, container: string | undefined): ModelRequest {
         const { effort } = this.options;
         const fallback = FALLBACK_MODELS.has(modelName);
         return {
@@ -477,6 +510,7 @@ export class AgentTurns {
                 ...webTools(modelName, web)
             ],
             cache_control: { type: 'ephemeral' },
+            ...(container !== undefined && { container }),
             messages
         };
     }

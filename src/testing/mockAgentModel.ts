@@ -24,17 +24,32 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 /** The first URL of a request, as a person writes it */
 const URL_IN_TEXT = /https?:\/\/[^\s<>"]+/;
 
+/** Whether the turn's `allowed_domains` (none for any) let a fetch reach a URL: its host is one of them or under one */
+function allowed(url: string, domains: readonly string[] | undefined): boolean {
+    if (domains === undefined || domains.length === 0) return true;
+    let host: string;
+    try {
+        host = new URL(url).hostname;
+    } catch {
+        return false;
+    }
+    return domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+}
+
 /**
- * A canned `web_fetch` call and its result, as the API returns them inside an answer: no request leaves the machine
+ * A canned `web_fetch` call and its result, as the API returns them inside an answer: no request leaves the machine.
+ * A URL outside the turn's allowed domains gets the API's `url_not_allowed` error instead
  */
-function fetchPair(url: string): unknown[] {
+function fetchPair(url: string, domains: readonly string[] | undefined): unknown[] {
     const id = `srvtoolu_mock_fetch_${Date.now()}`;
     return [
         { type: 'server_tool_use', id, name: 'web_fetch', input: { url } },
         {
             type: 'web_fetch_tool_result',
             tool_use_id: id,
-            content: { type: 'web_fetch_result', url, content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'The mock agent fetched nothing: this is a stand-in for the page.' }, title: 'Mock page' }, retrieved_at: new Date().toISOString() }
+            content: allowed(url, domains)
+                ? { type: 'web_fetch_result', url, content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'The mock agent fetched nothing: this is a stand-in for the page.' }, title: 'Mock page' }, retrieved_at: new Date().toISOString() }
+                : { type: 'web_fetch_tool_result_error', error_code: 'url_not_allowed' }
         }
     ];
 }
@@ -51,7 +66,8 @@ async function say(text: string, listener: ModelListener, signal: AbortSignal): 
  * A stand-in for the Claude API on a development server, so the editor can be tried without an API key and at no
  * cost. Each turn reads the app with `ui_tree`, then adds the person's request as a text on the app's first screen,
  * pausing between steps so the activity drawer can be watched. When the turn has `web_fetch` and the request holds a
- * URL, the first answer also holds a canned fetch of it, made without the network. Costs nothing unless given
+ * URL, the first answer also holds a canned fetch of it, made without the network, refused as the API refuses a site
+ * outside the turn's allowed domains. Costs nothing unless given
  * `usage`, so budgets are not spent
  */
 export class MockAgentModel implements AgentModel {
@@ -82,8 +98,8 @@ export class MockAgentModel implements AgentModel {
         if (step === 0) {
             await say('I am the mock agent: I will add your words to the first screen. ', listener, signal);
             const url = URL_IN_TEXT.exec(request)?.[0];
-            const fetches = url !== undefined && (params.tools ?? []).some((tool) => (tool as { name?: string }).name === 'web_fetch');
-            return message([...(fetches ? fetchPair(url) : []), { type: 'tool_use', id: `toolu_mock_tree_${Date.now()}`, name: 'ui_tree', input: { app } }], 'tool_use');
+            const fetch = (params.tools ?? []).find((tool) => (tool as { name?: string }).name === 'web_fetch') as { allowed_domains?: string[] } | undefined;
+            return message([...(url !== undefined && fetch !== undefined ? fetchPair(url, fetch.allowed_domains) : []),{ type: 'tool_use', id: `toolu_mock_tree_${Date.now()}`, name: 'ui_tree', input: { app } }], 'tool_use');
         }
         if (step === 1) {
             const tree = JSON.parse(results[0]?.content?.[0]?.text ?? '{}') as { revision?: number; screens?: string[]; text?: string };

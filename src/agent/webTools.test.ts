@@ -35,11 +35,11 @@ describe('webTools', () => {
 
     it('should take a public host name for an org site and refuse a scheme, a path, an IP address or a local name', () => {
         // Act
-        const taken = ['docs.example.com', 'example.org', 'a-b.example.co.uk'].map(isWebDomain);
+        const taken = ['docs.example.com', 'example.org', 'a-b.example.co.uk', 'xn--80ak6aa92e.xn--p1ai', 'shop.xn--fiqs8s'].map(isWebDomain);
         const refused = ['https://example.com', 'example.com/path', '10.0.0.1', 'localhost', 'printer.local', 'db.internal', 'app.localhost', 'Example.com', '*.example.com', 'example'].map(isWebDomain);
 
         // Assert
-        expect(taken).toEqual([true, true, true]);
+        expect(taken).toEqual([true, true, true, true, true]);
         expect(refused.every((ok) => !ok)).toBe(true);
     });
 });

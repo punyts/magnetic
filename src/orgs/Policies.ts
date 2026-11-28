@@ -1,3 +1,4 @@
+import { report } from '@punyts/core';
 import type { Database } from '@punyts/stateui-pg';
 import { atLeast, audit, MAGNETIC, OrgError } from './Orgs.js';
 import type { OrgRole } from './Orgs.js';
@@ -37,21 +38,35 @@ const SWITCHES = ['personalWorkspaces', 'externalLinks', 'autoJoin', 'requireSso
 
 /** The most host names in `agentWebDomains`: the API's domain lists grow every web request */
 export const MAX_WEB_DOMAINS = 50;
-/** A public host name: two or more labels of letters, digits and inner hyphens, the last letters only (no IP address, no single-label name) */
-const HOST_NAME = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+/**
+ * A public host name in lower-case ASCII: two or more labels of letters, digits and inner hyphens, the last letters
+ * only or an internationalised name in its `xn--` form (no IP address, no single-label name)
+ */
+const HOST_NAME = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
 
 /** Whether a text is a host name the web tools may be narrowed to, such as `docs.example.com` */
 export function isWebDomain(text: string): boolean {
     return HOST_NAME.test(text) && !text.endsWith('.localhost') && !text.endsWith('.local') && !text.endsWith('.internal');
 }
 
-/** The policies stored for an org, over the defaults; anything unreadable is left at its default */
-function policyOf(stored: unknown): OrgPolicy {
+/**
+ * The policies stored for an org, over the defaults; anything unreadable is left at its default, but for the agent's
+ * sites, which fail closed: an entry that is not a host name is dropped, and a list with none left turns the web tools
+ * off rather than letting them reach any site
+ */
+function policyOf(stored: unknown, orgId: string): OrgPolicy {
     const record = typeof stored === 'object' && stored !== null ? (stored as Record<string, unknown>) : {};
     const policy: { -readonly [K in keyof OrgPolicy]: OrgPolicy[K] } = { ...DEFAULT_POLICY };
     for (const name of SWITCHES) if (typeof record[name] === 'boolean') policy[name] = record[name];
     if (Array.isArray(record['agentModels']) && record['agentModels'].every((model) => typeof model === 'string')) policy.agentModels = record['agentModels'];
-    if (Array.isArray(record['agentWebDomains']) && record['agentWebDomains'].length > 0 && record['agentWebDomains'].every((domain) => typeof domain === 'string' && isWebDomain(domain))) policy.agentWebDomains = record['agentWebDomains'];
+    if (record['agentWebDomains'] !== undefined) {
+        const listed: unknown[] = Array.isArray(record['agentWebDomains']) ? record['agentWebDomains'] : [record['agentWebDomains']];
+        const kept = listed.filter((domain): domain is string => typeof domain === 'string' && isWebDomain(domain));
+        // The count only, never the entries
+        if (kept.length < listed.length) report('magnetic.orgs', 'Org policy lists agent sites that are not host names', { orgId, dropped: listed.length - kept.length });
+        if (kept.length > 0) policy.agentWebDomains = kept;
+        else if (listed.length > 0) policy.agentWeb = false;
+    }
     if (typeof record['retentionDays'] === 'number') policy.retentionDays = record['retentionDays'];
     if (typeof record['monthlyBudget'] === 'number') policy.monthlyBudget = record['monthlyBudget'];
     return policy;
@@ -73,13 +88,13 @@ export class OrgPolicies {
     ) {}
 
     async get(orgId: string): Promise<OrgPolicy> {
-        return policyOf((await this.db.query<{ policy: unknown }>('SELECT policy FROM org_policy WHERE org_id = $1', [orgId])).rows[0]?.policy);
+        return policyOf((await this.db.query<{ policy: unknown }>('SELECT policy FROM org_policy WHERE org_id = $1', [orgId])).rows[0]?.policy, orgId);
     }
 
     /** The policies of every org a person is in, by org id */
     async ofMember(userId: string): Promise<Map<string, OrgPolicy>> {
         const rows = (await this.db.query<{ org_id: string; policy: unknown }>('SELECT m.org_id, p.policy FROM org_member m LEFT JOIN org_policy p ON p.org_id = m.org_id WHERE m.user_id = $1', [userId])).rows;
-        return new Map(rows.map((row) => [row.org_id, policyOf(row.policy)]));
+        return new Map(rows.map((row) => [row.org_id, policyOf(row.policy, row.org_id)]));
     }
 
     /** Changes some policies; answers them all as they are now. `MAGNETIC` is the server, giving its own orgs their first policies */
@@ -103,7 +118,7 @@ export class OrgPolicies {
                 [orgId, JSON.stringify(next), by ?? null]
             );
             await audit(tx, { orgId, ...(by !== undefined && { actorId: by }), action: 'policy.changed', targetKind: 'org', targetId: orgId, detail: checked });
-            return policyOf(next);
+            return policyOf(next, orgId);
         });
     }
 

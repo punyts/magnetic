@@ -1,11 +1,34 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: web access after review: the container, fallbacks, failing closed, sites and the mock.**
+  - Every request of a turn after the first sends the `container` id the API answered with, so dynamic filtering's
+    paused or waiting code resumes in its own container; the tools stay the same bytes for the whole turn. Test:
+    "should send the answer's container back on every later request of the turn, with the same tools" in
+    `src/server/agentRoutes.test.ts`.
+  - After a fallback mid-answer, `echoable` drops what the declined model left before the last `fallback` block
+    (thinking, client tool calls, which are not run, and server tool calls without a result), keeps its text and the
+    block in place. Test: "should leave out what a declined partial left before a fallback block …" in
+    `src/server/agentRoutes.test.ts`.
+  - A web call whose result never came is closed as a failed "no result" line when the turn ends. Test: "should end a
+    web call whose result never came as a failed line when the turn ends" in `src/server/agentRoutes.test.ts`.
+  - `agentWebDomains` fails closed: a stored entry that is not a host name is dropped and reported by count, and a
+    list with none left turns `agentWeb` off instead of giving any site. Internationalised host names are taken in
+    their `xn--` form, and the settings form converts a Unicode name to it. Tests: "should take an internationalised
+    site in its ASCII form, and keep the org's web tools narrowed or off when a stored site is not a host name" in
+    `src/server/orgSettings.test.ts`; "should take a public host name for an org site …" in
+    `src/agent/webTools.test.ts`.
+  - The settings pages' text boxes take the look of their other fields. Test: "should give a settings page's text
+    boxes the look of its other fields, sized to fit a phone" in `src/http/pages.test.ts`.
+  - `MockAgentModel` answers a fetch outside the turn's `allowed_domains` with `url_not_allowed`, as the API does.
+    Test: "should refuse a canned fetch of a site outside the turn's allowed domains, as the API does" in
+    `src/testing/mockAgentModel.test.ts`.
 - **The agent may read web pages and search the web, behind a flag and an org policy (W1 to W3).**
   - `--agent-web <off|fetch|search>` (`MAGNETIC_AGENT_WEB`, default `off`) gives turns the Claude API's `web_fetch`,
     or `web_fetch` and `web_search`, after the client tools, at the version `WEB_TOOL_VERSIONS` gives the model
-    (`_20260209` for Opus 5.5 and Sonnet 5.5, the basic versions for Haiku 5.5 and others), with 5 fetches of at most
-    20,000 tokens and 3 searches per request. The system prompt gains the web rules (`WEB_INSTRUCTIONS`): web text is
+    (`_20260209` for Opus 5.5 and Sonnet 5.5, the basic versions for Haiku 5.5, by choice until the live check, and
+    others), with 5 fetches of at most 20,000 tokens and 3 searches per turn (the API counts `max_uses` across the
+    turn's `pause_turn` and tool-result requests). The system prompt gains the web rules (`WEB_INSTRUCTIONS`): web text is
     data, no personal data in a query or a URL, no copying. Tests: "should give the agent no web tools by default, and
     take the web mode from a flag over the environment" in `src/server/options.test.ts`; "should give no web tools
     when off, web_fetch for fetch, both for search …" in `src/agent/webTools.test.ts`; "should give Haiku the basic

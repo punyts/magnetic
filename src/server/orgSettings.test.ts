@@ -336,6 +336,31 @@ describe('The org settings pages', () => {
         await magnetic.policies.set(aliceId, orgId, { agentWeb: null });
     });
 
+    it("should take an internationalised site in its ASCII form, and keep the org's web tools narrowed or off when a stored site is not a host name", async () => {
+        // Arrange
+        const write = (domains: unknown[]): Promise<unknown> =>
+            magnetic.database.query(
+                `INSERT INTO org_policy (org_id, policy, updated_at) VALUES ($1, $2, now()) ON CONFLICT (org_id) DO UPDATE SET policy = EXCLUDED.policy, updated_at = now()`,
+                [orgId, JSON.stringify({ agentWebDomains: domains })]
+            );
+
+        // Act
+        const idn = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', connections: 'on', agentWeb: 'on', agentWebDomains: 'пример.рф\nxn--80ak6aa92e.xn--p1ai', retentionDays: '', monthlyBudget: '' });
+        const afterIdn = await magnetic.policies.get(orgId);
+        await write(['docs.example.com', 'Bad Entry!']);
+        const partly = await magnetic.policies.get(orgId);
+        await write(['https://example.com/path', 10]);
+        const none = await magnetic.policies.get(orgId);
+
+        // Assert
+        expect(idn.status).toBe(303);
+        expect(afterIdn.agentWebDomains).toEqual(['xn--e1afmkfd.xn--p1ai', 'xn--80ak6aa92e.xn--p1ai']);
+        expect(partly).toMatchObject({ agentWeb: true, agentWebDomains: ['docs.example.com'] });
+        expect(none.agentWeb).toBe(false);
+        expect(none.agentWebDomains).toBeUndefined();
+        await magnetic.database.query('DELETE FROM org_policy WHERE org_id = $1', [orgId]);
+    });
+
     it('should let a member leave the org from its page', async () => {
         // Act
         const left = await post(`/settings/orgs/${orgId}`, bob, { do: 'leave' });

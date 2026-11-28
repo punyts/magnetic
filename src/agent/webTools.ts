@@ -22,10 +22,11 @@ interface WebToolVersions {
 const BASIC: WebToolVersions = { fetch: 'web_fetch_20250910', search: 'web_search_20250305' };
 
 /**
- * The web tool versions by model, from Anthropic's docs: the `_20260209` versions (dynamic filtering) are documented
- * for Opus 5.5 and Sonnet 5.5; Haiku 5.5 is not named among the models with dynamic filtering, so it gets the basic
- * versions. A model not listed gets the basic versions. The live check per model confirms each row before the
- * server's default changes (docs/design/magnetic-agent-orchestration.md)
+ * The web tool versions by model. Anthropic's docs give dynamic filtering (the `_20260209` versions, which run in a
+ * code execution container) to Claude 4.6 and later models, Haiku 5.5 included; Opus 5.5 and Sonnet 5.5 take them.
+ * Haiku 5.5 keeps the basic versions by choice until the live check confirms the newer ones on it. A model not listed
+ * gets the basic versions. The live check per model confirms each row before the server's default changes
+ * (docs/design/magnetic-agent-orchestration.md)
  */
 export const WEB_TOOL_VERSIONS: Readonly<Record<string, WebToolVersions>> = {
     'claude-opus-5-5': { fetch: 'web_fetch_20260209', search: 'web_search_20260209' },
@@ -33,9 +34,13 @@ export const WEB_TOOL_VERSIONS: Readonly<Record<string, WebToolVersions>> = {
     'claude-haiku-5-5': BASIC
 };
 
-/** Fetches per request, and the most tokens of one fetched page */
+/**
+ * Fetches per turn, and the most tokens of one fetched page. The API counts `max_uses` over the whole turn: a request
+ * that resumes after `pause_turn` or sends only tool results continues it, so every request of an agent turn shares
+ * the count. Calls that dynamic filtering's code makes are not counted across requests
+ */
 export const WEB_FETCH_LIMITS = { maxUses: 5, maxContentTokens: 20_000 } as const;
-/** Searches per request */
+/** Searches per turn, counted as fetches are */
 export const WEB_SEARCH_MAX_USES = 3;
 
 /**
