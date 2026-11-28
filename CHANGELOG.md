@@ -1,6 +1,33 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: a translation in the Locale view is saved when its field is left, and no redraw, conflict or Remove loses it
+  or brings a removed language back.**
+  - Leaving the field saves at once: the field's own `blur` (`typedField` in `src/http/views.ts`), since a focusout
+    from one control of the page to another never reaches the page's element. Before, only the 600ms timer saved.
+  - Before the rows are drawn again (another language, Where, Only missing, Show more, a reread) every translation
+    waiting for its pause is saved (`flushTranslations`), and the read the view draws from holds the typed text from
+    the moment it is sent. A field's echo of a redraw, the value the app holds, schedules no save, so it no longer
+    replaces a real one. Leaving the view or its page going also saves what waits.
+  - A translation refused for a conflict is sent once more at the revision read again; refused again, the view is read
+    again as before.
+  - Remove a language drops what waits to be saved in that language and waits for the saves under way, so a save no
+    longer adds the language back after it was removed; a held language whose first save was under way is then removed
+    from the app after the confirm.
+  - Tests in `e2e/locale-view.spec.ts`: the translate test checks the write leaves within 400ms of Tab; the remove test
+    presses Remove right after typing and is asked for 3 translations; "drops a translation still waiting for its
+    pause in the language removed, so it does not add the language back"; "keeps a translation typed when the rows are
+    drawn in another language before its pause"; "sends a translation refused for a conflict once more at the revision
+    read again".
+- **Fix: the Locale view's controls are 44px tall on a phone.** The page sets `size.control.sm` and `md` to
+  `clamp(<theme size>, (760px - 100vw) * 1000, 44px)` (`LOCALE_TOUCH_SIZES` in `src/locale/LocalePage.ts`), so Remove,
+  Translate, Remove them and Add are touch targets below 760px. Tests: `src/locale/LocalePage.test.ts` and "stacks a
+  language's buttons and Add a language on a phone, each a 44px touch target, and lines them up at a wide window" in
+  `e2e/locale-view.spec.ts`; the stale test now also checks the board shows the app again after Remove them.
+- **Fix: French and Spanish name the language to remove with a word that takes a bare name.** "Retirer la langue
+  allemand" and "Quitar el idioma alemán", with confirms to match, instead of "Retirer allemand". Test: "should name
+  Remove and its confirm in French and Spanish with the bare lowercase names Intl.DisplayNames gives" in
+  `src/locale/localeFields.test.ts`.
 - **Fix: Remove a language takes out an overlay that holds no translation.** An agent's set of an empty object left
   an overlay such as `{ children: { title: {} } }`; Remove answered 200 without a write and the language stayed.
   `overlayPaths` (`src/locale/localeInfo.ts`) now also names each empty object and each value that is not an object, so

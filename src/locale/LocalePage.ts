@@ -44,6 +44,17 @@ export const LOCALE_HEARING: Hearing = {
 const field = (name: string, type: string, value: unknown): Record<string, unknown> => ({ op: 'set', field: name, type, default: value });
 
 /**
+ * The page's controls below 760px: 44px tall, a touch target, from the small buttons to the fields; from 760px up the
+ * theme's own sizes. (760px - 100vw) * 1000 is far below the lower bound from 760px up and far above 44px below it
+ */
+export const LOCALE_TOUCH_SIZES = {
+    control: {
+        sm: 'clamp({scale.size.5}, (760px - 100vw) * 1000, 44px)',
+        md: 'clamp({scale.size.6}, (760px - 100vw) * 1000, 44px)'
+    }
+};
+
+/**
  * One language's row: its name and code, how many texts are translated (Default, or that it is saved with its first
  * translation), and Translate and Remove, named with the language. On a phone the name and each button are a line each
  */
@@ -176,6 +187,7 @@ export const LOCALE: PageSpec = pageSpec({
                 elevation: 'raised',
                 padding: 'md',
                 layout: { type: 'column', gap: 'md' },
+                theme: { size: LOCALE_TOUCH_SIZES },
                 children: {
                     head: {
                         component: 'panel',

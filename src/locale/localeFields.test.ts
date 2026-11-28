@@ -37,6 +37,25 @@ describe("The Locale view's fields", () => {
         expect(fields['noStale']).toBe(true);
     });
 
+    it('should name Remove and its confirm in French and Spanish with the bare lowercase names Intl.DisplayNames gives', () => {
+        // Arrange
+        const read = answer([row('home', 'title', { de: 'Titel' })], ['de']);
+        const fr = textsOf('fr') as unknown as Record<string, string>;
+        const es = textsOf('es') as unknown as Record<string, string>;
+        const frName = (code: string): string => new Intl.DisplayNames(['fr'], { type: 'language' }).of(code) ?? code;
+        const esName = (code: string): string => new Intl.DisplayNames(['es'], { type: 'language' }).of(code) ?? code;
+
+        // Act
+        const french = localeFields(read, first, fr, frName)['languages'] as Array<Record<string, unknown>>;
+        const spanish = localeFields(read, first, es, esName)['languages'] as Array<Record<string, unknown>>;
+
+        // Assert
+        expect(french[1]).toMatchObject({ remove: 'Retirer la langue allemand' });
+        expect(spanish[1]).toMatchObject({ remove: 'Quitar el idioma alemán' });
+        expect(fr['views.locale.removeConfirm']!.replace('{name}', 'allemand').replace('{count}', '3')).toBe('Retirer la langue allemand et ses 3 traductions ?');
+        expect(es['views.locale.removeConfirm']!.replace('{name}', 'alemán').replace('{count}', '3')).toBe('¿Quitar el idioma alemán y sus 3 traducciones?');
+    });
+
     it('should leave the default out of the languages to translate into, even when the read names it', () => {
         // Act
         const fields = localeFields(answer([row('home', 'title')], ['en', 'de']), { ...first, language: 'en' }, EN, nameOf);

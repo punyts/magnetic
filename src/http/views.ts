@@ -39,7 +39,7 @@ import { COMMANDS_TEXT_JS } from './pressActions.js';
  *   listed below.
  * - **Locale**: the app's languages, each with how many of its texts are translated (the default marked Default), with
  *   Add a language (held by the page until its first translation) and Remove (after a confirm), and the texts, each
- *   with its translation in the language picked to translate into, typed in place and saved after a pause, filtered by
+ *   with its translation in the language picked to translate into, typed in place and saved when left or after a pause, filtered by
  *   where it is and to the missing ones, a hundred at a time; a line says how many translations name texts that are
  *   gone, with Remove them, and how many linked texts follow their data.
  *
@@ -253,6 +253,8 @@ function showSelector() {
 /** Shows a view; led when a card of Statenet led there, so the page offers the way back */
 function setView(name, led) {
     if (!VIEWS.includes(name)) return;
+    // Leaving the Locale view saves what waits for its pause
+    if (view === 'locale' && name !== 'locale') flushTranslations();
     fromGraph = Boolean(led && view === 'statenet' && PAGE_VIEWS.includes(name));
     if (name !== 'statenet') leaveGraph();
     if (!PAGE_VIEWS.includes(name)) leavePage();
@@ -1208,6 +1210,7 @@ const takeViewPages = () => PAGE_VIEWS.forEach((name) => {
         disposed: () => {
             const gone = viewPages[name];
             if (gone) { gone.element.removeEventListener('stateui:raised', viewHeard); gone.element.removeEventListener('focusout', reloadLeft); }
+            if (name === 'locale') flushTranslations();
             delete viewPages[name];
             if (page && page.view === name) page = null;
             viewReady[name] = new Promise((resolve) => { viewArrived[name] = resolve; });
@@ -1398,10 +1401,12 @@ async function cloneTheme() {
  * The Locale view reads the app's texts and translations (GET locale) and draws them with localeFields
  * (src/locale/localeFields.ts) from what the person chose: the language to translate into, where, Only missing and how
  * many rows show, and the languages they added. A choice changes what shows and reads nothing. A translation typed is
- * saved after a pause in typing (POST locale, at the page's one revision), and a field cleared removes it; the view is
- * not drawn again while a save waits or runs, nor while a field is being typed in (the revision's reload waits until
- * it is left). A language added is held here until its first translation is saved; Remove takes a held one away and
- * removes a saved one from the app, after a confirm
+ * saved when its field is left or after a pause in typing (POST locale, at the page's one revision; a conflict reads
+ * the revision again and sends it once more), and a field cleared removes it. Before the rows are drawn again every
+ * translation waiting for its pause is saved and shown; the view is not read again while a save waits or runs, nor
+ * while a field is being typed in (the revision's reload waits until it is left). A language added is held here until
+ * its first translation is saved; Remove takes a held one away and removes a saved one from the app, after a confirm,
+ * once the saves under way are done and with what waits in that language dropped
  */
 /** How many more texts each Show more shows */
 const LOCALE_PAGE_ROWS = ${LOCALE_PAGE_ROWS};
@@ -1412,8 +1417,12 @@ const LOCALE_LANGUAGES = ${JSON.stringify(LOCALE_LANGUAGES)};
 const LANGUAGE_PATTERN = ${JSON.stringify(LANGUAGE_CODE.source)};
 let locale = null;
 const localeChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', offered: LOCALE_LANGUAGES };
-/** The translations waiting for a pause in typing, by row id: { timer, save } */
+/** The translations waiting for a pause in typing, by row id: { timer, save, language } */
 const translationsWaiting = new Map();
+/** Every translation waiting for its pause saved now: its field was left, or the rows are about to be drawn again */
+function flushTranslations() {
+    for (const waiting of [...translationsWaiting.values()]) { clearTimeout(waiting.timer); waiting.save(); }
+}
 /** The translation saves under way */
 let translationsSaving = 0;
 const languageNames = (() => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }); } catch { return null; } })();
@@ -1437,6 +1446,8 @@ async function loadLocale(force) {
 
 function drawLocale() {
     if (!locale || !page || page.view !== 'locale') return;
+    // A translation typed and not yet saved goes now, and is shown, so the rows drawn again keep it
+    flushTranslations();
     // A language added here is the app's once its first translation is saved
     localeChoice.added = localeChoice.added.filter((code) => !locale.languages.includes(code) && code !== locale.locale);
     const fields = localeFields(locale, localeChoice, T, languageName);
@@ -1494,6 +1505,11 @@ function translationsIn(code) {
 /** Remove: a language held by the page goes; one the app holds is removed from every tree, after a confirm with its name and count */
 async function removeLanguage(code) {
     if (!locale || code === locale.locale) return;
+    // What waits to be saved in the language goes with it, and the saves under way finish first, so none adds it back
+    // after it is removed (and a held language whose first save was under way is the app's by then)
+    for (const [id, waiting] of [...translationsWaiting]) if (waiting.language === code) { clearTimeout(waiting.timer); translationsWaiting.delete(id); }
+    do await shell.written(); while (translationsSaving > 0);
+    if (!locale) return;
     if (!locale.languages.includes(code)) {
         localeChoice.added = localeChoice.added.filter((each) => each !== code);
         drawLocale();
@@ -1514,15 +1530,30 @@ async function removeStale() {
 
 /**
  * A translation typed in a text's row: saved once typing pauses, in the language picked when it was typed. Each new
- * keystroke of the same row puts the save off again
+ * keystroke of the same row puts the save off again, and leaving the field saves it at once (flushTranslations). The
+ * value the app holds needs no save: a redraw writes every row's field again and each field echoes what it was given
  */
 function translationTyped(record) {
     if (typeof record.id !== 'string' || typeof record.value !== 'string' || !locale) return;
     const language = localeChoice.language;
     const waiting = translationsWaiting.get(record.id);
-    if (waiting) clearTimeout(waiting.timer);
+    if (waiting) { clearTimeout(waiting.timer); translationsWaiting.delete(record.id); }
+    const row = locale.rows.find((each) => each.tree + ':' + each.path === record.id);
+    const held = row && typeof row.values[language] === 'string' ? row.values[language] : '';
+    if ((record.value.trim() === '' ? '' : record.value) === held) return;
     const save = () => { translationsWaiting.delete(record.id); void saveTranslation(record.id, language, record.value); };
-    translationsWaiting.set(record.id, { timer: setTimeout(save, TRANSLATION_SAVE_MS), save });
+    translationsWaiting.set(record.id, { timer: setTimeout(save, TRANSLATION_SAVE_MS), save, language });
+    // The field typed in, heard by its own blur: focusout from it to another control of the page never reaches the page's
+    // element (both retarget to the same host there, so the browser does not dispatch it above that host)
+    const field = typedField();
+    if (field) field.addEventListener('blur', flushTranslations, { once: true });
+}
+/** The input of the page shown that has the focus, through the shadow roots that hold it; null when none has */
+function typedField() {
+    if (!page) return null;
+    let active = document.activeElement;
+    while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
+    return active && /^(INPUT|TEXTAREA)$/.test(active.tagName) && editing() ? active : null;
 }
 
 /**
@@ -1537,15 +1568,21 @@ async function saveTranslation(id, language, value) {
     const before = typeof row.values[language] === 'string' ? row.values[language] : '';
     if (text === before) return;
     const write = text === '' ? { tree: row.tree, op: 'remove', path: row.path } : { tree: row.tree, op: 'set', path: row.path, value: text };
+    const hold = (held) => { if (held === '') delete row.values[language]; else row.values[language] = held; };
+    // The read the view draws from holds what was typed from now on, so rows drawn before the answer keep it
+    hold(text);
     translationsSaving++;
     let answer;
     try {
-        answer = await change('locale', { language, writes: [write] }, () => loadLocale(true));
+        // A conflict is a write of the agent's or another window's that came first; the revision read again (sendChange
+        // does), the same write of one path goes once more. Refused again, the view is read again
+        let conflicted = false;
+        answer = await change('locale', { language, writes: [write] }, async () => { conflicted = true; });
+        if (!answer && conflicted) answer = await change('locale', { language, writes: [write] }, () => loadLocale(true));
     } finally {
         translationsSaving--;
     }
-    if (!answer) { refusedInWords(row); return; }
-    if (text === '') delete row.values[language]; else row.values[language] = text;
+    if (!answer) { hold(before); refusedInWords(row); return; }
     if (!locale.languages.includes(language) && text !== '') locale.languages = [...locale.languages, language].sort();
     if (translationsWaiting.size === 0 && translationsSaving === 0) {
         if (editing()) {

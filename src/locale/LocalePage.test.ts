@@ -6,7 +6,7 @@ import { contractGaps } from '../pages/PageSpec.js';
 import { startMagnetic } from '../server/startMagnetic.js';
 import type { RunningMagnetic } from '../server/startMagnetic.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import { LOCALE, LOCALE_HEARING } from './LocalePage.js';
+import { LOCALE, LOCALE_HEARING, LOCALE_TOUCH_SIZES } from './LocalePage.js';
 
 const silent = { info: () => undefined, warn: () => undefined, error: () => undefined, debug: () => undefined } as never;
 const noBrowser = { open: async () => ({ rendered: false }), rendered: async () => [], screenshot: async () => ({}), interact: async () => ({}), closePage: async () => undefined, close: async () => undefined } as unknown as PreviewBrowser;
@@ -87,5 +87,9 @@ describe("The Locale view's page", () => {
         expect(children['staleLine']).toMatchObject({ layout: { collapseBelow: 'sm' } });
         expect(LOCALE.own['$.data.locale.noStale']).toEqual(['staleLinePart.hidden']);
         expect(children['staleLine']['children']['removeStale']).toMatchObject({ component: 'button', _title: 'Remove them', '@id': 'removeStale' });
+        // Below 760px every control of the page is a 44px touch target, the small buttons too
+        expect(root['theme']).toEqual({ size: LOCALE_TOUCH_SIZES });
+        expect(LOCALE_TOUCH_SIZES.control.sm).toContain('44px');
+        expect(LOCALE_TOUCH_SIZES.control.md).toContain('44px');
     }, 60_000);
 });
