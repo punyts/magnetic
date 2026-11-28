@@ -75,7 +75,7 @@ import { SCREENS } from '../screens/ScreensPage.js';
 import { STATENET } from '../statenet/StatenetPage.js';
 import { THEME } from '../theme/ThemePage.js';
 import { LOCALE } from '../locale/LocalePage.js';
-import { localeLibrary } from '../locale/localeInfo.js';
+import { localeLibrary, nodeLocale } from '../locale/localeInfo.js';
 import { LOGIC } from '../logic/LogicPage.js';
 import { SIDE } from '../side/SidePage.js';
 import type { PageAppDocument } from '../pages/PageApps.js';
@@ -945,6 +945,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         origin: () => publicOrigin ?? origin,
         report: (message, fields) => options.report.info(message, fields)
     });
+    // The component library's own texts by language: the Locale view's and the inspector's Translations
+    const localeTexts = localeLibrary(loadCatalogFile(), loadComponentOverlay);
     // The editor's views: Screens, Statenet, Theme, Logic and Locale (docs/design/magnetic-show-views.md)
     const handleViews = viewRoutes({
         toolsOf: (services) => toolsOf(services),
@@ -966,7 +968,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         sharedCount: async (workspaceId, appId) => (await grants.forApp(workspaceId, appId)).filter((grant) => grant.revokedAt === undefined).length,
         kept: new EditorViews(db),
         shapes,
-        locale: localeLibrary(loadCatalogFile(), loadComponentOverlay),
+        locale: localeTexts,
         report: (message, fields) => options.report.info(message, fields)
     });
     // The beta (docs/design/magnetic-beta.md): one org, joined through a link signed with the server's key
@@ -2173,6 +2175,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             }
             const component = await run(tools, 'ui_component_get', { name: node['component'] }).catch(() => undefined);
             const parent = parentPath(path);
+            // The app's languages and the part's texts in each: the inspector's Translations
+            const translated = nodeLocale(document as Record<string, unknown>, app.body as unknown as Record<string, unknown>, localeTexts, tree, path);
             sendJson(response, 200, {
                 path,
                 tree,
@@ -2187,6 +2191,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 // which a change of its own layout type may clear
                 parentLayout: parent === undefined ? null : (layoutTypeOf(nodeAt(document as Record<string, unknown>, parent)) ?? null),
                 childPlacements: childPlacements(node),
+                languages: translated.languages,
+                translations: translated.translations,
+                library: translated.library,
                 component:
                     component === undefined
                         ? undefined

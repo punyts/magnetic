@@ -880,6 +880,48 @@ describe("The editor's inspector routes", () => {
         expect(Array.isArray(body['runs'])).toBe(true);
     });
 
+    it("should answer a node's languages, default first, and the translations and the components' own words of each text it holds, leaving out linked texts", async () => {
+        // Arrange: an app with a heading translated into German, a linked text and an alert left at its component's text
+        const created = await tool(tools, 'ui_app_create', {
+            name: 'translated',
+            data: { notes: { dataset: 'notes' } },
+            home: {
+                component: 'panel',
+                children: {
+                    title: { component: 'text', _text: 'Orders' },
+                    shown: { component: 'text', '<-_text': '$.data.notes.n1.title' },
+                    notice: { component: 'alert', _text: 'Message', _closeLabel: 'Close' }
+                }
+            }
+        });
+        const id = created['id'] as string;
+        const appRevision = async (): Promise<number> => (await tool(tools, 'ui_get', { kind: 'apps', name: 'translated', depth: 0 }))['revision'] as number;
+        await tool(tools, 'ui_locale_write', { app: 'translated', screen: 'home', language: 'de', expectedRevision: await appRevision(), operations: [{ op: 'set', path: 'root.children.title._text', value: 'Bestellungen' }] });
+        const node = async (path: string): Promise<Record<string, unknown>> => (await (await fetch(`${magnetic.origin}/edit/${id}/node?path=${encodeURIComponent(path)}`, { headers: { Cookie: alice } })).json()) as Record<string, unknown>;
+
+        // Act
+        const title = await node('$.screens.home.children.title');
+        const shown = await node('$.screens.home.children.shown');
+        const notice = await node('$.screens.home.children.notice');
+        const root = await node('$.screens.home');
+        // The French for the alert written as the inspector writes it: the node's path below its tree
+        const saved = await fetch(`${magnetic.origin}/edit/${id}/views/locale`, {
+            method: 'POST',
+            headers: { Cookie: alice, Origin: magnetic.origin, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ revision: await appRevision(), language: 'fr', writes: [{ tree: 'home', op: 'set', path: 'root.children.notice._text', value: 'Avis' }] })
+        });
+        const noticeAfter = await node('$.screens.home.children.notice');
+
+        // Assert
+        expect(title).toMatchObject({ tree: 'home', languages: ['en', 'de'], translations: { _text: { de: 'Bestellungen' } }, library: { _text: {} } });
+        expect(shown['translations']).toEqual({});
+        expect(notice['translations']).toEqual({ _text: {}, _closeLabel: {} });
+        expect((notice['library'] as Record<string, unknown>)['_text']).toEqual({ de: 'Nachricht', es: 'Mensaje', fr: 'Message' });
+        expect(root['translations']).toEqual({});
+        expect(saved.status).toBe(200);
+        expect(noticeAfter).toMatchObject({ languages: ['en', 'de', 'fr'], translations: { _text: { fr: 'Avis' } } });
+    });
+
     it('should keep the inspector routes to signed-in owners', async () => {
         // Act
         const anonymous = await fetch(`${magnetic.origin}/edit/${appId}/state`);

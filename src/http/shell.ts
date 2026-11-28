@@ -1184,6 +1184,8 @@ if (document.body.classList.contains('editing')) void readRevision();
 // bar says it while it is not the app's default, in the Screens view, with Back to the default
 let previewLocale = null;
 let previewBase = 'en';
+/** Who hears the board's language change (the inspector, whose Translations put that language first) */
+const shownInListeners = [];
 const languageNames = (() => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }); } catch { return null; } })();
 function languageName(code) { try { return (languageNames && languageNames.of(code)) || code; } catch { return code; } }
 /** previewLocale and previewBase from what the live view shows now, and the line drawn from them */
@@ -1191,9 +1193,11 @@ function readShownIn() {
     const shown = host && host.snapshot ? host.snapshot() : undefined;
     if (!shown) return;
     const base = shown.document && typeof shown.document.locale === 'string' && shown.document.locale ? shown.document.locale : 'en';
+    const was = previewLocale;
     previewBase = base;
     previewLocale = typeof shown.locale === 'string' && shown.locale !== base ? shown.locale : null;
     drawShownIn();
+    if (previewLocale !== was) for (const listener of shownInListeners) listener(previewLocale);
 }
 function drawShownIn() {
     if (previewLocale !== null) ed({ shownIn: fill(T['shell.shownIn'], { language: languageName(previewLocale) }), backToDefault: fill(T['shell.backToDefault'], { language: languageName(previewBase) }) });
@@ -1322,6 +1326,10 @@ const magneticShell = {
     showIn,
     /** The language the board shows the app in when it is not the app's default; else null */
     previewLocale: () => previewLocale,
+    /** Hears the board's language change: listener(previewLocale) */
+    onShownIn: (listener) => shownInListeners.push(listener),
+    /** The languages the Locale view holds, added and not yet saved with a first translation: set by views.js */
+    languagesHeld: null,
     /** The Statenet, Theme or Logic view is shown (on) or the Screens view (off): the rail and the library go while one is */
     appView(on) {
         appView = on;

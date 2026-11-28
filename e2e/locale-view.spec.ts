@@ -576,6 +576,66 @@ test.describe('The Locale view', () => {
         }
     });
 
+    test("translates a text in the inspector's Translations, a field per language under it, with the language the board shows first", async ({ page }) => {
+        // Arrange
+        const panel = editor.editor.getByRole('tabpanel');
+        const field = (name: string) => panel.getByRole('textbox', { name, exact: true });
+        const localePage = canvasPage(page, 'Locale');
+        /** Selects the part that shows a text with the Select tool: on a phone the inspector is a sheet */
+        const select = async (text: string): Promise<void> => {
+            if ((await editor.tool()) !== 'select') await editor.button('Select a part of the app (S)').filter({ visible: true }).first().click();
+            const part = editor.app.getByText(text, { exact: true });
+            await expect(part).toBeVisible();
+            const box = (await part.boundingBox())!;
+            await page.mouse.click(box.x + 4, box.y + box.height / 2);
+            await expect(page.locator('.inspect-layer .overlay .box.selected')).toBeVisible();
+        };
+
+        // Act: the heading selected
+        await select('Orders');
+
+        // Assert: its text, then the Translations, a field per language with the app's translation
+        await expect(field('Text')).toHaveValue('Orders');
+        await expect(panel.getByText('Translations', { exact: true })).toBeVisible();
+        await expect(field('German')).toHaveValue('Bestellungen');
+        await expect(field('French')).toHaveValue('');
+        const fieldBox = await field('French').boundingBox();
+        const width = page.viewportSize()?.width ?? 1440;
+        expect(fieldBox).toBeTruthy();
+        expect(fieldBox!.x + fieldBox!.width).toBeLessThanOrEqual(width);
+
+        // Act: French typed there
+        await field('French').fill('Commandes');
+        await field('French').press('Enter');
+        await expect
+            .poll(() =>
+                page.evaluate(() => {
+                    const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { document: unknown; revision: number } | undefined } }).stateuiHost?.snapshot?.();
+                    return shown !== undefined && document.body.dataset['revision'] === String(shown.revision) && JSON.stringify(shown.document).includes('Commandes');
+                })
+            )
+            .toBe(true);
+
+        // Assert: the Locale view counts it and shows it in the list
+        await pickView(editor, page, 'Locale');
+        await expect(localePage.getByText('2 of 6 translated')).toHaveCount(2);
+        await localePage.getByRole('button', { name: 'Translate into French', exact: true }).click();
+        await expect(localePage.getByRole('textbox', { name: 'title in French', exact: true })).toHaveValue('Commandes');
+
+        // Act: the board shown in French, and the heading selected there
+        await localePage.getByRole('combobox', { name: 'Show the app in' }).selectOption({ label: 'French' });
+        await localePage.getByRole('button', { name: 'Show on the board', exact: true }).click();
+        await expect(page.locator('body')).toHaveAttribute('data-view', 'screens');
+        await select('Commandes');
+
+        // Assert: the text's own field says it holds English, and French comes first
+        await expect(field('Text (English)')).toHaveValue('Orders');
+        const languages = panel.getByRole('textbox', { name: /^(German|French)$/ });
+        await expect(languages).toHaveCount(2);
+        await expect(languages.first()).toHaveAccessibleName('French');
+        await expect(languages.first()).toHaveValue('Commandes');
+    });
+
     test("picks the language to translate into with a language's Translate and with Translate into", async ({ page }) => {
         // Arrange
         const localePage = canvasPage(page, 'Locale');

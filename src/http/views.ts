@@ -1433,6 +1433,8 @@ const languageNames = (() => { try { return new Intl.DisplayNames([document.docu
 function languageName(code) { try { return (languageNames && languageNames.of(code)) || code; } catch { return code; } }
 /** The language the person translates into, which the agent is told with the Locale view's context */
 shell.translatingOf = () => (view === 'locale' && localeChoice.language) || '';
+/** The languages added here and not saved yet, which the inspector's Translations offer a field in too */
+shell.languagesHeld = () => localeChoice.added.slice();
 
 /** The view read and drawn; not while a translation waits for its pause or is being saved, unless forced (its own conflict) */
 async function loadLocale(force) {

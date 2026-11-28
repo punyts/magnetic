@@ -8,6 +8,7 @@ import { CRUMBS_JS } from './crumbs.js';
 import { SAVE_RECORD_JS } from './saveRecord.js';
 import { COMPUTED_VALUE_JS } from './computedValue.js';
 import { LOGIC_FUNCTIONS } from '@punyts/stateui-app/core';
+import { localeRefusal } from '../locale/localeFields.js';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -61,7 +62,14 @@ import { LOGIC_FUNCTIONS } from '@punyts/stateui-app/core';
  *   that lays out parts has a Layout section (its type, then that type's settings, from stateui-app's `LAYOUTS`), and
  *   a node inside a layout has a Placement section (the fields its parent's layout gives a child). Changing the type
  *   keeps the settings both types share and drops the rest, and clears the children's placements the new type lacks,
- *   all in one write.
+ *   all in one write. Under each unlinked text the part holds (an `_` property `/node` lists in `translations`),
+ *   while the app, the Locale view or the board has a language besides the default, Translations: a field per
+ *   language, labelled with its name, holding the app's translation, with the component's own as its placeholder. The
+ *   languages are the app's, the ones the Locale view holds unsaved (`magneticShell.languagesHeld`) and the one the
+ *   board shows; that one comes first, and the text's own field then says it is in the default language
+ *   ("Title (English)"). A translation is saved after a pause in typing as one `POST /edit/<id>/views/locale` write
+ *   at the page's revision, a field cleared removes it, and saving one in a language the app lacks adds the language.
+ *   A linked text has no Translations: its line says it is not translated.
  * - The library (a panel of the editor beside the rail): drag a component onto the app, or press it and then click
  *   where it goes. Its Layout category starts with the layouts (row, column, grid, adhoc), each dropped as an empty
  *   bordered panel with that layout that takes all of its container (grow 1 in a row or a column, the whole area of an
@@ -76,7 +84,8 @@ import { LOGIC_FUNCTIONS } from '@punyts/stateui-app/core';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${COMPUTED_VALUE_JS}${CRUMBS_JS}const appId = document.body.dataset.appId;
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${COMPUTED_VALUE_JS}${CRUMBS_JS}${localeRefusal.toString()}
+const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
 const host = window.stateuiHost;
@@ -227,6 +236,13 @@ const flashing = new Map();
 const feed = [];
 let feedCount = 0;
 const saveTimers = new Map();
+/** The languages the Translations fields are drawn in, by the index their ids carry (tr<i>_<n>) */
+let translationLanguages = [];
+/** The translations typed and not yet written, by <node path>.<property>|<language>: drawn as typed until written */
+const typedTranslations = new Map();
+const languageNames = (() => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }); } catch { return null; } })();
+/** A language's name in the editor's language, or its code where the browser has none */
+function languageName(code) { try { return (languageNames && languageNames.of(code)) || code; } catch { return code; } }
 
 function says(message) {
     editor.set({ inspectorStatus: message || '' });
@@ -2116,6 +2132,8 @@ function fieldsOf(info) {
     const children = {};
     fieldNames = [];
     screenChoices = [];
+    const translating = languagesOf(info);
+    translationLanguages = translating.languages;
     for (const [name, shape] of entries.slice(0, 30)) {
         const index = fieldNames.length;
         fieldNames.push(name);
@@ -2141,6 +2159,12 @@ function fieldsOf(info) {
         else if (shape.type === 'boolean') children[key] = withLink({ component: 'switchField', size: 'sm', _label: label, checked: value === true, ...on }, index, label);
         else if (Array.isArray(shape.values) && shape.values.every((option) => typeof option === 'string' && option !== '')) children[key] = withLink({ component: 'selectField', size: 'sm', _label: label, options: Object.fromEntries(shape.values.map((option) => [option, { _label: option }])), value: typeof value === 'string' ? value : '', ...on }, index, label);
         else if (shape.type === 'number' || shape.type === 'integer') children[key] = withLink({ component: 'numberField', size: 'sm', _label: label, value: typeof value === 'number' ? value : '', ...on }, index, label);
+        else if (translatable(info, name) && translating.languages.length > 0) {
+            // The text, said to be in the default language while the board shows another, then its Translations
+            const own = translating.shown ? fill(T['inspect.inDefault'], { label, language: languageName(translating.base) }) : label;
+            children[key] = withLink({ component: 'textField', size: 'sm', _label: own, value: typeof value === 'string' ? value : '', ...on }, index, label);
+            children['t' + index] = translationFields(index, name, info);
+        }
         else children[key] = withLink({ component: 'textField', size: 'sm', _label: label, value: typeof value === 'string' ? value : '', ...on }, index, label);
     }
     // Undo first; then what its events do, a button's press before anything else; then layout and placement, where
@@ -2149,6 +2173,119 @@ function fieldsOf(info) {
     const sections = { ...dataSection(info, scope), ...eventSections(info, scope), ...layoutSections(info) };
     const title = Object.keys(sections).length === 0 ? {} : { propertiesTitle: { component: 'text', textRole: 'label', _text: T['inspector.properties'] } };
     return { component: 'panel', padding: 'none', children: { undo: undoButton(), ...sections, ...title, ...children, ...moreEventsField(info), ...nameSection(info, scope) } };
+}
+
+/** Whether a property of the part is a text it holds that a translation may set (/node lists it in translations) */
+function translatable(info, name) {
+    return name.startsWith('_') && info.translations !== null && typeof info.translations === 'object' && Object.prototype.hasOwnProperty.call(info.translations, name);
+}
+
+/**
+ * The languages the part's Translations are drawn in: the app's (from /node, its default first), those the Locale view
+ * holds unsaved, and the one the board shows, never the default. The one the board shows comes first, and shown names
+ * it while it is not the default
+ */
+function languagesOf(info) {
+    const languages = Array.isArray(info.languages) ? info.languages : [];
+    const base = typeof languages[0] === 'string' ? languages[0] : 'en';
+    const held = shell.languagesHeld ? shell.languagesHeld() : [];
+    const board = shell.previewLocale ? shell.previewLocale() : null;
+    const shown = typeof board === 'string' && board !== base ? board : null;
+    const all = [...languages.slice(1), ...held, ...(shown ? [shown] : [])].filter((code, index, list) => typeof code === 'string' && code !== base && list.indexOf(code) === index);
+    return { base, shown, languages: shown ? [shown, ...all.filter((code) => code !== shown)] : all };
+}
+
+/** The key a translation typed is held by until it is written */
+function translationKey(path, name, code) { return path + '.' + name + '|' + code; }
+
+/**
+ * A text's Translations: a heading, then a field per language (translationLanguages), labelled with the language's
+ * name, holding the app's translation (or what was typed and not yet written), with the component's own as placeholder
+ */
+function translationFields(index, name, info) {
+    const own = (info.translations && info.translations[name]) || {};
+    const words = (info.library && info.library[name]) || {};
+    const children = { title: { component: 'text', textRole: 'label', _text: T['inspect.translations'] } };
+    translationLanguages.forEach((code, n) => {
+        const typed = typedTranslations.get(translationKey(info.path, name, code));
+        const value = typed !== undefined ? typed : typeof own[code] === 'string' ? own[code] : '';
+        children['l' + n] = { component: 'textField', size: 'sm', _label: languageName(code), value, ...(typeof words[code] === 'string' && { _placeholder: words[code] }), '@id': 'tr' + index + '_' + n };
+    });
+    return { component: 'panel', padding: 'none', children };
+}
+
+/** A node's path below its tree, as an overlay names it: $.screens.home.children.title is root.children.title */
+function overlayPath(path, tree) {
+    const base = tree === 'app' ? '$.app' : '$.screens.' + tree;
+    return 'root' + path.slice(base.length);
+}
+
+/**
+ * A translation typed in the Translations of the selected part: written once typing pauses (wait), set, or removed
+ * when the field is cleared; nothing when it is what the app holds. Until it is written the fields draw it as typed
+ */
+function saveTranslation(name, code, value, wait) {
+    if (!selected || !translatable(selected.info, name) || typeof code !== 'string') return;
+    const node = selected;
+    const key = translationKey(node.path, name, code);
+    clearTimeout(saveTimers.get(key));
+    const text = typeof value === 'string' && value.trim() !== '' ? value : '';
+    const held = node.info.translations[name][code];
+    if (text === (typeof held === 'string' ? held : '')) { saveTimers.delete(key); typedTranslations.delete(key); return; }
+    typedTranslations.set(key, text);
+    saveTimers.set(key, setTimeout(async () => {
+        saveTimers.delete(key);
+        const path = overlayPath(node.path, node.info.tree) + '.' + name;
+        const write = text === '' ? { tree: node.info.tree, op: 'remove', path } : { tree: node.info.tree, op: 'set', path, value: text };
+        try {
+            if (await shell.write((revision) => sendTranslation(code, write, revision))) {
+                const translations = { ...node.info.translations[name] };
+                if (text === '') delete translations[code];
+                else translations[code] = text;
+                node.info.translations = { ...node.info.translations, [name]: translations };
+                if (text !== '' && Array.isArray(node.info.languages) && !node.info.languages.includes(code)) node.info.languages = [...node.info.languages, code];
+            }
+        } finally {
+            if (typedTranslations.get(key) === text) typedTranslations.delete(key);
+        }
+    }, wait));
+}
+
+/**
+ * One translation written through the Locale view's route at the page's revision: true when it was. A conflict reads
+ * the part again; a refusal says why, in words for a text that is gone or a linked one, and draws the fields again
+ */
+async function sendTranslation(code, write, revision) {
+    says(T['inspect.saving']);
+    let response;
+    let body;
+    try {
+        response = await fetch(base + '/views/locale', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision, language: code, writes: [write] }) });
+        body = await response.json().catch(() => ({}));
+    } catch {
+        says(T['inspect.changeRefused'], true);
+        return false;
+    }
+    if (response.status === 409) {
+        forgetUndo();
+        await reread(true, true);
+        says(T['views.changedElsewhere']);
+        return false;
+    }
+    if (!response.ok) {
+        const errors = Array.isArray(body.errors) ? body.errors : [];
+        const refused = localeRefusal(errors);
+        const first = errors.find((error) => error && error.severity !== 'warning');
+        says(refused ? fill(T[refused.key], { path: refused.path || write.path, name: languageName(code) }) : (first && first.message) || body.message || T['inspect.changeRefused'], true);
+        await reread(true, true);
+        return false;
+    }
+    shell.revised(body.appRevision);
+    says(T['inspect.saved']);
+    shell.editorChanged();
+    shell.appChanged();
+    setTimeout(() => { if (editor.state.inspectorStatus === T['inspect.saved']) says(''); }, 1500);
+    return true;
 }
 
 /** A field for a setting of a layout or a placement (a FieldSpec of stateui-app), heard by its id (onRaised) */
@@ -2741,6 +2878,13 @@ function onRaised(report) {
         void saveProperty(field, chosen && value === UNSET ? '' : value, typed ? TEXT_SAVE_MS : 0);
         return;
     }
+    const translation = /^tr(\d+)_(\d+)$/.exec(name);
+    if (translation) {
+        const field = fieldNames[Number(translation[1])];
+        const code = translationLanguages[Number(translation[2])];
+        if (field !== undefined && code !== undefined) saveTranslation(field, code, valueOf(payload), TEXT_SAVE_MS);
+        return;
+    }
     if (name === 'linkFrom') {
         const key = linkGroupKeys[Number(String(valueOf(payload)).replace(/^g/, ''))];
         if (!selected || !linking || key === undefined || key === linking.group) return;
@@ -2872,6 +3016,8 @@ document.addEventListener('keydown', (event) => {
     // A revision the page read (a view's load, a list read again) instead of getting as its own write's answer means
     // the app may have changed elsewhere: the selected part is read again, so a setting built from what it shows
     // (a layout, a rename) is not built from what the part was
+    // The board shown in another language: the selected part's Translations put that one first
+    if (shell.onShownIn) shell.onShownIn(() => redrawFields());
     shell.onRevision((next, read) => {
         if (undoStep && next !== undoStep.revision) forgetUndo();
         if (read && selected && selected.info.revision !== next) void reread(true);

@@ -213,9 +213,10 @@ function resolvedOf(tree: Tree, library: ComponentLibrary, composed: DocumentCom
  * The Locale view's answer (docs/design/magnetic-editor-locale.md, Routes): every unlinked string text of the app node
  * and of each screen, with its translations in the app body's overlays and the components' own, the count of linked
  * texts, and the overlay paths whose base text is gone. `document` is the assembled document (its `app`, `screens` and
- * `composed`), `body` the app part's body (its `locale` and the overlays). Pure
+ * `composed`), `body` the app part's body (its `locale` and the overlays). With `only`, a tree's name, the rows, the
+ * linked count and the stale paths are of that tree alone; the languages are still the whole app's. Pure
  */
-export function localeInfo(document: JsonRecord, body: JsonRecord, library: LocaleLibrary): LocaleInfo {
+export function localeInfo(document: JsonRecord, body: JsonRecord, library: LocaleLibrary, only?: string): LocaleInfo {
     const localeSet = typeof body['locale'] === 'string';
     const locale = localeSet ? (body['locale'] as string) : DEFAULT_LOCALE;
     const composed = (isRecord(document['composed']) ? document['composed'] : {}) as unknown as DocumentComposed;
@@ -226,6 +227,7 @@ export function localeInfo(document: JsonRecord, body: JsonRecord, library: Loca
     let linked = 0;
     for (const tree of trees) {
         for (const code of Object.keys(tree.overlays)) languages.add(code);
+        if (only !== undefined && tree.tree !== only) continue;
         const linkedPaths: string[] = [];
         linkedContent(tree.root, tree.base, linkedPaths);
         linked += linkedPaths.length;
@@ -283,4 +285,32 @@ export function localeInfo(document: JsonRecord, body: JsonRecord, library: Loca
         linked,
         stale
     };
+}
+
+/** What the inspector's `/node` adds for one part: the app's languages and the part's own texts in each */
+export interface NodeLocale {
+    /** The app's default language first, then the languages the app holds translations in */
+    readonly languages: readonly string[];
+    /** The app's translations of each unlinked string content property of the part, by language: `{ _text: { de: '…' } }` */
+    readonly translations: Readonly<Record<string, Readonly<Record<string, string>>>>;
+    /** The component's own translation of each of those properties, by language, where the text is still its default */
+    readonly library: Readonly<Record<string, Readonly<Record<string, string>>>>;
+}
+
+/**
+ * The inspector's view of one part's translations (docs/design/magnetic-editor-locale.md, The inspector's
+ * Translations): `tree` is the part's tree (`app` or a screen's name) and `path` its state path. Only the properties
+ * directly on the part are listed (`_text`, not `options.big._label`), each as the Locale view lists it: a linked text,
+ * a content map and a property left at its component's default are not. Pure
+ */
+export function nodeLocale(document: JsonRecord, body: JsonRecord, library: LocaleLibrary, tree: string, path: string): NodeLocale {
+    const info = localeInfo(document, body, library, tree);
+    const translations: Record<string, Record<string, string>> = {};
+    const words: Record<string, Record<string, string>> = {};
+    for (const row of info.rows) {
+        if (row.tree !== tree || row.node !== path || row.property.includes('.')) continue;
+        translations[row.property] = { ...row.values };
+        words[row.property] = { ...row.library };
+    }
+    return { languages: [info.locale, ...info.languages], translations, library: words };
 }

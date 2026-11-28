@@ -108,6 +108,18 @@ test.describe('An app built by hand', () => {
         await expect(selection()).toBeVisible();
     }
 
+    /** Waits until the board's live app has rendered the document with this text in it */
+    async function rendered(text: string): Promise<void> {
+        await expect
+            .poll(() =>
+                page.evaluate((fragment) => {
+                    const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { document: unknown; revision: number } | undefined } }).stateuiHost?.snapshot?.();
+                    return shown !== undefined && document.body.dataset['revision'] === String(shown.revision) && JSON.stringify(shown.document).includes(fragment);
+                }, text)
+            )
+            .toBe(true);
+    }
+
     const yOf = async (part: Locator): Promise<number> => (await part.boundingBox())?.y ?? Number.NaN;
 
     /** Chooses a card of Statenet as the keyboard does: the editor's panels may lie over it where the canvas shows it */
@@ -766,6 +778,59 @@ test.describe('An app built by hand', () => {
         } finally {
             await run.close();
         }
+
+        // Act: the label selected on the board
+        await pickView('Screens');
+        const addBook = editor.app.getByRole('button', { name: 'Add book', exact: true });
+        await select(addBook);
+
+        // Assert: under its Title, the Translations, whose German field holds the translation made in the Locale view
+        await expect(field('Title')).toHaveValue('Add book');
+        await expect(inspector().getByText('Translations', { exact: true })).toBeVisible();
+        await expect(field('German')).toHaveValue('Buch hinzufügen');
+
+        // Act: the German changed there
+        await type('German', 'Ein Buch hinzufügen');
+        await rendered('Ein Buch hinzufügen');
+
+        // Assert: the Locale view shows it
+        await pickView('Locale');
+        await expect(textRow('Add book').getByRole('textbox', { name: / in German$/ })).toHaveValue('Ein Buch hinzufügen');
+
+        // Act: the board shown in German, and the label selected there
+        await localePage().getByRole('button', { name: 'Show on the board', exact: true }).click();
+        await expect(page.locator('body')).toHaveAttribute('data-view', 'screens');
+        const inGerman = editor.app.getByRole('button', { name: 'Ein Buch hinzufügen', exact: true });
+        await expect(inGerman).toBeVisible();
+        await select(inGerman);
+
+        // Assert: the label's own field says it holds English, the board's German beside it
+        await expect(field('Title (English)')).toHaveValue('Add book');
+        await expect(field('German')).toHaveValue('Ein Buch hinzufügen');
+
+        // Act: back to English, and French added in the Locale view
+        await editor.editor.getByRole('button', { name: 'Back to English', exact: true }).click();
+        await expect(addBook).toBeVisible();
+        await expect(field('Title')).toHaveValue('Add book');
+        await pickView('Locale');
+        await localePage().getByRole('combobox', { name: 'Add a language' }).selectOption({ label: 'French' });
+        await localePage().getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(localePage().getByText('French · fr')).toBeVisible();
+        await expect(localePage().getByText('Saved with its first translation')).toBeVisible();
+
+        // Act: before any French translation, the label's French field in the inspector
+        await pickView('Screens');
+        await select(addBook);
+        await expect(field('French')).toHaveValue('');
+        await type('French', 'Ajouter un livre');
+        await rendered('Ajouter un livre');
+
+        // Assert: French is the app's, with the label translated
+        await pickView('Locale');
+        await expect(localePage().getByText('French · fr')).toBeVisible();
+        await expect(localePage().getByText('Saved with its first translation')).toHaveCount(0);
+        await localePage().getByRole('button', { name: 'Translate into French', exact: true }).click();
+        await expect(textRow('Add book').getByRole('textbox', { name: / in French$/ })).toHaveValue('Ajouter un livre');
         await pickView('Screens');
     });
 

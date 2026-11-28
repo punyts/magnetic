@@ -1,6 +1,21 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A person translates a text from the part itself, in the inspector's Translations.** Under each unlinked text the
+  selected part holds, while the app, the Locale view or the board has a language besides the default, the inspector
+  draws "Translations": a field per language (`tr<i>_<n>`, heard like `prop<i>`), labelled with the language's name,
+  holding the app's translation, with the component's own translation as its placeholder. The languages are the
+  app's, the ones the Locale view holds before their first translation (`magneticShell.languagesHeld`) and the one
+  the board shows (`magneticShell.previewLocale`); that one comes first, and the text's own field then reads
+  "Title (English)" (`inspect.inDefault`). A translation is saved after the inspector's pause in typing as one
+  `POST views/locale` write through `magneticShell.write`, a cleared field removes it, the first one in a held
+  language adds the language, and a refusal of a text that is gone or a linked one is said in words. A linked text
+  keeps its line and has no fields. The inspector draws the fields again when the board's language changes
+  (`magneticShell.onShownIn`). `GET /node` answers `languages` (the default first), `translations` and `library` for
+  each unlinked string text the part holds (`nodeLocale` in `src/locale/localeInfo.ts`; `localeInfo` takes the one
+  tree to read). Text in en/de/fr/es (`inspect.translations`, `inspect.inDefault`). Tests:
+  `src/server/inspectRoutes.test.ts` ("should answer a node's languages…"), the inspector test in
+  `e2e/locale-view.spec.ts` (desktop and the phone sheet), and the Locale test in `e2e/build-by-hand.spec.ts`.
 - **Fix: the line saying the board's language follows what the live view shows, and sits in the chat bar.** The shell
   reads the language from `stateuiHost.snapshot().locale` after every load of the board's app, so a board opened in a
   person's language other than the app's, or from a run page at `?locale=`, says "Shown in German", and a change of
