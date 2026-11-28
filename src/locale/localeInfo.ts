@@ -209,6 +209,24 @@ function resolvedOf(tree: Tree, library: ComponentLibrary, composed: DocumentCom
     return { tree: copy as unknown as JsonObject, linkedPaths: extracted.linkedPaths, instances: resolved.instances };
 }
 
+/** The components' own translations of a resolved tree's texts, by language: what buildAppOverlay applies under the app's */
+function componentTextsOf(tree: Tree, resolved: ReturnType<typeof resolvedOf>, library: LocaleLibrary, composed: DocumentComposed): Record<string, JsonRecord> {
+    if (resolved === undefined) return {};
+    return Object.fromEntries(
+        library.codes.map((code) => [code, buildAppOverlay(code, resolved.tree, library.overlays(code), {}, { library: library.library, composed, instances: resolved.instances, linkedPaths: resolved.linkedPaths, path: tree.base }) as unknown as JsonRecord])
+    );
+}
+
+/** The string at a path of keys in each overlay, by language */
+function textsAt(overlays: Readonly<Record<string, JsonRecord>>, segments: readonly string[]): Record<string, string> {
+    const texts: Record<string, string> = {};
+    for (const [code, overlay] of Object.entries(overlays)) {
+        const value = at(overlay, segments);
+        if (typeof value === 'string') texts[code] = value;
+    }
+    return texts;
+}
+
 /**
  * The Locale view's answer (docs/design/magnetic-editor-locale.md, Routes): every unlinked string text of the app node
  * and of each screen, with its translations in the app body's overlays and the components' own, the count of linked
@@ -232,27 +250,15 @@ export function localeInfo(document: JsonRecord, body: JsonRecord, library: Loca
         linkedContent(tree.root, tree.base, linkedPaths);
         linked += linkedPaths.length;
         const resolved = resolvedOf(tree, library.library, composed);
-        const componentTexts = Object.fromEntries(
-            resolved === undefined
-                ? []
-                : library.codes.map((code) => [code, buildAppOverlay(code, resolved.tree, library.overlays(code), {}, { library: library.library, composed, instances: resolved.instances, linkedPaths: resolved.linkedPaths, path: tree.base }) as unknown as JsonRecord])
-        );
+        const componentTexts = componentTextsOf(tree, resolved, library, composed);
         const texts: { segments: string[]; text: string }[] = [];
         leaves(extractBaseOverlay(tree.root as unknown as JsonObject, linkedPaths, tree.base) as unknown as JsonRecord, [], texts);
         for (const { segments, text } of texts) {
             const { node, depth } = holderOf(tree.root, segments);
             const nodeSegments = segments.slice(0, depth);
-            const values: Record<string, string> = {};
-            for (const [code, overlay] of Object.entries(tree.overlays)) {
-                const value = at(overlay, segments);
-                if (typeof value === 'string') values[code] = value;
-            }
-            const own: Record<string, string> = {};
-            for (const [code, overlay] of Object.entries(componentTexts)) {
-                const value = at(overlay, segments);
-                // buildAppOverlay holds only the components' own words, so a word spelled as the default ('Menu' in French) counts too
-                if (typeof value === 'string') own[code] = value;
-            }
+            const values = textsAt(tree.overlays, segments);
+            // buildAppOverlay holds only the components' own words, so a word spelled as the default ('Menu' in French) counts too
+            const own = textsAt(componentTexts, segments);
             rows.push({
                 tree: tree.tree,
                 path: ['root', ...segments].join('.'),
@@ -300,8 +306,9 @@ export interface NodeLocale {
 /**
  * The inspector's view of one part's translations (docs/design/magnetic-editor-locale.md, The inspector's
  * Translations): `tree` is the part's tree (`app` or a screen's name) and `path` its state path. Only the properties
- * directly on the part are listed (`_text`, not `options.big._label`), each as the Locale view lists it: a linked text,
- * a content map and a property left at its component's default are not. Pure
+ * directly on the part are listed (`_text`, not `options.big._label`): each text the Locale view lists, and each
+ * non-empty text left at its component's default, which the language check counts too. A linked text and a content
+ * map are not. Pure
  */
 export function nodeLocale(document: JsonRecord, body: JsonRecord, library: LocaleLibrary, tree: string, path: string): NodeLocale {
     const info = localeInfo(document, body, library, tree);
@@ -311,6 +318,23 @@ export function nodeLocale(document: JsonRecord, body: JsonRecord, library: Loca
         if (row.tree !== tree || row.node !== path || row.property.includes('.')) continue;
         translations[row.property] = { ...row.values };
         words[row.property] = { ...row.library };
+    }
+    // The texts the part takes from its component, read from its tree as it resolves
+    const found = treesOf(document, body).find((entry) => entry.tree === tree);
+    if (found !== undefined && (path === found.base || path.startsWith(found.base + '.'))) {
+        const composed = (isRecord(document['composed']) ? document['composed'] : {}) as unknown as DocumentComposed;
+        const resolved = resolvedOf(found, library.library, composed);
+        const segments = path === found.base ? [] : path.slice(found.base.length + 1).split('.');
+        const node = resolved === undefined ? undefined : at(resolved.tree, segments);
+        if (resolved !== undefined && isRecord(node)) {
+            const componentTexts = componentTextsOf(found, resolved, library, composed);
+            for (const [key, value] of Object.entries(node)) {
+                if (!key.startsWith('_') || typeof value !== 'string' || value === '' || key in translations) continue;
+                if (resolved.linkedPaths.includes(`${path}.${key}`)) continue;
+                translations[key] = textsAt(found.overlays, [...segments, key]);
+                words[key] = textsAt(componentTexts, [...segments, key]);
+            }
+        }
     }
     return { languages: [info.locale, ...info.languages], translations, library: words };
 }

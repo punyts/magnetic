@@ -787,10 +787,10 @@ test.describe('An app built by hand', () => {
         // Assert: under its Title, the Translations, whose German field holds the translation made in the Locale view
         await expect(field('Title')).toHaveValue('Add book');
         await expect(inspector().getByText('Translations', { exact: true })).toBeVisible();
-        await expect(field('German')).toHaveValue('Buch hinzufügen');
+        await expect(field('Title in German')).toHaveValue('Buch hinzufügen');
 
         // Act: the German changed there
-        await type('German', 'Ein Buch hinzufügen');
+        await type('Title in German', 'Ein Buch hinzufügen');
         await rendered('Ein Buch hinzufügen');
 
         // Assert: the Locale view shows it
@@ -806,7 +806,7 @@ test.describe('An app built by hand', () => {
 
         // Assert: the label's own field says it holds English, the board's German beside it
         await expect(field('Title (English)')).toHaveValue('Add book');
-        await expect(field('German')).toHaveValue('Ein Buch hinzufügen');
+        await expect(field('Title in German')).toHaveValue('Ein Buch hinzufügen');
 
         // Act: back to English, and French added in the Locale view
         await editor.editor.getByRole('button', { name: 'Back to English', exact: true }).click();
@@ -821,8 +821,8 @@ test.describe('An app built by hand', () => {
         // Act: before any French translation, the label's French field in the inspector
         await pickView('Screens');
         await select(addBook);
-        await expect(field('French')).toHaveValue('');
-        await type('French', 'Ajouter un livre');
+        await expect(field('Title in French')).toHaveValue('');
+        await type('Title in French', 'Ajouter un livre');
         await rendered('Ajouter un livre');
 
         // Assert: French is the app's, with the label translated

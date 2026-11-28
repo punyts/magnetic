@@ -597,16 +597,16 @@ test.describe('The Locale view', () => {
         // Assert: its text, then the Translations, a field per language with the app's translation
         await expect(field('Text')).toHaveValue('Orders');
         await expect(panel.getByText('Translations', { exact: true })).toBeVisible();
-        await expect(field('German')).toHaveValue('Bestellungen');
-        await expect(field('French')).toHaveValue('');
-        const fieldBox = await field('French').boundingBox();
+        await expect(field('Text in German')).toHaveValue('Bestellungen');
+        await expect(field('Text in French')).toHaveValue('');
+        const fieldBox = await field('Text in French').boundingBox();
         const width = page.viewportSize()?.width ?? 1440;
         expect(fieldBox).toBeTruthy();
         expect(fieldBox!.x + fieldBox!.width).toBeLessThanOrEqual(width);
 
         // Act: French typed there
-        await field('French').fill('Commandes');
-        await field('French').press('Enter');
+        await field('Text in French').fill('Commandes');
+        await field('Text in French').press('Enter');
         await expect
             .poll(() =>
                 page.evaluate(() => {
@@ -630,10 +630,75 @@ test.describe('The Locale view', () => {
 
         // Assert: the text's own field says it holds English, and French comes first
         await expect(field('Text (English)')).toHaveValue('Orders');
-        const languages = panel.getByRole('textbox', { name: /^(German|French)$/ });
+        const languages = panel.getByRole('textbox', { name: /^Text in (German|French)$/ });
         await expect(languages).toHaveCount(2);
-        await expect(languages.first()).toHaveAccessibleName('French');
+        await expect(languages.first()).toHaveAccessibleName('Text in French');
         await expect(languages.first()).toHaveValue('Commandes');
+    });
+
+    test("shows an inspector translation a conflict refused as the app holds it, keeps one the server did not get as typed, and writes a clear typed while it is saved", async ({ page }) => {
+        // Arrange
+        const panel = editor.editor.getByRole('tabpanel');
+        const french = panel.getByRole('textbox', { name: 'Text in French', exact: true });
+        const route = `**/edit/${appId}/views/locale`;
+        /** Whether the live app is at the page's revision and its document does not hold the text */
+        const settledWithout = (text: string): Promise<boolean> =>
+            page.evaluate((text) => {
+                const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { document: unknown; revision: number } | undefined } }).stateuiHost?.snapshot?.();
+                return shown !== undefined && document.body.dataset['revision'] === String(shown.revision) && !JSON.stringify(shown.document).includes(text);
+            }, text);
+        if ((await editor.tool()) !== 'select') await editor.button('Select a part of the app (S)').filter({ visible: true }).first().click();
+        const heading = editor.app.getByText('Orders', { exact: true });
+        await expect(heading).toBeVisible();
+        const box = (await heading.boundingBox())!;
+        await page.mouse.click(box.x + 4, box.y + box.height / 2);
+        await expect(french).toHaveValue('');
+
+        // Act: French typed, and its save answered with a conflict
+        await page.route(route, (handled) => (handled.request().method() === 'POST' ? handled.fulfill({ status: 409, contentType: 'application/json', body: '{}' }) : handled.continue()));
+        await french.fill('Commandes');
+        await french.press('Enter');
+
+        // Assert: the status says so, and the field shows what the app holds
+        await expect(editor.editor.getByText('This changed somewhere else. It was read again; try once more.', { exact: true })).toBeVisible();
+        await expect(french).toHaveValue('');
+        await page.unroute(route);
+
+        // Act: French typed, and the server not reached
+        await page.route(route, (handled) => (handled.request().method() === 'POST' ? handled.abort() : handled.continue()));
+        await french.fill('Commandes');
+        await french.press('Enter');
+
+        // Assert: the status says it was not saved, and the field keeps the text
+        await expect(editor.editor.getByText('The translation was not saved: the server could not be reached.', { exact: true })).toBeVisible();
+        await expect(french).toHaveValue('Commandes');
+        await page.unroute(route);
+
+        // Act: French typed, then cleared while its save is held back
+        let release = (): void => undefined;
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        let posts = 0;
+        await page.route(route, async (handled) => {
+            if (handled.request().method() === 'POST' && ++posts === 1) await held;
+            await handled.continue();
+        });
+        try {
+            await french.fill('Bonjour');
+            await french.press('Enter');
+            await expect.poll(() => posts).toBe(1);
+            await french.fill('');
+            await french.press('Enter');
+            release();
+
+            // Assert: the clear is written after the save, and the app holds no French for the heading
+            await expect.poll(() => posts).toBe(2);
+            await expect.poll(() => settledWithout('Bonjour')).toBe(true);
+            await expect(french).toHaveValue('');
+        } finally {
+            release();
+            await page.unroute(route);
+        }
+        expect(await settledWithout('Commandes')).toBe(true);
     });
 
     test("picks the language to translate into with a language's Translate and with Translate into", async ({ page }) => {

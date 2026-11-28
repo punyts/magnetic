@@ -917,9 +917,47 @@ describe("The editor's inspector routes", () => {
         expect(shown['translations']).toEqual({});
         expect(notice['translations']).toEqual({ _text: {}, _closeLabel: {} });
         expect((notice['library'] as Record<string, unknown>)['_text']).toEqual({ de: 'Nachricht', es: 'Mensaje', fr: 'Message' });
-        expect(root['translations']).toEqual({});
+        // The panel's toggle label is its component's text, which a language the library lacks must translate too
+        expect(root['translations']).toEqual({ _toggleLabel: {} });
         expect(saved.status).toBe(200);
         expect(noticeAfter).toMatchObject({ languages: ['en', 'de', 'fr'], translations: { _text: { fr: 'Avis' } } });
+    });
+
+    it("should list a text left at its component's default, so translating every listed text leaves the language check with nothing missing", async () => {
+        // Arrange: a panel holding an alert, its close label and the panel's toggle label left at their components' texts
+        const created = await tool(tools, 'ui_app_create', { name: 'defaults', home: { component: 'panel', children: { a: { component: 'alert', _text: 'Saved' } } } });
+        const id = created['id'] as string;
+        const appRevision = async (): Promise<number> => (await tool(tools, 'ui_get', { kind: 'apps', name: 'defaults', depth: 0 }))['revision'] as number;
+        const node = async (path: string): Promise<Record<string, unknown>> => (await (await fetch(`${magnetic.origin}/edit/${id}/node?path=${encodeURIComponent(path)}`, { headers: { Cookie: alice } })).json()) as Record<string, unknown>;
+        const translate = async (path: string, value: string): Promise<number> =>
+            (
+                await fetch(`${magnetic.origin}/edit/${id}/views/locale`, {
+                    method: 'POST',
+                    headers: { Cookie: alice, Origin: magnetic.origin, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ revision: await appRevision(), language: 'pt-BR', writes: [{ tree: 'home', op: 'set', path, value }] })
+                })
+            ).status;
+        const missing = async (): Promise<boolean> => JSON.stringify(await tool(tools, 'ui_validate', { app: 'defaults' })).includes('SUI-LOCALE-MISSING');
+
+        // Act: every text the inspector lists for the alert and the panel translated into a language the library lacks
+        const alert = await node('$.screens.home.children.a');
+        const root = await node('$.screens.home');
+        const firstStatus = await translate('root.children.a._text', 'Salvo');
+        const missingAfterFirst = await missing();
+        const statuses: number[] = [];
+        for (const name of Object.keys(alert['translations'] as object).filter((name) => name !== '_text')) statuses.push(await translate(`root.children.a.${name}`, 'x'));
+        for (const name of Object.keys(root['translations'] as object)) statuses.push(await translate(`root.${name}`, 'x'));
+        const alertAfter = await node('$.screens.home.children.a');
+
+        // Assert
+        expect(Object.keys(alert['translations'] as object)).toEqual(expect.arrayContaining(['_text', '_closeLabel']));
+        expect((alert['library'] as Record<string, unknown>)['_closeLabel']).toMatchObject({ de: expect.any(String) });
+        expect(Object.keys(root['translations'] as object)).toContain('_toggleLabel');
+        expect(firstStatus).toBe(200);
+        expect(missingAfterFirst).toBe(true);
+        expect(statuses.every((status) => status === 200)).toBe(true);
+        expect(await missing()).toBe(false);
+        expect((alertAfter['translations'] as Record<string, unknown>)['_closeLabel']).toEqual({ 'pt-BR': 'x' });
     });
 
     it('should keep the inspector routes to signed-in owners', async () => {

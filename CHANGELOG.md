@@ -1,6 +1,20 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: the inspector's Translations cover the texts a part takes from its component.** `GET /node` (`nodeLocale`)
+  also lists each non-empty unlinked string text the part leaves at its component's default (an alert's
+  `_closeLabel`, a panel's `_toggleLabel`), read from the resolved tree, with the app's translations and the
+  component's own. The language check counts these texts, so in a language the components do not ship (`pt-BR`) the
+  part could not be made to validate from the inspector. Test: `src/server/inspectRoutes.test.ts` ("should list a
+  text left at its component's default…").
+- **Fix: a translation the inspector could not save no longer looks saved.** After a conflict or a refusal the field
+  shows what the app holds, as the base fields do. When the server is not reached the text stays as typed and the
+  status says it was not saved (`inspect.translationNotSaved`). A text typed while a save of the same field is being
+  sent is compared with what is being sent, so typing back to the old value writes it after that save instead of
+  being dropped. Test: `e2e/locale-view.spec.ts` ("shows an inspector translation a conflict refused…").
+- **Each translation field in the inspector names its text and its language.** The fields read "Title in German"
+  (`inspect.translationOf`, en/de/fr/es) instead of the language alone, so a part with several texts has no two
+  fields of the same name. Tests: the inspector tests in `e2e/locale-view.spec.ts` and `e2e/build-by-hand.spec.ts`.
 - **A person translates a text from the part itself, in the inspector's Translations.** Under each unlinked text the
   selected part holds, while the app, the Locale view or the board has a language besides the default, the inspector
   draws "Translations": a field per language (`tr<i>_<n>`, heard like `prop<i>`), labelled with the language's name,
