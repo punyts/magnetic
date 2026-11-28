@@ -508,15 +508,18 @@ workspace, and stops when you sign out of that browser.
   - **A turn at a limit ends with an answer.** With 5 tool calls or 45 seconds left, a note after the tool results
     says how many are left and asks the model to finish its step and say what is done and what is left. At the limit
     (the last tool call, or the deadline, which stops new tool calls) the results end with a note that no more tools
-    can run, and one last request with `tool_choice: { type: "none" }` (the same tools, so the cache holds) gets the
-    closing answer; after a `pause_turn` the answer goes back unchanged with no note. The outcome is `limit`. A turn
+    can run, and one last request gets the closing answer; it is the same request as the others (a change of
+    `tool_choice` would invalidate the cached messages), and a tool call in its answer is not run. After a
+    `pause_turn` the answer goes back unchanged with no note. The outcome is `limit`. A turn
     still running a minute past its deadline is stopped. An answer cut off by `max_tokens` with no tool call is a
     `limit` too, not `finished`.
   - **The server's check.** When the model ends a turn after a tool that changes the app succeeded (any tool not marked
     read-only, except `ui_preview` and `ui_screenshot`, which only show it) and it has not run `ui_validate` since,
     the server runs `ui_validate` itself, shown as a tool line. A valid app ends the turn with no more requests; the
     errors of one that is not go back to the model ("The app has these errors; fix them, then answer the person") and
-    the turn goes on. At most twice a turn, and never counted as one of its tool calls.
+    the turn goes on. At most twice a turn, and never counted as one of its tool calls. A turn that has already
+    reached a limit is not checked, as the model could not act on the errors: with the app unchecked it ends as
+    `limit`.
   - **Web access** (`--agent-web`, off by default; `src/agent/webTools.ts`). `fetch` gives the agent the Claude API's
     `web_fetch`, `search` also `web_search`. The API runs them inside a request; Magnetic adds the entries after the
     client tools, at the version its table gives the model (`_20260209`, with dynamic filtering, for Opus 5.5 and
@@ -544,10 +547,14 @@ workspace, and stops when you sign out of that browser.
 - **Budgets** (`Budgets`, a ledger of requests in `agent_request`). Each request is priced from its token counts at
   the first-party prices (`MODEL_PRICES`: Opus 5.5 $4 / $20 per million input / output tokens, $0.20 cache reads, $5
   cache writes; Sonnet 5.5 $2 / $10, $0.10, $2.50; Haiku 5.5 $0.10 / $0.50, $0.01, $0.125, and $0.50 / $2.50, $0.05,
-  $0.625 for a prompt over 100,000 tokens, its cache reads and writes counted), plus $10 per 1,000 web searches (the
-  count is kept in `web_searches`). A request with `usage.iterations` (a fallback, whose declined attempt the API also
-  bills) is the sum of its iterations, each at its own model's prices. A request that fails or is stopped is charged
-  for what it had streamed, from the stream's usage so far. A user may spend
+  $0.625 for a prompt over 100,000 tokens, its cache reads and writes counted; and the models `fallbacks: "default"`
+  may answer with: Opus 5 and Opus 4.8 $5 / $25, $0.50, $6.25, Sonnet 5 $2 / $10, $0.20, $2.50), plus $10 per 1,000
+  web searches (the count is kept in `web_searches`). A model without a row is priced at the highest figure of each
+  column (`UNLISTED_PRICE`). A request with `usage.iterations` (a fallback, whose declined attempt the API also
+  bills) is the sum of its iterations, each at its own model's prices, and its ledger row keeps the summed tokens with
+  the model that answered. A request that fails or is stopped is charged for what it had streamed, from the stream's
+  usage so far, at the dearer of the model it started on and the one that took over; when it failed on a tool input
+  that was not JSON, the budgets are checked before it is sent again. A user may spend
   `--daily-budget` dollars per UTC day (default 1; `off` for none), `--user-allowance` dollars ever (a one-time
   allowance such as the beta's $5; default none), and the server `--monthly-budget` per UTC month (default 100).
   `--allowance-users` gives the allowance only to the first people to sign in; the others start with none and may

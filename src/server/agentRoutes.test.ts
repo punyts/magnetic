@@ -485,7 +485,7 @@ describe('Agent turns', () => {
             expect(seen.filter((event) => event.type === 'tool')).toHaveLength(2);
             expect(seen.at(-1)).toMatchObject({ type: 'done', outcome: 'limit', message: 'The turn reached its limit of 2 tool calls. Continue, or ask again, to carry on.' });
             expect(model.requests).toHaveLength(3);
-            expect(model.requests[2]?.tool_choice).toEqual({ type: 'none' });
+            expect(model.requests[2]?.tool_choice).toBeUndefined();
             // The prompt names the limit of this server
             expect((model.requests[0]?.system as { text: string }[])[0]?.text).toContain('Each turn has a limit of 2 tool calls');
         } finally {
@@ -839,7 +839,7 @@ describe('Agent turns with web access', () => {
             expect(seen.at(-1)).toMatchObject({ type: 'done', outcome: 'limit' });
             // The paused answer goes back unchanged as the last request, which runs no tool
             expect(model.requests).toHaveLength(2);
-            expect(model.requests[1]?.tool_choice).toEqual({ type: 'none' });
+            expect(model.requests[1]?.tool_choice).toBeUndefined();
             expect(model.requests[1]?.messages.at(-1)?.role).toBe('assistant');
             expect(toolTypes(model.requests[0] as ModelRequest)).toEqual(['web_fetch_20250910']);
         } finally {

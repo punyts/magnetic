@@ -34,21 +34,35 @@ export interface ModelPrice {
 }
 
 /**
- * The first-party prices of the models Magnetic offers, from Anthropic's pricing page
+ * The first-party prices of the models Magnetic offers and of the models `fallbacks: "default"` may answer with
+ * (Opus 5 and Opus 4.8 for Opus 5.5, Sonnet 5 for Sonnet 5.5), from Anthropic's pricing page
  * (https://platform.claude.com/docs/en/about-claude/pricing, checked 2026-11-28). Only Haiku 5.5 has a long-prompt tier
  */
 export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
     'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+    'claude-opus-5': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
+    'claude-opus-4-8': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
     'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+    'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
     'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125, longPrompt: { above: 100_000, price: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 } } }
 };
+
+/**
+ * The price of a model without a row: the highest figure of each column over every listed model and tier, so a model
+ * the API answers with that is not listed is never priced below one that is
+ */
+export const UNLISTED_PRICE: Omit<ModelPrice, 'longPrompt'> = (() => {
+    const prices = Object.values(MODEL_PRICES).flatMap((price) => [price, ...(price.longPrompt === undefined ? [] : [price.longPrompt.price])]);
+    const most = (column: 'input' | 'output' | 'cacheRead' | 'cacheWrite'): number => Math.max(...prices.map((price) => price[column]));
+    return { input: most('input'), output: most('output'), cacheRead: most('cacheRead'), cacheWrite: most('cacheWrite') };
+})();
 
 /** Dollars per web search (`web_search`), on top of the tokens its results add: $10 per 1,000 */
 export const WEB_SEARCH_PRICE = 0.01;
 
-/** What the tokens of one sampling cost on a model: a model without a price is priced as the dearest one */
+/** What the tokens of one sampling cost on a model: a model without a row is priced at `UNLISTED_PRICE` */
 function tokensCost(model: string, tokens: IterationTokens): number {
-    const listed = MODEL_PRICES[model] ?? (MODEL_PRICES['claude-opus-5-5'] as ModelPrice);
+    const listed: ModelPrice = MODEL_PRICES[model] ?? UNLISTED_PRICE;
     const cacheWrite = tokens.cache_creation_input_tokens ?? 0;
     const cacheRead = tokens.cache_read_input_tokens ?? 0;
     const prompt = tokens.input_tokens + cacheWrite + cacheRead;
@@ -59,13 +73,29 @@ function tokensCost(model: string, tokens: IterationTokens): number {
 /**
  * What one request cost, in dollars: its tokens, and its web searches. A request with `usage.iterations` is the sum of
  * its samplings, each at its own model's prices (a fallback: the declined attempt at the requested model's, the answer
- * at the fallback model's), since the top-level counts of a fallback cover only the attempt that answered. A model without a price
- * is priced as the dearest one, so a budget never runs long. Fetched pages are input tokens and cost nothing more
+ * at the fallback model's), since the top-level counts of a fallback cover only the attempt that answered. A model without a row
+ * is priced at `UNLISTED_PRICE`, so a budget never runs long. Fetched pages are input tokens and cost nothing more
  */
 export function costOf(model: string, usage: TokenUsage): number {
     const iterations = usage.iterations ?? [];
     const tokens = iterations.length === 0 ? tokensCost(model, usage) : iterations.reduce((sum, iteration) => sum + tokensCost(iteration.model ?? model, iteration), 0);
     return tokens + (usage.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_PRICE;
+}
+
+/**
+ * The tokens a request billed, for the ledger: the top-level counts, or with `usage.iterations` the sum of its
+ * iterations, since the top-level counts of a fallback cover only the attempt that answered
+ */
+export function ledgerTokens(usage: TokenUsage): Required<IterationTokens> {
+    const iterations = usage.iterations ?? [];
+    const samplings: readonly IterationTokens[] = iterations.length === 0 ? [usage] : iterations;
+    const sum = (count: (tokens: IterationTokens) => number | null | undefined): number => samplings.reduce((total, tokens) => total + (count(tokens) ?? 0), 0);
+    return {
+        input_tokens: sum((tokens) => tokens.input_tokens),
+        output_tokens: sum((tokens) => tokens.output_tokens),
+        cache_creation_input_tokens: sum((tokens) => tokens.cache_creation_input_tokens),
+        cache_read_input_tokens: sum((tokens) => tokens.cache_read_input_tokens)
+    };
 }
 
 export interface BudgetLimits {
@@ -215,9 +245,12 @@ export class Budgets {
         return rows.map((row) => ({ userId: row.user_id, appId: row.app_id, dollars: Number(row.dollars), requests: row.requests }));
     }
 
-    /** Adds what a request cost */
+    /**
+     * Adds what a request cost. Its token columns are the sum of every sampling the request billed, as its dollars are
+     * (`ledgerTokens`); its model is the one that answered
+     */
     async charge(userId: string, dollars: number, detail: ChargeDetail = {}): Promise<void> {
-        const usage = detail.usage;
+        const usage = detail.usage === undefined ? undefined : ledgerTokens(detail.usage);
         report('magnetic.budget', 'Budget charged', { userId, ...(detail.model !== undefined && { model: detail.model }) });
         await this.db.query(
             `INSERT INTO agent_request (user_id, workspace_id, app_id, model, input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, web_searches, dollars, at)
@@ -231,7 +264,7 @@ export class Budgets {
                 usage?.output_tokens ?? null,
                 usage?.cache_creation_input_tokens ?? null,
                 usage?.cache_read_input_tokens ?? null,
-                usage?.server_tool_use?.web_search_requests ?? null,
+                detail.usage?.server_tool_use?.web_search_requests ?? null,
                 dollars,
                 this.now()
             ]

@@ -1,6 +1,33 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: the end of a turn and its prices after review.**
+  - A turn that has reached a limit (a late answer past the deadline, or web calls that brought the tool calls to the
+    limit) is no longer checked by the server's `ui_validate`: the model could not act on the errors, and the errors
+    note sent one more paid request. With the app unchecked the turn ends as `limit` with that limit's message.
+    Tests: "should not check an app at the end of a turn whose answer came after the deadline, and end it at the
+    limit" and "… whose web calls reached the tool-call limit" in `src/agent/AgentTurns.test.ts`.
+  - The last request of a turn at its limit no longer sets `tool_choice: { type: "none" }`: a change of `tool_choice`
+    invalidates the cached messages, so the whole history of the longest turns was written to the cache again.
+    `LIMIT_REACHED_NOTE` asks for the answer, and a tool call in it is not run. Tests: "a turn at its limits" in
+    `src/agent/AgentTurns.test.ts` (the last request equals the first but for its messages, and "should not run a
+    tool call of the last answer at the limit, and end the turn with its text"); "should end a turn that reaches its
+    tool-call limit with a last answer that runs no tool" in `src/server/agentRoutes.test.ts`.
+  - After a request that failed on a tool input that was not JSON is charged, the budgets are checked before it is
+    sent again, so a hard limit is passed by one request at most. Test: "should check the budgets after charging a
+    request whose tool input was not JSON, before asking again" in `src/agent/AgentTurns.test.ts`.
+  - `MODEL_PRICES` lists the models `fallbacks: "default"` may answer with (Opus 5 and Opus 4.8 at $5 / $25, $0.50
+    cache reads, $6.25 cache writes; Sonnet 5 at $2 / $10, $0.20, $2.50), and a model without a row is priced at
+    `UNLISTED_PRICE`, the highest figure of each column, instead of at Opus 5.5. Tests: "should keep each model's
+    prices as the pricing page lists them" and "should price a model without a row at or above every listed model
+    and tier, in each column" in `src/agent/Budgets.test.ts`.
+  - A stopped or failed answer is priced at the dearer of the model it started on (`message_start`) and the one a
+    fallback block handed it to, since its usage mixes them; with `usage.iterations` at the model it started on
+    (`partialModel`). Test: "should price a stopped answer that a fallback model took over at the dearer of the two
+    models" in `src/agent/AgentModel.test.ts`.
+  - The ledger row of a request with `usage.iterations` keeps the summed tokens of its iterations (`ledgerTokens`),
+    as its dollars count them, with the model that answered. Test: "should keep in the ledger the tokens of every
+    iteration of a request, as its dollars count them" in `src/agent/Budgets.test.ts`.
 - **Fix: requests are priced as Anthropic bills them.**
   - Checked against the pricing page on 2026-11-28: Sonnet 5.5 cache reads cost $0.10 per million tokens, not $0.20;
     Haiku 5.5 costs $0.50 / $2.50 per million input / output tokens ($0.05 cache reads, $0.625 cache writes) for a
@@ -30,8 +57,8 @@
 - **A turn that reaches a limit ends with the agent's answer.**
   - With 5 tool calls or 45 seconds left, a text block after the tool results says what is left and asks the model to
     finish its step and tell the person what is done and what is left. At the tool-call limit or the deadline the
-    results end with `LIMIT_REACHED_NOTE` and one last request goes out with `tool_choice: { type: "none" }`; after a
-    `pause_turn` the answer goes back unchanged with no message after it. The deadline no longer aborts the request
+    results end with `LIMIT_REACHED_NOTE` and one last request goes out, the same as the others; a tool call in its
+    answer is not run. After a `pause_turn` the answer goes back unchanged with no message after it. The deadline no longer aborts the request
     in flight: it stops new tool calls, and the turn is stopped only a minute past it. The outcome stays `limit`, with
     a message that offers Continue.
   - An answer cut off by `max_tokens` with no tool call ends as `limit`, not `finished`.

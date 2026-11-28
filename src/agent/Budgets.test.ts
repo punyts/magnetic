@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import { Budgets, costOf, MODEL_PRICES } from './Budgets.js';
+import { Budgets, costOf, MODEL_PRICES, UNLISTED_PRICE } from './Budgets.js';
 
 describe('Budgets', () => {
     let test: TestDatabase;
@@ -20,7 +20,20 @@ describe('Budgets', () => {
     it('should price a request by its tokens, cached ones included', () => {
         expect(costOf('claude-opus-5-5', { input_tokens: 1_000_000, output_tokens: 0 })).toBeCloseTo(4);
         expect(costOf('claude-sonnet-5-5', { input_tokens: 0, output_tokens: 1_000_000, cache_read_input_tokens: 1_000_000 })).toBeCloseTo(10.1);
-        expect(costOf('claude-unknown', { input_tokens: 1_000_000, output_tokens: 0 })).toBeCloseTo(4);
+    });
+
+    it('should price a model without a row at or above every listed model and tier, in each column', () => {
+        // Arrange
+        const columns = ['input', 'output', 'cacheRead', 'cacheWrite'] as const;
+        const listed = Object.values(MODEL_PRICES).flatMap((price) => [price, ...(price.longPrompt === undefined ? [] : [price.longPrompt.price])]);
+
+        // Act
+        const unknown = costOf('claude-unknown', { input_tokens: 1_000_000, output_tokens: 1_000_000, cache_read_input_tokens: 1_000_000, cache_creation_input_tokens: 1_000_000 });
+
+        // Assert
+        for (const column of columns) for (const price of listed) expect(UNLISTED_PRICE[column]).toBeGreaterThanOrEqual(price[column]);
+        expect(UNLISTED_PRICE).toEqual({ input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 });
+        expect(unknown).toBeCloseTo(5 + 25 + 0.5 + 6.25, 10);
     });
 
     it("should keep each model's prices as the pricing page lists them", () => {
@@ -30,7 +43,10 @@ describe('Budgets', () => {
         // Assert
         expect(prices).toEqual({
             'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+            'claude-opus-5': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
+            'claude-opus-4-8': { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
             'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+            'claude-sonnet-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
             'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125, longPrompt: { above: 100_000, price: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 } } }
         });
     });
@@ -91,6 +107,28 @@ describe('Budgets', () => {
             { user_id: U1, web_searches: 3 },
             { user_id: U2, web_searches: null }
         ]);
+    });
+
+    it('should keep in the ledger the tokens of every iteration of a request, as its dollars count them', async () => {
+        // Arrange: Opus 5.5 declined and Sonnet 5.5 answered; the top-level counts are the answer's alone
+        const budgets = new Budgets(test.db, { dailyPerUser: 10, monthly: 100 }, clock);
+        const usage = {
+            input_tokens: 2_000,
+            output_tokens: 500,
+            cache_read_input_tokens: 10_000,
+            cache_creation_input_tokens: 0,
+            iterations: [
+                { type: 'message', model: 'claude-opus-5-5', input_tokens: 1_000, output_tokens: 100, cache_read_input_tokens: 40_000, cache_creation_input_tokens: 3_000 },
+                { type: 'fallback_message', model: 'claude-sonnet-5-5', input_tokens: 2_000, output_tokens: 500, cache_read_input_tokens: 10_000, cache_creation_input_tokens: 0 }
+            ]
+        };
+
+        // Act
+        await budgets.charge(U1, costOf('claude-sonnet-5-5', usage), { model: 'claude-sonnet-5-5', usage });
+
+        // Assert
+        const rows = (await test.db.query('SELECT model, input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens FROM agent_request')).rows;
+        expect(rows).toEqual([{ model: 'claude-sonnet-5-5', input_tokens: 3_000, output_tokens: 600, cache_read_input_tokens: 50_000, cache_creation_input_tokens: 3_000 }]);
     });
 
     const U1 = '00000000-0000-4000-8000-0000000000a1';

@@ -106,7 +106,7 @@ const REMIND_CALLS_LEFT = 5;
 const REMIND_SECONDS_LEFT = 45;
 /** How long past its time limit a turn's last answer may take before the turn is stopped */
 const LAST_ANSWER_GRACE_MS = 60_000;
-/** Said to the model after the tool results that reach a limit: its next answer, with no tools, ends the turn */
+/** Said to the model after the tool results that reach a limit: its next answer ends the turn, and no tool call in it runs */
 export const LIMIT_REACHED_NOTE = 'This turn has reached its limit, so no more tools can run. Tell the person what is done and what is left, so they can continue in their next turn.';
 
 /** The earlier exchanges of the chat given to each turn, as text */
@@ -371,7 +371,7 @@ export class AgentTurns {
             const what = left <= REMIND_CALLS_LEFT ? `${left} tool call${left === 1 ? '' : 's'} left` : `about ${Math.max(seconds, 0)} seconds left`;
             return `This turn has ${what}. Finish the step you are on, then tell the person what is done and what is left.`;
         };
-        // Set once the turn has reached a limit: the next request is its last, with no tools, for the closing answer
+        // Set once the turn has reached a limit: the next request is its last, for the closing answer, and runs no tool
         let closing: string | undefined;
         // The web calls the API ran in its answers, by id: a call and its result may come in different answers (a
         // call beside client tool calls runs only after their results go back)
@@ -410,6 +410,8 @@ export class AgentTurns {
             cost += spent;
             await budgets.charge(userId, spent, { workspaceId: app.workspaceId ?? userId, appId: app.id, model, usage });
         };
+        /** Why the turn may not send another request after a charge: the person's budget, or the workspace's */
+        const spentOut = async (): Promise<string | undefined> => (await budgets.check(userId)) ?? (await this.workspaceRefusal(userId, app));
 
         try {
             const connections = this.options.connectionFacts === undefined ? undefined : await this.options.connectionFacts(app.workspaceId ?? userId).catch(() => undefined);
@@ -429,7 +431,7 @@ export class AgentTurns {
                 const requestStarted = performance.now();
                 try {
                     response = await this.options.model.request(
-                        this.request(model, workspace.system, tools, messages, web, container, closing !== undefined),
+                        this.request(model, workspace.system, tools, messages, web, container),
                         {
                             text: (delta) => {
                                 spoken += delta;
@@ -449,6 +451,13 @@ export class AgentTurns {
                     // With eager input streaming a tool input that is not JSON rejects the stream; that alone is retried,
                     // with a note asking for smaller inputs, as a large node tree is where a model breaks its JSON
                     if (isBadToolJson(error) && jsonRetries++ < 2) {
+                        // The failed request was charged, so the budgets are checked before it is sent again
+                        const refusal = partial === undefined ? undefined : await spentOut();
+                        if (refusal !== undefined) {
+                            outcome = 'limit';
+                            message = refusal;
+                            break;
+                        }
                         reportCategory('magnetic.agent', 'Asked again after a tool input that was not JSON', { appId: app.id, retry: jsonRetries });
                         askForSmallerInputs(messages);
                         continue;
@@ -461,10 +470,10 @@ export class AgentTurns {
                 if (spoken !== '') said.push(spoken);
                 serverBlocks(content);
                 // A spent budget ends the turn at once, so a hard limit is passed by one request at most
-                const spentOut = (await budgets.check(userId)) ?? (await this.workspaceRefusal(userId, app));
-                if (spentOut !== undefined) {
+                const refusal = await spentOut();
+                if (refusal !== undefined) {
                     outcome = 'limit';
-                    message = spentOut;
+                    message = refusal;
                     break;
                 }
 
@@ -474,7 +483,8 @@ export class AgentTurns {
                     break;
                 }
                 if (closing !== undefined) {
-                    // The last request of a turn at its limit: whatever it answered, the turn ends here
+                    // The last request of a turn at its limit: whatever it answered, the turn ends here, and a tool
+                    // call it made anyway is not run
                     outcome = 'limit';
                     message = closing;
                     break;
@@ -494,16 +504,23 @@ export class AgentTurns {
                 }
                 if (uses.length === 0) {
                     // The model ends the turn: an app it changed and did not check is checked by the server, which
-                    // sends errors back for the model to fix, at most twice a turn and never as one of its tool calls
+                    // sends errors back for the model to fix, at most twice a turn and never as one of its tool calls.
+                    // A turn already at a limit is not checked, as the model could not act on the errors: it ends at
+                    // that limit when the app is unchecked, so the next turn gets the layout and the editor Continue
+                    const limit = reached();
+                    if (limit !== undefined && unchecked) {
+                        outcome = 'limit';
+                        message = limit;
+                        break;
+                    }
                     const validate = byName.get('ui_validate');
-                    if (!unchecked || serverChecks >= SERVER_CHECKS || validate === undefined || response.stop_reason === 'max_tokens') break;
+                    if (!unchecked || serverChecks >= SERVER_CHECKS || validate === undefined) break;
                     serverChecks++;
                     unchecked = false;
                     const errors = await this.serverCheck(userId, app, validate, serverChecks, lines);
                     if (errors === undefined || turnAbort.signal.aborted) break;
                     messages.push({ role: 'assistant', content });
                     messages.push({ role: 'user', content: [{ type: 'text', text: `${CHECK_FAILED_NOTE}\n${clip(JSON.stringify(errors), MAX_RESULT_CHARS)}` }] });
-                    closing = reached();
                     continue;
                 }
                 if (response.stop_reason === 'max_tokens') {
@@ -532,7 +549,7 @@ export class AgentTurns {
                     if (use.name === 'ui_validate') unchecked = false;
                     else if (!result.isError && tool !== undefined && changesApp(tool)) unchecked = true;
                 }
-                // Near a limit the model is told so after the results; at one, the next request is the last, with no tools
+                // Near a limit the model is told so after the results; at one, the next request is the last, and runs no tool
                 closing = reached();
                 const note = closing !== undefined ? LIMIT_REACHED_NOTE : reminder();
                 messages.push({ role: 'user', content: note === undefined ? results : [...results, { type: 'text', text: note }] });
@@ -588,10 +605,11 @@ export class AgentTurns {
      * on, web off) keeps a cached prefix of its own. The tools stay the same bytes for the whole turn, `max_uses`
      * included, even near its tool-call limit: an edit to them would invalidate the thinking blocks sent back. A
      * request after the first names the turn's code execution container, when the API made one. The last request of a
-     * turn at its limit keeps the tools and sets `tool_choice` none, so the model answers without calling one (a change
-     * of `tool_choice` leaves the cached system prompt and tools as they are)
+     * turn at its limit is the same request: a change of `tool_choice` would invalidate the cached messages, so the
+     * whole history of the turn would be written to the cache again; the note after the results asks for the answer,
+     * and a tool call in it is not run
      */
-    private request(modelName: string, system: string, tools: readonly UiToolDefinition[], messages: Anthropic.Beta.Messages.BetaMessageParam[], web: TurnWeb, container: string | undefined, last: boolean): ModelRequest {
+    private request(modelName: string, system: string, tools: readonly UiToolDefinition[], messages: Anthropic.Beta.Messages.BetaMessageParam[], web: TurnWeb, container: string | undefined): ModelRequest {
         const { effort } = this.options;
         const fallback = FALLBACK_MODELS.has(modelName);
         return {
@@ -607,7 +625,6 @@ export class AgentTurns {
                 ...webTools(modelName, web)
             ],
             cache_control: { type: 'ephemeral' },
-            ...(last && { tool_choice: { type: 'none' as const } }),
             ...(container !== undefined && { container }),
             messages
         };

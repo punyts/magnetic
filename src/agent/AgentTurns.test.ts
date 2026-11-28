@@ -53,8 +53,11 @@ interface Harness {
     stop(): void;
 }
 
-/** A turn runner over fake tools, chats and budgets; `validity` gives each `ui_validate` its answer in turn */
-function harness(steps: Step[], options: { validity?: boolean[]; limits?: TurnLimits; history?: ChatEntry[] } = {}): Harness {
+/**
+ * A turn runner over fake tools, chats and budgets; `validity` gives each `ui_validate` its answer in turn, and
+ * `spentAfter` is how many charges spend the person's budget
+ */
+function harness(steps: Step[], options: { validity?: boolean[]; limits?: TurnLimits; history?: ChatEntry[]; spentAfter?: number } = {}): Harness {
     const model = new ScriptedModel(steps);
     const events: AgentEvent[] = [];
     const entries: ChatEntry[] = [...(options.history ?? [])];
@@ -78,7 +81,7 @@ function harness(steps: Step[], options: { validity?: boolean[]; limits?: TurnLi
         }
     } as unknown as Chats;
     const budgets = {
-        check: async () => undefined,
+        check: async () => (options.spentAfter !== undefined && charges.length >= options.spentAfter ? SPENT : undefined),
         charge: async (_userId: string, dollars: number, detail: ChargeDetail) => {
             charges.push({ dollars, detail });
         }
@@ -110,6 +113,11 @@ function harness(steps: Step[], options: { validity?: boolean[]; limits?: TurnLi
         }
     };
 }
+
+const SPENT = "You have used today's agent budget.";
+const badJson = (): Step => () => {
+    throw withPartialAnswer(new SyntaxError('Unexpected end of JSON input'), { model: 'claude-opus-5-5', usage: USAGE as ModelMessage['usage'] });
+};
 
 const lastAgent = (entries: readonly ChatEntry[]): Extract<ChatEntry, { role: 'agent' }> => entries.findLast((entry) => entry.role === 'agent') as Extract<ChatEntry, { role: 'agent' }>;
 const userTexts = (request: ModelRequest | undefined): string[] =>
@@ -188,6 +196,43 @@ describe('AgentTurns', () => {
             expect(looked.validations()).toBe(0);
         });
 
+        it('should not check an app at the end of a turn whose answer came after the deadline, and end it at the limit', async () => {
+            // Arrange
+            const late: Step = () => new Promise((resolve) => setTimeout(() => resolve(answer([{ type: 'text', text: 'Done.' }], 'end_turn')), 80));
+            const run = harness([call('toolu_1', 'ui_nodes_write'), late], { validity: [false], limits: { toolCalls: 40, ms: 40, maxTokens: 1000 } });
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(run.validations()).toBe(0);
+            expect(run.model.requests).toHaveLength(2);
+            expect(done).toMatchObject({ outcome: 'limit', message: 'The turn reached its time limit. Continue, or ask again, to carry on.' });
+            expect(lastAgent(run.entries)).toMatchObject({ text: '', outcome: 'limit' });
+        });
+
+        it('should not check an app at the end of a turn whose web calls reached the tool-call limit', async () => {
+            // Arrange
+            const fetchedAndDone: Step = () =>
+                answer(
+                    [
+                        { type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_fetch', input: { url: 'https://docs.example.com/' } },
+                        { type: 'web_fetch_tool_result', tool_use_id: 'srvtoolu_1', content: { type: 'web_fetch_result', url: 'https://docs.example.com/', content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'text' } } } },
+                        { type: 'text', text: 'Done.' }
+                    ],
+                    'end_turn'
+                );
+            const run = harness([call('toolu_1', 'ui_nodes_write'), fetchedAndDone], { validity: [false], limits: { toolCalls: 2, ms: 60_000, maxTokens: 1000 } });
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(run.validations()).toBe(0);
+            expect(run.model.requests).toHaveLength(2);
+            expect(done).toMatchObject({ outcome: 'limit', message: 'The turn reached its limit of 2 tool calls. Continue, or ask again, to carry on.' });
+        });
+
         it('should not count its check as one of the tool calls of the turn', async () => {
             // Arrange
             // Counted, the check and the two writes would reach the limit of three
@@ -245,11 +290,28 @@ describe('AgentTurns', () => {
             expect(done).toMatchObject({ outcome: 'limit', message: 'The turn reached its limit of 2 tool calls. Continue, or ask again, to carry on.' });
             expect(run.model.requests).toHaveLength(3);
             const last = run.model.requests[2] as ModelRequest;
-            expect(last.tool_choice).toEqual({ type: 'none' });
-            // The tools stay, so the cached prefix holds
-            expect(JSON.stringify(last.tools)).toBe(JSON.stringify(run.model.requests[0]?.tools));
+            // The same request but its messages: a change of tool_choice would invalidate the cached messages
+            const { messages: _lastMessages, ...lastRest } = last;
+            const { messages: _firstMessages, ...firstRest } = run.model.requests[0] as ModelRequest;
+            expect(lastRest).toEqual(firstRest);
+            expect(last.tool_choice).toBeUndefined();
             expect(userTexts(last).at(-1)).toBe(LIMIT_REACHED_NOTE);
             expect(lastAgent(run.entries)).toMatchObject({ text: 'I added the list; the form is left.', outcome: 'limit' });
+        });
+
+        it('should not run a tool call of the last answer at the limit, and end the turn with its text', async () => {
+            // Arrange
+            const anyway: Step = () => answer([{ type: 'text', text: 'One more look.' }, { type: 'tool_use', id: 'toolu_2', name: 'ui_nodes_write', input: { app: 'shop' } }], 'tool_use');
+            const run = harness([call('toolu_1', 'ui_tree'), anyway], { limits: limits(1) });
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done.outcome).toBe('limit');
+            expect(run.model.requests).toHaveLength(2);
+            expect(run.events.filter((event) => event.type === 'tool').map((event) => (event as { id: string }).id)).toEqual(['toolu_1']);
+            expect(run.validations()).toBe(0);
         });
 
         it('should not run the tool calls past the limit, and close with one last request', async () => {
@@ -277,7 +339,7 @@ describe('AgentTurns', () => {
                 ['text', false]
             ]);
             expect(results[1]?.content).toBe('Not run: the turn has reached its limit.');
-            expect(last.tool_choice).toEqual({ type: 'none' });
+            expect(last.tool_choice).toBeUndefined();
         });
 
         it('should stop new tool calls at the time limit and close with one last request', async () => {
@@ -291,7 +353,7 @@ describe('AgentTurns', () => {
             // Assert
             expect(done).toMatchObject({ outcome: 'limit', message: 'The turn reached its time limit. Continue, or ask again, to carry on.' });
             expect(run.events.filter((event) => event.type === 'tool')).toEqual([]);
-            expect(run.model.requests[1]?.tool_choice).toEqual({ type: 'none' });
+            expect(run.model.requests[1]?.tool_choice).toBeUndefined();
         });
 
         it('should send a paused answer back unchanged, with no message after it, as the last request at the limit', async () => {
@@ -312,7 +374,7 @@ describe('AgentTurns', () => {
             // Assert
             expect(done.outcome).toBe('limit');
             const last = run.model.requests[1] as ModelRequest;
-            expect(last.tool_choice).toEqual({ type: 'none' });
+            expect(last.tool_choice).toBeUndefined();
             expect(last.messages.at(-1)?.role).toBe('assistant');
         });
 
@@ -344,6 +406,19 @@ describe('AgentTurns', () => {
             expect(run.charges).toHaveLength(1);
             expect(run.charges[0]?.dollars).toBeCloseTo((1000 * 4 + 50 * 20) / 1e6, 10);
             expect(done.cost).toBeCloseTo(run.charges[0]?.dollars ?? 0, 10);
+        });
+
+        it('should check the budgets after charging a request whose tool input was not JSON, before asking again', async () => {
+            // Arrange
+            const run = harness([badJson(), badJson(), say('Done.')], { spentAfter: 1 });
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(run.model.requests).toHaveLength(1);
+            expect(run.charges).toHaveLength(1);
+            expect(done).toMatchObject({ outcome: 'limit', message: SPENT });
         });
 
         it('should charge a request that was stopped for what it streamed', async () => {

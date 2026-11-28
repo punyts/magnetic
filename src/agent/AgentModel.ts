@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessage, BetaMessageStreamParams } from '@anthropic-ai/sdk/resources/beta/messages/messages';
+import { costOf } from './Budgets.js';
 
 export type ModelRequest = BetaMessageStreamParams;
 export type ModelMessage = BetaMessage;
@@ -51,6 +52,11 @@ export class ClaudeModel implements AgentModel {
     async request(params: ModelRequest, listener: ModelListener, signal: AbortSignal): Promise<ModelMessage> {
         this.client ??= this.given ?? new Anthropic();
         const stream = this.client.beta.messages.stream(params, { signal });
+        // The model the answer started on: after a fallback block the stream's message names the fallback model
+        let started: string | undefined;
+        stream.on('streamEvent', (event) => {
+            if (event.type === 'message_start') started = event.message.model;
+        });
         stream.on('text', (delta) => listener.text(delta));
         stream.on('thinking', (delta) => listener.note(delta));
         try {
@@ -58,7 +64,17 @@ export class ClaudeModel implements AgentModel {
         } catch (error) {
             // The usage of the answer so far: its input from the start, its output as of the last usage the stream sent
             const snapshot = stream.currentMessage;
-            throw snapshot === undefined ? error : withPartialAnswer(error, { model: snapshot.model, usage: snapshot.usage });
+            throw snapshot === undefined ? error : withPartialAnswer(error, { model: partialModel(started ?? snapshot.model, snapshot.model, snapshot.usage), usage: snapshot.usage });
         }
     }
+}
+
+/**
+ * The model a partial answer is priced at. With `usage.iterations` each entry names its model, and an entry without one
+ * is the request's, the model the answer started on. Without them the usage mixes the started model's input with what
+ * a fallback model may have written since, so it is priced at the dearer of the two: a budget never runs long
+ */
+export function partialModel(started: string, served: string, usage: ModelMessage['usage']): string {
+    if (started === served || (usage.iterations ?? []).length > 0) return started;
+    return costOf(served, usage) > costOf(started, usage) ? served : started;
 }
