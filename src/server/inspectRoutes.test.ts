@@ -333,7 +333,7 @@ describe("The editor's inspector routes", () => {
             revision: start + 1,
             screens: [expect.objectContaining({ name: 'about' }), expect.objectContaining({ name: 'home' })],
             // The panel around it takes commands of its own, so it is what $parent means for the field
-            parent: { path: '$.screens.home', component: 'panel', commands: ['expand', 'collapse', 'toggle'], fields: ['entry'] },
+            parent: { path: '$.screens.home', component: 'panel', commands: ['expand', 'collapse', 'toggle'], commandValues: {}, fields: ['entry'] },
             namedBy: [{ kind: 'link', path: '$.screens.home.children.echo.<-_text', node: '$.screens.home.children.echo', tree: 'home', value: '#entry.value' }]
         });
         expect(field.body['takenNames']).toEqual(expect.arrayContaining(['home', 'about', 'title', 'list', 'a', 'b', 'echo']));

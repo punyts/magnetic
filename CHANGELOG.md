@@ -1,6 +1,28 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The When pressed sentences Set a value, Switch a value on or off, Show or hide a part and Tell a part to… (stage L5).**
+  - Add… offers each sentence where it has something to act on. Set a value and Switch a value on or off choose Where
+    from the Link chooser's places of a text, a number or a yes or no, without the connection, a Selected of a list
+    that does not select one row, and a part's `hidden`; the value is a choice of a text's closed values, a switch, or
+    a number or text written once typing pauses. Show or hide a part chooses the part and Show it, Hide it or Show it
+    or hide it in turn (`set` true or false, or `toggle` of its `hidden`). Tell a part to… offers This part, "The
+    form around it" (`$parent`), This row (`$row`) and the other parts with commands, each command in words, and a
+    value when the command takes a key of a map (a stepper's `complete`, a toast region's `show`).
+  - On `change` and `input` nothing the part itself links to is offered (`SUI-ON-LINKED`, refused in words if it
+    comes back from the server); a command named like a system one (`toggle`, `undo`, `redo`) is never offered.
+  - A part an action names that has no name is named in the same write, and Undo takes the name away with it
+    (`withName`). An action is read back as its sentence only when it is exactly what the sentence writes; any other
+    stays a read-only line (`actionKind`).
+  - `GET /scope` gives each part's properties their closed `values`, and each part and the part around the node
+    `commandValues`: the keys a command's value may be, from the node's map or else the shape's default.
+  - Fix: the fields panel is emptied before it is drawn when the store would keep its keys in the old order (an
+    action written in place of the one being made, a part with other sections selected), so every field shows in
+    the order given.
+  - Tests: `src/http/pressActions.test.ts` (actionChoices, actionKind, placeValue, withName, commandKeys, the page
+    script), `src/http/actionSweep.test.ts` (every action of every event of every component, plainly and in a row,
+    validates with no error or warning; what is left out would be refused), `src/inspector/editInfo.test.ts`,
+    `src/server/inspectRoutes.test.ts`, and `e2e/inspector.spec.ts` at desktop and phone sizes.
 - **Fix: the Data section after the stage L4 review.**
   - A table column is a misfit only when it has a `field` whose first segment is not a field of the model: a column
     with no field (drawn by its `cell` alone) and one with a dotted field (`meta.x` on a model with `meta`) are

@@ -188,6 +188,7 @@ describe('What the inspector writes and what a node may name', () => {
             records: [],
             inRow: false,
             commands: ['validate', 'reset', 'focus', 'clear'],
+            commandValues: {},
             links: {}
         });
         expect(parts[`${HOME}.entry.actions`]).toMatchObject({ name: 'addBook', named: true, suggested: 'addBook', field: false, commands: ['focus'] });
@@ -219,7 +220,7 @@ describe('What the inspector writes and what a node may name', () => {
         const outside = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS);
 
         // Assert
-        expect(button?.parent).toEqual({ path: `${HOME}.entry`, component: 'form', commands: ['submit', 'reset'], fields: ['textField', 'pages'] });
+        expect(button?.parent).toEqual({ path: `${HOME}.entry`, component: 'form', commands: ['submit', 'reset'], commandValues: {}, fields: ['textField', 'pages'] });
         expect(field?.parent?.path).toBe(`${HOME}.entry`);
         expect(outside?.parent).toBeNull();
     });
@@ -409,6 +410,29 @@ describe('What the inspector writes and what a node may name', () => {
         expect(parts[`${HOME}.list.row`]).toMatchObject({ records: [], inRow: true });
         expect(parts[`${HOME}.table.columns.title.cell`]?.inRow).toBe(true);
         expect(parts[`${HOME}.heading`]).not.toHaveProperty('selectable');
+    });
+
+    it("should give a property's closed values, and the keys each command's value may be, from the node's map or else the shape's default", () => {
+        // Arrange: a tone of closed values, and a stepper whose complete takes a key of its steps
+        const shapes = {
+            ...SHAPES,
+            text: { ...SHAPES.text, properties: { ...SHAPES.text.properties, tone: { type: 'string', values: ['plain', 'strong'] } } },
+            stepper: { properties: { steps: { type: 'map', default: { first: {}, second: {} } }, hidden: { type: 'boolean' } }, commands: ['complete', 'next'], commandValues: { complete: 'steps' } }
+        };
+        const document = structuredClone(DOCUMENT) as Record<string, any>;
+        document.screens.home.root.children.plain = { component: 'stepper' };
+        document.screens.home.root.children.other = { component: 'stepper', steps: { pay: {}, ship: {} } };
+
+        // Act
+        const parts = Object.fromEntries((scopeOf(document, `${HOME}.heading`, shapes, PARTS)?.parts ?? []).map((part) => [part.path, part]));
+        const own = scopeOf(document, `${HOME}.other`, shapes, PARTS)?.parts.find((part) => part.path === `${HOME}.plain`);
+
+        // Assert
+        expect(parts[`${HOME}.plain`]?.commandValues).toEqual({ complete: ['first', 'second'] });
+        expect(parts[`${HOME}.other`]?.commandValues).toEqual({ complete: ['pay', 'ship'] });
+        expect(parts[`${HOME}.again`]?.properties).toContainEqual({ name: 'tone', type: 'string', values: ['plain', 'strong'] });
+        expect(parts[`${HOME}.list`]?.commandValues).toEqual({});
+        expect(own?.commandValues).toEqual({ complete: ['first', 'second'] });
     });
 
     it("should give the node's properties SUI-LINK-OWN watches, its own links and name, and each other part's links", () => {

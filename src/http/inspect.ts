@@ -143,6 +143,8 @@ let naming = null;
 let placePaths = [];
 /** The selected part's events, by the index their controls carry (actAdd<e>, actA<e>_<n>) */
 let eventNames = [];
+/** What the sentences of each drawn event may write (actionChoices), by the same index */
+let eventChoices = [];
 /** The events "Add something that happens when…" lists, by the index of their choice */
 let moreEvents = [];
 /** The events whose section was opened while they have no action yet: { path, events } */
@@ -254,6 +256,7 @@ function refusalText(error, operations) {
         return T[error.code === 'SUI-ROUTE-SCREEN' ? 'inspect.refused.screen' : 'inspect.refused.params'];
     }
     if (error && error.code === 'SUI-LINK-MISSING' && operations.some((operation) => /\.<-[^.]+$/.test(operation.path))) return T['inspect.refused.link'];
+    if (error && error.code === 'SUI-ON-LINKED') return T['inspect.refused.onLinked'];
     return error && error.message;
 }
 
@@ -1017,49 +1020,207 @@ function actionButton(title, icon, id) {
     return { component: 'button', variant: 'soft', size: 'sm', icon, iconPosition: 'only', _title: title, '@id': id };
 }
 
+/** What the sentences of an event of the selected part may write (actionChoices), from the part as read and its scope */
+function choicesFor(info, scope, event) {
+    const component = info.component || {};
+    const self = { component: String(info.settings.component), commands: Array.isArray(component.commands) ? component.commands : [], values: commandKeys(component.commandValues, info.settings, component.properties) };
+    return actionChoices(scope || {}, info.path, event, self);
+}
+
+/** The words of each sentence, by its kind */
+const SENTENCES = { navigate: 'inspect.actNavigate', set: 'inspect.actSet', toggle: 'inspect.actToggle', show: 'inspect.actShowHide', tell: 'inspect.actTell', undo: 'inspect.actUndo', redo: 'inspect.actRedo' };
+
+/** A place a value is set or switched, in words: its group of the Link chooser and the target in it ("Settings › seen", "Title › Value") */
+function whereWords(place) {
+    return place.group.kind === 'parts' ? targetWords(place.target) : groupWords(place.group) + ' › ' + targetWords(place.target);
+}
+
+/** A part Tell a part to… may tell, in words: This part, The form around it, This row, or the part by its component and label */
+function tellWords(entry) {
+    if (entry.kind === 'self') return T['inspect.thisPart'];
+    if (entry.kind === 'parent') return fill(T['inspect.around'], { component: labelFor(entry.component).toLowerCase() });
+    if (entry.kind === 'row') return T['inspect.fromRow'];
+    return entry.component + ' · ' + entry.label;
+}
+
+/** A command in words: the library's common ones from the texts, any other from its name ("focus first error"), never raw */
+function commandWords(name) {
+    return T['inspect.command.' + name] || labelFor(name).replace(/[-_.]+/g, ' ').toLowerCase();
+}
+
+/** The item of a list an option's key names (w3 is list[3] for the prefix w); undefined for any other key */
+function pick(list, raw, prefix) {
+    const key = String(raw);
+    const index = key.slice(prefix.length);
+    return key.startsWith(prefix) && /^[0-9]+$/.test(index) ? list[Number(index)] : undefined;
+}
+
+/** A choice of an action's row: its words are its options, and its name says which action of which event it is */
+function actionChoice(label, options, value, id, disabled) {
+    return { component: 'selectField', size: 'sm', titlePosition: 'hidden', _label: label, options, value, ...(disabled && { disabled: true }), '@id': id };
+}
+
+/** Where a value is set or switched: the places offered (only yes-or-no ones for a switch), with "Where…" while none is chosen */
+function whereChoice(choices, kind, chosen, label, id) {
+    const options = chosen === undefined ? { [UNSET]: { _label: T['inspect.where'] + '…' } } : {};
+    choices.where.forEach((place, index) => {
+        if (kind !== 'toggle' || place.type === 'boolean') options['w' + index] = { _label: whereWords(place) };
+    });
+    const at = choices.where.findIndex((place) => place.path === chosen);
+    return actionChoice(label, options, at < 0 ? UNSET : 'w' + at, id);
+}
+
+/**
+ * The value a Set a value writes, by its place's kind, keyed by that kind so a field of another kind is drawn anew: a
+ * choice of a text's closed values, a switch, a number or a text
+ */
+function valueField(place, value, label, id) {
+    if (place.values) return ['evBv', actionChoice(label, Object.fromEntries(place.values.map((each, index) => ['v' + index, { _label: each }])), 'v' + Math.max(0, place.values.indexOf(value)), id)];
+    if (place.type === 'boolean') return ['evBb', { component: 'switchField', size: 'sm', _label: label, checked: value === true, '@id': id }];
+    if (place.type === 'number') return ['evBn', { component: 'numberField', size: 'sm', titlePosition: 'hidden', _label: label, _placeholder: T['inspect.setTo'], value: typeof value === 'number' ? value : '', '@id': id }];
+    return ['evBt', { component: 'textField', size: 'sm', titlePosition: 'hidden', _label: label, _placeholder: T['inspect.setTo'], value: typeof value === 'string' ? value : '', '@id': id }];
+}
+
+/** Show it, Hide it, or both in turn */
+function showOptions() {
+    return { show: { _label: T['inspect.show'] }, hide: { _label: T['inspect.hide'] }, toggle: { _label: T['inspect.switchShown'] } };
+}
+
+/** How a Show or hide a part action shows its part: show, hide or toggle */
+function showHow(action) {
+    return action.command === 'toggle' ? 'toggle' : action.value === true ? 'hide' : 'show';
+}
+
+/** The parts Tell a part to… offers, with "Part…" while none is chosen */
+function tellChoice(choices, chosen, label, id) {
+    const at = chosen === undefined ? -1 : choices.tell.findIndex((entry) => entry.target === chosen);
+    const options = at < 0 ? { [UNSET]: { _label: T['inspect.part'] + '…' } } : {};
+    choices.tell.forEach((entry, index) => { options['t' + index] = { _label: tellWords(entry) }; });
+    return actionChoice(label, options, at < 0 ? UNSET : 't' + at, id);
+}
+
+/** What a part is told: its commands in words, with "What…" while none is chosen */
+function whatChoice(entry, chosen, label, id) {
+    const commands = entry ? entry.commands : [];
+    const at = commands.indexOf(chosen);
+    const options = at < 0 ? { [UNSET]: { _label: T['inspect.what'] + '…' } } : {};
+    commands.forEach((command, index) => { options['c' + index] = { _label: commandWords(command) }; });
+    return actionChoice(label, options, at < 0 ? UNSET : 'c' + at, id, !entry);
+}
+
+/**
+ * The fields of a written action, keyed by what they are and where (evA0_1): Go to a screen is one choice of the
+ * screens; Set a value is its sentence, Where and the value; Switch a value on or off its sentence and Where; Show or
+ * hide a part its sentence, the part and how; Tell a part to… its sentence, the part, what and, when the command takes
+ * one of a map's keys, the value. Undo and Redo, and an action the sentences do not cover, are one line
+ */
+function actionFields(kind, action, e, n, named, choices, scope) {
+    const at = e + '_' + n;
+    const fields = {};
+    if (kind === 'navigate') {
+        fields['evA' + at] = actionChoice(named('inspect.actNavigateAt', n), goToOptions(scope), action.target, 'actA' + at);
+        return fields;
+    }
+    if (kind === 'undo' || kind === 'redo' || kind === 'other') {
+        fields['evS' + at] = { component: 'text', _text: kind === 'other' ? fill(T['inspect.actOther'], { commands: commandsText(action) }) : T[SENTENCES[kind]] };
+        return fields;
+    }
+    fields['evS' + at] = { component: 'text', _text: T[SENTENCES[kind]] };
+    if (kind === 'set' || kind === 'toggle') {
+        fields['evA' + at] = whereChoice(choices, kind, action.target, named('inspect.whereAt', n), 'actA' + at);
+        const place = choices.where.find((each) => each.path === action.target);
+        if (kind === 'set' && place) {
+            const [key, field] = valueField(place, action.value, named('inspect.setToAt', n), 'actB' + at);
+            fields[key + at] = field;
+        }
+    } else if (kind === 'show') {
+        const at2 = choices.parts.findIndex((part) => part.path === action.target);
+        fields['evA' + at] = actionChoice(named('inspect.partAt', n), Object.fromEntries(choices.parts.map((part, index) => ['p' + index, { _label: part.component + ' · ' + part.label }])), 'p' + at2, 'actA' + at);
+        fields['evB' + at] = actionChoice(named('inspect.showHideAt', n), showOptions(), showHow(action), 'actB' + at);
+    } else if (kind === 'tell') {
+        const target = action.target === undefined ? null : action.target;
+        const entry = choices.tell.find((each) => each.target === target);
+        fields['evA' + at] = tellChoice(choices, target, named('inspect.partAt', n), 'actA' + at);
+        fields['evB' + at] = whatChoice(entry, action.command, named('inspect.whatAt', n), 'actB' + at);
+        const keys = entry && entry.values[action.command];
+        if (keys) {
+            const options = { [UNSET]: { _label: T['inspect.showsNothing'] }, ...Object.fromEntries(keys.map((each, index) => ['k' + index, { _label: each }])) };
+            fields['evC' + at] = actionChoice(named('inspect.valueAt', n), options, 'value' in action ? 'k' + keys.indexOf(action.value) : UNSET, 'actC' + at);
+        }
+    }
+    return fields;
+}
+
+/**
+ * The fields of the action being made, keyed apart from a written one's so that one is drawn anew in its place:
+ * nothing is written until what the sentence needs is chosen (the screen, the place, the part, what the part is told)
+ */
+function draftFields(made, e, n, named, choices, scope) {
+    const at = e + '_' + n;
+    const fields = {};
+    if (made.kind === 'navigate') {
+        fields['evD' + at] = actionChoice(named('inspect.actNavigateAt', n), goToOptions(scope, T['inspect.actNavigate']), UNSET, 'actA' + at);
+        return fields;
+    }
+    fields['evDs' + at] = { component: 'text', _text: T[SENTENCES[made.kind]] };
+    if (made.kind === 'set' || made.kind === 'toggle') fields['evDa' + at] = whereChoice(choices, made.kind, undefined, named('inspect.whereAt', n), 'actA' + at);
+    if (made.kind === 'show') {
+        fields['evDa' + at] = actionChoice(named('inspect.partAt', n), { [UNSET]: { _label: T['inspect.part'] + '…' }, ...Object.fromEntries(choices.parts.map((part, index) => ['p' + index, { _label: part.component + ' · ' + part.label }])) }, UNSET, 'actA' + at);
+        fields['evDb' + at] = actionChoice(named('inspect.showHideAt', n), showOptions(), made.how, 'actB' + at);
+    }
+    if (made.kind === 'tell') {
+        const entry = made.told === undefined ? undefined : choices.tell.find((each) => each.target === made.told);
+        fields['evDa' + at] = tellChoice(choices, entry ? entry.target : undefined, named('inspect.partAt', n), 'actA' + at);
+        fields['evDb' + at] = whatChoice(entry, undefined, named('inspect.whatAt', n), 'actB' + at);
+    }
+    return fields;
+}
+
+/** Add…: the sentences, each offered only where it has something to act on */
+function addOptions(choices) {
+    const options = { [UNSET]: { _label: T['inspect.actAdd'] }, navigate: { _label: T['inspect.actNavigate'] } };
+    if (choices.where.length > 0) options.set = { _label: T['inspect.actSet'] };
+    if (choices.where.some((place) => place.type === 'boolean')) options.toggle = { _label: T['inspect.actToggle'] };
+    if (choices.parts.length > 0) options.show = { _label: T['inspect.actShowHide'] };
+    if (choices.tell.length > 0) options.tell = { _label: T['inspect.actTell'] };
+    options.undo = { _label: T['inspect.actUndo'] };
+    options.redo = { _label: T['inspect.actRedo'] };
+    return options;
+}
+
 /**
  * The "When …" sections: one for press, where the component has it, and one for every other event that has an action
- * or was opened. Each lists the event's actions in order, one field to a row: an action as its sentence (Go to a
- * screen is a choice of the screens), or one read-only line for one the sentences do not cover; Move up and Remove
- * under it; and Add… last. An action chosen under Add… that needs a screen is written once the screen is chosen
+ * or was opened. Each lists the event's actions in order, one field to a row: an action as its sentence with its
+ * fields under it (actionFields), or one read-only line for one the sentences do not cover; Move up and Remove under
+ * it; and Add… last. An action chosen under Add… is written once what it needs is chosen (draftFields)
  */
 function eventSections(info, scope) {
     const children = {};
     eventNames = eventsOf(info);
+    eventChoices = [];
     const on = info.settings && info.settings.on;
     const names = ((scope && scope.screens) || []).map((screen) => screen.name);
     eventNames.forEach((event, e) => {
         const actions = actionsOf(on, event);
         if (event !== 'press' && actions.length === 0 && !isOpened(info, event)) return;
+        const choices = choicesFor(info, scope, event);
+        eventChoices[e] = choices;
         const title = eventTitle(event, eventNames);
         children['ev' + e] = { component: 'text', textRole: 'label', _text: title };
         // Each control's name says which action of which event it is; what shows is the sentence and an icon
         const named = (key, n) => fill(T[key], { n: n + 1, event: title });
-        const goTo = (n) => ({ component: 'selectField', size: 'sm', titlePosition: 'hidden', _label: named('inspect.actNavigateAt', n) });
         actions.forEach((action, n) => {
             const at = e + '_' + n;
-            const kind = actionKind(action, names);
-            if (kind === 'navigate') children['evA' + at] = { ...goTo(n), options: goToOptions(scope), value: action.target, '@id': 'actA' + at };
-            else children['evS' + at] = { component: 'text', _text: kind === 'undo' ? T['inspect.actUndo'] : kind === 'redo' ? T['inspect.actRedo'] : fill(T['inspect.actOther'], { commands: commandsText(action) }) };
+            Object.assign(children, actionFields(actionKind(action, names, choices), action, e, n, named, choices, scope));
             if (n > 0) children['evU' + at] = actionButton(named('inspect.actUpAt', n), 'arrow-up', 'actUp' + at);
             children['evR' + at] = actionButton(named('inspect.actRemoveAt', n), 'trash', 'actRemove' + at);
         });
         if (draft && draft.path === info.path && draft.event === event) {
             const n = actions.length;
-            const at = e + '_' + n;
-            // A key of its own: the choice with nothing chosen is another field than the one the written action gets
-            children['evD' + at] = { ...goTo(n), options: goToOptions(scope, T['inspect.actNavigate']), value: UNSET, '@id': 'actA' + at };
-            children['evR' + at] = actionButton(named('inspect.actRemoveAt', n), 'trash', 'actRemove' + at);
+            Object.assign(children, draftFields(draft, e, n, named, choices, scope));
+            children['evR' + e + '_' + n] = actionButton(named('inspect.actRemoveAt', n), 'trash', 'actRemove' + e + '_' + n);
         }
-        children['evAdd' + e] = {
-            component: 'selectField',
-            size: 'sm',
-            titlePosition: 'hidden',
-            _label: T['inspect.actAdd'],
-            options: { [UNSET]: { _label: T['inspect.actAdd'] }, navigate: { _label: T['inspect.actNavigate'] }, undo: { _label: T['inspect.actUndo'] }, redo: { _label: T['inspect.actRedo'] } },
-            value: UNSET,
-            '@id': 'actAdd' + e
-        };
+        children['evAdd' + e] = { ...actionChoice(T['inspect.actAdd'], addOptions(choices), UNSET, 'actAdd' + e) };
     });
     return children;
 }
@@ -1077,18 +1238,20 @@ function moreEventsField(info) {
 
 /**
  * Writes the actions of an event of the selected part as one node write, with the write that takes it back as the
- * Undo step, and reads the part again. what is what Undo says it takes back
+ * Undo step, and reads the part again. what is what Undo says it takes back; name is the name of a part the action
+ * names that has none yet, written in the same write; quiet reads the part again without drawing the fields anew, for
+ * a value being typed
  */
-async function saveActions(event, next, what) {
+async function saveActions(event, next, what, name, quiet) {
     if (!selected || savingActions) return;
     const node = selected;
-    const writes = actionWrites(node.path, node.info.settings.on, event, next);
+    const writes = withName(actionWrites(node.path, node.info.settings.on, event, next), name);
     if (writes.operations.length === 0) return;
     savingActions = true;
     try {
         if (await writeNodes(writes.operations, { what, operations: writes.back })) {
             if (draft && draft.path === node.path && draft.event === event) draft = null;
-            if (selected === node) await reread(true);
+            if (selected === node) await reread(!quiet);
             settle();
         } else if (selected === node) {
             // Refused: the choices show again what the part holds, not what was chosen
@@ -1115,14 +1278,129 @@ function actionAt(e, n) {
     return { event, actions: actionsOf(selected.info.settings.on, event), n: Number(n) };
 }
 
-/** A choice under Add…: an action with no field is written at once, one that needs a screen waits for it */
+/**
+ * A choice under Add…: an action with no field is written at once; one that needs a screen, a place, a part or what a
+ * part is told waits for it (Show or hide a part toggles until another way is chosen)
+ */
 function addAction(e, kind) {
     const at = actionAt(e, 0);
     if (!at) return;
     if (kind === 'undo' || kind === 'redo') { void saveActions(at.event, [...at.actions, { command: kind }], T[kind === 'undo' ? 'inspect.actUndo' : 'inspect.actRedo']); return; }
-    if (kind !== 'navigate') return;
-    draft = { path: selected.path, event: at.event, kind };
+    if (!['navigate', 'set', 'toggle', 'show', 'tell'].includes(kind)) return;
+    draft = { path: selected.path, event: at.event, kind, ...(kind === 'show' && { how: 'toggle' }) };
     writeFields(fieldsOf(selected.info));
+}
+
+/**
+ * A change of an action's field, heard by its id (actA0_1): a Go to a screen's screen, or chooseField's; a text or a
+ * number typed as a Set a value's value is written once typing pauses, like a property's
+ */
+function chooseActionField(letter, e, n, raw) {
+    const at = actionAt(e, n);
+    const scope = selected && selected.scope;
+    if (!at || !scope) return;
+    const names = (scope.screens || []).map((each) => each.name);
+    const making = at.n === at.actions.length && draft && draft.path === selected.path && draft.event === at.event ? draft : null;
+    const held = making ? null : at.actions[at.n];
+    const kind = making ? making.kind : held === undefined ? null : actionKind(held, names, eventChoices[Number(e)]);
+    if (kind === 'navigate') { if (letter === 'A') changeActions(() => chooseScreen(e, n, String(raw))); return; }
+    const place = kind === 'set' && letter === 'B' ? (eventChoices[Number(e)] || { where: [] }).where.find((each) => each.path === held.target) : undefined;
+    if (place && !place.values && place.type !== 'boolean') {
+        const key = selected.path + '.on.' + at.event + '.' + at.n;
+        const node = selected;
+        clearTimeout(saveTimers.get(key));
+        saveTimers.set(key, setTimeout(() => {
+            saveTimers.delete(key);
+            changeActions(() => { if (selected === node) chooseField(letter, e, n, raw, true); });
+        }, TEXT_SAVE_MS));
+        return;
+    }
+    changeActions(() => chooseField(letter, e, n, raw, false));
+}
+
+/** The command a Show or hide a part writes, by how it shows its part */
+function showCommand(target, how) {
+    return how === 'toggle' ? { command: 'toggle', target } : { command: 'set', target, value: how === 'hide' };
+}
+
+/**
+ * A choice or value of an action's row (actA, actB or actC with the event and the action): Where, the value set, the
+ * part, how it is shown, what it is told and the value it is told. An action being made is written once what it needs
+ * is chosen; a written one is written again with the change, keeping what still fits (a value of the new place's kind,
+ * a command the new part has). typed is true for a text or a number being typed, which is written without drawing anew
+ */
+function chooseField(letter, e, n, raw, typed) {
+    const at = actionAt(e, n);
+    const choices = eventChoices[Number(e)];
+    const scope = selected && selected.scope;
+    if (!at || !choices || !scope) return;
+    const names = (scope.screens || []).map((each) => each.name);
+    const making = at.n === at.actions.length && draft && draft.path === selected.path && draft.event === at.event ? draft : null;
+    const held = making ? null : at.actions[at.n];
+    if (!making && held === undefined) return;
+    const kind = making ? making.kind : actionKind(held, names, choices);
+    const write = (action, name, quiet) => {
+        const next = making ? [...at.actions, action] : at.actions.map((each, index) => (index === at.n ? action : each));
+        void saveActions(at.event, next, T[SENTENCES[kind]], name, quiet);
+    };
+    if (kind === 'set' || kind === 'toggle') {
+        if (letter === 'A') {
+            const place = pick(choices.where, raw, 'w');
+            if (!place || (kind === 'toggle' && place.type !== 'boolean') || (held && held.target === place.path)) return;
+            write(kind === 'toggle' ? { command: 'toggle', target: place.path } : { command: 'set', target: place.path, value: placeValue(place, held ? held.value : undefined) }, place.name);
+            return;
+        }
+        if (letter !== 'B' || kind !== 'set' || !held) return;
+        const place = choices.where.find((each) => each.path === held.target);
+        if (!place) return;
+        let value = raw;
+        if (place.values) value = pick(place.values, raw, 'v');
+        else if (place.type === 'boolean') value = raw === true;
+        else if (place.type === 'number') value = typeof raw === 'number' ? raw : raw === '' || raw === null ? NaN : Number(raw);
+        else value = raw === null || raw === undefined ? '' : String(raw);
+        if (value === undefined || (typeof value === 'number' && !Number.isFinite(value)) || value === held.value) return;
+        write({ command: 'set', target: held.target, value }, undefined, typed);
+        return;
+    }
+    if (kind === 'show') {
+        if (letter === 'A') {
+            const part = pick(choices.parts, raw, 'p');
+            if (!part || (held && held.target === part.path)) return;
+            write(showCommand(part.path, making ? making.how : showHow(held)), part.name);
+            return;
+        }
+        if (letter !== 'B' || !['show', 'hide', 'toggle'].includes(raw)) return;
+        if (making) { making.how = raw; return; }
+        if (raw !== showHow(held)) write(showCommand(held.target, raw));
+        return;
+    }
+    if (kind === 'tell') {
+        const target = held ? (held.target === undefined ? null : held.target) : making.told;
+        const entry = target === undefined ? undefined : choices.tell.find((each) => each.target === target);
+        const tellAction = (told, command, value) => ({ command, ...(told.target !== null && { target: told.target }), ...(value !== undefined && { value }) });
+        if (letter === 'A') {
+            const told = pick(choices.tell, raw, 't');
+            if (!told || told === entry) return;
+            if (making) { making.told = told.target; writeFields(fieldsOf(selected.info)); return; }
+            const command = told.commands.includes(held.command) ? held.command : told.commands[0];
+            const keys = told.values[command];
+            write(tellAction(told, command, keys && keys.includes(held.value) ? held.value : undefined), told.name);
+            return;
+        }
+        if (!entry) return;
+        if (letter === 'B') {
+            const command = pick(entry.commands, raw, 'c');
+            if (!command || (held && held.command === command)) return;
+            const keys = entry.values[command];
+            write(tellAction(entry, command, held && keys && keys.includes(held.value) ? held.value : undefined), entry.name);
+            return;
+        }
+        if (letter !== 'C' || !held) return;
+        const keys = entry.values[held.command] || [];
+        const value = raw === UNSET ? undefined : pick(keys, raw, 'k');
+        if (raw !== UNSET && value === undefined) return;
+        if (value !== held.value) write(tellAction(entry, held.command, value));
+    }
 }
 
 /** The screen chosen for a Go to a screen: of the action waiting for it, which is written now, or of one there already */
@@ -1502,11 +1780,31 @@ function changePlacement(name, value, wait) {
     }, wait));
 }
 
-/** Fills the editor's propertyFields panel, wherever the editor keeps it */
+/**
+ * Whether writing next over before keeps next's order everywhere: the editor's store keeps each key that stays in its
+ * place and adds new keys last, so a key that is new before one that stays would be drawn in the wrong place
+ */
+function orderKept(before, next) {
+    const plain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+    if (!plain(before) || !plain(next)) return true;
+    const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    const nextKeys = Object.keys(next);
+    const merged = [...Object.keys(before).filter((key) => has(next, key)), ...nextKeys.filter((key) => !has(before, key))];
+    if (merged.some((key, index) => key !== nextKeys[index])) return false;
+    return nextKeys.every((key) => !has(before, key) || orderKept(before[key], next[key]));
+}
+
+/**
+ * Fills the editor's propertyFields panel, wherever the editor keeps it. When the store would keep keys out of the
+ * order drawn (a written action in place of the one being made, a part with other sections selected), its children are
+ * emptied first, so everything is drawn in the order given
+ */
 function writeFields(node) {
+    const before = drawnFields;
     drawnFields = node;
     const at = editor.pathOf('propertyFields');
-    if (at) editor.write([{ path: at, value: node }]);
+    if (!at) return;
+    editor.write(before && !orderKept(before, node) ? [{ path: at + '.children', value: null }, { path: at, value: node }] : [{ path: at, value: node }]);
 }
 
 function showProperties(info) {
@@ -1523,6 +1821,7 @@ function clearProperties() {
     fieldNames = [];
     placePaths = [];
     eventNames = [];
+    eventChoices = [];
     moreEvents = [];
     screenChoices = [];
     dataSets = [];
@@ -1931,8 +2230,8 @@ function onRaised(report) {
     }
     const added = /^actAdd(\d+)$/.exec(name);
     if (added) { const kind = String(valueOf(payload)); changeActions(() => addAction(added[1], kind)); return; }
-    const screen = /^actA(\d+)_(\d+)$/.exec(name);
-    if (screen) { const chosen = String(valueOf(payload)); changeActions(() => chooseScreen(screen[1], screen[2], chosen)); return; }
+    const field = /^act([ABC])(\d+)_(\d+)$/.exec(name);
+    if (field) { chooseActionField(field[1], field[2], field[3], valueOf(payload)); return; }
     const lay = /^lay(\d+)$/.exec(name);
     if (lay) {
         const field = layoutFieldNames[Number(lay[1])];

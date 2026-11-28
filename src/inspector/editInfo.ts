@@ -399,8 +399,8 @@ export interface ScopePart {
     readonly label: string;
     /** Whether its component is a field (its name ends in `Field`, the library's own rule) */
     readonly field: boolean;
-    /** The properties a `#name` link may name: stored ones, and runtime ones the shape exposes; never content */
-    readonly properties: readonly { readonly name: string; readonly type: unknown }[];
+    /** The properties a `#name` link may name: stored ones, and runtime ones the shape exposes; never content. `values` are a text's closed choices */
+    readonly properties: readonly { readonly name: string; readonly type: unknown; readonly values?: readonly string[] }[];
     /** Its exposed runtime records (a list's `current`), each with the binding of `$.data` its `items` link to; null when they link to none */
     readonly records: readonly { readonly name: string; readonly binding: string | null }[];
     /** The list's or table's `selectable`: its own value, else the shape's default; absent when its shape has none */
@@ -408,6 +408,8 @@ export interface ScopePart {
     /** Whether it lies in a row template: a `#name` link from outside the template does not reach it */
     readonly inRow: boolean;
     readonly commands: readonly string[];
+    /** The keys a command's value may be, for each command whose shape names a map property for it (`commandValues`) */
+    readonly commandValues: Readonly<Record<string, readonly string[]>>;
     /** Its own links, by property: what each `<-x` reads (`{ value: '#title.value' }`), so a link to it that would loop is not offered */
     readonly links: Readonly<Record<string, string>>;
 }
@@ -467,7 +469,13 @@ export interface Scope {
     /** The name a `#name` reference reaches the node by: its `@id`, otherwise its key */
     readonly name: string;
     /** The nearest node above it whose component has commands (`$parent`), with its field children's keys; null when none has */
-    readonly parent: { readonly path: string; readonly component: string; readonly commands: readonly string[]; readonly fields: readonly string[] } | null;
+    readonly parent: {
+        readonly path: string;
+        readonly component: string;
+        readonly commands: readonly string[];
+        readonly commandValues: Readonly<Record<string, readonly string[]>>;
+        readonly fields: readonly string[];
+    } | null;
     /** Every `@id` and key of the app's other nodes: the names a new name of this node must differ from */
     readonly takenNames: readonly string[];
     readonly namedBy: readonly NamedBy[];
@@ -492,12 +500,32 @@ function commandsOf(shapes: Shapes, component: unknown): string[] {
     return Array.isArray(commands) ? commands.filter((command): command is string => typeof command === 'string') : [];
 }
 
-function nameableProperties(shapes: Shapes, component: unknown): { name: string; type: unknown }[] {
-    const found: { name: string; type: unknown }[] = [];
+function nameableProperties(shapes: Shapes, component: unknown): { name: string; type: unknown; values?: string[] }[] {
+    const found: { name: string; type: unknown; values?: string[] }[] = [];
     for (const [name, property] of Object.entries(shapeProperties(shapes, component))) {
         if (!isRecord(property) || name.startsWith('_') || property['kind'] === 'content' || property['type'] === 'node') continue;
         if (property['runtime'] === true && property['exposed'] !== true) continue;
-        found.push({ name, type: property['type'] ?? null });
+        const values = property['values'];
+        const closed = Array.isArray(values) && values.length > 0 && values.every((each) => typeof each === 'string') ? (values as string[]) : undefined;
+        found.push({ name, type: property['type'] ?? null, ...(closed !== undefined && { values: closed }) });
+    }
+    return found;
+}
+
+/**
+ * The keys a command's value may be on a node, for each command its shape lists in `commandValues`: the keys of the
+ * map property it names, read from the node or else the shape's default, as stateui-app's `SUI-ON-VALUE` reads them.
+ * A command whose map is not a literal map on the node or in the shape (a link) is left out
+ */
+function commandValuesOf(shapes: Shapes, node: JsonRecord): Record<string, string[]> {
+    const shape = shapeOf(shapes, node['component']);
+    const named = shape !== undefined && isRecord(shape['commandValues']) ? shape['commandValues'] : {};
+    const found: Record<string, string[]> = {};
+    for (const [command, property] of Object.entries(named)) {
+        if (typeof property !== 'string') continue;
+        const declared = shapeProperties(shapes, node['component'])[property];
+        const map = Object.hasOwn(node, property) ? node[property] : isRecord(declared) ? declared['default'] : undefined;
+        if (isRecord(map)) found[command] = Object.keys(map);
     }
     return found;
 }
@@ -641,6 +669,7 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
                 ...(selectableOf(shapes, placed.node) !== undefined && { selectable: selectableOf(shapes, placed.node) }),
                 inRow: rowOwnerOf(placed, shapes) !== undefined,
                 commands: commandsOf(shapes, placed.node['component']),
+                commandValues: commandValuesOf(shapes, placed.node),
                 links: linksOf(placed.node)
             })),
         row: rowOwner === undefined ? null : { owner: rowOwner.path, binding: itemsBinding(rowOwner.node) },
@@ -651,6 +680,7 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
                       path: around.path,
                       component: String(around.node['component']),
                       commands: commandsOf(shapes, around.node['component']),
+                      commandValues: commandValuesOf(shapes, around.node),
                       fields: Object.entries(isRecord(around.node['children']) ? around.node['children'] : {})
                           .filter(([, child]) => isRecord(child) && typeof child['component'] === 'string' && child['component'].endsWith('Field'))
                           .map(([key]) => key)
