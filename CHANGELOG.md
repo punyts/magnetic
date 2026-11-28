@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Text typed in the inspector survives a revision.** When the page reads a later revision (another window, the agent)
+  or a write answers while a field of the inspector is focused (a property, a name, Set a value, the Save form, an
+  action, the Data section), the redraw keeps the person's text and caret in that field, by its `@id`, and shows the
+  new revision in the others; once the field is left and the saves are written, the fields are drawn from the part, so
+  it shows the server's value, as the Theme and Locale views do. A conflict on the field's own write still shows the
+  app's value at once. Tests: `src/http/typedFields.test.ts`, `e2e/inspector.spec.ts` ("text typed in a property
+  survives a revision from another window, …").
 - **The inspector lets go of a part of the screen just left.** When the live app's route goes to another screen (the
   Screens panel, a link pressed in the app, Back), a selected part of a screen's tree is let go of and the inspector
   says how to select; a part of the app's tree stays selected. Test: `e2e/inspector.spec.ts` ("a part of the screen

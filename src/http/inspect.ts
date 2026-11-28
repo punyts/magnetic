@@ -8,6 +8,7 @@ import { CRUMBS_JS } from './crumbs.js';
 import { SAVE_RECORD_JS } from './saveRecord.js';
 import { COMPUTED_VALUE_JS } from './computedValue.js';
 import { HISTORY_JS } from './history.js';
+import { TYPED_FIELDS_JS } from './typedFields.js';
 import { LOGIC_FUNCTIONS } from '@punyts/stateui-app/core';
 import { localeRefusal } from '../locale/localeFields.js';
 
@@ -74,6 +75,10 @@ import { localeRefusal } from '../locale/localeFields.js';
  *   A conflict or a refusal shows the field as the app holds it; a text typed while its field is being saved is
  *   compared with what is being sent; a server not reached keeps the text as typed and says it was not saved.
  *   A linked text has no Translations: its line says it is not translated.
+ * - Text typed into any field of the inspector that the person has not left is drawn as typed when the fields are
+ *   drawn again (a later revision read, a write's answer), so the text and caret stay and the other fields show the
+ *   new revision; once the field is left and the saves are written, the fields are drawn from the part
+ *   (`typedFields.ts`). A conflict on the field's own write shows the app's value at once.
  * - The library (a panel of the editor beside the rail): drag a component onto the app, or press it and then click
  *   where it goes. Its Layout category starts with the layouts (row, column, grid, adhoc), each dropped as an empty
  *   bordered panel with that layout that takes all of its container (grow 1 in a row or a column, the whole area of an
@@ -88,7 +93,7 @@ import { localeRefusal } from '../locale/localeFields.js';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${COMPUTED_VALUE_JS}${HISTORY_JS}${CRUMBS_JS}${localeRefusal.toString()}
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${COMPUTED_VALUE_JS}${HISTORY_JS}${TYPED_FIELDS_JS}${CRUMBS_JS}${localeRefusal.toString()}
 const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
@@ -172,6 +177,13 @@ let stackRevision = null;
 let historyRun = Promise.resolve();
 /** What sendNodes and sendLocale are given for a write of Undo or Redo: the stacks follow its revision, nothing is added */
 const REPLAY = 'replay';
+/**
+ * Text typed into a field of the inspector that has not been left: the part's path and the values by the field's @id.
+ * A redraw draws them as typed (keepTyped, typedFields.ts), so the person's text and caret stay
+ */
+let typedFields = { path: null, values: {} };
+/** A redraw drew typed text over what the part holds: once the field is left and the saves are written, it is drawn again */
+let redrawLeft = false;
 /** The open name field: { path, typed }, or null. It stays open, with what was typed, when the part is read again */
 let naming = null;
 /** The parts the name line lists, by the index of their button */
@@ -339,8 +351,10 @@ async function sendNodes(operations, step, revision) {
     const response = await fetch(base + '/nodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operations, revision }) });
     const body = await response.json().catch(() => ({}));
     if (response.status === 409) {
-        // The app changed elsewhere: what is shown is read again, and the step back no longer fits
+        // The app changed elsewhere: what is shown is read again, the field written included (what was typed was not
+        // written), and the step back no longer fits
         forgetUndo();
+        typedFields = { path: null, values: {} };
         await reread(true, true);
         says(T['views.changedElsewhere']);
         return undefined;
@@ -356,6 +370,7 @@ async function sendNodes(operations, step, revision) {
     keepStep(step, body.revision);
     shell.revised(body.revision);
     showUndo();
+    redrawWhenSaved();
     says(T['inspect.saved']);
     shell.editorChanged();
     shell.appChanged();
@@ -654,6 +669,37 @@ function leaveField() {
     while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
     if (active instanceof HTMLElement && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) active.blur();
 }
+
+/** The control that has the focus, through the shadow roots that hold it: its tag, type and value; null for none */
+function focusedControl() {
+    let active = document.activeElement;
+    while (active && active.shadowRoot && active.shadowRoot.activeElement) active = active.shadowRoot.activeElement;
+    if (!(active instanceof HTMLElement) || !/^(INPUT|TEXTAREA)$/.test(active.tagName)) return null;
+    return { tag: active.tagName, type: String(active.type || '').toLowerCase(), value: String(active.value) };
+}
+
+/** A field of the selected part typed in: what it holds is drawn as typed until the field is left */
+function noteTyped(id, value) {
+    if (!selected) return;
+    if (typedFields.path !== selected.path) typedFields = { path: selected.path, values: {} };
+    typedFields.values[id] = value;
+}
+
+/**
+ * A field left: what was typed is no longer drawn over the part. When a redraw drew it over a later revision, the
+ * fields are drawn again from the part once the saves sent so far are written, so the field shows the server's value
+ */
+function fieldLeft() {
+    if (focusedControl() === null) typedFields = { path: null, values: {} };
+    else typedFields = { path: typedFields.path, values: {} };
+    redrawWhenSaved();
+}
+function redrawWhenSaved() {
+    if (!redrawLeft || Object.keys(typedFields.values).length > 0 || saveTimers.size > 0) return;
+    redrawLeft = false;
+    void shell.written().then(() => setTimeout(redrawFields, 0));
+}
+document.addEventListener('focusout', () => setTimeout(fieldLeft, 0));
 
 // The Select tool works on the shield over the live app, and the Move tool pans the board from it
 function selecting() { const tool = shell.tool(); return tool === 'select' || tool === 'place'; }
@@ -2366,6 +2412,7 @@ async function sendLocale(code, writes, revision, drop, step) {
     keepStep(step, body.appRevision);
     shell.revised(body.appRevision);
     showUndo();
+    redrawWhenSaved();
     says(T['inspect.saved']);
     shell.editorChanged();
     shell.appChanged();
@@ -2515,7 +2562,13 @@ function orderKept(before, next) {
  * order drawn (a written action in place of the one being made, a part with other sections selected), its children are
  * emptied first, so everything is drawn in the order given
  */
-function writeFields(node) {
+function writeFields(given) {
+    let node = given;
+    if (selected && typedFields.path === selected.path) {
+        const drawn = keepTyped(given, typedFields.values);
+        node = drawn.node;
+        if (drawn.kept) redrawLeft = true;
+    }
     const before = drawnFields;
     drawnFields = node;
     const at = editor.pathOf('propertyFields');
@@ -2639,6 +2692,7 @@ async function select(pathOrPaths) {
     if (saving && saving.path !== path) saving = null;
     if (linking && linking.path !== path) linking = null;
     if (openedEvents.path !== path) openedEvents = { path: null, events: [] };
+    if (typedFields.path !== path) { typedFields = { path: null, values: {} }; redrawLeft = false; }
     selected = { path, info, scope: read.scope, rect: null, label: info.settings.component + ' · ' + lastKey(path) };
     showProperties(info);
     shell.showInspector(true);
@@ -2649,6 +2703,8 @@ async function select(pathOrPaths) {
 
 function unselect() {
     selected = null;
+    typedFields = { path: null, values: {} };
+    redrawLeft = false;
     clearProperties();
     draw();
 }
@@ -2949,6 +3005,7 @@ function onPressed(name) {
  */
 function onRaised(report) {
     if (!report || typeof report.id !== 'string') return;
+    if ((report.event === 'change' || report.event === 'input') && typedBy(focusedControl(), valueOf(report.value))) noteTyped(report.id, valueOf(report.value));
     if (report.event === 'press') { onPressed(report.id); return; }
     if (report.id === 'nameField' && (report.event === 'change' || report.event === 'input')) {
         if (naming) naming.typed = valueOf(report.value);

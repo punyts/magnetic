@@ -166,6 +166,39 @@ test.describe('The inspector', () => {
         expect((await settingsOf(page, two))['_text']).toBe('Dos');
     });
 
+    test("text typed in a property survives a revision from another window, with its caret, and takes the app's value once left", async ({ page }) => {
+        // Arrange: One selected, its Text typed into and saved, the focus still in the field
+        const one = await pathOf(page, 'One');
+        const two = await pathOf(page, 'Two');
+        await select(page, 'One');
+        const text = panel().getByRole('textbox', { name: 'Text', exact: true });
+        await text.click();
+        await text.press('End');
+        await text.pressSequentially(' more');
+        await expect.poll(async () => (await settingsOf(page, one))['_text']).toBe('One more');
+
+        // Act: another window changes the part's text and its alignment, and Two; the page reads that revision
+        await writeElsewhere(page, [{ op: 'set', path: `${one}._text`, value: 'Uno' }, { op: 'set', path: `${one}.align`, value: 'center' }, { op: 'set', path: `${two}._text`, value: 'Dos' }]);
+        await expect(editor.app.getByText('Dos', { exact: true })).toBeVisible();
+
+        // Assert: the field keeps the text typed and the focus, the other field shows the new revision
+        await expect(panel().getByRole('combobox', { name: 'Align', exact: true })).toHaveValue('center');
+        await expect(text).toHaveValue('One more');
+        await expect(text).toBeFocused();
+
+        // Act and Assert: typing goes on at the caret, after "One more"
+        await text.pressSequentially('!');
+        await expect(text).toHaveValue('One more!');
+        await expect.poll(async () => (await settingsOf(page, one))['_text']).toBe('One more!');
+
+        // Act and Assert: another change while typing, then the field left: it shows the app's value
+        await writeElsewhere(page, [{ op: 'set', path: `${one}._text`, value: 'Una' }, { op: 'set', path: `${two}._text`, value: 'Dosa' }]);
+        await expect(editor.app.getByText('Dosa', { exact: true })).toBeVisible();
+        await expect(text).toHaveValue('One more!');
+        await text.blur();
+        await expect(text).toHaveValue('Una');
+    });
+
     test('Cancel leaves the name as it was, another change of the page drops Undo, and a part a rule names is not renamed', async ({ page }) => {
         // Arrange
         const one = await pathOf(page, 'One');
