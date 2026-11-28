@@ -587,6 +587,40 @@ describe("The editor's view routes", () => {
             expect((await readOf(id))['languages']).toEqual([]);
         });
 
+        it('should set the default language, and refuse one that holds translations, a bad code, an old revision and a body without a revision, reporting no text', async () => {
+            // Arrange: an app written in German with a French translation, and no default language named
+            const created = await tool(tools, 'ui_app_create', { name: 'deutsch', app: { _title: 'Laden' }, home: { component: 'panel', children: { title: { component: 'text', _text: 'Bestellungen' } } } });
+            const id = created['id'] as string;
+            await tool(tools, 'ui_locale_write', { app: 'deutsch', screen: 'home', language: 'fr', expectedRevision: await revisionOf('deutsch'), operations: [{ op: 'set', path: 'root.children.title._text', value: 'Commandes' }] });
+            const start = await revisionOf('deutsch');
+            const before = await readOf(id);
+            reported.length = 0;
+
+            // Act
+            const set = await postTo(id, { revision: start, default: 'de' });
+            const after = await readOf(id);
+            const again = await postTo(id, { revision: set.body['appRevision'], default: 'de' });
+            const translated = await postTo(id, { revision: set.body['appRevision'], default: 'fr' });
+            const badCode = await postTo(id, { revision: set.body['appRevision'], default: 'German' });
+            const old = await postTo(id, { revision: start, default: 'es' });
+            const noRevision = await postTo(id, { default: 'es' });
+
+            // Assert: named, and the French translation stays a translation
+            expect(before).toMatchObject({ locale: 'en', localeSet: false, languages: ['fr'] });
+            expect(set).toEqual({ status: 200, body: { appRevision: start + 1, warnings: [] } });
+            expect((await bodyOf('deutsch'))['locale']).toBe('de');
+            expect(after).toMatchObject({ locale: 'de', localeSet: true, languages: ['fr'] });
+            expect(again).toEqual({ status: 200, body: { appRevision: start + 1, warnings: [] } });
+            expect(translated.status).toBe(400);
+            expect(translated.body['errors'][0]).toMatchObject({ code: 'SUI-LOCALE-BASE' });
+            expect(badCode.status).toBe(400);
+            expect(old.status).toBe(409);
+            expect(noRevision.status).toBe(400);
+            expect(await revisionOf('deutsch')).toBe(start + 1);
+            expect(reported.filter((line) => line.includes('"view":"locale"'))).toHaveLength(2);
+            for (const line of reported) for (const text of ['Bestellungen', 'Commandes', 'Laden']) expect(line).not.toContain(text);
+        });
+
         it('should remove the translations whose texts are gone in two trees and two languages, and then save a translation', async () => {
             // Arrange: German on the app node and French on home, each beside a translation whose text is gone, written past the tools' checks
             const created = await tool(tools, 'ui_app_create', { name: 'gone', app: { _title: 'Gone' }, home: { component: 'panel', children: { title: { component: 'text', _text: 'Orders' } } } });

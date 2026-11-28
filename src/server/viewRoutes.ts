@@ -92,8 +92,8 @@ class Refused extends Error {
  *   it is (a theme's tokens, a module's unit, a new model) answers none.
  * - `GET locale`: the app's texts, each with its translations by language and the components' own, the count of linked
  *   texts, and the translations whose text is gone (`localeInfo`). `POST locale` (at the app's revision, answering
- *   `appRevision`): translations of one tree set or removed, a language removed, or the translations whose text is
- *   gone removed (`changeLocale`).
+ *   `appRevision`): translations of one tree set or removed, a language removed, the translations whose text is gone
+ *   removed, or the app's default language set (`changeLocale`).
  * - `GET kept?view=statenet` and `POST kept`: where the person left the view of this app (`EditorViews`).
  */
 export function viewRoutes(context: ViewRouteContext) {
@@ -500,8 +500,10 @@ export function viewRoutes(context: ViewRouteContext) {
      * A change of the app's translations, at the revision the page holds (400 without one; a conflict is the tool's
      * 409): `writes`, 1 to `MAX_LOCALE_WRITES` set or remove operations of one tree in one language; `remove: true`,
      * the language taken out of every tree that holds it; or `removeStale: true`, every translation whose text is gone
-     * taken out. A removal is one `ui_locale_write` per tree and language, `MAX_LOCALE_WRITES` paths at a time, chained by
-     * the revision each answers. A language is a `LANGUAGE_CODE` other than the app's default
+     * taken out; or `default`, the language the app's texts are written in, set through `ui_app_configure` (a language
+     * that holds translations is refused there with `SUI-LOCALE-BASE`). A removal is one `ui_locale_write` per tree and
+     * language, `MAX_LOCALE_WRITES` paths at a time, chained by the revision each answers. A language is a
+     * `LANGUAGE_CODE`, and one translated is other than the app's default
      */
     async function changeLocale(place: ViewPlace, body: JsonRecord): Promise<JsonRecord> {
         const revision = body['revision'];
@@ -521,6 +523,15 @@ export function viewRoutes(context: ViewRouteContext) {
             let at = revision;
             for (const group of groups.values()) at = await removeChained(place, at, group.tree, group.language, group.paths);
             return { appRevision: at, removed: stale.length };
+        }
+        if (body['default'] !== undefined) {
+            const chosen = body['default'];
+            if (!isLanguageCode(chosen)) throw new Refused(400, 'Name the default language by a code such as "de" or "pt-BR".');
+            if (app.revision !== revision) throw new Refused(409, 'The app changed since it was read.');
+            // Already the app's own: nothing to write
+            if (appBody['locale'] === chosen) return { appRevision: revision, warnings: [] };
+            const written = await call(place.services, 'ui_app_configure', { name: app.name, expectedRevision: revision, locale: chosen });
+            return { appRevision: written['revision'], warnings: shownWarnings(written) };
         }
         const language = body['language'];
         if (!isLanguageCode(language)) throw new Refused(400, 'Name the language by a code such as "de" or "pt-BR".');

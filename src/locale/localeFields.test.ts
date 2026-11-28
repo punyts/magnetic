@@ -15,7 +15,7 @@ function row(tree: string, part: string, values: Record<string, string> = {}, li
 }
 
 function answer(rows: LocaleAnswerRow[], languages: string[] = ['de', 'fr'], stale: { count: number }[] = []): LocaleAnswer {
-    return { locale: 'en', languages, trees: [{ tree: 'app', title: '' }, { tree: 'home', title: 'Home' }, { tree: 'cart', title: 'Cart' }], rows, linked: 2, stale };
+    return { locale: 'en', localeSet: false, languages, trees: [{ tree: 'app', title: '' }, { tree: 'home', title: 'Home' }, { tree: 'cart', title: 'Cart' }], rows, linked: 2, stale };
 }
 
 describe("The Locale view's fields", () => {
@@ -112,6 +112,21 @@ describe("The Locale view's fields", () => {
         expect(gone).toMatchObject({ newLanguage: '', noOther: true });
         expect(LOCALE_LANGUAGES.length).toBeGreaterThanOrEqual(30);
         expect(LOCALE_LANGUAGES.every((code) => LANGUAGE_CODE.test(code))).toBe(true);
+    });
+
+    it('should offer as the default the default (not set while the app names none), the languages added and those offered, none that holds translations', () => {
+        // Arrange: German holds translations; Japanese is held by the page
+        const read = answer([row('home', 'title', { de: 'Titel' })], ['de']);
+
+        // Act
+        const unset = localeFields(read, { ...first, added: ['ja', 'pt-BR'] }, EN, nameOf);
+        const set = localeFields({ ...read, locale: 'fr', localeSet: true }, first, EN, nameOf);
+
+        // Assert
+        expect(unset['defaultLanguage']).toBe('en');
+        expect(unset['defaultOptions']).toEqual({ en: { _label: 'English (not set)' }, ja: { _label: 'ja' }, 'pt-BR': { _label: 'pt-BR' }, fr: { _label: 'French' } });
+        expect(set['defaultLanguage']).toBe('fr');
+        expect(set['defaultOptions']).toEqual({ fr: { _label: 'French' }, en: { _label: 'English' }, ja: { _label: 'ja' } });
     });
 
     it('should add the language chosen or the code typed, and refuse a code of another shape or the default', () => {

@@ -187,6 +187,30 @@ async function seedLocaleApp({ user, app }) {
 }
 
 /**
+ * POST /locale-plain: a dev user's app written in German with no translations and no default language named, as the
+ * agent would make it: { user, app } makes the app `app` (title "Laden") whose home screen has the heading
+ * "Bestellungen" and a search box left at the component's own texts. Answers { id }
+ */
+async function seedLocalePlain({ user, app }) {
+    const id = await devUserId(user);
+    if (id === undefined) throw new Error(`${user} has not signed in`);
+    const run = await toolsOf(id);
+    const created = await run('ui_app_create', {
+        name: app,
+        app: { _title: 'Laden' },
+        home: {
+            component: 'panel',
+            layout: { type: 'column', gap: 'md' },
+            children: {
+                title: { component: 'text', textRole: 'heading', element: 'h2', _text: 'Bestellungen' },
+                search: { component: 'searchBox' }
+            }
+        }
+    });
+    return { id: created.id };
+}
+
+/**
  * POST /locale-stale: translations whose texts are gone in a Locale seed's app (POST /locale-app), as a change of a
  * library component under the stored app leaves them: { user, app } writes, past the tools' checks, a German text of a
  * node "gone" under the app node (two translations) and a French text of a node "old" on the screen cart (one)
@@ -244,7 +268,7 @@ const checkouts = new Map();
 
 // For the tests only, on loopback: who the mock provider signs in next (POST /person with the person's claims), the
 // invites emailed so far (GET /mail), a dev user's dataset (POST /dataset), logic module (POST /module) and app with
-// translations (POST /locale-app) with translations whose texts are gone (POST /locale-stale) or of a toast the agent
+// translations (POST /locale-app) or none, written in German (POST /locale-plain), with translations whose texts are gone (POST /locale-stale) or of a toast the agent
 // removed (POST /locale-toast), and a node of
 // their copy of the editor (POST /editor-node)
 const control = createServer((request, response) => {
@@ -305,8 +329,8 @@ const control = createServer((request, response) => {
                 (made) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(made)),
                 (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
             );
-        } else if (request.method === 'POST' && request.url === '/locale-app') {
-            seedLocaleApp(JSON.parse(body)).then(
+        } else if (request.method === 'POST' && (request.url === '/locale-app' || request.url === '/locale-plain')) {
+            (request.url === '/locale-app' ? seedLocaleApp : seedLocalePlain)(JSON.parse(body)).then(
                 (made) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(made)),
                 (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
             );

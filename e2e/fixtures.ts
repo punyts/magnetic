@@ -77,6 +77,16 @@ export async function seedLocaleApp(seed: { user: string; app: string }): Promis
 }
 
 /**
+ * Makes a dev user an app written in German with no translations and no default language named: the heading
+ * "Bestellungen" and a search box left at the component's own texts. Answers the app's id
+ */
+export async function seedLocalePlain(seed: { user: string; app: string }): Promise<string> {
+    const response = await fetch(`${CONTROL}/locale-plain`, { method: 'POST', body: JSON.stringify(seed) });
+    expect(response.status, response.status === 200 ? '' : await response.text()).toBe(200);
+    return ((await response.json()) as { id: string }).id;
+}
+
+/**
  * Gives a Locale seed's app (seedLocaleApp) translations whose texts are gone, as a library change under the stored app
  * leaves them: two German ones on the app node and a French one on the screen cart
  */

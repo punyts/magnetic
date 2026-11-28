@@ -11,6 +11,8 @@ export interface LocaleAnswerRow {
 /** What the page script reads of `GET views/locale` */
 export interface LocaleAnswer {
     readonly locale: string;
+    /** Whether the app names its default language: when it does not, its texts are taken to be in `en` */
+    readonly localeSet: boolean;
     readonly languages: readonly string[];
     readonly trees: readonly { readonly tree: string; readonly title: string }[];
     readonly rows: readonly LocaleAnswerRow[];
@@ -54,7 +56,8 @@ export function languageToAdd(chosen: string, typed: string, locale: string, pat
  * The Locale view's page fields (src/locale/LocalePage.ts) from the read and the person's choices: the languages with how
  * many texts each has translated (the default marked Default, a language the person added and the app does not hold yet
  * marked as saved with its first translation), Add a language's choices (the languages offered, less the default and
- * those held, and Another code, keyed `other`), the choices of the texts list, the rows that show and why none does
+ * those held, and Another code, keyed `other`), the default language's choices (the default, named as not set while
+ * the app names none, then the languages added and offered, less those that hold translations), the choices of the texts list, the rows that show and why none does
  * (for the whole app, or for the place Where names), the stale and linked lines. Each language but the default has a
  * Translate and a Remove button named with the language. The language to translate into is never the default: a
  * choice of a language neither the app nor the person holds falls back to the first. A text with the component's own translation
@@ -87,6 +90,12 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
     for (const code of choice.offered) if (code !== answer.locale && !languages.includes(code)) addOptions[code] = { _label: nameOf(code) };
     addOptions['other'] = { _label: texts['views.locale.other'] ?? '' };
     const newLanguage = Object.hasOwn(addOptions, choice.newLanguage) ? choice.newLanguage : '';
+    // The default language: the one the app has (not set while it names none), the languages the person added and the ones
+    // offered, none that holds translations
+    const defaultOptions: Record<string, { _label: string }> = {
+        [answer.locale]: { _label: answer.localeSet ? nameOf(answer.locale) : fill(texts['views.locale.notSet'] ?? '', { name: nameOf(answer.locale) }) }
+    };
+    for (const code of [...choice.added, ...choice.offered]) if (!Object.hasOwn(defaultOptions, code) && !saved.includes(code)) defaultOptions[code] = { _label: nameOf(code) };
     const language = languages.includes(choice.language) ? choice.language : (languages[0] ?? '');
     const titles = new Map(answer.trees.map((tree) => [tree.tree, tree.tree === 'app' ? (texts['views.locale.appNode'] ?? '') : tree.title || tree.tree]));
     const whereOptions: Record<string, { _label: string }> = { all: { _label: texts['views.locale.all'] ?? '' } };
@@ -123,6 +132,8 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
         addOptions,
         newLanguage,
         noOther: newLanguage !== 'other',
+        defaultLanguage: answer.locale,
+        defaultOptions,
         stale: fill(texts['views.locale.stale'] ?? '', { count: answer.stale.reduce((sum, path) => sum + path.count, 0) }),
         noStale: answer.stale.length === 0,
         language,

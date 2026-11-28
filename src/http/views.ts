@@ -38,7 +38,8 @@ import { COMMANDS_TEXT_JS } from './pressActions.js';
  *   the side, moved to the other lane or deleted; New makes one. The screens' handlers, which run in the browser, are
  *   listed below.
  * - **Locale**: the app's languages, each with how many of its texts are translated (the default marked Default), with
- *   Add a language (held by the page until its first translation) and Remove (after a confirm), and the texts, each
+ *   Add a language (held by the page until its first translation) and Remove (after a confirm), the default language
+ *   (the language the app's texts are written in, chosen among those with no translations), and the texts, each
  *   with its translation in the language picked to translate into, typed in place and saved when left or after a pause, filtered by
  *   where it is and to the missing ones, a hundred at a time; a line says how many translations name texts that are
  *   gone, with Remove them, and how many linked texts follow their data.
@@ -1475,6 +1476,7 @@ function localeHeard(name, payload) {
         case 'addLanguage': addLanguage(); return;
         case 'removeLanguage': if (typeof value === 'string' && value) void removeLanguage(value); return;
         case 'removeStale': void removeStale(); return;
+        case 'setDefault': if (typeof value === 'string' && value) void setDefault(value); return;
         case 'translation': if (payload && typeof payload === 'object') translationTyped(payload); return;
         default:
     }
@@ -1519,6 +1521,28 @@ async function removeLanguage(code) {
     const answer = await change('locale', { language: code, remove: true }, loadLocale);
     localeChoice.added = localeChoice.added.filter((each) => each !== code);
     if (answer) await loadLocale();
+}
+
+/**
+ * The default language chosen: the language the app's texts are written in, which moves no text. The translations
+ * waiting are saved first, so one in that language refuses it. A language the page held is the default from now on,
+ * and the old default, which holds no translation, leaves the list. A language with translations is refused, said in
+ * the person's words, and the choice shows the default again
+ */
+async function setDefault(code) {
+    if (!locale || code === locale.locale) return;
+    flushTranslations();
+    do await shell.written(); while (translationsSaving > 0);
+    if (!locale || code === locale.locale) return;
+    const answer = await change('locale', { default: code }, loadLocale);
+    if (!answer) {
+        const first = lastRefusal.find((error) => error && error.severity !== 'warning');
+        if (first && first.code === 'SUI-LOCALE-BASE') says(fill(T['views.locale.refused.default'], { name: languageName(code) }), true);
+        pageWrite({ defaultLanguage: locale.locale });
+        return;
+    }
+    localeChoice.added = localeChoice.added.filter((each) => each !== code);
+    await loadLocale();
 }
 
 /** Remove them: every translation whose text is gone */

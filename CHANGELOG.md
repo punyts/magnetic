@@ -1,6 +1,19 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A person names the language their app is written in, in the Locale view.** Below Add a language, "The app's texts
+  are written in" (`defaultLanguage`, heard as `setDefault`) offers the app's default (named "English (not set)" while
+  the app has none), the languages held by the page and the common languages, less every language that holds
+  translations (`defaultOptions` in `src/locale/localeFields.ts`). Choosing one moves no text: the translations waiting
+  are saved first, then `POST /edit/<appId>/views/locale` with `{ revision, default }` sets it through
+  `ui_app_configure` (`src/server/viewRoutes.ts`; a bad code answers 400, an old revision 409, the same language writes
+  nothing). The chosen language becomes the Default row and leaves Add a language and Translate into; one that holds
+  translations is refused with `SUI-LOCALE-BASE`, said as `views.locale.refused.default`. New texts
+  `views.locale.writtenIn`, `notSet` and `refused.default` in en/de/fr/es. The run page of an app written in German
+  shows a visitor whose Magnetic language is English the German texts, the components' built-in ones included (Risk 5
+  needed no fallback). Tests: `src/locale/localeFields.test.ts` (the choices), `src/locale/LocalePage.test.ts` (the
+  control and its texts), `src/server/viewRoutes.test.ts` (set, refused, reported without text), and "names the
+  language an app with no translations is written in" in `e2e/locale-view.spec.ts` (desktop and phone).
 - **Fix: a translation in the Locale view is saved when its field is left, and no redraw, conflict or Remove loses it
   or brings a removed language back.**
   - Leaving the field saves at once: the field's own `blur` (`typedField` in `src/http/views.ts`), since a focusout

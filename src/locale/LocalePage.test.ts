@@ -92,4 +92,21 @@ describe("The Locale view's page", () => {
         expect(LOCALE_TOUCH_SIZES.control.sm).toContain('44px');
         expect(LOCALE_TOUCH_SIZES.control.md).toContain('44px');
     }, 60_000);
+
+    it('should let a person choose the language the app is written in, below Add a language and above the texts, in every language', async () => {
+        // Act
+        const served = await fetch(`${magnetic.origin}/assets/locale.json`, { headers: { Cookie: alice } });
+        const home = ((await served.json()) as { document: { screens: { home: { root: Record<string, any>; locales: Record<string, Record<string, any>> } } } }).document.screens.home;
+        const children = home.root['children'];
+
+        // Assert: one choice, heard as the default chosen, a line of its own in the page's column
+        expect(children['defaultLanguage']).toEqual({ component: 'selectField', _label: 'The app’s texts are written in', '<-options': '$.data.locale.defaultOptions', '<-value': '$.data.locale.defaultLanguage', '@id': 'defaultLanguage' });
+        expect(LOCALE_HEARING['defaultLanguage.change']).toEqual({ name: 'setDefault' });
+        const order = Object.keys(children);
+        expect(order.indexOf('add')).toBeLessThan(order.indexOf('defaultLanguage'));
+        expect(order.indexOf('defaultLanguage')).toBeLessThan(order.indexOf('textsTitle'));
+        expect(home.locales['de']).toMatchObject({ children: { defaultLanguage: { _label: 'Die Texte der App sind geschrieben auf' } } });
+        expect(home.locales['fr']).toMatchObject({ children: { defaultLanguage: { _label: 'Les textes de l’app sont écrits en' } } });
+        expect(home.locales['es']).toMatchObject({ children: { defaultLanguage: { _label: 'Los textos de la app están escritos en' } } });
+    }, 60_000);
 });

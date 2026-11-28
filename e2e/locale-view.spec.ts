@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { EditorPage, canvasPage, expect, seedLocaleApp, seedLocaleStale, seedLocaleToast, signIn, test, uniqueName } from './fixtures.js';
+import { EditorPage, canvasPage, expect, seedLocaleApp, seedLocalePlain, seedLocaleStale, seedLocaleToast, signIn, test, uniqueName } from './fixtures.js';
 
 const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 1440) < 760;
 
@@ -399,5 +399,50 @@ test.describe('The Locale view', () => {
         await expect(into).toHaveValue('de');
         await expect(localePage.getByRole('textbox', { name: 'title in German', exact: true })).toHaveValue('Bestellungen');
         await expect(localePage.getByRole('textbox', { name: 'heading in French', exact: true })).toHaveCount(0);
+    });
+});
+
+test.describe("The Locale view's default language", () => {
+    test('names the language an app with no translations is written in, which its run page shows a visitor who prefers English, built-in texts included', async ({ context, page }, info) => {
+        // Arrange: alice's app written in German, with no translations and no default language named
+        await signIn(context, 'alice');
+        await page.goto('/');
+        const appId = await seedLocalePlain({ user: 'alice', app: uniqueName(info, 'laden') });
+        const editor = new EditorPage(page);
+        await editor.goto(appId);
+        await editor.closeLibrary();
+        const localePage = canvasPage(page, 'Locale');
+        const writtenIn = localePage.getByRole('combobox', { name: 'The app’s texts are written in' });
+        await pickView(editor, page, 'Locale');
+        await expect(writtenIn).toHaveValue('en');
+        await expect(writtenIn.locator('option:checked')).toHaveText('English (not set)');
+
+        // Act: German chosen, without adding it first
+        await writtenIn.selectOption({ label: 'German' });
+
+        // Assert: German is the Default row and the only one; it is neither added nor translated into
+        await expect(localePage.getByText('German · de')).toBeVisible();
+        await expect(localePage.getByText('English · en')).toHaveCount(0);
+        await expect(localePage.getByText('Default', { exact: true })).toBeVisible();
+        await expect(writtenIn).toHaveValue('de');
+        await expect(writtenIn.locator('option:checked')).toHaveText('German');
+        await expect(localePage.getByRole('combobox', { name: 'Add a language' }).locator('option', { hasText: /^German$/ })).toHaveCount(0);
+        await expect(localePage.getByRole('combobox', { name: 'Add a language' }).locator('option', { hasText: /^English$/ })).toHaveCount(1);
+        await expect(localePage.getByRole('combobox', { name: 'Translate into' }).locator('option', { hasText: /^German$/ })).toHaveCount(0);
+        await expect(localePage.getByText('Add a language to translate the app’s texts')).toBeVisible();
+        // Kept by the app: read again, German is the default
+        await editor.goto(appId);
+        await pickView(editor, page, 'Locale');
+        await expect(canvasPage(page, 'Locale').getByRole('combobox', { name: 'The app’s texts are written in' })).toHaveValue('de');
+
+        // Act: the run page, in alice's browser, which asks for English
+        await page.goto(`/apps/${appId}`);
+        const app = page.locator('#alone');
+
+        // Assert: the app's own texts, and the search box's built-in placeholder, in German
+        await expect(page.locator('body')).toHaveAttribute('data-locale', 'en');
+        await expect(app.getByText('Bestellungen', { exact: true })).toBeVisible();
+        await expect(app.locator('input[placeholder="Suchen"]')).toBeVisible();
+        await expect(app.locator('input[placeholder="Search"]')).toHaveCount(0);
     });
 });

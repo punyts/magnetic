@@ -22,7 +22,8 @@ const L = '$.data.locale';
 /**
  * What the page script hears of the Locale view (src/http/raised.ts): a language's Translate picks it to translate
  * into and its Remove removes it, Add a language adds the language chosen (or typed as Another code, which the choice
- * shows), Remove them removes the stale translations, the three choices of the texts list change what it shows, a
+ * shows), Remove them removes the stale translations, the default language's choice names the language the app's texts
+ * are written in, the three choices of the texts list change what it shows, a
  * translation typed comes with its row, and Show more shows the next rows
  */
 export const LOCALE_HEARING: Hearing = {
@@ -34,6 +35,7 @@ export const LOCALE_HEARING: Hearing = {
     'languageTranslate.press': { name: 'translate', from: 'row.id' },
     'languageRemove.press': { name: 'removeLanguage', from: 'row.id' },
     'removeStale.press': { name: 'removeStale' },
+    'defaultLanguage.change': { name: 'setDefault' },
     'translationValue.change': { name: 'translation', from: 'row', merge: 'value' },
     'language.change': { name: 'pickLanguage' },
     'where.change': { name: 'pickWhere' },
@@ -110,13 +112,14 @@ function textRow(): Record<string, unknown> {
  *   translated, Default, or that it is saved with its first translation), `translate` and `remove` (the names of its
  *   buttons), `isDefault`, `notDefault`, `saved` (false for a language the page holds until its first translation)),
  *   `addOptions` (Add a language's choices: never the default or a language held, and Another code) with `newLanguage`,
- *   `otherLanguage` and `noOther`, `stale` with `noStale`, `language` with
+ *   `otherLanguage` and `noOther`, `defaultLanguage` with `defaultOptions` (the default, then the languages added and
+ *   offered that hold no translations), `stale` with `noStale`, `language` with
  *   `languageOptions` (never the default), `where` with `whereOptions` (`all`, `app`, `screen-<name>`), `onlyMissing`,
  *   `rows` (one record per text shown: `id` its tree and path, `where`, `part`, `base`, `value`, `label`,
  *   `placeholder` the component's own translation, `shown` its where and part in a line), `hasRows` with `noRows`,
  *   `empty` (why no row shows), `noMore`, `linked` with `noLinked`, `status`, `refusal` with `noRefusal`, and `noBack`.
  * - It hears `translate` and `removeLanguage` with a language's code, `chooseNew` with Add a language's choice (and
- *   keeps it and the code typed), `addLanguage`, `removeStale`, `translation` with a text's row and the value typed,
+ *   keeps it and the code typed), `addLanguage`, `removeStale`, `setDefault` with the default language chosen, `translation` with a text's row and the value typed,
  *   `pickLanguage`, `pickWhere` and `pickMissing` with the choice's value, `more`, and `back` (to Statenet).
  */
 export const LOCALE: PageSpec = pageSpec({
@@ -135,6 +138,8 @@ export const LOCALE: PageSpec = pageSpec({
             newLanguage: '',
             otherLanguage: '',
             noOther: true,
+            defaultLanguage: 'en',
+            defaultOptions: { en: { _label: 'English (not set)' }, fr: { _label: 'French' } },
             language: 'de',
             languageOptions: { de: { _label: 'German' } },
             where: 'all',
@@ -156,6 +161,8 @@ export const LOCALE: PageSpec = pageSpec({
             field('newLanguage', 'string', ''),
             field('otherLanguage', 'string', ''),
             field('noOther', 'boolean', true),
+            field('defaultLanguage', 'string', ''),
+            field('defaultOptions', 'object', {}),
             field('stale', 'string', ''),
             field('noStale', 'boolean', true),
             field('language', 'string', ''),
@@ -229,6 +236,8 @@ export const LOCALE: PageSpec = pageSpec({
                             addLanguage: { component: 'button', variant: 'outline', _title: t['views.locale.addButton'], '@id': 'addLanguage' }
                         }
                     },
+                    // The language the app's texts are written in: naming it moves no text
+                    defaultLanguage: { component: 'selectField', _label: t['views.locale.writtenIn'], '<-options': `${L}.defaultOptions`, '<-value': `${L}.defaultLanguage`, '@id': 'defaultLanguage' },
                     textsTitle: { component: 'text', textRole: 'label', _text: t['views.locale.texts'] },
                     choices: {
                         component: 'panel',
