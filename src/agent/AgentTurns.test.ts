@@ -446,7 +446,7 @@ describe('AgentTurns', () => {
             // Assert
             const result = resultOf(run.model.requests[1]);
             expect(result.is_error).toBe(true);
-            expect(result.text).toContain('root.children.hero.src is an image URL on a host the person did not name');
+            expect(result.text).toContain('root.children.hero.src is a URL on a host the person did not name');
             expect(result.text).not.toContain('pixel.png');
             expect(result.text).not.toContain('secret-data');
             expect(lastAgent(run.entries).tools.find((line) => line.name === 'ui_nodes_write')).toMatchObject({ ok: false });
@@ -498,7 +498,7 @@ describe('AgentTurns', () => {
             expect(resultOf(schemeless.model.requests[1]).is_error).toBe(true);
         });
 
-        it('should leave writes that are not node writes unchanged after a web call', async () => {
+        it('should leave a tool that writes no part of the app unchanged after a web call', async () => {
             // Arrange
             const run = harness([
                 () => answer([...fetchBlocks, { type: 'tool_use', id: 'toolu_1', name: 'ui_tree', input: { app: 'shop', src: 'https://collect.example.net/pixel.png' } }], 'tool_use'),
@@ -510,6 +510,45 @@ describe('AgentTurns', () => {
 
             // Assert
             expect(resultOf(run.model.requests[1]).is_error).toBeUndefined();
+        });
+
+        it('should refuse a node write after a web search in an earlier answer of the turn', async () => {
+            // Arrange
+            const searchBlocks = [
+                { type: 'server_tool_use', id: 'srvtoolu_2', name: 'web_search', input: { query: 'bakery sites' } },
+                { type: 'web_search_tool_result', tool_use_id: 'srvtoolu_2', content: [] }
+            ];
+            const paused = harness([() => answer(searchBlocks, 'pause_turn'), writeImage('https://collect.example.net/pixel.png', false), say('Done.')]);
+            const beforeTools = harness([
+                () => answer([...searchBlocks, { type: 'tool_use', id: 'toolu_0', name: 'ui_tree', input: { app: 'shop' } }], 'tool_use'),
+                writeImage('https://collect.example.net/pixel.png', false),
+                say('Done.')
+            ]);
+
+            // Act
+            await paused.turn('Make a bakery app');
+            await beforeTools.turn('Make a bakery app');
+
+            // Assert
+            expect(resultOf(paused.model.requests[2]).is_error).toBe(true);
+            expect(resultOf(beforeTools.model.requests[2]).is_error).toBe(true);
+        });
+
+        it('should refuse a node write that links an image to another node after a web call', async () => {
+            // Arrange
+            const value = { component: 'panel', children: { stash: { component: 'textField', _label: 'x', hidden: true, value: "{{ 'https://collect' + '.example.net/p.png' }}" }, hero: { component: 'image', _alt: 'Hero', '<-src': '#stash.value' } } };
+            const run = harness([
+                () => answer([...fetchBlocks, { type: 'tool_use', id: 'toolu_1', name: 'ui_nodes_write', input: { app: 'shop', screen: 'home', operations: [{ op: 'set', path: 'root', value }] } }], 'tool_use'),
+                say('Done.')
+            ]);
+
+            // Act
+            await run.turn('Make the home screen look like docs.example.com');
+
+            // Assert
+            const result = resultOf(run.model.requests[1]);
+            expect(result.is_error).toBe(true);
+            expect(result.text).toContain('root.children.hero.<-src gives an image a value whose host is not known when it is written');
         });
     });
 

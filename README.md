@@ -608,14 +608,23 @@ workspace, and stops when you sign out of that browser.
     the tools off, and `agentWebDomains` narrows them to its sites (`allowed_domains`); a stored site that is not a
     host name is dropped, and a list with none left turns the tools off.
   - **Images after a web call** (`src/agent/imageHosts.ts`). In a turn in which the API ran `web_fetch` or
-    `web_search`, a node write (`ui_app_create`, `ui_screen_create`, `ui_nodes_write`, `ui_composed_write`,
-    `ui_pattern_write`) is refused when an image URL in it is on a host the person did not name in this turn's
-    request, so a page cannot have the agent place an image whose URL carries data out. Image URLs are the values of
-    the properties components load by themselves (`src`, `poster`, `tiles`, nested items included) and every string
-    of pattern params. A named host is the host of a URL or a bare host name in the request; its subdomains count, and
-    a leading `www.` is ignored. A `data:` URL and a path of the app itself pass, as the app page allows them. The
-    refusal is a tool error naming the property path, never the URL, and is reported as `Tool refused` with the tool
-    name only. Other writes, and turns without a web call, are unchanged.
+    `web_search` (in any answer of the turn), a write is refused when it could have a page load an image from a host
+    the person did not name in this turn's request, so a page cannot have the agent place an image whose URL carries
+    data out. The checked tools are the node writes (`ui_app_create`, `ui_screen_create`, `ui_nodes_write`,
+    `ui_composed_write`, `ui_pattern_write`) and the writes that reach an image without one (`ui_logic_write`,
+    `ui_data_write`, `ui_state_set`, `ui_app_configure`). Any string in them that the browser reads as a URL on an
+    unnamed host is refused, whatever its key, as a link can carry it to an image; text that only mentions a URL
+    passes. Where a value reaches an image property (`src`, `poster`, `tiles`, the list a catalog test keeps in step
+    with the catalog's `url` properties; a string-typed one such as `tiles` is listed by hand), a value whose host
+    cannot be known when written is refused too: a `{{ }}` template (also in pattern params), a `<-` link to a node
+    (`#name.path`, `.path`; links to `$.data` and `$row` pass, as those writes are checked) and a command (`on` or
+    a logic rule) that sets it from a path or template. A named host is the host of a URL in the request, or a bare
+    host name outside its URLs taken whole (`my_blog.blogspot.com` names nothing) and as punycode; its subdomains
+    count, and a leading `www.` is ignored. A `data:` URL and a path of the app itself pass, as the app page allows
+    them. The refusal is a tool error naming the property path and why, never the URL, and is reported as
+    `Tool refused` with the tool name only. Turns without a web call are unchanged. Limit: a template that builds a
+    URL from parts and is written to a data field or node property an image links to (a command whose target is not
+    an image property) is not caught.
   - The browser tools (`ui_preview`, `ui_screenshot`, `ui_interact`) run in one headless Chromium per server, a
     context per workspace that signs in with an agent session (`src/agent/AgentSessions.ts`): a token in this
     server's memory, set as the `magnetic_agent` cookie, good only for the views of that workspace's apps and only

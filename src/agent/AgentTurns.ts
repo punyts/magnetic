@@ -383,7 +383,7 @@ export class AgentTurns {
         // call beside client tool calls runs only after their results go back)
         const webCalls = new Map<string, { readonly name: string; readonly summary: string; readonly host: string | undefined }>();
         const webSeen = new Set<string>();
-        // The hosts the person named in this turn's request: after a web call, the only hosts a node write may take images from
+        // The hosts the person named in this turn's request: after a web call, the only hosts a write may hold URLs on
         const named = namedHosts(text);
         const webDone = (id: string, ok: boolean, result: string): void => {
             const call = webCalls.get(id);
@@ -547,8 +547,9 @@ export class AgentTurns {
                     const summary = describeCall(use.input);
                     this.emit(userId, app.id, { type: 'tool', id: use.id, name: use.name, summary });
                     const toolStarted = performance.now();
-                    // After a web call in this turn, a node write with an image on a host the person did not name is
-                    // refused (docs/design/magnetic-agent-orchestration.md, decision 6); reported by the tool's name only
+                    // After a web call in this turn, a write with a URL on a host the person did not name, or with an
+                    // image whose host cannot be known, is refused (docs/design/magnetic-agent-orchestration.md,
+                    // decision 6); reported by the tool's name only
                     const refusedAt = webSeen.size > 0 ? unnamedImagePath(use.name, use.input, named) : undefined;
                     const result = refusedAt !== undefined ? imageHostRefusal(refusedAt) : await runTool(byName.get(use.name), use.name, use.input);
                     if (refusedAt !== undefined) reportCategory('magnetic.agent', 'Tool refused', { tool: use.name });

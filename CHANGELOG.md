@@ -1,6 +1,18 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: a turn that used the web also refuses the other ways to an image on an unnamed host.** After a web call, any
+  string the browser reads as a URL on a host the person did not name is refused whatever its key (a hidden field's
+  value that an image links to), and the check covers `ui_logic_write`, `ui_data_write`, `ui_state_set` and
+  `ui_app_configure` as well as the node writes. An image property refuses a value whose host cannot be known when
+  written: a `{{ }}` template, a `<-` link to a node, and an `on` or rule command that sets it from a path or
+  template. Bare host names are taken whole and as punycode from the request outside its URLs, so
+  `my_blog.blogspot.com` or `https://café.github.io/` no longer names `blogspot.com` or `github.io`. The refusal says
+  whether the host was not named or cannot be known. Tests: `src/agent/imageHosts.test.ts` ("should find a URL on an
+  unnamed host under any key of a node write", "should refuse an image whose host cannot be known when written",
+  "should check the logic, data, state and configure writes too", "should take bare host names only outside URLs and
+  whole"), `src/agent/AgentTurns.test.ts` ("should refuse a node write that links an image to another node", "should
+  refuse a node write after a web search in an earlier answer of the turn").
 - **A turn that used the web refuses images on hosts the person did not name.** After the API ran `web_fetch` or
   `web_search` in a turn, a node write (`ui_app_create`, `ui_screen_create`, `ui_nodes_write`, `ui_composed_write`,
   `ui_pattern_write`) whose image URL (`src`, `poster`, `tiles`, nested items included, and any string of pattern
