@@ -1171,6 +1171,54 @@ test.describe("The inspector's Data section", () => {
         await expect(name).toHaveValue('');
     });
 
+    test('a text shows a computed value: the count of a dataset, then an expression, each written as a rule, and Remove takes the rule away once confirmed', async ({ page }) => {
+        // Arrange: a text of its own beside the menu
+        await addParts(page, { tally: { component: 'text', _text: 'Tally' } });
+        await selectIn(page, editor.app.getByText('Tally', { exact: true }));
+
+        // Act: Link beside Text, From: Shows a computed value, Field: the count of the menu
+        await panel().getByRole('button', { name: 'Link Text to state', exact: true }).click();
+        await choice('From').selectOption({ label: 'Shows a computed value' });
+        await expect(choice('Field').locator('option')).toHaveText(['…', `Count of ${dataset}`, 'An expression…']);
+        await choice('Field').selectOption({ label: `Count of ${dataset}` });
+
+        // Assert: the line says what the text shows; the part is named and a rule sets its text, which the app shows
+        await expect(panel().getByText(`Text: Count of ${dataset}`, { exact: true })).toBeVisible();
+        expect(await settingsOf(page, '$.screens.home.children.tally')).toEqual({ component: 'text', _text: 'Tally', '@id': 'tally' });
+        const logic = (await (await page.request.get(`/edit/${editor.appId}/views/logic`)).json()) as { units: { group: string; name: string; value: unknown }[] };
+        expect(logic.units.find((unit) => unit.name === 'tallyText')?.value).toEqual({ when: { path: '$.data.menu' }, do: [{ command: 'set', target: '#tally._text', value: '{{ string(size($.data.menu)) }}' }] });
+        await expect(editor.app.getByText('2', { exact: true })).toBeVisible();
+
+        // Act: Change, An expression…, typed and shown
+        await panel().getByRole('button', { name: 'Change', exact: true }).click();
+        await choice('Field').selectOption({ label: 'An expression…' });
+        await expect(panel().getByRole('textbox', { name: 'Expression', exact: true })).toBeFocused();
+        await panel().getByRole('textbox', { name: 'Expression', exact: true }).fill('{{ size($.data.menu) }}');
+        await panel().getByRole('button', { name: 'Show this', exact: true }).click();
+        await expect(editor.editor.getByText('Type the expression without {{ and }}', { exact: true })).toBeVisible();
+        await panel().getByRole('textbox', { name: 'Expression', exact: true }).fill('size($.data.menu) * 10');
+        await panel().getByRole('button', { name: 'Show this', exact: true }).click();
+
+        // Assert: the same rule rewritten, read back as the expression, and the app shows its value
+        await expect(panel().getByText('Text: the expression size($.data.menu) * 10', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('20', { exact: true })).toBeVisible();
+
+        // Act: Remove, once the confirm naming the rule is accepted
+        let asked = '';
+        page.once('dialog', (dialog) => {
+            asked = dialog.message();
+            void dialog.accept();
+        });
+        await panel().getByRole('button', { name: 'Remove', exact: true }).click();
+
+        // Assert: the text's own field is back, and the app has no rule of it
+        await expect(panel().getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Tally');
+        expect(asked).toBe('Delete the rules tallyText?');
+        const after = (await (await page.request.get(`/edit/${editor.appId}/views/logic`)).json()) as { units: { name: string }[] };
+        expect(after.units.map((unit) => unit.name)).not.toContain('tallyText');
+        expect(await settingsOf(page, '$.screens.home.children.tally')).toEqual({ component: 'text', _text: 'Tally', '@id': 'tally' });
+    });
+
     test('a part whose key is columns keeps its crumbs below it', async ({ page }) => {
         // Arrange: a list placed under the key columns
         await addParts(page, { columns: { component: 'list', '<-items': '$.data.menu', row: { component: 'card', '<-_title': '$row.name' } } });

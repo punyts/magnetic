@@ -1,6 +1,8 @@
 import { ownState } from '@punyts/stateui-app/core';
 import { logicRunOrder } from '@punyts/stateui-mcp';
 import type { LogicDocument } from '@punyts/stateui-mcp';
+import { computedOf } from '../http/computedValue.js';
+import type { ComputedChoice } from '../http/computedValue.js';
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonRecord = Record<string, unknown>;
@@ -500,6 +502,8 @@ export interface Scope {
     readonly units: readonly ScopeUnit[];
     /** Every logic unit of the app as `<group>.<name>`: the names a new unit must differ from, as `ui_logic_write`'s set replaces a unit */
     readonly unitNames: readonly string[];
+    /** The rules that set a property of the node by its name (`#count._text`): what "Shows a computed value" wrote, or a rule of another shape */
+    readonly computed: readonly ScopeComputed[];
 }
 
 /** The route params a screen declares, and the ones a navigate must give: required, with no default (stateui-app's checkNavigate) */
@@ -731,7 +735,8 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
         takenNames: [...held.keys()].filter(takenFor(self)),
         namedBy: namedByOf(self, references),
         units: unitsOfNode(document, nameOf(self)),
-        unitNames: unitNamesOf(document)
+        unitNames: unitNamesOf(document),
+        computed: computedOfNode(document, nameOf(self))
     };
 }
 
@@ -854,6 +859,28 @@ function unitsOfNode(document: JsonRecord, name: string): ScopeUnit[] {
         if (trigger !== undefined) found.push({ unit: `machines.${unit}`, trigger, save: null });
     }
     return found;
+}
+
+/**
+ * A rule that sets a property of the node by its name: the unit as `<group>.<name>`, the property, what it computes
+ * when "Shows a computed value" wrote it (null for a rule of another shape, which the editor does not rewrite) and the
+ * expression inside its `string()`
+ */
+export interface ScopeComputed {
+    readonly unit: string;
+    readonly property: string;
+    readonly choice: ComputedChoice | null;
+    readonly expression: string | null;
+}
+
+/** The app's rules that set a property of the node by its name, in the order the logic holds them */
+function computedOfNode(document: JsonRecord, name: string): ScopeComputed[] {
+    const logic = isRecord(document['logic']) ? document['logic'] : {};
+    const rules = isRecord(logic['rules']) ? logic['rules'] : {};
+    return Object.entries(rules).flatMap(([unit, rule]) => {
+        const read = computedOf(rule, name);
+        return read === undefined ? [] : [{ unit: `rules.${unit}`, ...read }];
+    });
 }
 
 /** A node's own links, by the property each links (`<-value` gives `value`) */

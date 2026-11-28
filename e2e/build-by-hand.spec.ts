@@ -528,33 +528,42 @@ test.describe('An app built by hand', () => {
 
     // ---- Logic ----------------------------------------------------------------------------------------------------
 
-    test('Logic: a rule counts the records and runs when one is added; another is moved to the browser and deleted', async () => {
-        // Act: a rule on the server, its body typed as JSON in the side panel (the Logic view has no form for one)
+    test('Logic: a text shows the count of the records and follows when one is added; another rule is moved to the browser and deleted', async () => {
+        // Act: a text under the list, its Text showing a computed value: the count of the dataset
+        await pickView('Screens');
+        await place('text', editor.app.locator('ui-list'));
+        await type('Text', 'Count');
+        await inspector().getByRole('button', { name: 'Link Text to state', exact: true }).click();
+        await choice('From').selectOption({ label: 'Shows a computed value' });
+        await choice('Field').selectOption({ label: `Count of ${dataset}` });
+
+        // Assert: the line says what the text shows, and the app shows the two records' count
+        await expect(inspector().getByText(`Text: Count of ${dataset}`, { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('2', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('Count', { exact: true })).toHaveCount(0);
+
+        // Assert: the Logic view shows the rule the choice wrote under the name the part was given (text2), on the server, with what it reads and writes
         await pickView('Logic');
         const lane = (name: string, unit: string): Locator => logicPage().getByRole('group', { name, exact: true }).locator('ui-card').filter({ hasText: unit });
-        const make = async (name: string, body: unknown): Promise<void> => {
-            await logicPage().getByRole('combobox', { name: 'Kind' }).selectOption({ label: 'Rule' });
-            await logicPage().getByRole('textbox', { name: 'Its name' }).fill(name);
-            await logicPage().getByRole('button', { name: 'New', exact: true }).click();
-            await side().getByRole('textbox', { name: `rules.${name}` }).fill(JSON.stringify(body));
-            await side().getByRole('button', { name: 'Save', exact: true }).click();
-            await expect(lane('Server', name)).toBeVisible();
-        };
-        await make('count', { when: { path: `$.data.${binding}` }, do: [{ command: 'set', target: '$.data.bookCount', value: `{{ size($.data.${binding}) }}` }] });
-        await make('scratch', { when: { path: '$.data.picked' }, do: [{ command: 'set', target: '$.data.seen', value: true }] });
+        await expect(lane('Server', 'text2Text')).toContainText(`$.data.${binding}`);
+        await expect(lane('Server', 'text2Text')).toContainText('#text2._text');
 
-        // Assert: both on the server, the first with what it reads and writes
-        await expect(lane('Server', 'count')).toContainText(`$.data.${binding}`);
-        await expect(lane('Server', 'count')).toContainText('$.data.bookCount');
+        // Act: another rule, its body typed as JSON in the side panel (the Logic view has no form for one)
+        await logicPage().getByRole('combobox', { name: 'Kind' }).selectOption({ label: 'Rule' });
+        await logicPage().getByRole('textbox', { name: 'Its name' }).fill('scratch');
+        await logicPage().getByRole('button', { name: 'New', exact: true }).click();
+        await side().getByRole('textbox', { name: 'rules.scratch' }).fill(JSON.stringify({ when: { path: '$.data.picked' }, do: [{ command: 'set', target: '$.data.seen', value: true }] }));
+        await side().getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(lane('Server', 'scratch')).toBeVisible();
 
-        // Act and Assert: one moved to the browser, then deleted once confirmed
+        // Act and Assert: it is moved to the browser, then deleted once confirmed
         await lane('Server', 'scratch').getByRole('button', { name: 'Move to the browser', exact: true }).click();
         await expect(lane('Browser', 'scratch')).toBeVisible();
         await expect(lane('Server', 'scratch')).toHaveCount(0);
         page.once('dialog', (dialog) => void dialog.accept());
         await lane('Browser', 'scratch').getByRole('button', { name: 'Delete', exact: true }).click();
         await expect(lane('Browser', 'scratch')).toHaveCount(0);
-        await expect(lane('Server', 'count')).toBeVisible();
+        await expect(lane('Server', 'text2Text')).toBeVisible();
 
         // Act: a third record, added in Statenet
         await pickView('Statenet');
@@ -564,22 +573,10 @@ test.describe('An app built by hand', () => {
         await expect(side().getByRole('textbox', { name: /^\S+ title$/ })).toHaveCount(3);
         await side().getByRole('button', { name: 'Close' }).click();
 
-        // Assert: the rule ran on the app's state. No part of the app can show the count by hand yet (a computed value, stage L7), so it is
-        // read where the editor shows state: the inspector's State tab
+        // Assert: the rule ran again, and the text shows the new count
         await pickView('Screens');
-        await editor.button('Select a part of the app (S)').click();
-        await editor.editor.getByRole('tab', { name: 'State' }).click();
-        const tree = inspector().getByRole('tree');
-        const count = tree.getByText('bookCount: 3', { exact: true });
-        await expect(async () => {
-            if (!(await count.isVisible())) await tree.getByRole('treeitem').first().press('ArrowRight');
-            await expect(count).toBeVisible({ timeout: 2000 });
-        }).toPass();
-        // The path chosen shows its value and the rule that writes it
-        await count.click();
-        await expect(inspector().getByText('Value: 3', { exact: true })).toBeVisible();
-        await expect(inspector().getByText('Written by: rule count', { exact: true })).toBeVisible();
-        await editor.button('Close the inspector').click();
+        await expect(editor.app.getByText('3', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('2', { exact: true })).toHaveCount(0);
     });
 
     test('Logic: pressing Add book saves the title typed as a record of the dataset', async () => {
@@ -711,6 +708,8 @@ test.describe('An app built by hand', () => {
         const rows = app.locator('ui-list');
         await expect(rows.getByText(/^(Dune Messiah|Emma|Middlemarch|Persuasion)$/)).toHaveText(['Dune Messiah', 'Emma', 'Middlemarch', 'Persuasion']);
         await expect(app.getByText('No books yet')).toHaveCount(0);
+        // The text under the list shows the count of the records, Persuasion's included
+        await expect(app.getByText('4', { exact: true })).toBeVisible();
         await expect(app.getByText('Spare', { exact: true })).toHaveCount(0);
         expect(await yOf(button)).toBeGreaterThan(await yOf(heading));
         expect(await yOf(title)).toBeGreaterThan(await yOf(button));

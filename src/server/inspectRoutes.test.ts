@@ -10,6 +10,7 @@ import { magneticTestDatabase } from '../testing/testDb.js';
 import { actionWrites, screenFits } from '../http/pressActions.js';
 import { columnTitleWrites, columnWrites, rowWrites, showsWrites } from '../http/dataChoices.js';
 import type { DataSet, DataSlot } from '../http/dataChoices.js';
+import { computedRule } from '../http/computedValue.js';
 const databases: TestDatabase[] = [];
 /** A database of its own for each server a test starts, dropped after the file */
 async function freshDb(): Promise<Database> {
@@ -399,6 +400,39 @@ describe("The editor's inspector routes", () => {
 
         // Afterwards
         await write([{ op: 'remove', path: `${home}.button` }, { op: 'remove', path: `${home}.textField` }]);
+    });
+
+    it('should take the writes Shows a computed value makes and answer the rule back as what the text shows, then nothing once removed', async () => {
+        // Arrange: a text with no name, as placed
+        const home = '$.screens.home.children';
+        await write([{ op: 'add', path: '$.screens.home', key: 'text', value: { component: 'text', _text: 'Notes' } }]);
+        const placed = (await get(`/scope?path=${encodeURIComponent(`${home}.text`)}`)).body;
+
+        // Act: the name the scope suggests, then the rule of the count as one units write at the revision the name left
+        const named = await write([{ op: 'set', path: `${home}.text.@id`, value: placed['suggested'] }]);
+        const rule = computedRule(placed['suggested'] as string, '_text', { kind: 'count', into: '$.data.notes' });
+        const shown = await send('views/logic', { revision: named.body['revision'], units: [{ unit: `rules.${placed['suggested'] as string}Text`, value: rule }] });
+        const scope = (await get(`/scope?path=${encodeURIComponent(`${home}.text`)}`)).body;
+        const expression = computedRule(placed['suggested'] as string, '_text', { kind: 'expression' }, 'size($.data.notes) * 2');
+        const changed = await send('views/logic', { revision: shown.body['appRevision'], units: [{ unit: `rules.${placed['suggested'] as string}Text`, value: expression }] });
+        const rewritten = (await get(`/scope?path=${encodeURIComponent(`${home}.text`)}`)).body;
+        const removed = await send('views/logic', { revision: changed.body['appRevision'], units: [{ unit: `rules.${placed['suggested'] as string}Text`, remove: true }] });
+        const after = (await get(`/scope?path=${encodeURIComponent(`${home}.text`)}`)).body;
+
+        // Assert: valid with no warning, read back as the count, then as the expression, then gone
+        expect(placed['suggested']).toBe('notes');
+        expect(named.status).toBe(200);
+        expect(shown.status).toBe(200);
+        expect(shown.body['warnings']).toEqual([]);
+        expect(scope['computed']).toEqual([{ unit: 'rules.notesText', property: '_text', choice: { kind: 'count', into: '$.data.notes' }, expression: 'size($.data.notes)' }]);
+        expect(changed.status).toBe(200);
+        expect(changed.body['warnings']).toEqual([]);
+        expect(rewritten['computed']).toEqual([{ unit: 'rules.notesText', property: '_text', choice: { kind: 'expression' }, expression: 'size($.data.notes) * 2' }]);
+        expect(removed.status).toBe(200);
+        expect(after['computed']).toEqual([]);
+
+        // Afterwards
+        await write([{ op: 'remove', path: `${home}.text` }]);
     });
 
     it("should answer the app's datasets, the row a node lies in, its own properties and links, and take a link to the row chosen in a list", async () => {

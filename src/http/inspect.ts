@@ -6,6 +6,7 @@ import { LINK_CHOICES_JS } from './linkChoices.js';
 import { DATA_CHOICES_JS } from './dataChoices.js';
 import { CRUMBS_JS } from './crumbs.js';
 import { SAVE_RECORD_JS } from './saveRecord.js';
+import { COMPUTED_VALUE_JS } from './computedValue.js';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -30,7 +31,11 @@ import { SAVE_RECORD_JS } from './saveRecord.js';
  *   the app, Parts of this screen, The connection; only the groups with a target that fits, `linkChoices.ts`) and
  *   Field, which writes the link at once; with nothing to link to it says so and offers Open Statenet. A linked
  *   property is a line saying what it reads from, with Change and Unlink; Unlink writes back the literal the link
- *   replaced this session, else the default of a required property. A part with a name (its `@id`)
+ *   replaced this session, else the default of a required property. A Text's chooser also offers "Shows a computed
+ *   value" while the app has a dataset (`computedValue.ts`): a count, a sum, the smallest or the largest of a field,
+ *   or an expression typed with Show this, written as the part's name and then a rule that sets the property through
+ *   `POST /edit/<id>/views/logic`; the property's line then says what it shows, with Change and Remove (after a
+ *   confirm), and a rule of another shape that sets it is named with Open in Logic. A part with a name (its `@id`)
  *   ends with its name line: the name, how many places use it (each listed; a part's selects it), and Rename, which
  *   opens a field with Save and Cancel and rewrites the links and `on` targets of the part's own tree in the same
  *   write. A part a rule names is not renamed here. A part with a `press` event starts with "When pressed": the
@@ -70,7 +75,7 @@ import { SAVE_RECORD_JS } from './saveRecord.js';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${CRUMBS_JS}const appId = document.body.dataset.appId;
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${COMPUTED_VALUE_JS}${CRUMBS_JS}const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
 const host = window.stateuiHost;
@@ -699,14 +704,77 @@ function groupWords(group) {
     if (group.kind === 'selected') return fill(T['inspect.fromSelected'], { part: group.title });
     if (group.kind === 'parts') return T['inspect.fromParts'];
     if (group.kind === 'sync') return T['inspect.fromSync'];
+    if (group.kind === 'computed') return T['inspect.computed'];
     return group.title;
 }
 
 /** A target of the chooser's Field in words */
 function targetWords(target) {
+    if (target.computed) return computedWords(target.computed, null, null);
     if (target.word) return T['inspect.' + target.word];
     if (target.part) return target.part + ' › ' + labelFor(target.property);
     return target.field;
+}
+
+/**
+ * A computed value in words: "Count of Books", "Sum of pages in Books", or the expression. A choice read back names
+ * its dataset by path, which the scope's datasets turn into its name
+ */
+function computedWords(choice, expression, scope) {
+    const found = choice.into && scope ? (scope.datasets || []).find((each) => each.path === choice.into) : undefined;
+    const dataset = choice.dataset || (found ? found.name : choice.into || '');
+    if (choice.kind === 'count') return fill(T['inspect.countOf'], { dataset });
+    if (choice.kind === 'sum') return fill(T['inspect.sumOf'], { field: choice.field, dataset });
+    if (choice.kind === 'min') return fill(T['inspect.smallestOf'], { field: choice.field, dataset });
+    if (choice.kind === 'max') return fill(T['inspect.largestOf'], { field: choice.field, dataset });
+    return expression ? fill(T['inspect.expressionOf'], { expression: clip(expression, 60) }) : T['inspect.expression'];
+}
+
+/** The rule that sets a property of the selected part by its name (/scope computed), undefined when none does */
+function computedAt(scope, name) {
+    return ((scope && scope.computed) || []).find((each) => each.property === name);
+}
+
+/** An example of what an expression reads, from the app's first dataset */
+function expressionExample(scope) {
+    const dataset = ((scope && scope.datasets) || []).find((each) => each.kind === 'dataset');
+    return 'size(' + (dataset ? dataset.path : '$.data.books') + ')';
+}
+
+/**
+ * The groups the Link chooser offers a property: the link groups, then "Shows a computed value" for a Text that is not
+ * linked while the app has a dataset. A property a rule computes is offered the computed values only: it is linked
+ * once the rule is removed
+ */
+function chooserGroups(scope, info, name, shape) {
+    const settings = info.settings || {};
+    const offered = computedTakes(name, shape) && typeof settings['<-' + name] !== 'string' ? computedChoices(scope) : [];
+    const computed = offered.length > 0 ? [{ key: 'computed', kind: 'computed', targets: offered.map((choice) => ({ path: '', computed: choice })) }] : [];
+    if (computedAt(scope, name)) return computed;
+    return [...linkGroups(scope || {}, info.path, name, shape), ...computed];
+}
+
+/**
+ * A property a rule sets: what it shows in words, then Change and Remove when "Shows a computed value" wrote the rule,
+ * else the rule's name and Open in Logic. A text a rule sets is not translated either
+ */
+function computedLine(index, name, label, computed, scope) {
+    const words = computed.choice ? computedWords(computed.choice, computed.expression, scope) : fill(T['inspect.setByRule'], { unit: lastKey(computed.unit) });
+    const buttons = computed.choice
+        ? {
+              change: { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.linkChange'], '@id': 'link' + index },
+              unlink: { component: 'button', variant: 'soft', size: 'sm', icon: 'trash', _title: T['inspect.actRemove'], '@id': 'unlink' + index }
+          }
+        : { open: { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.openLogic'], '@id': 'logic' + index } };
+    return {
+        component: 'panel',
+        padding: 'none',
+        children: {
+            linkedTo: { component: 'text', _text: fill(T['inspect.linkedTo'], { label, target: words }) },
+            buttons: { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm' }, children: buttons },
+            ...(name.startsWith('_') && { notTranslated: { component: 'text', muted: true, _text: T['inspect.notTranslated'] } })
+        }
+    };
 }
 
 /** The Link button of a property: an icon whose name says which property it links */
@@ -771,16 +839,24 @@ function linkChooser(label, groups, scope, path) {
             '@id': 'linkFrom'
         };
         linkTargets = at >= 0 ? groups[at].targets : [];
+        // An expression being typed keeps "An expression…" chosen, with its field and Show this under it
+        const typing = linking.expression !== undefined && groups[at] && groups[at].kind === 'computed';
+        const typed = typing ? linkTargets.findIndex((target) => target.computed && target.computed.kind === 'expression') : -1;
         // One key whatever the group: written again for another group, it holds that group's fields with nothing chosen
         children.linkField = {
             component: 'selectField',
             size: 'sm',
             _label: T['inspect.linkField'],
             options: { [UNSET]: { _label: '…' }, ...Object.fromEntries(linkTargets.map((target, index) => ['t' + index, { _label: targetWords(target) }])) },
-            value: UNSET,
+            value: typed >= 0 ? 't' + typed : UNSET,
             disabled: at < 0,
             '@id': 'linkField'
         };
+        if (typed >= 0) {
+            children.computedExpr = { component: 'textField', size: 'sm', _label: T['inspect.expressionField'], value: linking.expression, '@id': 'computedExpr' };
+            children.computedHint = { component: 'text', muted: true, _text: fill(T['inspect.expressionHint'], { example: expressionExample(scope) }) };
+            children.computedApply = { component: 'button', size: 'sm', _title: T['inspect.computedApply'], '@id': 'computedApply' };
+        }
     }
     children.linkCancel = { component: 'button', variant: 'soft', size: 'sm', _title: T['screens.cancel'], '@id': 'linkCancel' };
     return { component: 'panel', padding: 'none', bordered: true, children };
@@ -810,6 +886,12 @@ function focusProperty(name) {
 function openLink(name) {
     if (!selected || name === undefined) return;
     linking = { path: selected.path, name, group: null };
+    // Change on a computed value opens on its group, an expression with what it computes
+    const computed = computedAt(selected.scope, name);
+    if (computed && computed.choice) {
+        linking.group = 'computed';
+        if (computed.choice.kind === 'expression') linking.expression = computed.expression || '';
+    }
     writeFields(fieldsOf(selected.info));
     if (!focusIn(name, ['linkFrom'])) focusIn(name, ['dataOpen']);
 }
@@ -858,6 +940,7 @@ async function unlinkProperty(name) {
     const node = selected;
     const at = node.path + '.' + name;
     const settings = node.info.settings || {};
+    if (computedAt(node.scope, name)) { removeComputed(name); return; }
     if (unlinking.has(at) || typeof settings['<-' + name] !== 'string') return;
     const properties = (node.info.component && node.info.component.properties) || {};
     const writes = unlinkWrites(node.path, name, settings, properties, keptLiterals.get(at));
@@ -869,6 +952,53 @@ async function unlinkProperty(name) {
         unlinking.delete(at);
     }
     if (selected === node) focusProperty(name);
+}
+
+/**
+ * Shows a computed value in a property of the selected part: its name first when it has none (a node write of its
+ * own), then the rule that sets the property, as one write of the Logic view's route at the revision that answer
+ * left. A computed value shown before is rewritten under its own unit name; a new one takes <name>Text (a number
+ * added when the app has a unit of that name). A refused write keeps the chooser open with what was chosen
+ */
+async function applyComputed(choice, expression) {
+    if (!selected || !linking || linking.path !== selected.path || savingActions) return;
+    const node = selected;
+    const info = node.info;
+    const scope = node.scope || {};
+    const name = linking.name;
+    if (choice.kind === 'expression') {
+        const problem = expressionProblem(expression || '');
+        if (problem === 'braces') { says(T['inspect.expressionBraces'], true); return; }
+        if (problem) { says(fill(T['inspect.expressionReads'], { example: expressionExample(scope) }), true); return; }
+    }
+    const own = typeof info.id === 'string' ? info.id : scope.suggested;
+    const rule = computedRule(own, name, choice, expression);
+    if (!rule || !own) return;
+    const held = computedAt(scope, name);
+    const stem = 'rules.' + own + name.replace(/^_/, '').charAt(0).toUpperCase() + name.replace(/^_/, '').slice(1);
+    const unit = held ? held.unit : freeUnit(scope.unitNames || [], stem);
+    const open = linking;
+    savingActions = true;
+    try {
+        if (typeof info.id !== 'string' && !(await writeNodes([{ op: 'set', path: info.path + '.@id', value: own }]))) return;
+        linking = null;
+        if (!(await writeUnits([{ unit, value: rule }]))) {
+            if (selected === node) { linking = open; redrawFields(); }
+            return;
+        }
+        if (selected === node) focusProperty(name);
+    } finally {
+        savingActions = false;
+        while (!savingActions && actionQueue.length > 0) actionQueue.shift()();
+    }
+}
+
+/** Removes the rule that computes a property once the person confirms it; the literal the part holds shows again */
+function removeComputed(name) {
+    const computed = selected && computedAt(selected.scope, name);
+    if (!computed || !computed.choice || savingActions) return;
+    if (!window.confirm(fill(T['inspect.rulesRemove'], { units: lastKey(computed.unit) }))) return;
+    void writeUnits([{ unit: computed.unit, remove: true }]);
 }
 
 /** The Undo button: what it shows while there is a step to take back */
@@ -1948,7 +2078,9 @@ function fieldsOf(info) {
         const linked = settings['<-' + name];
         const value = name in settings ? settings[name] : shape.default;
         const on = { '@id': 'prop' + index };
-        if (linking && linking.path === info.path && linking.name === name) children[key] = linkChooser(label, linkGroups(scope || {}, info.path, name, shape), scope, info.path);
+        const computed = computedAt(scope, name);
+        if (linking && linking.path === info.path && linking.name === name) children[key] = linkChooser(label, chooserGroups(scope, info, name, shape), scope, info.path);
+        else if (computed) children[key] = computedLine(index, name, label, computed, scope);
         else if (typeof linked === 'string') children[key] = linkedLine(index, name, label, linked, scope, unlinkWrites(info.path, name, settings, properties, keptLiterals.get(info.path + '.' + name)) !== null);
         // The line keys its text field, as withLink does: a part drawn again keeps its children in their order only when the keys are the same
         else if (linkDrawn(shape) === 'line') children[key] = { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center' }, children: { field: { component: 'text', placement: { grow: 1 }, _text: fill(T['inspect.notLinked'], { label }) }, link: linkButton(index, label) } };
@@ -2490,6 +2622,13 @@ function onPressed(name) {
     const unlink = /^unlink(\d+)$/.exec(name);
     if (unlink) { void unlinkProperty(fieldNames[Number(unlink[1])]); return; }
     if (name === 'linkCancel') { closeLink(); return; }
+    if (name === 'computedApply') { if (linking) void applyComputed({ kind: 'expression' }, linking.expression); return; }
+    const logic = /^logic(\d+)$/.exec(name);
+    if (logic) {
+        const computed = selected && computedAt(selected.scope, fieldNames[Number(logic[1])]);
+        if (computed && shell.openUnit) shell.openUnit(computed.unit);
+        return;
+    }
     if (name === 'dataRowEdit') { if (selected) void select(selected.path + '.row'); return; }
     if (name === 'dataOpen') { linking = null; if (shell.showView) shell.showView('statenet'); return; }
     const place = /^namePlace(\d+)$/.exec(name);
@@ -2527,6 +2666,10 @@ function onRaised(report) {
         if (naming) naming.typed = valueOf(report.value);
         return;
     }
+    if (report.id === 'computedExpr' && (report.event === 'change' || report.event === 'input')) {
+        if (linking && linking.expression !== undefined) linking.expression = String(valueOf(report.value) ?? '');
+        return;
+    }
     const typedName = /^saveName(\d+)$/.exec(report.id);
     if (typedName) {
         const path = saveLists.named[Number(typedName[1])];
@@ -2558,7 +2701,16 @@ function onRaised(report) {
     }
     if (name === 'linkField') {
         const target = linkTargets[Number(String(valueOf(payload)).replace(/^t/, ''))];
-        if (target) void applyLink(target);
+        if (target && target.computed && target.computed.kind === 'expression') {
+            // A choice reports its value when drawn: the expression already open is not opened again
+            if (!selected || !linking || linking.expression !== undefined) return;
+            linking.expression = '';
+            writeFields(fieldsOf(selected.info));
+            focusIn(linking.name, ['computedExpr']);
+        } else if (target && target.computed) {
+            if (linking) delete linking.expression;
+            void applyComputed(target.computed);
+        } else if (target) void applyLink(target);
         return;
     }
     if (name === 'evAdd') {

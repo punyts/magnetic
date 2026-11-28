@@ -1,6 +1,20 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Shows a computed value on a text (stage L7).**
+  - Link beside an unlinked Text (a `_text` of type string) in an app with a dataset offers the group Shows a computed
+    value: Count of each dataset, Sum of, Smallest and Largest of each number field ("Sum of pages in books"), and An
+    expression…, typed without `{{ }}` (braces, no `$.` path or two roots are refused in words). A choice names the
+    part if it has none (a node write of `@id`, as Save a record does), then writes one rule `<name>Text` (a free
+    unit name) through POST views/logic: triggered by the dataset, or by the steps every path of the expression
+    shares, it sets `#<name>._text` to `{{ string(<formula>) }}`. The line reads what the text shows with Change
+    (computed values only) and Remove, which deletes the rule once confirmed; a rule of another shape that sets the
+    text is "set by the rule X" with Open in Logic. `GET /scope` gives `computed`. The choices are pure functions in
+    `src/http/computedValue.ts`, held by the inspector script as text. Tests: `src/http/computedValue.test.ts` (every
+    choice for every component whose text takes one validates with no error or warning), "should take the writes
+    Shows a computed value makes …" in `src/server/inspectRoutes.test.ts`, "a text shows a computed value …" in
+    `e2e/inspector.spec.ts`, and the Logic step of `e2e/build-by-hand.spec.ts`, which now counts the records with a
+    computed value made by hand.
 - **Fix: Save a record after the stage L6 review.**
   - Fix: a new save no longer replaces a rule of the app. Its rules are `<name>Pressed` and `<name>Saved`, with a
     number added when the app already has a unit of that name; `GET /scope` gives `unitNames`, every logic unit of
