@@ -1,6 +1,14 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A turn that used the web refuses images on hosts the person did not name.** After the API ran `web_fetch` or
+  `web_search` in a turn, a node write (`ui_app_create`, `ui_screen_create`, `ui_nodes_write`, `ui_composed_write`,
+  `ui_pattern_write`) whose image URL (`src`, `poster`, `tiles`, nested items included, and any string of pattern
+  params) is on a host not named in the turn's request is not run. The model gets a tool error naming the property
+  path and why, never the URL; subdomains of a named host pass, and so do `data:` URLs and paths of the app itself.
+  Only `Tool refused` with the tool name is reported. The web rules of the system prompt say so. Tests:
+  `src/agent/AgentTurns.test.ts` ("images after a web call"), `src/agent/imageHosts.test.ts` (the catalog check
+  "should list every URL property of the component catalog that takes an https: URL").
 - **Fix: the inspector's Translations cover the texts a part takes from its component.** `GET /node` (`nodeLocale`)
   also lists each non-empty unlinked string text the part leaves at its component's default (an alert's
   `_closeLabel`, a panel's `_toggleLabel`), read from the resolved tree, with the app's translations and the

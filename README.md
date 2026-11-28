@@ -171,7 +171,7 @@ from the aggregate). Magnetic's own categories, all off by default:
 |---|---|
 | `magnetic.http` | Each request: method, route (the path with ids, codes and tokens as `:id`, no query string), status, duration |
 | `magnetic.signin` | A sign-in: the provider's name and the outcome (started, signed-in, refused, unreachable, no-org, link-used, signed-out) |
-| `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), the server's own check of an app at the end of a turn (ok, valid, round, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a retry of broken tool JSON |
+| `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), the server's own check of an app at the end of a turn (ok, valid, round, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a node write refused for an image on a host the person did not name (the tool name only), a retry of broken tool JSON |
 | `magnetic.budget` | Each check of a person's budget (user id, decision: allowed, daily, monthly, allowance-used, bought-used, no-allowance) and each charge (user id, model) |
 | `magnetic.pages` | A page's code version remade (page, duration) and a person's copy made (page, user id, duration) |
 | `magnetic.statenet` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
@@ -607,6 +607,15 @@ workspace, and stops when you sign out of that browser.
     (never run) and its server tool calls that have no result. In an org's app the org's `agentWeb` policy may turn
     the tools off, and `agentWebDomains` narrows them to its sites (`allowed_domains`); a stored site that is not a
     host name is dropped, and a list with none left turns the tools off.
+  - **Images after a web call** (`src/agent/imageHosts.ts`). In a turn in which the API ran `web_fetch` or
+    `web_search`, a node write (`ui_app_create`, `ui_screen_create`, `ui_nodes_write`, `ui_composed_write`,
+    `ui_pattern_write`) is refused when an image URL in it is on a host the person did not name in this turn's
+    request, so a page cannot have the agent place an image whose URL carries data out. Image URLs are the values of
+    the properties components load by themselves (`src`, `poster`, `tiles`, nested items included) and every string
+    of pattern params. A named host is the host of a URL or a bare host name in the request; its subdomains count, and
+    a leading `www.` is ignored. A `data:` URL and a path of the app itself pass, as the app page allows them. The
+    refusal is a tool error naming the property path, never the URL, and is reported as `Tool refused` with the tool
+    name only. Other writes, and turns without a web call, are unchanged.
   - The browser tools (`ui_preview`, `ui_screenshot`, `ui_interact`) run in one headless Chromium per server, a
     context per workspace that signs in with an agent session (`src/agent/AgentSessions.ts`): a token in this
     server's memory, set as the `magnetic_agent` cookie, good only for the views of that workspace's apps and only

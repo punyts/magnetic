@@ -7,6 +7,7 @@ import { msSince } from '../server/reporting.js';
 import { costOf } from './Budgets.js';
 import type { Budgets, TokenUsage } from './Budgets.js';
 import type { ChatEntry, Chats, ToolLine, TurnOutcome } from './Chats.js';
+import { imageHostRefusal, namedHosts, unnamedImagePath } from './imageHosts.js';
 import { WEB_INSTRUCTIONS } from './instructions.js';
 import { describeWebResult, hostOf, NO_WEB, WEB_TOOL_NAMES, webErrorOf, webTools } from './webTools.js';
 import type { TurnWeb } from './webTools.js';
@@ -382,6 +383,8 @@ export class AgentTurns {
         // call beside client tool calls runs only after their results go back)
         const webCalls = new Map<string, { readonly name: string; readonly summary: string; readonly host: string | undefined }>();
         const webSeen = new Set<string>();
+        // The hosts the person named in this turn's request: after a web call, the only hosts a node write may take images from
+        const named = namedHosts(text);
         const webDone = (id: string, ok: boolean, result: string): void => {
             const call = webCalls.get(id);
             if (call === undefined) return;
@@ -544,8 +547,12 @@ export class AgentTurns {
                     const summary = describeCall(use.input);
                     this.emit(userId, app.id, { type: 'tool', id: use.id, name: use.name, summary });
                     const toolStarted = performance.now();
-                    const result = await runTool(byName.get(use.name), use.name, use.input);
-                    reportCategory('magnetic.agent', 'Tool called', { appId: app.id, tool: use.name, ok: !result.isError, ms: msSince(toolStarted) });
+                    // After a web call in this turn, a node write with an image on a host the person did not name is
+                    // refused (docs/design/magnetic-agent-orchestration.md, decision 6); reported by the tool's name only
+                    const refusedAt = webSeen.size > 0 ? unnamedImagePath(use.name, use.input, named) : undefined;
+                    const result = refusedAt !== undefined ? imageHostRefusal(refusedAt) : await runTool(byName.get(use.name), use.name, use.input);
+                    if (refusedAt !== undefined) reportCategory('magnetic.agent', 'Tool refused', { tool: use.name });
+                    else reportCategory('magnetic.agent', 'Tool called', { appId: app.id, tool: use.name, ok: !result.isError, ms: msSince(toolStarted) });
                     const line: ToolLine = { name: use.name, summary, ok: !result.isError, result: describeOutcome(result) };
                     lines.push(line);
                     this.emit(userId, app.id, { type: 'toolDone', id: use.id, ok: line.ok, result: line.result });

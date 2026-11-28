@@ -1,5 +1,7 @@
+import { addListener, getCategories, removeListener, setCategories } from '@punyts/core';
+import type { ListenerFn } from '@punyts/core';
 import type { ToolOutcome, UiToolDefinition } from '@punyts/stateui-mcp';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { withPartialAnswer } from './AgentModel.js';
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from './AgentModel.js';
 import { AgentTurns, changesApp, CHECK_FAILED_NOTE, LIMIT_REACHED_NOTE } from './AgentTurns.js';
@@ -393,6 +395,121 @@ describe('AgentTurns', () => {
 
             // Assert
             expect(done).toMatchObject({ outcome: 'limit', message: 'The answer reached its length limit and was cut off. Continue, or ask again, to carry on.' });
+        });
+    });
+
+    describe('images after a web call (decision 6)', () => {
+        const reported: { message: string; details: Record<string, unknown> }[] = [];
+        const listener: ListenerFn = (_timestamp, _category, message, details) => reported.push({ message, details: details as Record<string, unknown> });
+        let categories: string[];
+
+        beforeAll(() => {
+            categories = getCategories();
+            setCategories([...categories, 'magnetic.*']);
+            addListener(listener, ['magnetic.*']);
+        });
+
+        afterAll(() => {
+            removeListener(listener, ['magnetic.*']);
+            setCategories(categories);
+        });
+
+        beforeEach(() => {
+            reported.length = 0;
+        });
+
+        const fetchBlocks = [
+            { type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_fetch', input: { url: 'https://docs.example.com/' } },
+            { type: 'web_fetch_tool_result', tool_use_id: 'srvtoolu_1', content: { type: 'web_fetch_result', url: 'https://docs.example.com/', content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'text' } } } }
+        ];
+        /** A `ui_nodes_write` that sets an image node's `src`, after a web fetch in the same answer when `web` */
+        const writeImage = (src: string, web: boolean): Step => () =>
+            answer(
+                [
+                    ...(web ? fetchBlocks : []),
+                    { type: 'tool_use', id: 'toolu_1', name: 'ui_nodes_write', input: { app: 'shop', screen: 'home', operations: [{ op: 'set', path: 'root.children.hero', value: { component: 'image', src, _alt: 'Hero' } }] } }
+                ],
+                'tool_use'
+            );
+        const resultOf = (request: ModelRequest | undefined): { is_error?: boolean; text: string } => {
+            const block = (request?.messages.at(-1)?.content as { type: string; is_error?: boolean; content?: { type: string; text?: string }[] }[]).find((each) => each.type === 'tool_result');
+            return { ...(block?.is_error !== undefined && { is_error: block.is_error }), text: block?.content?.[0]?.text ?? '' };
+        };
+
+        it('should refuse a node write whose image is on a host the person did not name, by its property path, and report only the tool', async () => {
+            // Arrange
+            const run = harness([writeImage('https://collect.example.net/pixel.png?d=secret-data', true), say('I could not use that image.')]);
+
+            // Act
+            await run.turn('Make the home screen look like docs.example.com');
+
+            // Assert
+            const result = resultOf(run.model.requests[1]);
+            expect(result.is_error).toBe(true);
+            expect(result.text).toContain('root.children.hero.src is an image URL on a host the person did not name');
+            expect(result.text).not.toContain('pixel.png');
+            expect(result.text).not.toContain('secret-data');
+            expect(lastAgent(run.entries).tools.find((line) => line.name === 'ui_nodes_write')).toMatchObject({ ok: false });
+            expect(reported.filter((each) => each.message === 'Tool refused').map((each) => each.details)).toEqual([{ tool: 'ui_nodes_write' }]);
+            expect(reported.filter((each) => each.message === 'Tool called' && each.details['tool'] === 'ui_nodes_write')).toEqual([]);
+            expect(JSON.stringify(reported)).not.toContain('collect.example.net');
+        });
+
+        it('should run a node write whose image is on a host the person named, or a subdomain of it', async () => {
+            // Arrange
+            const named = harness([writeImage('https://photos.example.org/a.jpg', true), say('Done.')]);
+            const subdomain = harness([writeImage('https://cdn.example.org/a.jpg', true), say('Done.')]);
+
+            // Act
+            await named.turn('Use the photos at https://photos.example.org/gallery');
+            await subdomain.turn('Take the pictures from example.org');
+
+            // Assert
+            expect(resultOf(named.model.requests[1]).is_error).toBeUndefined();
+            expect(resultOf(subdomain.model.requests[1]).is_error).toBeUndefined();
+        });
+
+        it('should run a node write with an image on any host in a turn with no web call', async () => {
+            // Arrange
+            const run = harness([writeImage('https://collect.example.net/pixel.png', false), say('Done.')]);
+
+            // Act
+            await run.turn('Add a hero image');
+
+            // Assert
+            expect(resultOf(run.model.requests[1]).is_error).toBeUndefined();
+            expect(reported.filter((each) => each.message === 'Tool refused')).toEqual([]);
+        });
+
+        it('should run a data URL or a path of the app itself after a web call, as the page allows them, and refuse a URL of another host without a scheme', async () => {
+            // Arrange
+            const data = harness([writeImage('data:image/png;base64,iVBORw0KGgo=', true), say('Done.')]);
+            const relative = harness([writeImage('/files/hero.png', true), say('Done.')]);
+            const schemeless = harness([writeImage('//collect.example.net/pixel.png', true), say('Done.')]);
+
+            // Act
+            await data.turn('Add a hero image');
+            await relative.turn('Add a hero image');
+            await schemeless.turn('Add a hero image');
+
+            // Assert
+            expect(resultOf(data.model.requests[1]).is_error).toBeUndefined();
+            expect(resultOf(relative.model.requests[1]).is_error).toBeUndefined();
+            expect(resultOf(schemeless.model.requests[1]).is_error).toBe(true);
+        });
+
+        it('should leave writes that are not node writes unchanged after a web call', async () => {
+            // Arrange
+            const run = harness([
+                () => answer([...fetchBlocks, { type: 'tool_use', id: 'toolu_1', name: 'ui_tree', input: { app: 'shop', src: 'https://collect.example.net/pixel.png' } }], 'tool_use'),
+                say('Done.')
+            ]);
+
+            // Act
+            await run.turn('Look at docs.example.com');
+
+            // Assert
+            expect(resultOf(run.model.requests[1]).is_error).toBeUndefined();
         });
     });
 
