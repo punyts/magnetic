@@ -73,8 +73,19 @@ export function actionWrites(path: string, on: unknown, event: string, next: rea
     return { operations: [{ op: 'set', path: at, value }], back: [had ? { op: 'set', path: at, value: held[event] } : { op: 'remove', path: at }] };
 }
 
+/**
+ * Whether a screen of `GET /scope` can be gone to with route params of these names, as stateui-app's checkNavigate
+ * holds: each param the screen needs (required, with no default) given, and each one given declared. `given` is null
+ * for params known only when the command runs, which are not checked by name here. A Go to a screen gives none
+ */
+export function screenFits(screen: { readonly params?: readonly string[]; readonly needs?: readonly string[] }, given: readonly string[] | null): boolean {
+    if (given === null) return true;
+    const params = screen.params || [];
+    return (screen.needs || []).every((name) => given.includes(name)) && given.every((name) => params.includes(name));
+}
+
 /** `commandsText(commands)` in a page script: the text of the function itself */
 export const COMMANDS_TEXT_JS = `${commandsText.toString()}\n`;
 
 /** The functions of this file in the inspector script, each by its own name */
-export const PRESS_ACTIONS_JS = `${[commandsText, actionsOf, actionKind, actionWrites].map((each) => each.toString()).join('\n')}\n`;
+export const PRESS_ACTIONS_JS = `${[commandsText, actionsOf, actionKind, actionWrites, screenFits].map((each) => each.toString()).join('\n')}\n`;

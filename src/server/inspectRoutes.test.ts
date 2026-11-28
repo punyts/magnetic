@@ -7,7 +7,7 @@ import type { RunningMagnetic } from './startMagnetic.js';
 import type { Database } from '@punyts/stateui-pg';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import { actionWrites } from '../http/pressActions.js';
+import { actionWrites, screenFits } from '../http/pressActions.js';
 const databases: TestDatabase[] = [];
 /** A database of its own for each server a test starts, dropped after the file */
 async function freshDb(): Promise<Database> {
@@ -461,6 +461,53 @@ describe("The editor's inspector routes", () => {
         // Afterwards
         await write([{ op: 'remove', path: go }]);
         await screens({ action: 'delete', name: 'about' });
+    });
+
+    it('should give each screen the route params a navigate needs, and write a Go to a screen to every screen the inspector offers', async () => {
+        // Arrange: a button, an about screen, an item screen that needs an id, and a list screen whose page has a default
+        const go = '$.screens.home.children.go';
+        await screens({ action: 'add', name: 'about' });
+        const item = await tool(tools, 'ui_screen_create', { app: 'notes', name: 'item', expectedRevision: await revision(), params: { id: { type: 'string', required: true } }, root: { component: 'panel' } });
+        await tool(tools, 'ui_screen_create', { app: 'notes', name: 'list', expectedRevision: item['revision'], params: { page: { type: 'integer', required: true, default: 1 } }, root: { component: 'panel' } });
+        await write([{ op: 'add', path: '$.screens.home', key: 'go', value: { component: 'button', _title: 'Go' } }]);
+
+        // Act: a Go to a screen written to each screen of the scope, the ones offered and the one left out
+        const scoped = (await get(`/scope?path=${encodeURIComponent(go)}`)).body['screens'] as { name: string; params: string[]; needs: string[] }[];
+        const answers: Record<string, { offered: boolean; status: number; codes: string[] }> = {};
+        for (const screen of scoped) {
+            const answer = await write(actionWrites(go, undefined, 'press', [{ command: 'navigate', target: screen.name }]).operations);
+            if (answer.status === 200) await write([{ op: 'remove', path: `${go}.on` }]);
+            answers[screen.name] = { offered: screenFits(screen, []), status: answer.status, codes: ((answer.body['errors'] ?? []) as { code: string }[]).map((error) => error.code) };
+        }
+
+        // Assert: the item screen says what it needs and is not offered; every screen offered is written
+        expect(scoped.find((screen) => screen.name === 'item')).toMatchObject({ params: ['id'], needs: ['id'] });
+        expect(scoped.find((screen) => screen.name === 'list')).toMatchObject({ params: ['page'], needs: [] });
+        expect(answers['item']).toEqual({ offered: false, status: 400, codes: expect.arrayContaining(['SUI-ROUTE-PARAMS']) });
+        for (const name of ['home', 'about', 'list']) expect(answers[name]).toEqual({ offered: true, status: 200, codes: [] });
+
+        // Afterwards
+        await write([{ op: 'remove', path: go }]);
+        for (const name of ['about', 'item', 'list']) await screens({ action: 'delete', name });
+    });
+
+    it('should refuse to delete a screen a button still goes to, say where, and keep the screen', async () => {
+        // Arrange: a button on home that goes to about
+        const go = '$.screens.home.children.go';
+        await screens({ action: 'add', name: 'about' });
+        await write([{ op: 'add', path: '$.screens.home', key: 'go', value: { component: 'button', _title: 'Go', on: { press: { command: 'navigate', target: 'about' } } } }]);
+
+        // Act
+        const refused = await screens({ action: 'delete', name: 'about' });
+        const listed = await get('/screens');
+        await write([{ op: 'remove', path: go }]);
+        const deleted = await screens({ action: 'delete', name: 'about' });
+
+        // Assert: refused with the place that goes there; once the button is gone, the delete goes through
+        expect(refused.status).toBe(400);
+        expect(refused.body['message']).toContain(`${go}.on.press`);
+        expect((listed.body['screens'] as { name: string }[]).map((screen) => screen.name)).toEqual(['home', 'about']);
+        expect(deleted.status).toBe(200);
     });
 
     it('should refuse a node write and a screen change without the revision they were made at, or with one that is not a whole number', async () => {

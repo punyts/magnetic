@@ -287,7 +287,8 @@ test.describe('An app built by hand', () => {
         const button = editor.app.getByRole('button', { name: 'Add book' });
         const heading = editor.app.getByText('Reading list', { exact: true });
         const about = editor.app.getByText('About this list', { exact: true });
-        const goTo = choice('Go to a screen');
+        const goTo = choice('Go to a screen, action 1 of When pressed');
+        const remove = (): Locator => inspector().getByRole('button', { name: 'Remove action 1 of When pressed', exact: true });
         const use = async (): Promise<void> => {
             await editor.button('Use the app (V)').click();
             await expect.poll(() => editor.tool()).toBe('use');
@@ -306,7 +307,7 @@ test.describe('An app built by hand', () => {
 
         // Act: When pressed › Add… › Go to a screen, Screen: About
         await choice('Add…').selectOption({ label: 'Go to a screen' });
-        await goTo.selectOption({ label: 'About' });
+        await goTo.selectOption({ label: 'Go to About' });
         await expect(inspector().getByRole('button', { name: 'Undo: Go to a screen', exact: true })).toBeVisible();
 
         // Assert: used, the app shows About when the button is pressed, once the live app has the write
@@ -324,7 +325,7 @@ test.describe('An app built by hand', () => {
         await expect(heading).toBeVisible();
         await select(button);
         await expect(goTo).toHaveValue('about');
-        await inspector().getByRole('button', { name: 'Remove', exact: true }).click();
+        await remove().click();
         await expect(goTo).toHaveCount(0);
         await expect(inspector().getByRole('button', { name: 'Undo: Remove', exact: true })).toBeVisible();
 
@@ -340,7 +341,7 @@ test.describe('An app built by hand', () => {
         await inspector().getByRole('button', { name: 'Undo: Remove', exact: true }).click();
         await expect(goTo).toHaveValue('about');
         await expect(inspector().getByRole('button', { name: /^Undo/ })).toBeHidden();
-        await inspector().getByRole('button', { name: 'Remove', exact: true }).click();
+        await remove().click();
         await expect(goTo).toHaveCount(0);
         await expect(heading).toBeVisible();
     });

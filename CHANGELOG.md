@@ -1,6 +1,32 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The inspector offers only screens a press or a link can go to, keeps every change of actions, and says each
+  control's action and event.** Fixes to stage L2 of docs/design/magnetic-editor-links-and-presses.md, found in
+  review.
+  - Fix: Go to a screen offered every screen, also one with a required route param and no default, which the write
+    then refused (`SUI-ROUTE-PARAMS`). `GET /scope` gives each screen its `params` and its `needs` (required, no
+    default); Go to a screen lists the screens that need none, and a link's Screen the screens its `params` fit
+    (`screenFits` in `src/http/pressActions.ts`). A refused Screen shows the screen the link holds again.
+  - Fix: a refusal for a screen is said in words only when it is the write's own: `SUI-ROUTE-SCREEN` as "That
+    screen is no longer there", `SUI-ROUTE-PARAMS` as "That screen needs values the editor cannot give yet"; one
+    elsewhere in the app names its path ("Another part of the app goes to a screen that is not there: …"). Deleting a
+    screen something still goes to is refused by stateui-mcp, and the Screens panel says where.
+  - Fix: a change of actions made while one is written waits for it and is built from the part as read again; it
+    was dropped. Undo then Redo chosen at once writes both.
+  - The words of `select` and `activate` fit every component that has them: "something is chosen", "it is
+    opened". An alias (`changed`, `submitted`) has its event's words only on a component without that event, so a
+    paint field's `changed` and `change` read "changed" and "it changes".
+  - Each action's controls are named by the action and its event: the Go to a screen choice "Go to a screen, action 2
+    of When pressed" (its options "Go to About"), and Move up and Remove are icons named "Move action 2 of When
+    pressed up" and "Remove action 2 of When pressed".
+  - Texts in four languages: `inspect.refused.params`, `inspect.refused.elsewhere`, `inspect.goTo`,
+    `inspect.actNavigateAt`, `inspect.actUpAt`, `inspect.actRemoveAt`.
+  - Tests: `src/inspector/editInfo.test.ts` (each screen's params and needs); `src/http/pressActions.test.ts`
+    (`screenFits`); `src/server/inspectRoutes.test.ts` (every screen offered takes a Go to a screen, the one
+    left out is refused; a screen a button goes to is not deleted); `e2e/inspector.spec.ts` (Redo chosen while Undo
+    is written; the words of a table's and a paint field's events; the order of the tab; refusals in words and the
+    choices shown again); `e2e/address.spec.ts` waits for the live app's render instead of 500 ms.
 - **What a press does is set by hand in the inspector: "When pressed", with Go to a screen, Undo and Redo.** Stage L2
   of docs/design/magnetic-editor-links-and-presses.md.
   - A part whose component has a `press` event (a button, a link) starts its Properties tab with **When pressed**:
@@ -12,7 +38,7 @@
     a component) is one read-only line, "Does: set #first.hidden", in the Logic view's wording. It is moved and
     removed, and written back exactly as it was.
   - Every other event of the component gets such a section once it has an action, titled in words ("When it
-    changes", "When a row is chosen"; an event without words of its own by its name, "When column resize"). Under
+    changes", "When something is chosen"; an event without words of its own by its name, "When column resize"). Under
     the properties, **Add something that happens when…** lists the events that have no section yet and opens the one
     chosen.
   - The order of the tab: Undo, the "When …" sections, Layout, Place in its parent, the properties, Add something

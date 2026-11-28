@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { INSPECT_JS } from './inspect.js';
-import { COMMANDS_TEXT_JS, PRESS_ACTIONS_JS, actionKind, actionWrites, actionsOf, commandsText } from './pressActions.js';
+import { COMMANDS_TEXT_JS, PRESS_ACTIONS_JS, actionKind, actionWrites, actionsOf, commandsText, screenFits } from './pressActions.js';
 import { VIEWS_JS } from './views.js';
 
 const P = '$.screens.home.children.go';
@@ -95,13 +95,27 @@ describe('what an event of a part does', () => {
         expect(commandsText(undefined)).toBe('—');
     });
 
+    it('should offer a screen only with the route params it needs and declares: none for a Go to a screen, any for params known when it runs', () => {
+        // Arrange
+        const home = { params: [], needs: [] };
+        const item = { params: ['id'], needs: ['id'] };
+        const list = { params: ['page', 'sort'], needs: [] };
+
+        // Act and Assert
+        expect([home, item, list].map((screen) => screenFits(screen, []))).toEqual([true, false, true]);
+        expect([home, item, list].map((screen) => screenFits(screen, ['id']))).toEqual([false, true, false]);
+        expect(screenFits(list, ['sort'])).toBe(true);
+        expect(screenFits(item, null)).toBe(true);
+    });
+
     it('should be the same functions in the page scripts, which hold their text', () => {
         // Arrange
-        const page = runInNewContext(`${PRESS_ACTIONS_JS}({ commandsText, actionsOf, actionKind, actionWrites })`) as {
+        const page = runInNewContext(`${PRESS_ACTIONS_JS}({ commandsText, actionsOf, actionKind, actionWrites, screenFits })`) as {
             commandsText: typeof commandsText;
             actionsOf: typeof actionsOf;
             actionKind: typeof actionKind;
             actionWrites: typeof actionWrites;
+            screenFits: typeof screenFits;
         };
         const on = { press: [about, { command: 'set', target: '#note.hidden', value: true }] };
 
@@ -114,6 +128,7 @@ describe('what an event of a part does', () => {
         expect(actions.map((action) => page.actionKind(action, ['about']))).toEqual(['navigate', 'other']);
         expect(page.commandsText(actions[1])).toBe('set #note.hidden');
         expect(JSON.parse(JSON.stringify(writes))).toEqual(actionWrites(P, on, 'press', [about]));
+        expect(page.screenFits({ params: ['id'], needs: ['id'] }, [])).toBe(false);
         expect(INSPECT_JS).toContain(PRESS_ACTIONS_JS);
         expect(VIEWS_JS).toContain(COMMANDS_TEXT_JS);
     });

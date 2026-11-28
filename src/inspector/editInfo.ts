@@ -403,15 +403,39 @@ export interface ScopePart {
     readonly commands: readonly string[];
 }
 
+/**
+ * A screen a node may go to: its title, the route params it declares, and those a navigate to it must give (required,
+ * with no default), which the inspector cannot give yet
+ */
+export interface ScopeScreen {
+    readonly name: string;
+    readonly title: string;
+    readonly params: readonly string[];
+    readonly needs: readonly string[];
+}
+
 /** What the selected node may name (`GET /edit/<id>/scope`) */
 export interface Scope {
-    readonly screens: readonly { readonly name: string; readonly title: string }[];
+    readonly screens: readonly ScopeScreen[];
     readonly parts: readonly ScopePart[];
     /** The nearest node above it whose component has commands (`$parent`), with its field children's keys; null when none has */
     readonly parent: { readonly path: string; readonly component: string; readonly commands: readonly string[]; readonly fields: readonly string[] } | null;
     /** Every `@id` and key of the app's other nodes: the names a new name of this node must differ from */
     readonly takenNames: readonly string[];
     readonly namedBy: readonly NamedBy[];
+}
+
+/** The route params a screen declares, and the ones a navigate must give: required, with no default (stateui-app's checkNavigate) */
+function routeParamsOf(document: JsonRecord, screen: string): { params: string[]; needs: string[] } {
+    const screens = document['screens'];
+    const entry = isRecord(screens) ? screens[screen] : undefined;
+    const declared = isRecord(entry) && isRecord(entry['params']) ? entry['params'] : {};
+    const params = Object.keys(declared);
+    const needed = (name: string): boolean => {
+        const each = declared[name];
+        return isRecord(each) && each['required'] === true && each['default'] === undefined;
+    };
+    return { params, needs: params.filter(needed) };
 }
 
 function commandsOf(shapes: Shapes, component: unknown): string[] {
@@ -458,7 +482,7 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes): Sco
     };
     const around = [...self.above].reverse().find((placed) => commandsOf(shapes, placed.node['component']).length > 0);
     return {
-        screens: screensOf(document).screens,
+        screens: screensOf(document).screens.map((screen) => ({ ...screen, ...routeParamsOf(document, screen.name) })),
         parts: nodes
             .filter((placed) => placed !== self && (placed.tree === self.tree || placed.tree === 'app'))
             .map((placed) => ({

@@ -128,13 +128,34 @@ describe('What the inspector writes and what a node may name', () => {
         expect(nameFrom('…')).toBe('');
     });
 
+    it('should give each screen the params it declares and the ones a navigate to it must give', () => {
+        // Arrange: an item screen that needs an id, a list screen whose required page has a default and whose sort is free
+        const document = {
+            ...DOCUMENT,
+            screens: {
+                ...DOCUMENT.screens,
+                item: { root: { component: 'panel' }, params: { id: { type: 'string', required: true } } },
+                list: { root: { component: 'panel' }, params: { page: { type: 'integer', required: true, default: 1 }, sort: { type: 'string' } } }
+            }
+        };
+
+        // Act
+        const screens = scopeOf(document, `${HOME}.reset`, SHAPES)?.screens ?? [];
+
+        // Assert
+        expect(screens.slice(2)).toEqual([
+            { name: 'item', title: 'Item', params: ['id'], needs: ['id'] },
+            { name: 'list', title: 'List', params: ['page', 'sort'], needs: [] }
+        ]);
+    });
+
     it("should give the app's screens, and the other parts of the node's tree and of the app node's, each with what a link and a command may name", () => {
         // Act
         const scope = scopeOf(DOCUMENT, `${HOME}.reset`, SHAPES);
         const parts = Object.fromEntries((scope?.parts ?? []).map((part) => [part.path, part]));
 
         // Assert
-        expect(scope?.screens).toEqual([{ name: 'home', title: 'Home' }, { name: 'about', title: 'About' }]);
+        expect(scope?.screens).toEqual([{ name: 'home', title: 'Home', params: [], needs: [] }, { name: 'about', title: 'About', params: [], needs: [] }]);
         expect(Object.keys(parts)).toContain('$.app.children.banner');
         expect(Object.keys(parts)).toContain(`${HOME}.list.row`);
         expect(Object.keys(parts)).toContain(`${HOME}.table.columns.title.cell`);

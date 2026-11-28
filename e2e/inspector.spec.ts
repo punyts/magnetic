@@ -237,32 +237,38 @@ test.describe('The inspector', () => {
         await expect(panel().getByRole('textbox', { name: 'Label', exact: true })).toHaveValue(label);
     }
     const choice = (name: string): Locator => panel().getByRole('combobox', { name, exact: true });
+    /** The Go to a screen of an action, by its place in its event's actions and the event's section */
+    const goTo = (n = 1, event = 'When pressed'): Locator => choice(`Go to a screen, action ${n} of ${event}`);
+    const anyGoTo = (): Locator => panel().getByRole('combobox', { name: /^Go to a screen, action/ });
+    const moveUp = (): Locator => panel().getByRole('button', { name: /^Move action \d+ of .+ up$/ });
+    const removes = (): Locator => panel().getByRole('button', { name: /^Remove action \d+ of / });
     const onOf = async (page: Page, path: string): Promise<unknown> => (await settingsOf(page, path))['on'];
 
     test('a button is given Go to a screen under When pressed, Undo takes it back, and pressed on the run page it shows that screen', async ({ page }) => {
         // Arrange: a button on the home screen, and a second screen
         const go = `${await withAbout(page, { go: { component: 'button', _title: 'Go' } })}.children.go`;
         await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
-        await expect(choice('Go to a screen')).toHaveCount(0);
+        await expect(anyGoTo()).toHaveCount(0);
 
         // Act: Add… › Go to a screen; nothing is written until the screen is chosen
         await choice('Add…').selectOption({ label: 'Go to a screen' });
-        await expect(choice('Go to a screen')).toHaveValue('_unset');
+        await expect(goTo()).toHaveValue('_unset');
         expect(await onOf(page, go)).toBeUndefined();
-        await choice('Go to a screen').selectOption({ label: 'About' });
+        await goTo().selectOption({ label: 'Go to About' });
 
         // Assert: written as the node's on, and shown as the sentence with the screen chosen
         await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'navigate', target: 'about' } });
-        await expect(choice('Go to a screen')).toHaveValue('about');
+        await expect(goTo()).toHaveValue('about');
         await expect(choice('Add…')).toHaveValue('_unset');
+        await expect(panel().getByRole('button', { name: 'Remove action 1 of When pressed', exact: true })).toBeVisible();
 
         // Undo takes the action back, and is then gone; the action is added again
         await panel().getByRole('button', { name: 'Undo: Go to a screen', exact: true }).click();
         await expect.poll(() => onOf(page, go)).toBeUndefined();
-        await expect(choice('Go to a screen')).toHaveCount(0);
+        await expect(anyGoTo()).toHaveCount(0);
         await expect(panel().getByRole('button', { name: /^Undo/ })).toBeHidden();
         await choice('Add…').selectOption({ label: 'Go to a screen' });
-        await choice('Go to a screen').selectOption({ label: 'About' });
+        await goTo().selectOption({ label: 'Go to About' });
         await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'navigate', target: 'about' } });
 
         // The app on its own: the press shows the other screen
@@ -284,37 +290,54 @@ test.describe('The inspector', () => {
 
         // Assert: the set is one line in words of its command and target; the navigate is the sentence with its screen
         await expect(panel().getByText('Does: set #first.hidden', { exact: true })).toBeVisible();
-        await expect(choice('Go to a screen')).toHaveValue('about');
-        await expect(panel().getByRole('button', { name: 'Move up', exact: true })).toHaveCount(1);
-        await expect(panel().getByRole('button', { name: 'Remove', exact: true })).toHaveCount(2);
+        await expect(goTo(2)).toHaveValue('about');
+        await expect(moveUp()).toHaveAccessibleName('Move action 2 of When pressed up');
+        await expect(moveUp()).toHaveCount(1);
+        await expect(removes()).toHaveCount(2);
 
         // Act and Assert: Move up puts the navigate first; the line it passed is as it was written
-        await panel().getByRole('button', { name: 'Move up', exact: true }).click();
+        await moveUp().click();
         await expect.poll(() => onOf(page, go)).toEqual({ press: [toAbout, hide] });
 
         // The screen of the sentence is changed in place
-        await choice('Go to a screen').selectOption({ label: 'Home' });
+        await goTo().selectOption({ label: 'Go to Home' });
         await expect.poll(() => onOf(page, go)).toEqual({ press: [{ command: 'navigate', target: 'home' }, hide] });
 
         // Remove takes the first action away: one action is written as the command itself
-        await panel().getByRole('button', { name: 'Remove', exact: true }).first().click();
+        await removes().first().click();
         await expect.poll(() => onOf(page, go)).toEqual({ press: hide });
-        await expect(choice('Go to a screen')).toHaveCount(0);
+        await expect(anyGoTo()).toHaveCount(0);
 
         // Undo brings it back where it was
         await panel().getByRole('button', { name: 'Undo: Remove', exact: true }).click();
         await expect.poll(() => onOf(page, go)).toEqual({ press: [{ command: 'navigate', target: 'home' }, hide] });
-        await expect(choice('Go to a screen')).toHaveValue('home');
+        await expect(goTo()).toHaveValue('home');
 
-        // Undo and Redo are actions with no field, written when chosen
+        // Undo and Redo are actions with no field, written when chosen; Redo chosen while Undo is still written waits
+        // for it and is added after it, from the part as read again
+        let release = (): void => undefined;
+        const held = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        let writes = 0;
+        await page.route(`**/edit/${editor.appId}/nodes`, async (route) => {
+            if (route.request().method() === 'POST' && ++writes === 1) await held;
+            await route.continue();
+        });
         await choice('Add…').selectOption({ label: 'Undo' });
-        await expect.poll(() => onOf(page, go)).toEqual({ press: [{ command: 'navigate', target: 'home' }, hide, { command: 'undo' }] });
+        await expect.poll(() => writes).toBe(1);
+        await choice('Add…').selectOption({ label: 'Redo' });
+        release();
+        await expect.poll(() => onOf(page, go)).toEqual({ press: [{ command: 'navigate', target: 'home' }, hide, { command: 'undo' }, { command: 'redo' }] });
+        await page.unroute(`**/edit/${editor.appId}/nodes`);
         await expect(panel().locator('ui-text').filter({ hasText: /^Undo$/ })).toBeVisible();
+        await expect(panel().locator('ui-text').filter({ hasText: /^Redo$/ })).toBeVisible();
+        await expect(choice('Add…')).toHaveValue('_unset');
 
         // Every action removed, the last first: the node keeps no on
-        for (const left of [2, 1, 0]) {
-            await panel().getByRole('button', { name: 'Remove', exact: true }).last().click();
-            await expect(panel().getByRole('button', { name: 'Remove', exact: true })).toHaveCount(left);
+        for (const left of [3, 2, 1, 0]) {
+            await removes().last().click();
+            await expect(removes()).toHaveCount(left);
         }
         await expect.poll(() => onOf(page, go)).toBeUndefined();
         expect((await settingsOf(page, one))['@id']).toBe('first');
@@ -344,8 +367,99 @@ test.describe('The inspector', () => {
         await expect(more.locator('option').filter({ hasText: 'it changes' })).toHaveCount(0);
         expect(await onOf(page, `${parent}.children.note`)).toBeUndefined();
         await choice('Add…').selectOption({ label: 'Go to a screen' });
-        await choice('Go to a screen').selectOption({ label: 'About' });
+        await goTo(1, 'When it changes').selectOption({ label: 'Go to About' });
         await expect.poll(() => onOf(page, `${parent}.children.note`)).toEqual({ change: { command: 'navigate', target: 'about' } });
+    });
+
+    /** Selects a part of the app by a locator inside it with the Select tool, whatever its events */
+    async function selectIn(page: Page, part: Locator): Promise<void> {
+        if ((await editor.tool()) !== 'select') await editor.button('Select a part of the app (S)').filter({ visible: true }).first().click();
+        await expect(part).toBeVisible();
+        const box = await part.boundingBox();
+        expect(box).not.toBeNull();
+        if (box !== null) await page.mouse.click(box.x + 4, box.y + box.height / 2);
+        await expect(page.locator('.inspect-layer .overlay .box.selected')).toBeVisible();
+    }
+
+    test('events are offered in words that fit every component that has them, two events never in the same words, and any other through its name', async ({ page }) => {
+        // Arrange: a table, whose select and activate are shared with menus and windows, and a paint field, which has change
+        // and changed
+        await withAbout(page, { sheet: { component: 'table', columns: { name: { _title: 'Name', field: 'name' } } }, sign: { component: 'paintField', _label: 'Sign here' } });
+        const more = choice('Add something that happens when…');
+
+        // Act
+        await selectIn(page, editor.app.getByText('Name', { exact: true }));
+
+        // Assert: the shared events in words for any component; one with no words of its own by its name in words
+        await expect(more.locator('option')).toHaveText(['…', 'sort', 'something is chosen', 'it is opened', 'column resize', 'edit', 'filter', 'group toggle', 'export']);
+        await more.selectOption({ label: 'something is chosen' });
+        await expect(panel().getByText('When something is chosen', { exact: true })).toBeVisible();
+
+        // Act and Assert: change and changed of one component are told apart. On a phone the paint field is under the
+        // inspector's sheet, and the words do not depend on the size of the window
+        if ((page.viewportSize()?.width ?? 1440) < 760) return;
+        await selectIn(page,editor.app.getByText('Sign here', { exact: true }));
+        await expect(more.locator('option')).toHaveText(['…', 'changed', 'it changes', 'a field is wrong', 'valid']);
+    });
+
+    test('the inspector lists what a part does first, then where it sits, its properties, the events it may add and its name last', async ({ page }) => {
+        // Arrange: a named card, which has a press, other events and a place in the screen's layout
+        await withAbout(page, { deck: { component: 'card', '@id': 'deck', _title: 'Deck' } });
+
+        // Act
+        await selectPart(page, editor.app.getByText('Deck', { exact: true }));
+
+        // Assert: each comes below the one before it
+        const marks = [
+            panel().getByText('When pressed', { exact: true }),
+            panel().getByText('Place in its parent', { exact: true }),
+            panel().getByRole('textbox', { name: 'Title', exact: true }),
+            choice('Add something that happens when…'),
+            panel().getByText(/^Named deck/)
+        ];
+        const tops: number[] = [];
+        for (const mark of marks) {
+            await expect(mark).toHaveCount(1);
+            tops.push((await mark.boundingBox())?.y ?? Number.NaN);
+        }
+        expect(tops.every((top, index) => index === 0 || top > (tops[index - 1] as number)), tops.join(' ')).toBe(true);
+    });
+
+    test('a refused Go to a screen or Screen is said in words, and the choice shows again what the part holds', async ({ page }) => {
+        // Arrange: a button and a link beside One, and a second screen
+        const parent = await withAbout(page, { go: { component: 'button', _title: 'Go' }, more: { component: 'link', _text: 'More' } });
+        const go = `${parent}.children.go`;
+        const refuse = async (code: string, statePath: string): Promise<void> => {
+            await page.route(`**/edit/${editor.appId}/nodes`, (route) =>
+                route.request().method() === 'POST' ? route.fulfill({ status: 400, json: { message: 'The change was refused.', errors: [{ code, message: 'refused', statePath }] } }) : route.continue()
+            );
+        };
+        await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
+        await choice('Add…').selectOption({ label: 'Go to a screen' });
+
+        // Act: the screen is gone by the time the write arrives
+        await refuse('SUI-ROUTE-SCREEN', `${go}.on.press`);
+        await goTo().selectOption({ label: 'Go to About' });
+
+        // Assert: said in words; the choice waits for a screen again and nothing was written
+        await expect(editor.editor.getByText('That screen is no longer there', { exact: true })).toBeVisible();
+        await expect(goTo()).toHaveValue('_unset');
+        expect(await onOf(page, go)).toBeUndefined();
+
+        // Act and Assert: a refusal for a place elsewhere in the app names that place
+        await page.unroute(`**/edit/${editor.appId}/nodes`);
+        await refuse('SUI-ROUTE-SCREEN', '$.screens.about.children.back.on.press');
+        await goTo().selectOption({ label: 'Go to Home' });
+        await expect(editor.editor.getByText('Another part of the app goes to a screen that is not there: $.screens.about.children.back.on.press', { exact: true })).toBeVisible();
+
+        // Act and Assert: a link's Screen refused for its params is said, and the choice shows the screen it holds
+        await page.unroute(`**/edit/${editor.appId}/nodes`);
+        await refuse('SUI-ROUTE-PARAMS', `${parent}.children.more.params`);
+        await select(page, 'More');
+        await choice('Screen').selectOption({ label: 'About' });
+        await expect(editor.editor.getByText('That screen needs values the editor cannot give yet', { exact: true })).toBeVisible();
+        await expect(choice('Screen')).toHaveValue('_unset');
+        await page.unroute(`**/edit/${editor.appId}/nodes`);
     });
 
     test('on a phone When pressed shows in the sheet without scrolling, and the action added works when the app is used', async ({ page }) => {
@@ -360,7 +474,7 @@ test.describe('The inspector', () => {
 
         // Act: Go to a screen › About, then the app is used and the button pressed
         await choice('Add…').selectOption({ label: 'Go to a screen' });
-        await choice('Go to a screen').selectOption({ label: 'About' });
+        await goTo().selectOption({ label: 'Go to About' });
         await expect(panel().getByRole('button', { name: 'Undo: Go to a screen', exact: true })).toBeVisible();
         await expect(editor.app.getByText('About here', { exact: true })).toHaveCount(0);
         // The live app follows the write through its sync: the press is made once the document it rendered has it

@@ -24,11 +24,13 @@ import { PRESS_ACTIONS_JS } from './pressActions.js';
  *   ends with its name line: the name, how many places use it (each listed; a part's selects it), and Rename, which
  *   opens a field with Save and Cancel and rewrites the links and `on` targets of the part's own tree in the same
  *   write. A part a rule names is not renamed here. A part with a `press` event starts with "When pressed": the
- *   actions of the press in order (the node's `on.press`), each a sentence with Move up and Remove, and Add… for one
- *   more: Go to a screen (a choice of the app's screens), Undo, Redo. An action the sentences do not cover is one
- *   read-only line, moved and removed but never rewritten. Any other event of the component gets such a section once
- *   it has an action, or from "Add something that happens when…" under the properties; events are shown in words.
- *   A link's Screen is a choice of the app's screens. The last name or action written can be taken back with Undo, at
+ *   actions of the press in order (the node's `on.press`), each a sentence with Move up and Remove (icons, whose
+ *   names say which action of which event), and Add… for one more: Go to a screen ("Go to About", a choice of the
+ *   screens that need no route param), Undo, Redo. An action the sentences do not cover is one read-only line, moved
+ *   and removed but never rewritten. A change of actions made while one is written waits for it. Any other event of
+ *   the component gets such a section once it has an action, or from "Add something that happens when…" under the
+ *   properties; events are shown in words. A link's Screen is a choice of the screens its params fit; a refused
+ *   choice shows the screen the link holds again. The last name or action written can be taken back with Undo, at
  *   the top: one step, dropped by any other write of the page. A node
  *   that lays out parts has a Layout section (its type, then that type's settings, from stateui-app's `LAYOUTS`), and
  *   a node inside a layout has a Placement section (the fields its parent's layout gives a child). Changing the type
@@ -134,11 +136,16 @@ let moreEvents = [];
 let openedEvents = { path: null, events: [] };
 /** An action chosen under Add… that waits for its field: { path, event, kind }, or null. Nothing half-made is written */
 let draft = null;
-/** True while a change of actions is written and read again: a second press would be built from what the part was */
+/** True while a change of actions is written and read again: a second change waits, or it would be built from what the part was */
 let savingActions = false;
+/** The changes of actions made while one is written, in order: each runs from the part as read again once the one before ends */
+const actionQueue = [];
 /** The properties drawn as a choice of the app's screens: their change is saved at once, and "Not set" is the empty text */
 let screenChoices = [];
-/** The words for the library's common events (text.ts); any other event is shown through its name in words */
+/**
+ * The words for the library's common events (text.ts); any other event is shown through its name in words. An alias
+ * (changed, submitted) has its event's words only on a component that does not have that event too
+ */
 const EVENT_WORDS = new Map([['change', 'change'], ['changed', 'change'], ['input', 'input'], ['select', 'select'], ['activate', 'activate'], ['submit', 'submit'], ['submitted', 'submit'], ['invalid', 'invalid']]);
 let library = [];
 /** stateui-app's layouts, by type: each with its settings and the placement fields of a child */
@@ -202,7 +209,14 @@ function refusalText(error, operations) {
         const named = operations.find((operation) => operation.op === 'set' && /\.@id$/.test(operation.path));
         if (named) return fill(T['inspect.nameTaken'], { name: named.value });
     }
-    if (error && error.code === 'SUI-ROUTE-SCREEN') return T['inspect.refused.screen'];
+    if (error && (error.code === 'SUI-ROUTE-SCREEN' || error.code === 'SUI-ROUTE-PARAMS')) {
+        // The write's own navigate or screen (a link's params are refused beside its screen), or one elsewhere in the
+        // app, which is named by its path
+        const at = typeof error.statePath === 'string' ? error.statePath : '';
+        const own = operations.some((operation) => at === operation.path || at.startsWith(operation.path + '.') || at === operation.path.replace(/\.screen$/, '.params'));
+        if (!own) return fill(T['inspect.refused.elsewhere'], { path: at });
+        return T[error.code === 'SUI-ROUTE-SCREEN' ? 'inspect.refused.screen' : 'inspect.refused.params'];
+    }
     return error && error.message;
 }
 
@@ -733,14 +747,18 @@ async function applyName() {
     }
 }
 
-/** An event in words: the library's common ones from the texts, any other from its name ("column resize"), never raw */
-function eventWords(event) {
+/**
+ * An event in words: the library's common ones from the texts, any other from its name ("column resize"), never raw.
+ * events are the component's: an alias that shares its words with another event of the component is shown by its name
+ */
+function eventWords(event, events) {
     const key = EVENT_WORDS.get(event);
-    return key ? T['inspect.event.' + key] : labelFor(event).replace(/[-_]+/g, ' ').toLowerCase();
+    const own = key && !(key !== event && events.includes(key));
+    return own ? T['inspect.event.' + key] : labelFor(event).replace(/[-_]+/g, ' ').toLowerCase();
 }
 
-function eventTitle(event) {
-    return event === 'press' ? T['inspect.whenPressed'] : fill(T['inspect.whenEvent'], { event: eventWords(event) });
+function eventTitle(event, events) {
+    return event === 'press' ? T['inspect.whenPressed'] : fill(T['inspect.whenEvent'], { event: eventWords(event, events) });
 }
 
 /** The events of the selected part's component */
@@ -753,14 +771,32 @@ function isOpened(info, event) {
     return (openedEvents.path === info.path && openedEvents.events.includes(event)) || Boolean(draft && draft.path === info.path && draft.event === event);
 }
 
-/** A choice of the app's screens by their titles, with "not set" first when unset is its label */
-function screenOptions(scope, unset) {
-    const screens = (scope && scope.screens) || [];
-    return { ...(unset !== undefined && { [UNSET]: { _label: unset } }), ...Object.fromEntries(screens.map((screen) => [screen.name, { _label: screen.title }])) };
+/** The names of the route params a link gives (its params), null when they are known only when it runs */
+function linkParams(settings) {
+    const params = settings.params;
+    if (typeof params === 'string') return null;
+    return params && typeof params === 'object' && !Array.isArray(params) ? Object.keys(params) : [];
 }
 
-function actionButton(title, id) {
-    return { component: 'button', variant: 'soft', size: 'sm', _title: title, '@id': id };
+/**
+ * A choice of the app's screens that fit the route params given (none for a Go to a screen, which gives none), with
+ * "not set" first when unset is its label. A screen that needs a param is left out until params can be given. label
+ * makes an option's words from the screen's title
+ */
+function screenOptions(scope, unset, given, label) {
+    const screens = ((scope && scope.screens) || []).filter((screen) => screenFits(screen, given));
+    const words = label || ((title) => title);
+    return { ...(unset !== undefined && { [UNSET]: { _label: unset } }), ...Object.fromEntries(screens.map((screen) => [screen.name, { _label: words(screen.title) }])) };
+}
+
+/** A Go to a screen's options: "Go to About", the screens it can go to */
+function goToOptions(scope, unset) {
+    return screenOptions(scope, unset, [], (title) => fill(T['inspect.goTo'], { screen: title }));
+}
+
+/** A button of an action's row: its icon, with the words that say which action of which event as its name */
+function actionButton(title, icon, id) {
+    return { component: 'button', variant: 'soft', size: 'sm', icon, iconPosition: 'only', _title: title, '@id': id };
 }
 
 /**
@@ -777,20 +813,25 @@ function eventSections(info, scope) {
     eventNames.forEach((event, e) => {
         const actions = actionsOf(on, event);
         if (event !== 'press' && actions.length === 0 && !isOpened(info, event)) return;
-        children['ev' + e] = { component: 'text', textRole: 'label', _text: eventTitle(event) };
+        const title = eventTitle(event, eventNames);
+        children['ev' + e] = { component: 'text', textRole: 'label', _text: title };
+        // Each control's name says which action of which event it is; what shows is the sentence and an icon
+        const named = (key, n) => fill(T[key], { n: n + 1, event: title });
+        const goTo = (n) => ({ component: 'selectField', size: 'sm', titlePosition: 'hidden', _label: named('inspect.actNavigateAt', n) });
         actions.forEach((action, n) => {
             const at = e + '_' + n;
             const kind = actionKind(action, names);
-            if (kind === 'navigate') children['evA' + at] = { component: 'selectField', size: 'sm', _label: T['inspect.actNavigate'], options: screenOptions(scope), value: action.target, '@id': 'actA' + at };
+            if (kind === 'navigate') children['evA' + at] = { ...goTo(n), options: goToOptions(scope), value: action.target, '@id': 'actA' + at };
             else children['evS' + at] = { component: 'text', _text: kind === 'undo' ? T['inspect.actUndo'] : kind === 'redo' ? T['inspect.actRedo'] : fill(T['inspect.actOther'], { commands: commandsText(action) }) };
-            if (n > 0) children['evU' + at] = actionButton(T['inspect.actUp'], 'actUp' + at);
-            children['evR' + at] = actionButton(T['inspect.actRemove'], 'actRemove' + at);
+            if (n > 0) children['evU' + at] = actionButton(named('inspect.actUpAt', n), 'arrow-up', 'actUp' + at);
+            children['evR' + at] = actionButton(named('inspect.actRemoveAt', n), 'trash', 'actRemove' + at);
         });
         if (draft && draft.path === info.path && draft.event === event) {
-            const at = e + '_' + actions.length;
-            // A key of its own: the choice with Not set is another field than the one the written action gets
-            children['evD' + at] = { component: 'selectField', size: 'sm', _label: T['inspect.actNavigate'], options: screenOptions(scope, T['inspector.notSet']), value: UNSET, '@id': 'actA' + at };
-            children['evR' + at] = actionButton(T['inspect.actRemove'], 'actRemove' + at);
+            const n = actions.length;
+            const at = e + '_' + n;
+            // A key of its own: the choice with nothing chosen is another field than the one the written action gets
+            children['evD' + at] = { ...goTo(n), options: goToOptions(scope, T['inspect.actNavigate']), value: UNSET, '@id': 'actA' + at };
+            children['evR' + at] = actionButton(named('inspect.actRemoveAt', n), 'trash', 'actRemove' + at);
         }
         children['evAdd' + e] = {
             component: 'selectField',
@@ -810,7 +851,8 @@ function moreEventsField(info) {
     const on = info.settings && info.settings.on;
     moreEvents = eventsOf(info).filter((event) => event !== 'press' && actionsOf(on, event).length === 0 && !isOpened(info, event));
     if (moreEvents.length === 0) return {};
-    const options = { [UNSET]: { _label: '…' }, ...Object.fromEntries(moreEvents.map((event, index) => ['e' + index, { _label: eventWords(event) }])) };
+    const events = eventsOf(info);
+    const options = { [UNSET]: { _label: '…' }, ...Object.fromEntries(moreEvents.map((event, index) => ['e' + index, { _label: eventWords(event, events) }])) };
     // Keyed by how many events it lists, so a list that changed is a field drawn anew
     return { ['evMore' + moreEvents.length]: { component: 'selectField', size: 'sm', _label: T['inspect.evAdd'], options, value: UNSET, '@id': 'evAdd' } };
 }
@@ -836,7 +878,16 @@ async function saveActions(event, next, what) {
         }
     } finally {
         savingActions = false;
+        // What was changed meanwhile, from the part as read again; a change that writes nothing lets the next run
+        while (!savingActions && actionQueue.length > 0) actionQueue.shift()();
     }
+}
+
+/** A change of the selected part's actions: now, or once the change being written ends, so none is lost */
+function changeActions(run) {
+    if (!savingActions) { run(); return; }
+    actionQueue.push(run);
+    says(T['inspect.saving']);
 }
 
 /** The event and the place in its actions a control's id names (actA0_1): { event, actions, n }, or null */
@@ -860,7 +911,7 @@ function addAction(e, kind) {
 function chooseScreen(e, n, screen) {
     const at = actionAt(e, n);
     const scope = selected && selected.scope;
-    if (!at || !scope || !(scope.screens || []).some((each) => each.name === screen)) return;
+    if (!at || !scope || !(scope.screens || []).some((each) => each.name === screen && screenFits(each, []))) return;
     const action = { command: 'navigate', target: screen };
     if (at.n === at.actions.length) {
         if (draft && draft.path === selected.path && draft.event === at.event) void saveActions(at.event, [...at.actions, action], T['inspect.actNavigate']);
@@ -921,7 +972,7 @@ function fieldsOf(info) {
         else if (name === 'screen' && settings.component === 'link' && scope) {
             // A link's screen is one of the app's: a choice, with a screen that is no longer there kept as it is named
             screenChoices.push(name);
-            const options = screenOptions(scope, T['inspector.notSet']);
+            const options = screenOptions(scope, T['inspector.notSet'], linkParams(settings));
             const held = typeof value === 'string' && value !== '' ? value : UNSET;
             if (!(held in options)) options[held] = { _label: held };
             children[key] = { component: 'selectField', size: 'sm', _label: label, options, value: held, ...on };
@@ -1084,6 +1135,7 @@ function clearProperties() {
     eventNames = [];
     moreEvents = [];
     screenChoices = [];
+    actionQueue.length = 0;
     openedEvents = { path: null, events: [] };
     draft = null;
     naming = null;
@@ -1216,6 +1268,9 @@ function saveProperty(name, value, wait) {
         if (await writeNodes([{ op: 'set', path, value }])) {
             node.info.settings[name] = value;
             settle();
+        } else if (screenChoices.includes(name) && selected === node) {
+            // Refused: the choice shows again the screen the part holds, not the one chosen
+            writeFields(fieldsOf(node.info));
         }
     }, wait));
 }
@@ -1399,9 +1454,9 @@ function onPressed(name) {
     const place = /^namePlace(\d+)$/.exec(name);
     if (place && placePaths[Number(place[1])]) { void select(placePaths[Number(place[1])]); return; }
     const up = /^actUp(\d+)_(\d+)$/.exec(name);
-    if (up) { moveActionUp(up[1], up[2]); return; }
+    if (up) { changeActions(() => moveActionUp(up[1], up[2])); return; }
     const gone = /^actRemove(\d+)_(\d+)$/.exec(name);
-    if (gone) removeAction(gone[1], gone[2]);
+    if (gone) changeActions(() => removeAction(gone[1], gone[2]));
 }
 
 /**
@@ -1439,9 +1494,9 @@ function onRaised(report) {
         return;
     }
     const added = /^actAdd(\d+)$/.exec(name);
-    if (added) { addAction(added[1], String(valueOf(payload))); return; }
+    if (added) { const kind = String(valueOf(payload)); changeActions(() => addAction(added[1], kind)); return; }
     const screen = /^actA(\d+)_(\d+)$/.exec(name);
-    if (screen) { chooseScreen(screen[1], screen[2], String(valueOf(payload))); return; }
+    if (screen) { const chosen = String(valueOf(payload)); changeActions(() => chooseScreen(screen[1], screen[2], chosen)); return; }
     const lay = /^lay(\d+)$/.exec(name);
     if (lay) {
         const field = layoutFieldNames[Number(lay[1])];
