@@ -960,6 +960,57 @@ test.describe('The inspector', () => {
         await expect(page.locator('.inspect-layer .overlay .box.selected')).toHaveCount(0);
         await expect(editor.editor.getByText('Press S, then click a part of the app to see its properties.')).toBeVisible();
     });
+
+    test('three Undos take three changes back, the line saying each next one, and Redo and Ctrl+Shift+Z make them again', async ({ page }) => {
+        // Arrange: a button given Go to a screen, then an Undo action, then its first action removed
+        const go = `${await withAbout(page, { go: { component: 'button', _title: 'Go' } })}.children.go`;
+        await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
+        await choice('Add…').selectOption({ label: 'Go to a screen' });
+        await goTo().selectOption({ label: 'Go to About' });
+        await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'navigate', target: 'about' } });
+        await choice('Add…').selectOption({ label: 'Undo' });
+        const both = { press: [{ command: 'navigate', target: 'about' }, { command: 'undo' }] };
+        await expect.poll(() => onOf(page, go)).toEqual(both);
+        await panel().getByRole('button', { name: 'Remove action 1 of When pressed', exact: true }).click();
+        await expect.poll(async () => JSON.stringify(await onOf(page, go))).not.toContain('navigate');
+        const undo = panel().getByRole('button', { name: /^Undo:/ });
+        const redo = panel().getByRole('button', { name: /^Redo:/ });
+        await expect(undo).toHaveAccessibleName('Undo: Remove');
+        await expect(redo).toBeHidden();
+
+        // Act and Assert: the first Undo brings the action back, and Redo says it would remove it again
+        await undo.click();
+        await expect.poll(() => onOf(page, go)).toEqual(both);
+        await expect(undo).toHaveAccessibleName('Undo: Undo');
+        await expect(redo).toHaveAccessibleName('Redo: Remove');
+
+        // Ctrl+Z, with the focus on a button and not in a text field, is the second
+        await page.keyboard.press('ControlOrMeta+z');
+        await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'navigate', target: 'about' } });
+        await expect(undo).toHaveAccessibleName('Undo: Go to a screen');
+        await expect(redo).toHaveAccessibleName('Redo: Undo');
+
+        // The third leaves nothing to undo
+        await undo.click();
+        await expect.poll(() => onOf(page, go)).toBeUndefined();
+        await expect(undo).toBeHidden();
+        await expect(redo).toHaveAccessibleName('Redo: Go to a screen');
+
+        // Act and Assert: Redo, then Ctrl+Shift+Z, make the first two again
+        await redo.click();
+        await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'navigate', target: 'about' } });
+        await expect(undo).toHaveAccessibleName('Undo: Go to a screen');
+        await expect(redo).toHaveAccessibleName('Redo: Undo');
+        await page.keyboard.press('ControlOrMeta+Shift+z');
+        await expect.poll(() => onOf(page, go)).toEqual(both);
+        await expect(redo).toHaveAccessibleName('Redo: Remove');
+
+        // A write Undo cannot take back (a property typed) empties both
+        await panel().getByRole('textbox', { name: 'Title', exact: true }).fill('Away');
+        await expect.poll(async () => (await settingsOf(page, go))['_title']).toBe('Away');
+        await expect(undo).toBeHidden();
+        await expect(redo).toBeHidden();
+    });
 });
 
 test.describe("The inspector's Data section", () => {

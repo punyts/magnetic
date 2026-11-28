@@ -358,9 +358,11 @@ test.describe('An app built by hand', () => {
         await select(button);
         await inspector().getByRole('button', { name: 'Undo: Remove', exact: true }).click();
         await expect(goTo).toHaveValue('about');
-        await expect(inspector().getByRole('button', { name: /^Undo/ })).toBeHidden();
+        await expect(inspector().getByRole('button', { name: 'Undo: Go to a screen', exact: true })).toBeVisible();
+        await expect(inspector().getByRole('button', { name: 'Redo: Remove', exact: true })).toBeVisible();
         await remove().click();
         await expect(goTo).toHaveCount(0);
+        await expect(inspector().getByRole('button', { name: /^Redo/ })).toBeHidden();
         await expect(heading).toBeVisible();
     });
 

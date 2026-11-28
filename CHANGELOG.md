@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Undo in the inspector is many steps, with Redo.** A stack of the last 20 setting writes of the page (names,
+  actions, links, unlinks and, new, Translations) each with its inverse; Redo makes an undone step again. A 409, a write
+  the stack cannot invert (a property, layout or place), a revision the page did not write and a reload empty both.
+  The line says what the next Undo and Redo take ("Undo: Remove", "Redo: Go to a screen"); Ctrl+Z and Ctrl+Shift+Z
+  work while focus is not in a text field. New texts `inspect.redo`. Tests: `src/http/history.test.ts`,
+  `e2e/inspector.spec.ts` ("three Undos take three changes back, …"), `e2e/build-by-hand.spec.ts`.
 - **Tell a part to… never offers a command that takes the event's payload.** A viewport's `lookAt` needs a `box` and a
   map's a `place` (stateui-app's payload kinds in `commandNeeds`), given as a value or carried by the event; a sentence
   gives neither, so When pressed leaves them out (`actionChoices` offers only an unmarked, `value` or `row` command), as

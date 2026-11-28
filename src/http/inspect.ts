@@ -7,6 +7,7 @@ import { DATA_CHOICES_JS } from './dataChoices.js';
 import { CRUMBS_JS } from './crumbs.js';
 import { SAVE_RECORD_JS } from './saveRecord.js';
 import { COMPUTED_VALUE_JS } from './computedValue.js';
+import { HISTORY_JS } from './history.js';
 import { LOGIC_FUNCTIONS } from '@punyts/stateui-app/core';
 import { localeRefusal } from '../locale/localeFields.js';
 
@@ -87,7 +88,7 @@ import { localeRefusal } from '../locale/localeFields.js';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${COMPUTED_VALUE_JS}${CRUMBS_JS}${localeRefusal.toString()}
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${COMPUTED_VALUE_JS}${HISTORY_JS}${CRUMBS_JS}${localeRefusal.toString()}
 const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
@@ -160,8 +161,17 @@ let crumbPaths = [];
 let fieldNames = [];
 /** A name logic, links and on targets find a part by */
 const NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
-/** The last setting write's way back: { what, operations, revision }, or null. One step; any other write of the page drops it */
-let undoStep = null;
+/**
+ * Undo and Redo: the last setting writes of the inspector (history.ts), each with its way back and forward. A write
+ * the stacks cannot take back, a conflict and a reload empty them
+ */
+let history = { undo: [], redo: [] };
+/** The app's revision the stacks fit: the one the page's last write they know of left; any other empties them */
+let stackRevision = null;
+/** Undo and Redo pressed run one after the other, each on the stacks as the one before left them */
+let historyRun = Promise.resolve();
+/** What sendNodes and sendLocale are given for a write of Undo or Redo: the stacks follow its revision, nothing is added */
+const REPLAY = 'replay';
 /** The open name field: { path, typed }, or null. It stays open, with what was typed, when the part is read again */
 let naming = null;
 /** The parts the name line lists, by the index of their button */
@@ -284,11 +294,25 @@ const EXPRESSION_FUNCTIONS = ${JSON.stringify([...Object.keys(LOGIC_FUNCTIONS), 
 
 /**
  * One checked write of nodes, after the page's writes before it (the inspector's, the Screens panel's, a view's): each
- * goes at the revision the page holds then, which the answer moves on. way is how a setting write is taken back:
- * { what, operations }, kept as the one Undo step
+ * goes at the revision the page holds then, which the answer moves on. way is how a setting write is taken back,
+ * { what, operations } (the node write back) or { what, back } (the writes back, history.ts), and makes it the next
+ * Undo; a write without one empties Undo and Redo
  */
 function writeNodes(operations, way) {
-    return shell.write((revision) => sendNodes(operations, way, revision));
+    const step = way ? { what: way.what, forward: [{ operations }], back: way.back || [{ operations: way.operations }] } : undefined;
+    return shell.write((revision) => sendNodes(operations, step, revision));
+}
+
+/**
+ * Keeps what a write of the page did to Undo and Redo, before the revision it left moves the page on: a step written
+ * is the next Undo, a write of Undo or Redo (REPLAY) leaves the stacks to the caller, and any other write empties them
+ */
+function keepStep(step, revision) {
+    if (step === REPLAY) stackRevision = revision;
+    else if (step) {
+        history = recorded(history, step, UNDO_STEPS);
+        stackRevision = revision;
+    } else forgetUndo();
 }
 
 /** What a refusal says in the person's words, by its code; any other shows the tool's message */
@@ -310,7 +334,7 @@ function refusalText(error, operations) {
     return error && error.message;
 }
 
-async function sendNodes(operations, way, revision) {
+async function sendNodes(operations, step, revision) {
     says(T['inspect.saving']);
     const response = await fetch(base + '/nodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operations, revision }) });
     const body = await response.json().catch(() => ({}));
@@ -328,9 +352,9 @@ async function sendNodes(operations, way, revision) {
         await reread(false, true);
         return undefined;
     }
-    // The revision moves on, which drops the step before; this write's own way back is kept from here
+    // Undo and Redo follow the write first, so the revision it leaves is the one they fit
+    keepStep(step, body.revision);
     shell.revised(body.revision);
-    undoStep = way ? { what: way.what, operations: way.operations, revision: body.revision } : null;
     showUndo();
     says(T['inspect.saved']);
     shell.editorChanged();
@@ -1062,30 +1086,66 @@ async function removeComputed(name) {
     if ((await writeUnits([{ unit: computed.unit, remove: true }])) && selected === node) focusProperty(name);
 }
 
-/** The Undo button: what it shows while there is a step to take back */
-function undoButton() {
-    return { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-back-up', _title: undoStep ? fill(T['inspect.undo'], { what: undoStep.what }) : '', hidden: !undoStep, '@id': 'undoLast' };
+/** Undo and Redo, in a row at the top: each says what it takes back or makes again, and shows while it has a step */
+function historyRow() {
+    const back = history.undo[history.undo.length - 1];
+    const again = history.redo[history.redo.length - 1];
+    return {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'row', gap: 'sm' },
+        hidden: !back && !again,
+        children: {
+            undo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-back-up', _title: back ? fill(T['inspect.undo'], { what: back.what }) : '', hidden: !back, '@id': 'undoLast' },
+            redo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-forward-up', _title: again ? fill(T['inspect.redo'], { what: again.what }) : '', hidden: !again, '@id': 'redoLast' }
+        }
+    };
 }
 
-/** Shows or hides Undo where it is, without drawing the fields again: a field being typed in keeps its focus */
+/** Shows Undo and Redo as the stacks are, without drawing the fields again: a field being typed in keeps its focus */
 function showUndo() {
     const at = editor.pathOf('propertyFields');
     if (!at || !selected) return;
-    const button = undoButton();
-    editor.write([{ path: at + '.children.undo._title', value: button._title }, { path: at + '.children.undo.hidden', value: button.hidden }]);
+    const row = historyRow();
+    const where = at + '.children.history';
+    editor.write([
+        { path: where + '.hidden', value: row.hidden },
+        { path: where + '.children.undo._title', value: row.children.undo._title },
+        { path: where + '.children.undo.hidden', value: row.children.undo.hidden },
+        { path: where + '.children.redo._title', value: row.children.redo._title },
+        { path: where + '.children.redo.hidden', value: row.children.redo.hidden }
+    ]);
 }
 
 function forgetUndo() {
-    if (!undoStep) return;
-    undoStep = null;
+    stackRevision = null;
+    if (history.undo.length === 0 && history.redo.length === 0) return;
+    history = { undo: [], redo: [] };
     showUndo();
 }
 
-/** Takes the last setting write back: one write of its inverse, at the page's revision */
-async function undoLast() {
-    const step = undoStep;
+/** Undo (or Redo, again true) pressed: after the ones pressed before it */
+function stepHistory(again) {
+    historyRun = historyRun.then(() => replay(again)).catch(() => undefined);
+}
+
+/**
+ * Takes the next Undo step back (or makes the next Redo step again): its writes in order, each at the page's revision.
+ * Done, the step moves to the other stack and the part is read again; a write refused or in conflict empties both
+ */
+async function replay(again) {
+    const list = again ? history.redo : history.undo;
+    const step = list[list.length - 1];
     if (!step) return;
-    if (await writeNodes(step.operations)) await reread(true);
+    for (const write of again ? step.forward : step.back) {
+        const done = await shell.write((revision) => (write.operations ? sendNodes(write.operations, REPLAY, revision) : sendLocale(write.language, write.writes, revision, null, REPLAY)));
+        if (!done) { forgetUndo(); return; }
+    }
+    // A write of the page between them empties the stacks, and the step is gone with them
+    const now = again ? history.redo : history.undo;
+    if (now[now.length - 1] === step) history = again ? redone(history) : undone(history);
+    showUndo();
+    await reread(true);
 }
 
 /** A part by its path, as the name line calls it: its component and its label, or its name */
@@ -2177,7 +2237,7 @@ function fieldsOf(info) {
     // have no section yet; the name line last
     const sections = { ...dataSection(info, scope), ...eventSections(info, scope), ...layoutSections(info) };
     const title = Object.keys(sections).length === 0 ? {} : { propertiesTitle: { component: 'text', textRole: 'label', _text: T['inspector.properties'] } };
-    return { component: 'panel', padding: 'none', children: { undo: undoButton(), ...sections, ...title, ...children, ...moreEventsField(info), ...nameSection(info, scope) } };
+    return { component: 'panel', padding: 'none', children: { history: historyRow(), ...sections, ...title, ...children, ...moreEventsField(info), ...nameSection(info, scope) } };
 }
 
 /** Whether a property of the part is a text it holds that a translation may set (/node lists it in translations) */
@@ -2220,12 +2280,6 @@ function translationFields(index, name, label, info) {
     return { component: 'panel', padding: 'none', children };
 }
 
-/** A node's path below its tree, as an overlay names it: $.screens.home.children.title is root.children.title */
-function overlayPath(path, tree) {
-    const base = tree === 'app' ? '$.app' : '$.screens.' + tree;
-    return 'root' + path.slice(base.length);
-}
-
 /**
  * A translation typed in the Translations of the selected part: written once typing pauses (wait), set, or removed
  * when the field is cleared; nothing when it is what the app holds, or what a write of the same field already sending
@@ -2254,14 +2308,19 @@ function saveTranslation(name, code, value, wait) {
         const drop = () => { if (typedTranslations.get(key) === text) typedTranslations.delete(key); };
         sendingTranslations.set(key, text);
         try {
-            if (await shell.write((revision) => sendTranslation(code, write, revision, drop))) {
+            const saved = await shell.write(async (revision) => {
+                // What the app holds when the write leaves is what Undo writes back; the part knows the write once it is made
+                const held = node.info.translations[name] ? node.info.translations[name][code] : undefined;
+                const step = translationStep(fill(T['inspect.translationOf'], { label: labelFor(name), language: languageName(code) }), code, write, held);
+                if (!(await sendLocale(code, [write], revision, drop, step))) return false;
                 const translations = { ...node.info.translations[name] };
                 if (text === '') delete translations[code];
                 else translations[code] = text;
                 node.info.translations = { ...node.info.translations, [name]: translations };
                 if (text !== '' && Array.isArray(node.info.languages) && !node.info.languages.includes(code)) node.info.languages = [...node.info.languages, code];
-                drop();
-            }
+                return true;
+            });
+            if (saved) drop();
         } finally {
             if (sendingTranslations.get(key) === text) sendingTranslations.delete(key);
         }
@@ -2269,17 +2328,18 @@ function saveTranslation(name, code, value, wait) {
 }
 
 /**
- * One translation written through the Locale view's route at the page's revision: true when it was. A conflict reads
- * the part again; a refusal says why, in words for a text that is gone or a linked one, and draws the fields again;
- * both call drop first, so the fields show what the app holds. When the server is not reached, the text stays as typed
- * and the status says it was not saved
+ * Translations of one language written through the Locale view's route at the page's revision: true when they were.
+ * A conflict reads the part again; a refusal says why, in words for a text that is gone or a linked one, and draws the
+ * fields again; both call drop first, when given, so the fields show what the app holds. When the server is not
+ * reached, the text stays as typed and the status says it was not saved. step is what the write does to Undo
+ * (keepStep)
  */
-async function sendTranslation(code, write, revision, drop) {
+async function sendLocale(code, writes, revision, drop, step) {
     says(T['inspect.saving']);
     let response;
     let body;
     try {
-        response = await fetch(base + '/views/locale', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision, language: code, writes: [write] }) });
+        response = await fetch(base + '/views/locale', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision, language: code, writes }) });
         body = await response.json().catch(() => ({}));
     } catch {
         says(T['inspect.translationNotSaved'], true);
@@ -2287,7 +2347,7 @@ async function sendTranslation(code, write, revision, drop) {
     }
     if (response.status === 409) {
         forgetUndo();
-        drop();
+        if (drop) drop();
         await reread(true, true);
         says(T['views.changedElsewhere']);
         return false;
@@ -2296,12 +2356,14 @@ async function sendTranslation(code, write, revision, drop) {
         const errors = Array.isArray(body.errors) ? body.errors : [];
         const refused = localeRefusal(errors);
         const first = errors.find((error) => error && error.severity !== 'warning');
-        says(refused ? fill(T[refused.key], { path: refused.path || write.path, name: languageName(code) }) : (first && first.message) || body.message || T['inspect.changeRefused'], true);
-        drop();
+        says(refused ? fill(T[refused.key], { path: refused.path || writes[0].path, name: languageName(code) }) : (first && first.message) || body.message || T['inspect.changeRefused'], true);
+        if (drop) drop();
         await reread(true, true);
         return false;
     }
+    keepStep(step, body.appRevision);
     shell.revised(body.appRevision);
+    showUndo();
     says(T['inspect.saved']);
     shell.editorChanged();
     shell.appChanged();
@@ -2812,7 +2874,8 @@ addEventListener('stateui:change', (event) => {
 
 /** A press of a button this script draws into the editor, by its id */
 function onPressed(name) {
-    if (name === 'undoLast') { void undoLast(); return; }
+    if (name === 'undoLast') { stepHistory(false); return; }
+    if (name === 'redoLast') { stepHistory(true); return; }
     if (name === 'nameEdit') {
         if (!selected || typeof selected.info.id !== 'string') return;
         naming = { path: selected.path, typed: selected.info.id };
@@ -3011,7 +3074,14 @@ function letGo() {
 }
 shell.onEscape(letGo);
 document.addEventListener('keydown', (event) => {
-    if (!shell.editing() || event.ctrlKey || event.metaKey) return;
+    if (!shell.editing()) return;
+    // Ctrl+Z takes the last setting write back and Ctrl+Shift+Z makes it again, while no text field has the focus
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'z' && !typing(event)) {
+        event.preventDefault();
+        stepHistory(event.shiftKey);
+        return;
+    }
+    if (event.ctrlKey || event.metaKey) return;
     // Escape closes an open Link chooser also from its From or Field, which hold the focus while it is open
     if (event.key === 'Escape' && closeLink()) { event.preventDefault(); return; }
     if (typing(event)) return;
@@ -3033,14 +3103,14 @@ document.addEventListener('keydown', (event) => {
     if (!host || !shell) return;
     editor.onRaised(onRaised);
     editor.onHeard(onHeard);
-    // Any other write of the page (a property, the Screens panel, a view) moves the revision on and drops the Undo step
+    // Any other write of the page (a property, the Screens panel, a view) moves the revision on and empties Undo and Redo.
     // A revision the page read (a view's load, a list read again) instead of getting as its own write's answer means
     // the app may have changed elsewhere: the selected part is read again, so a setting built from what it shows
     // (a layout, a rename) is not built from what the part was
     // The board shown in another language: the selected part's Translations put that one first
     if (shell.onShownIn) shell.onShownIn(() => redrawFields());
     shell.onRevision((next, read) => {
-        if (undoStep && next !== undoStep.revision) forgetUndo();
+        if (next !== stackRevision) forgetUndo();
         if (read && selected && selected.info.revision !== next) void reread(true);
     });
     // The editor writes again what it shows each time it (re)loads
