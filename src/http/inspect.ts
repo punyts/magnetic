@@ -5,6 +5,7 @@ import { PRESS_ACTIONS_JS } from './pressActions.js';
 import { LINK_CHOICES_JS } from './linkChoices.js';
 import { DATA_CHOICES_JS } from './dataChoices.js';
 import { CRUMBS_JS } from './crumbs.js';
+import { SAVE_RECORD_JS } from './saveRecord.js';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -69,7 +70,7 @@ import { CRUMBS_JS } from './crumbs.js';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${CRUMBS_JS}const appId = document.body.dataset.appId;
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${SAVE_RECORD_JS}${CRUMBS_JS}const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
 const host = window.stateuiHost;
@@ -1205,50 +1206,6 @@ function pressable(info) {
     return Object.prototype.hasOwnProperty.call(properties, 'pressed');
 }
 
-function partByPath(scope, path) { return ((scope && scope.parts) || []).find((part) => part.path === path); }
-
-/** A dataset of the app by the path it is bound at; undefined when the app binds none there */
-function savedDataset(scope, path) { return ((scope && scope.datasets) || []).find((each) => each.kind === 'dataset' && each.path === path); }
-
-/**
- * The parts a record's field may be saved from: field parts with a value, out of any row template, that their name
- * reaches alone from the button
- */
-function sourceParts(scope) {
-    return ((scope && scope.parts) || []).filter((part) => part.field && !part.inRow && part.unique && (part.properties || []).some((property) => property.name === 'value'));
-}
-
-/**
- * Whether a field of the model is saved from a part: an optional number is not, because an empty number field holds
- * "" and a template cannot name a part to turn it into null; a required one is, and the model refuses the record
- * while its field is empty
- */
-function sourced(field) {
-    return (field.type !== 'number' && field.type !== 'integer') || field.required === true;
-}
-
-/** The form the button sits in when every field child of it is a field of the dataset's model: the record is then the form's */
-function recordForm(scope, dataset) {
-    const parent = scope && scope.parent;
-    if (!parent || parent.component !== 'form' || !dataset || parent.fields.length === 0) return null;
-    const names = dataset.fields.map((field) => field.name);
-    if (!parent.fields.every((key) => names.includes(key))) return null;
-    const part = partByPath(scope, parent.path);
-    return part && part.unique ? part : null;
-}
-
-/** Chooses a source for each field that has none: a part whose name or label is the field's name, without case */
-function preselect(made, scope) {
-    const dataset = savedDataset(scope, made.dataset);
-    const parts = sourceParts(scope);
-    for (const field of dataset ? dataset.fields : []) {
-        if (!sourced(field) || made.sources[field.name]) continue;
-        const wanted = field.name.toLowerCase();
-        const part = parts.find((each) => each.name.toLowerCase() === wanted || String(each.label || '').toLowerCase() === wanted);
-        if (part) made.sources[field.name] = part.path;
-    }
-}
-
 /** A new form: the first dataset, its fields' sources preselected, the fields cleared after, staying on the screen */
 function newSave(info, scope) {
     const datasets = ((scope && scope.datasets) || []).filter((each) => each.kind === 'dataset');
@@ -1272,7 +1229,7 @@ function editSave(info, scope, unit) {
 function namesNeeded(info, scope, made) {
     const dataset = savedDataset(scope, made.dataset);
     const form = made.form ? recordForm(scope, dataset) : null;
-    const paths = [...new Set([info.path, ...(form ? [form.path] : Object.values(made.sources).filter(Boolean))])];
+    const paths = [...new Set([info.path, ...(form ? [form.path] : chosenSources(scope, made).map((entry) => entry[1]))])];
     return paths.filter((path) => {
         if (path === info.path) return typeof info.id !== 'string';
         const part = partByPath(scope, path);
@@ -1294,15 +1251,6 @@ function namedLabel(info, scope, path) {
     const settings = info.settings || {};
     const words = [settings._title, settings._label, settings._text].find((each) => typeof each === 'string' && each !== '');
     return settings.component + ' · ' + (words || lastKey(path));
-}
-
-/** Whether Save this may be pressed: a dataset, and the form's fields or one source with every required field given one */
-function saveReady(scope, made) {
-    const dataset = savedDataset(scope, made.dataset);
-    if (!dataset) return false;
-    if (made.form && recordForm(scope, dataset)) return true;
-    const fields = dataset.fields.filter(sourced);
-    return fields.some((field) => made.sources[field.name]) && fields.every((field) => !field.required || made.sources[field.name]);
 }
 
 /**
@@ -1329,11 +1277,18 @@ function saveFormFields(info, scope) {
     if (dataset) {
         if (form) fields.svForm = { component: 'switchField', size: 'sm', _label: T['inspect.saveForm'], checked: made.form, '@id': 'saveForm' };
         if (!form || !made.form) {
-            const options = { [UNSET]: { _label: T['inspect.saveNothing'] }, ...Object.fromEntries(parts.map((part, index) => ['p' + index, { _label: part.component + ' · ' + (part.label || part.name) }])) };
             dataset.fields.forEach((field, i) => {
                 saveLists.fields[i] = field.name;
-                if (!sourced(field)) { fields['svK' + i] = { component: 'text', muted: true, _text: fill(T['inspect.saveNoNumber'], { field: field.name }) }; return; }
-                const chosen = parts.findIndex((part) => part.path === made.sources[field.name]);
+                const out = leftOut(field);
+                if (out !== null) {
+                    const key = out === 'number' ? 'inspect.saveNoNumber' : field.required ? 'inspect.saveNoKindNeeded' : 'inspect.saveNoKind';
+                    fields['svK' + i] = { component: 'text', muted: true, _text: fill(T[key], { field: field.name }) };
+                    return;
+                }
+                // A part is offered for a field only when its value fits the field's type, or the model refuses every record
+                const options = { [UNSET]: { _label: T['inspect.saveNothing'] } };
+                parts.forEach((part, index) => { if (partFits(field, part)) options['p' + index] = { _label: part.component + ' · ' + (part.label || part.name) }; });
+                const chosen = parts.findIndex((part) => part.path === made.sources[field.name] && partFits(field, part));
                 fields['svF' + i] = { component: 'selectField', size: 'sm', _label: fill(T[field.required ? 'inspect.saveRequired' : 'inspect.saveFrom'], { field: field.name }), options, value: chosen < 0 ? UNSET : 'p' + chosen, '@id': 'saveFrom' + i };
             });
         }
@@ -1363,11 +1318,12 @@ function unitLinesOf(info, scope) {
         if (unit.save) {
             const dataset = savedDataset(scope, unit.save.into);
             children['unS' + n] = { component: 'button', variant: 'link', size: 'sm', _title: fill(T['inspect.saveInto.sentence'], { dataset: dataset ? dataset.name : unit.save.into }), '@id': 'saveEdit' + n };
+            if (staleSave(unit.save, scope)) children['unW' + n] = { component: 'text', muted: true, _text: T['inspect.saveStale'] };
         } else {
-            children['unT' + n] = { component: 'text', _text: fill(T['inspect.actRuns'], { unit: unit.unit }) };
+            children['unT' + n] = { component: 'text', _text: fill(T['inspect.actRuns'], { unit: lastKey(unit.unit) }) };
             children['unO' + n] = { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.openLogic'], '@id': 'unitOpen' + n };
         }
-        children['unR' + n] = actionButton(T['inspect.actRemove'] + ' ' + unit.unit, 'trash', 'unitRemove' + n);
+        children['unR' + n] = actionButton(T['inspect.actRemove'] + ' ' + lastKey(unit.unit), 'trash', 'unitRemove' + n);
     });
     return children;
 }
@@ -1414,9 +1370,8 @@ async function applySave() {
     try {
         if (needed.length > 0 && !(await writeNodes(needed.map((path, k) => ({ op: 'set', path: path + '.@id', value: names[k] }))))) return;
         const button = nameOf(info.path);
-        const press = made.units ? made.units.press : 'rules.' + button + 'Pressed';
-        const result = made.units && made.units.result ? made.units.result : 'rules.' + button + 'Saved';
-        const sources = Object.entries(made.sources).filter(([field, path]) => path && dataset.fields.some((each) => each.name === field && sourced(each)));
+        const { press, result } = saveUnits(scope, made, button);
+        const sources = chosenSources(scope, made);
         const value = form ? { form: '#' + nameOf(form.path) } : Object.fromEntries(sources.map(([field, path]) => [field, '#' + nameOf(path) + '.value']));
         const after = [];
         if (made.clear && form) after.push({ command: 'reset', target: '#' + nameOf(form.path) });

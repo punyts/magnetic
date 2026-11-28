@@ -362,6 +362,25 @@ describe('What the inspector writes and what a node may name', () => {
         expect(heading).toEqual([{ unit: 'rules.shownPressed', trigger: '#shown.pressed', save: null }]);
     });
 
+    it('should list every logic unit of the app by group and name, so a new save picks names no unit holds', () => {
+        // Arrange: a rule of another shape on the press, an unrelated rule named as a save's result would be, a machine and a table
+        const document = structuredClone(DOCUMENT) as Record<string, unknown>;
+        document['logic'] = {
+            rules: {
+                addBookPressed: { when: { path: '#addBook.pressed' }, do: [{ command: 'notify', target: 'pressedIt' }] },
+                addBookSaved: { when: { path: '$.data.books' }, do: [{ command: 'notify', target: 'renamed' }] }
+            },
+            machines: { flow: { initial: 'a', states: { a: {} } } },
+            tables: { prices: { inputs: [], rows: {} } }
+        };
+
+        // Act
+        const scope = scopeOf(document, `${HOME}.heading`, SHAPES, PARTS);
+
+        // Assert
+        expect(scope?.unitNames).toEqual(['machines.flow', 'rules.addBookPressed', 'rules.addBookSaved', 'tables.prices']);
+    });
+
     it('should find a name a node write gives while another node of the app has it, as its id or its key, on any screen', () => {
         // Act
         const otherTree = nameClashes(DOCUMENT, [{ op: 'set', path: '$.app.@id', value: 'entry' }]);

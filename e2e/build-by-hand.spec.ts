@@ -638,6 +638,50 @@ test.describe('An app built by hand', () => {
         await expect(inspector().getByRole('textbox', { name: /^Name of / })).toHaveCount(0);
         await inspector().getByRole('button', { name: 'Cancel', exact: true }).click();
         await expect(sentence).toBeVisible();
+
+        // Act: the save reopened, its clear turned off and Then go to: About, and Save this
+        await sentence.click();
+        await inspector().getByRole('switch', { name: 'Then clear the fields', exact: true }).click();
+        await choice('Then go to').selectOption({ label: 'About' });
+        await inspector().getByRole('button', { name: 'Save this', exact: true }).click();
+
+        // Assert: still one save, and the Logic view shows the result rule rewritten under its own name
+        await expect(sentence).toBeVisible();
+        await pickView('Logic');
+        await expect(lane('addBookPressed')).toContainText('Runs when addBook is pressed');
+        await expect(lane('addBookSaved')).toContainText('navigate about');
+        await expect(lane('addBookSaved')).not.toContainText('#title');
+        await expect(lane('addBookSaved2')).toHaveCount(0);
+
+        // Act: the save removed from its line once the confirm naming both rules is accepted
+        await pickView('Screens');
+        await select(button);
+        let asked = '';
+        page.once('dialog', (dialog) => {
+            asked = dialog.message();
+            void dialog.accept();
+        });
+        await inspector().getByRole('button', { name: 'Remove addBookPressed', exact: true }).click();
+
+        // Assert: the line is gone, Add… offers Save a record again, and the Logic view lists neither rule
+        await expect(sentence).toHaveCount(0);
+        expect(asked).toBe('Delete the rules addBookPressed, addBookSaved?');
+        await expect(choice('Add…').locator('option', { hasText: 'Save a record' })).toHaveCount(1);
+        await pickView('Logic');
+        await expect(lane('addBookPressed')).toHaveCount(0);
+        await expect(lane('addBookSaved')).toHaveCount(0);
+
+        // Act: the save made again as at first, for the steps after this one
+        await pickView('Screens');
+        await select(button);
+        await choice('Add…').selectOption({ label: 'Save a record' });
+        await inspector().getByRole('button', { name: 'Save this', exact: true }).click();
+
+        // Assert: the free names are the first ones again
+        await expect(sentence).toBeVisible();
+        await pickView('Logic');
+        await expect(lane('addBookSaved')).toContainText('#title');
+        await pickView('Screens');
     });
 
     // ---- Locale ---------------------------------------------------------------------------------------------------

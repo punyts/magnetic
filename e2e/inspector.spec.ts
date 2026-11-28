@@ -1133,6 +1133,44 @@ test.describe("The inspector's Data section", () => {
         await expect(title).toHaveValue('Beverage');
     });
 
+    test('on a phone Save a record is made from the sheet: its form fits, Save this saves, and the field empties once the record is saved', async ({ page }) => {
+        test.skip((page.viewportSize()?.width ?? 1440) >= 760, 'The inspector as a sheet, below 760px');
+        // Arrange: a field labelled Name beside Change it
+        await addParts(page, { dish: { component: 'textField', _label: 'Name' } });
+        await selectIn(page, editor.app.getByRole('button', { name: 'Change it', exact: true }));
+
+        // Act: Add… › Save a record; the dataset and the Name field for name are chosen already
+        await choice('Add…').selectOption({ label: 'Save a record' });
+        await expect(choice('Into').locator('option:checked')).toHaveText(dataset);
+        await expect(choice('name from').locator('option:checked')).toHaveText('textField · Name');
+        await expect(choice('origin from').locator('option:checked')).toHaveText('Nothing');
+        const apply = panel().getByRole('button', { name: 'Save this', exact: true });
+        await apply.scrollIntoViewIfNeeded();
+        await expect(apply).toBeInViewport({ ratio: 1 });
+        await apply.click();
+
+        // Assert: the press reads as the save
+        await expect(panel().getByRole('button', { name: `Save a record into ${dataset}`, exact: true })).toBeVisible();
+
+        // Act: the app used, a name typed and Change it pressed, once the live app has the save
+        await expect
+            .poll(() =>
+                page.evaluate(() => {
+                    const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { document: unknown; revision: number } | undefined } }).stateuiHost?.snapshot?.();
+                    return shown !== undefined && document.body.dataset['revision'] === String(shown.revision) && JSON.stringify(shown.document).includes('save-data');
+                })
+            )
+            .toBe(true);
+        await editor.button('Use the app (V)').filter({ visible: true }).first().click();
+        await expect.poll(() => editor.tool()).toBe('use');
+        const name = editor.app.getByRole('textbox', { name: 'Name', exact: true });
+        await name.fill('Mate');
+        await editor.app.getByRole('button', { name: 'Change it', exact: true }).click();
+
+        // Assert: the field is emptied by the rule that runs once the record is saved
+        await expect(name).toHaveValue('');
+    });
+
     test('a part whose key is columns keeps its crumbs below it', async ({ page }) => {
         // Arrange: a list placed under the key columns
         await addParts(page, { columns: { component: 'list', '<-items': '$.data.menu', row: { component: 'card', '<-_title': '$row.name' } } });

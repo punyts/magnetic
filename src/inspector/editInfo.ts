@@ -498,6 +498,8 @@ export interface Scope {
     readonly namedBy: readonly NamedBy[];
     /** The logic units triggered by the node's state by its name, each with the save it is when Save a record wrote it */
     readonly units: readonly ScopeUnit[];
+    /** Every logic unit of the app as `<group>.<name>`: the names a new unit must differ from, as `ui_logic_write`'s set replaces a unit */
+    readonly unitNames: readonly string[];
 }
 
 /** The route params a screen declares, and the ones a navigate must give: required, with no default (stateui-app's checkNavigate) */
@@ -728,7 +730,8 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
         suggested: suggested(self),
         takenNames: [...held.keys()].filter(takenFor(self)),
         namedBy: namedByOf(self, references),
-        units: unitsOfNode(document, nameOf(self))
+        units: unitsOfNode(document, nameOf(self)),
+        unitNames: unitNamesOf(document)
     };
 }
 
@@ -817,6 +820,18 @@ function saveOf(rule: JsonRecord, rules: JsonRecord, screens: readonly string[])
     }
     if (!clear && !goes) return null;
     return { into: save['into'], fields, form: formName, clear, then: goes ? String((last as JsonRecord)['target']) : null, result: `rules.${resultName}` };
+}
+
+/** The logic groups of a document, each a map of units by name */
+const LOGIC_GROUPS = ['machines', 'rules', 'tables', 'computes', 'effects'] as const;
+
+/** Every logic unit of the document as `<group>.<name>` */
+function unitNamesOf(document: JsonRecord): string[] {
+    const logic = isRecord(document['logic']) ? document['logic'] : {};
+    return LOGIC_GROUPS.flatMap((group) => {
+        const units = logic[group];
+        return isRecord(units) ? Object.keys(units).map((name) => `${group}.${name}`) : [];
+    });
 }
 
 /** The app's logic units whose trigger is the node's own state by its name (`#addBook.pressed`): rules, and machines with such a transition */

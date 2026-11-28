@@ -1,6 +1,29 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: Save a record after the stage L6 review.**
+  - Fix: a new save no longer replaces a rule of the app. Its rules are `<name>Pressed` and `<name>Saved`, with a
+    number added when the app already has a unit of that name; `GET /scope` gives `unitNames`, every logic unit of
+    the app as `<group>.<name>`. Rewriting a save keeps its own names. Tests: "should pick unit names no unit of the
+    app holds …" in `src/http/saveRecord.test.ts`, "should list every logic unit of the app …" in
+    `src/inspector/editInfo.test.ts`.
+  - Fix: a field of the screen is offered and preselected for a model field only when its value can hold the field's
+    type (a number field for a number, a text field for a text or a url, a switch for a yes or no); a list and an
+    object are left out and said so, and Save this stays disabled while the model requires one. A source read back
+    that no longer fits is not written. Tests: "should offer a part for a field only when its value can hold the
+    field type", "should not preselect a text field labelled as a number field …", "should not write a source that
+    does not fit its field …" in `src/http/saveRecord.test.ts`.
+  - Fix: the form around the button is offered as the record only when every field of it fits its model field even
+    when empty (no optional number, whose "" a reset writes back and the model refuses) and every field the model
+    requires has a field in it. Test: "should take the form as the record only when …" in
+    `src/http/saveRecord.test.ts`.
+  - Fix: a save line says when the save names a field or a dataset the app no longer has. A required field's choice
+    reads "title from (a source is needed)": the model takes "" for a required text, so the form asks for a source,
+    not for a filled field. Test: "should say a save read back is stale …" in `src/http/saveRecord.test.ts`.
+  - Fix: a unit line reads "Runs addBookPressed" and its Remove "Remove addBookPressed", without the group. The
+    form's choices are pure functions in `src/http/saveRecord.ts`, which the inspector script holds as text. Tests:
+    the Logic step of `e2e/build-by-hand.spec.ts` now rewrites the save, removes it from its line through the
+    confirm and makes it again; the phone case of Save a record in `e2e/inspector.spec.ts`.
 - **Save a record under When pressed, and the logic a press runs shown with the part (stage L6).**
   - Add… offers Save a record on a part that can be pressed and has no save yet. The form chooses the dataset, a
     form around the part or a field of the screen for each model field (preselected where the label matches), clear
