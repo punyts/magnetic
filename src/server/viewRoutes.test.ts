@@ -650,6 +650,28 @@ describe("The editor's view routes", () => {
             expect(body['locales']).toEqual({ de: { _title: 'Weg' }, fr: { _title: 'Parti' } });
             expect(body['screens']['home']['locales']).toEqual({ fr: { children: { title: { _text: 'Commandes' } } } });
         });
+
+        it('should refuse a default language while the app holds a translation whose text is gone, naming its path', async () => {
+            // Arrange: a French translation on home beside one whose text is gone, written past the tools' checks
+            const created = await tool(tools, 'ui_app_create', { name: 'stale-default', app: { _title: 'Shop' }, home: { component: 'panel', children: { title: { component: 'text', _text: 'Orders' } } } });
+            const id = created['id'] as string;
+            await tool(tools, 'ui_locale_write', { app: 'stale-default', screen: 'home', language: 'fr', expectedRevision: await revisionOf('stale-default'), operations: [{ op: 'set', path: 'root.children.title._text', value: 'Commandes' }] });
+            const parts = (await magnetic.workspaces.get(aliceId)).parts;
+            const stored = (await parts.findByName('apps', 'stale-default')) as { body: Record<string, any>; revision: number };
+            const changed = structuredClone(stored.body);
+            changed['screens']['home']['locales']['fr']['children']['gone'] = { _text: 'Parti' };
+            await parts.write('apps', 'stale-default', changed as never, stored.revision);
+            const start = await revisionOf('stale-default');
+
+            // Act
+            const refused = await postTo(id, { revision: start, default: 'de' });
+
+            // Assert
+            expect(refused.status).toBe(400);
+            expect(refused.body['errors'][0]).toMatchObject({ code: 'SUI-LOCALE-PATH' });
+            expect(refused.body['errors'][0]['statePath']).toContain('gone');
+            expect(await revisionOf('stale-default')).toBe(start);
+        });
     });
 
     it('should keep the view routes to signed-in people who may edit the app', async () => {

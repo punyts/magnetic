@@ -1,6 +1,23 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: the Locale view's default language is saved by a button, not by each change of its choice.** Choosing a
+  language in "The app's texts are written in" (`defaultLanguage`, heard as `chooseDefault`) only shows it; "Make it
+  the default language" (`setDefault`, `views.locale.makeDefault` in en/de/fr/es) saves it, and a second press while
+  one is saved does nothing. Before, a native select's `change` on each arrow key or type-ahead letter saved every
+  language passed over. The choices keep one order whatever the default (the codes not offered first, then the
+  offered ones in their order), so they no longer move under the keyboard; the language chosen and not yet saved
+  stays through redraws while it is a choice (`chosenDefault` in `src/locale/localeFields.ts`). Pressing with
+  "English (not set)" chosen names English, which before could only be named by a detour through another language. A
+  default refused because the app holds translations whose texts are gone (`SUI-LOCALE-PATH`) is now said in words
+  with the path (`views.locale.refused.path`), as a translation's refusal is; one mapping, `localeRefusal`, serves both.
+  The German refusal of a language that holds translations now treats the language as neuter ("…, bevor du es zur
+  Standardsprache machst"). Tests: `src/locale/localeFields.test.ts` (order, the choice kept, `localeRefusal`, the
+  German text), `src/locale/LocalePage.test.ts` (the button and its texts), `src/server/viewRoutes.test.ts` (a default
+  refused with `SUI-LOCALE-PATH` for a stale path), and in `e2e/locale-view.spec.ts`: the default test now names
+  English, moves through the choices by keyboard with no write, and saves German with one; "makes a language added on
+  the page the default" (it leaves Translate into and the languages list); and "says in words, with the path, that
+  translations whose texts are gone keep a language from being made the default".
 - **A person names the language their app is written in, in the Locale view.** Below Add a language, "The app's texts
   are written in" (`defaultLanguage`, heard as `setDefault`) offers the app's default (named "English (not set)" while
   the app has none), the languages held by the page and the common languages, less every language that holds

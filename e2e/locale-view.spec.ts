@@ -376,6 +376,28 @@ test.describe('The Locale view', () => {
         await expect(canvasPage(page, 'Locale').getByText('Translations of texts that are gone')).toBeHidden();
     });
 
+    test('says in words, with the path, that translations whose texts are gone keep a language from being made the default', async ({ page }) => {
+        // Arrange
+        await seedLocaleStale({ user: 'alice', app: appName });
+        await page.goto('/edit/' + appId);
+        await expect(editor.request).toBeVisible();
+        const localePage = canvasPage(page, 'Locale');
+        await pickView(editor, page, 'Locale');
+        await expect(localePage.getByText('Translations of texts that are gone: 3')).toBeVisible();
+        const writtenIn = localePage.getByRole('combobox', { name: 'The app’s texts are written in' });
+        const refused = page.waitForResponse((response) => response.url().endsWith('/views/locale') && response.request().method() === 'POST');
+
+        // Act
+        await writtenIn.selectOption({ label: 'Spanish' });
+        await localePage.getByRole('button', { name: 'Make it the default language', exact: true }).click();
+
+        // Assert: refused for a path that is gone, said in the person's words with the path, and the choice shows English again
+        expect((await refused).status()).toBe(400);
+        await expect(localePage.getByText(/^A translation names a text that is gone: \$\./)).toBeVisible();
+        await expect(writtenIn).toHaveValue('en');
+        await expect(localePage.getByText('English · en')).toBeVisible();
+    });
+
     test("picks the language to translate into with a language's Translate and with Translate into", async ({ page }) => {
         // Arrange
         const localePage = canvasPage(page, 'Locale');
@@ -416,9 +438,28 @@ test.describe("The Locale view's default language", () => {
         await pickView(editor, page, 'Locale');
         await expect(writtenIn).toHaveValue('en');
         await expect(writtenIn.locator('option:checked')).toHaveText('English (not set)');
+        const defaults: string[] = [];
+        page.on('request', (request) => {
+            if (!request.url().endsWith('/views/locale') || request.method() !== 'POST') return;
+            const sent = request.postDataJSON() as { default?: string };
+            if (typeof sent.default === 'string') defaults.push(sent.default);
+        });
+        const makeDefault = localePage.getByRole('button', { name: 'Make it the default language', exact: true });
 
-        // Act: German chosen, without adding it first
+        // Act: English, which the app does not name yet, made the default as it is chosen
+        await makeDefault.click();
+
+        // Assert: named now
+        await expect(writtenIn.locator('option:checked')).toHaveText('English');
+        expect(defaults).toEqual(['en']);
+
+        // Act: the keyboard moves through the choices, then German is chosen, without adding it first, and made the default
+        await writtenIn.focus();
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('ArrowDown');
+        await expect(writtenIn).not.toHaveValue('en');
         await writtenIn.selectOption({ label: 'German' });
+        await makeDefault.click();
 
         // Assert: German is the Default row and the only one; it is neither added nor translated into
         await expect(localePage.getByText('German · de')).toBeVisible();
@@ -430,6 +471,8 @@ test.describe("The Locale view's default language", () => {
         await expect(localePage.getByRole('combobox', { name: 'Add a language' }).locator('option', { hasText: /^English$/ })).toHaveCount(1);
         await expect(localePage.getByRole('combobox', { name: 'Translate into' }).locator('option', { hasText: /^German$/ })).toHaveCount(0);
         await expect(localePage.getByText('Add a language to translate the app’s texts')).toBeVisible();
+        // Moving through the choices saved nothing: one write for English, one for German
+        expect(defaults).toEqual(['en', 'de']);
         // Kept by the app: read again, German is the default
         await editor.goto(appId);
         await pickView(editor, page, 'Locale');
@@ -444,5 +487,37 @@ test.describe("The Locale view's default language", () => {
         await expect(app.getByText('Bestellungen', { exact: true })).toBeVisible();
         await expect(app.locator('input[placeholder="Suchen"]')).toBeVisible();
         await expect(app.locator('input[placeholder="Search"]')).toHaveCount(0);
+    });
+
+    test('makes a language added on the page the default, which leaves Translate into and the languages list', async ({ context, page }, info) => {
+        // Arrange: alice's app with no translations, French added from Add a language and so held by the page
+        await signIn(context, 'alice');
+        await page.goto('/');
+        const appId = await seedLocalePlain({ user: 'alice', app: uniqueName(info, 'laden') });
+        const editor = new EditorPage(page);
+        await editor.goto(appId);
+        await editor.closeLibrary();
+        const localePage = canvasPage(page, 'Locale');
+        const into = localePage.getByRole('combobox', { name: 'Translate into' });
+        const writtenIn = localePage.getByRole('combobox', { name: 'The app’s texts are written in' });
+        await pickView(editor, page, 'Locale');
+        await localePage.getByRole('combobox', { name: 'Add a language' }).selectOption({ label: 'French' });
+        await localePage.getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(into).toHaveValue('fr');
+        await expect(localePage.getByText('French · fr')).toBeVisible();
+        await expect(localePage.getByText('Saved with its first translation')).toBeVisible();
+
+        // Act
+        await writtenIn.selectOption({ label: 'French' });
+        await localePage.getByRole('button', { name: 'Make it the default language', exact: true }).click();
+
+        // Assert: French is the Default row, no longer held by the page nor translated into; English is gone with it
+        await expect(localePage.getByText('Default', { exact: true })).toBeVisible();
+        await expect(writtenIn).toHaveValue('fr');
+        await expect(localePage.getByText('French · fr')).toBeVisible();
+        await expect(localePage.getByText('English · en')).toHaveCount(0);
+        await expect(localePage.getByText('Saved with its first translation')).toHaveCount(0);
+        await expect(into.locator('option', { hasText: /^French$/ })).toHaveCount(0);
+        await expect(localePage.getByText('Add a language to translate the app’s texts')).toBeVisible();
     });
 });

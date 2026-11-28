@@ -35,7 +35,8 @@ export const LOCALE_HEARING: Hearing = {
     'languageTranslate.press': { name: 'translate', from: 'row.id' },
     'languageRemove.press': { name: 'removeLanguage', from: 'row.id' },
     'removeStale.press': { name: 'removeStale' },
-    'defaultLanguage.change': { name: 'setDefault' },
+    'defaultLanguage.change': { name: 'chooseDefault' },
+    'setDefault.press': { name: 'setDefault' },
     'translationValue.change': { name: 'translation', from: 'row', merge: 'value' },
     'language.change': { name: 'pickLanguage' },
     'where.change': { name: 'pickWhere' },
@@ -112,14 +113,16 @@ function textRow(): Record<string, unknown> {
  *   translated, Default, or that it is saved with its first translation), `translate` and `remove` (the names of its
  *   buttons), `isDefault`, `notDefault`, `saved` (false for a language the page holds until its first translation)),
  *   `addOptions` (Add a language's choices: never the default or a language held, and Another code) with `newLanguage`,
- *   `otherLanguage` and `noOther`, `defaultLanguage` with `defaultOptions` (the default, then the languages added and
- *   offered that hold no translations), `stale` with `noStale`, `language` with
+ *   `otherLanguage` and `noOther`, `defaultLanguage` (the default, or the language chosen and not yet made it) with
+ *   `defaultOptions` (the default and the languages added and offered that hold no translations, in an order a new
+ *   default does not change), `stale` with `noStale`, `language` with
  *   `languageOptions` (never the default), `where` with `whereOptions` (`all`, `app`, `screen-<name>`), `onlyMissing`,
  *   `rows` (one record per text shown: `id` its tree and path, `where`, `part`, `base`, `value`, `label`,
  *   `placeholder` the component's own translation, `shown` its where and part in a line), `hasRows` with `noRows`,
  *   `empty` (why no row shows), `noMore`, `linked` with `noLinked`, `status`, `refusal` with `noRefusal`, and `noBack`.
  * - It hears `translate` and `removeLanguage` with a language's code, `chooseNew` with Add a language's choice (and
- *   keeps it and the code typed), `addLanguage`, `removeStale`, `setDefault` with the default language chosen, `translation` with a text's row and the value typed,
+ *   keeps it and the code typed), `addLanguage`, `removeStale`, `chooseDefault` with the language chosen in
+ *   "The app's texts are written in", `setDefault` (Make it the default language), `translation` with a text's row and the value typed,
  *   `pickLanguage`, `pickWhere` and `pickMissing` with the choice's value, `more`, and `back` (to Statenet).
  */
 export const LOCALE: PageSpec = pageSpec({
@@ -236,8 +239,16 @@ export const LOCALE: PageSpec = pageSpec({
                             addLanguage: { component: 'button', variant: 'outline', _title: t['views.locale.addButton'], '@id': 'addLanguage' }
                         }
                     },
-                    // The language the app's texts are written in: naming it moves no text
-                    defaultLanguage: { component: 'selectField', _label: t['views.locale.writtenIn'], '<-options': `${L}.defaultOptions`, '<-value': `${L}.defaultLanguage`, '@id': 'defaultLanguage' },
+                    // The language the app's texts are written in: chosen, then made the default with the button; naming it moves no text
+                    writtenIn: {
+                        component: 'panel',
+                        padding: 'none',
+                        layout: { type: 'row', gap: 'sm', align: 'end', collapseBelow: 'sm' },
+                        children: {
+                            defaultLanguage: { component: 'selectField', _label: t['views.locale.writtenIn'], placement: { grow: 1 }, '<-options': `${L}.defaultOptions`, '<-value': `${L}.defaultLanguage`, '@id': 'defaultLanguage' },
+                            setDefault: { component: 'button', variant: 'outline', _title: t['views.locale.makeDefault'], '@id': 'setDefault' }
+                        }
+                    },
                     textsTitle: { component: 'text', textRole: 'label', _text: t['views.locale.texts'] },
                     choices: {
                         component: 'panel',

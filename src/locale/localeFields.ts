@@ -23,8 +23,9 @@ export interface LocaleAnswer {
 
 /**
  * What the person chose: the language to translate into, where, Only missing and how many rows show; the languages they
- * added that the app does not hold yet (each is saved with its first translation) and Add a language's choice; and the
- * languages Add a language offers (`LOCALE_LANGUAGES`)
+ * added that the app does not hold yet (each is saved with its first translation) and Add a language's choice; the
+ * language chosen in "The app's texts are written in" and not yet made the default ('' for none); and the languages Add
+ * a language offers (`LOCALE_LANGUAGES`)
  */
 export interface LocaleChoice {
     readonly language: string;
@@ -33,7 +34,30 @@ export interface LocaleChoice {
     readonly shown: number;
     readonly added: readonly string[];
     readonly newLanguage: string;
+    readonly chosenDefault: string;
     readonly offered: readonly string[];
+}
+
+/** One error of a refused change as the page script reads it */
+export interface LocaleRefusalError {
+    readonly code?: string;
+    readonly severity?: string;
+    readonly statePath?: string;
+}
+
+/**
+ * A change of the Locale view refused, in the person's words: the key of the text for the first error that is not a
+ * warning, and the path it names. A translation that names a text that is gone (`SUI-LOCALE-PATH`, which also refuses
+ * a default language while the app holds stale translations), a linked text (`SUI-LOCALE-LINKED`), and a default
+ * language that holds translations (`SUI-LOCALE-BASE`); undefined for any other error, which the catalog's message says.
+ *
+ * It runs in the page script too (`LOCALE_FIELDS_JS`), so it uses nothing from outside itself
+ */
+export function localeRefusal(errors: readonly (LocaleRefusalError | null)[] | null | undefined): { readonly key: string; readonly path: string } | undefined {
+    const words: Record<string, string> = { 'SUI-LOCALE-PATH': 'views.locale.refused.path', 'SUI-LOCALE-LINKED': 'views.locale.refused.linked', 'SUI-LOCALE-BASE': 'views.locale.refused.default' };
+    const first = Array.isArray(errors) ? errors.find((error) => error && error.severity !== 'warning') : undefined;
+    if (!first || typeof first.code !== 'string' || !Object.hasOwn(words, first.code)) return undefined;
+    return { key: words[first.code] as string, path: typeof first.statePath === 'string' ? first.statePath : '' };
 }
 
 /**
@@ -57,7 +81,9 @@ export function languageToAdd(chosen: string, typed: string, locale: string, pat
  * many texts each has translated (the default marked Default, a language the person added and the app does not hold yet
  * marked as saved with its first translation), Add a language's choices (the languages offered, less the default and
  * those held, and Another code, keyed `other`), the default language's choices (the default, named as not set while
- * the app names none, then the languages added and offered, less those that hold translations), the choices of the texts list, the rows that show and why none does
+ * the app names none, the languages added and those offered, less those that hold translations, in an order no choice
+ * changes: the codes not offered first, then the offered ones in their order; the one chosen and not yet made the
+ * default shows while it is a choice), the choices of the texts list, the rows that show and why none does
  * (for the whole app, or for the place Where names), the stale and linked lines. Each language but the default has a
  * Translate and a Remove button named with the language. The language to translate into is never the default: a
  * choice of a language neither the app nor the person holds falls back to the first. A text with the component's own translation
@@ -91,11 +117,13 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
     addOptions['other'] = { _label: texts['views.locale.other'] ?? '' };
     const newLanguage = Object.hasOwn(addOptions, choice.newLanguage) ? choice.newLanguage : '';
     // The default language: the one the app has (not set while it names none), the languages the person added and the ones
-    // offered, none that holds translations
-    const defaultOptions: Record<string, { _label: string }> = {
-        [answer.locale]: { _label: answer.localeSet ? nameOf(answer.locale) : fill(texts['views.locale.notSet'] ?? '', { name: nameOf(answer.locale) }) }
-    };
-    for (const code of [...choice.added, ...choice.offered]) if (!Object.hasOwn(defaultOptions, code) && !saved.includes(code)) defaultOptions[code] = { _label: nameOf(code) };
+    // offered, none that holds translations; the order stays when the default changes, so a keyboard moving through the
+    // choices does not see them move
+    const defaultCodes = [answer.locale, ...choice.added, ...choice.offered].filter((code, index, all) => all.indexOf(code) === index && !saved.includes(code));
+    const defaultOptions: Record<string, { _label: string }> = {};
+    for (const code of [...defaultCodes.filter((code) => !choice.offered.includes(code)), ...choice.offered.filter((code) => defaultCodes.includes(code))]) {
+        defaultOptions[code] = { _label: code !== answer.locale || answer.localeSet ? nameOf(code) : fill(texts['views.locale.notSet'] ?? '', { name: nameOf(code) }) };
+    }
     const language = languages.includes(choice.language) ? choice.language : (languages[0] ?? '');
     const titles = new Map(answer.trees.map((tree) => [tree.tree, tree.tree === 'app' ? (texts['views.locale.appNode'] ?? '') : tree.title || tree.tree]));
     const whereOptions: Record<string, { _label: string }> = { all: { _label: texts['views.locale.all'] ?? '' } };
@@ -132,7 +160,7 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
         addOptions,
         newLanguage,
         noOther: newLanguage !== 'other',
-        defaultLanguage: answer.locale,
+        defaultLanguage: choice.chosenDefault !== '' && Object.hasOwn(defaultOptions, choice.chosenDefault) ? choice.chosenDefault : answer.locale,
         defaultOptions,
         stale: fill(texts['views.locale.stale'] ?? '', { count: answer.stale.reduce((sum, path) => sum + path.count, 0) }),
         noStale: answer.stale.length === 0,
@@ -152,4 +180,4 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
 }
 
 /** `localeFields` in the page script */
-export const LOCALE_FIELDS_JS = `${localeFields.toString()}\n${languageToAdd.toString()}\n`;
+export const LOCALE_FIELDS_JS = `${localeFields.toString()}\n${languageToAdd.toString()}\n${localeRefusal.toString()}\n`;

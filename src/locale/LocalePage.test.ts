@@ -93,20 +93,23 @@ describe("The Locale view's page", () => {
         expect(LOCALE_TOUCH_SIZES.control.md).toContain('44px');
     }, 60_000);
 
-    it('should let a person choose the language the app is written in, below Add a language and above the texts, in every language', async () => {
+    it('should let a person choose the language the app is written in and make it the default with a button, below Add a language and above the texts, in every language', async () => {
         // Act
         const served = await fetch(`${magnetic.origin}/assets/locale.json`, { headers: { Cookie: alice } });
         const home = ((await served.json()) as { document: { screens: { home: { root: Record<string, any>; locales: Record<string, Record<string, any>> } } } }).document.screens.home;
         const children = home.root['children'];
 
-        // Assert: one choice, heard as the default chosen, a line of its own in the page's column
-        expect(children['defaultLanguage']).toEqual({ component: 'selectField', _label: 'The app’s texts are written in', '<-options': '$.data.locale.defaultOptions', '<-value': '$.data.locale.defaultLanguage', '@id': 'defaultLanguage' });
-        expect(LOCALE_HEARING['defaultLanguage.change']).toEqual({ name: 'setDefault' });
+        // Assert: the choice only shows the language chosen; Make it the default language saves it; one line, stacked on a phone
+        expect(children['writtenIn']['layout']).toMatchObject({ type: 'row', collapseBelow: 'sm' });
+        expect(children['writtenIn']['children']['defaultLanguage']).toEqual({ component: 'selectField', _label: 'The app’s texts are written in', placement: { grow: 1 }, '<-options': '$.data.locale.defaultOptions', '<-value': '$.data.locale.defaultLanguage', '@id': 'defaultLanguage' });
+        expect(children['writtenIn']['children']['setDefault']).toEqual({ component: 'button', variant: 'outline', _title: 'Make it the default language', '@id': 'setDefault' });
+        expect(LOCALE_HEARING['defaultLanguage.change']).toEqual({ name: 'chooseDefault' });
+        expect(LOCALE_HEARING['setDefault.press']).toEqual({ name: 'setDefault' });
         const order = Object.keys(children);
-        expect(order.indexOf('add')).toBeLessThan(order.indexOf('defaultLanguage'));
-        expect(order.indexOf('defaultLanguage')).toBeLessThan(order.indexOf('textsTitle'));
-        expect(home.locales['de']).toMatchObject({ children: { defaultLanguage: { _label: 'Die Texte der App sind geschrieben auf' } } });
-        expect(home.locales['fr']).toMatchObject({ children: { defaultLanguage: { _label: 'Les textes de l’app sont écrits en' } } });
-        expect(home.locales['es']).toMatchObject({ children: { defaultLanguage: { _label: 'Los textos de la app están escritos en' } } });
+        expect(order.indexOf('add')).toBeLessThan(order.indexOf('writtenIn'));
+        expect(order.indexOf('writtenIn')).toBeLessThan(order.indexOf('textsTitle'));
+        expect(home.locales['de']).toMatchObject({ children: { writtenIn: { children: { defaultLanguage: { _label: 'Die Texte der App sind geschrieben auf' }, setDefault: { _title: 'Zur Standardsprache machen' } } } } });
+        expect(home.locales['fr']).toMatchObject({ children: { writtenIn: { children: { defaultLanguage: { _label: 'Les textes de l’app sont écrits en' }, setDefault: { _title: 'En faire la langue par défaut' } } } } });
+        expect(home.locales['es']).toMatchObject({ children: { writtenIn: { children: { defaultLanguage: { _label: 'Los textos de la app están escritos en' }, setDefault: { _title: 'Hacerlo el idioma predeterminado' } } } } });
     }, 60_000);
 });

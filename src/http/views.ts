@@ -1417,7 +1417,7 @@ const TRANSLATION_SAVE_MS = 600;
 const LOCALE_LANGUAGES = ${JSON.stringify(LOCALE_LANGUAGES)};
 const LANGUAGE_PATTERN = ${JSON.stringify(LANGUAGE_CODE.source)};
 let locale = null;
-const localeChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', offered: LOCALE_LANGUAGES };
+const localeChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', chosenDefault: '', offered: LOCALE_LANGUAGES };
 /** The translations waiting for a pause in typing, by row id: { timer, save, language } */
 const translationsWaiting = new Map();
 /** Every translation waiting for its pause saved now: its field was left, or the rows are about to be drawn again */
@@ -1476,7 +1476,8 @@ function localeHeard(name, payload) {
         case 'addLanguage': addLanguage(); return;
         case 'removeLanguage': if (typeof value === 'string' && value) void removeLanguage(value); return;
         case 'removeStale': void removeStale(); return;
-        case 'setDefault': if (typeof value === 'string' && value) void setDefault(value); return;
+        case 'chooseDefault': if (typeof value === 'string' && value) localeChoice.chosenDefault = value; return;
+        case 'setDefault': void setDefault(); return;
         case 'translation': if (payload && typeof payload === 'object') translationTyped(payload); return;
         default:
     }
@@ -1523,26 +1524,39 @@ async function removeLanguage(code) {
     if (answer) await loadLocale();
 }
 
+/** Whether Make it the default language is being saved: a second press waits for none and does nothing */
+let defaultSaving = false;
 /**
- * The default language chosen: the language the app's texts are written in, which moves no text. The translations
- * waiting are saved first, so one in that language refuses it. A language the page held is the default from now on,
- * and the old default, which holds no translation, leaves the list. A language with translations is refused, said in
- * the person's words, and the choice shows the default again
+ * Make it the default language: the language chosen in "The app's texts are written in" becomes the language the app's texts
+ * are written in, which moves no text. Choosing one only shows it; nothing is saved until the press. The default the
+ * app does not name yet (its "not set" entry) is named by pressing with it chosen. The translations waiting are saved
+ * first, so one in that language refuses it. A language the page held is the default from now on, and the old default,
+ * which holds no translation, leaves the list. A refusal is said in the person's words (translations in that language,
+ * or translations whose texts are gone, with the path) and the choice shows the default again
  */
-async function setDefault(code) {
-    if (!locale || code === locale.locale) return;
-    flushTranslations();
-    do await shell.written(); while (translationsSaving > 0);
-    if (!locale || code === locale.locale) return;
-    const answer = await change('locale', { default: code }, loadLocale);
-    if (!answer) {
-        const first = lastRefusal.find((error) => error && error.severity !== 'warning');
-        if (first && first.code === 'SUI-LOCALE-BASE') says(fill(T['views.locale.refused.default'], { name: languageName(code) }), true);
-        pageWrite({ defaultLanguage: locale.locale });
-        return;
+async function setDefault() {
+    if (!locale || defaultSaving) return;
+    const code = localeChoice.chosenDefault || locale.locale;
+    const named = () => code === locale.locale && locale.localeSet;
+    if (named()) return;
+    defaultSaving = true;
+    try {
+        flushTranslations();
+        do await shell.written(); while (translationsSaving > 0);
+        if (!locale || named()) return;
+        const answer = await change('locale', { default: code }, loadLocale);
+        localeChoice.chosenDefault = '';
+        if (!answer) {
+            const refused = localeRefusal(lastRefusal);
+            if (refused) says(fill(T[refused.key], { name: languageName(code), path: refused.path }), true);
+            pageWrite({ defaultLanguage: locale.locale });
+            return;
+        }
+        localeChoice.added = localeChoice.added.filter((each) => each !== code);
+        await loadLocale();
+    } finally {
+        defaultSaving = false;
     }
-    localeChoice.added = localeChoice.added.filter((each) => each !== code);
-    await loadLocale();
 }
 
 /** Remove them: every translation whose text is gone */
@@ -1620,9 +1634,8 @@ async function saveTranslation(id, language, value) {
 
 /** A translation refused for a path that is gone or a linked text, said in the person's words with the path */
 function refusedInWords(row) {
-    const words = { 'SUI-LOCALE-PATH': 'views.locale.refused.path', 'SUI-LOCALE-LINKED': 'views.locale.refused.linked' };
-    const first = lastRefusal && lastRefusal.find((error) => error && error.severity !== 'warning');
-    if (first && words[first.code]) says(fill(T[words[first.code]], { path: first.statePath || row.path }), true);
+    const refused = localeRefusal(lastRefusal);
+    if (refused && refused.key !== 'views.locale.refused.default') says(fill(T[refused.key], { path: refused.path || row.path }), true);
 }
 
 // ---- Logic ---------------------------------------------------------------------------------------------------------

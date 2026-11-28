@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { textsOf } from '../http/text.js';
 import { LANGUAGE_CODE } from '@punyts/stateui-app/core';
 import { LOCALE_LANGUAGES, LOCALE_PAGE_ROWS } from './LocalePage.js';
-import { languageToAdd, localeFields } from './localeFields.js';
+import { languageToAdd, localeFields, localeRefusal } from './localeFields.js';
 import type { LocaleAnswer, LocaleAnswerRow, LocaleChoice } from './localeFields.js';
 
 const EN = textsOf('en') as unknown as Record<string, string>;
+const DE = textsOf('de') as unknown as Record<string, string>;
 const names: Record<string, string> = { en: 'English', de: 'German', fr: 'French' };
 const nameOf = (code: string): string => names[code] ?? code;
-const first: LocaleChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', offered: ['de', 'en', 'fr', 'ja'] };
+const first: LocaleChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', chosenDefault: '', offered: ['de', 'en', 'fr', 'ja'] };
 
 function row(tree: string, part: string, values: Record<string, string> = {}, library: Record<string, string> = {}): LocaleAnswerRow {
     return { tree, path: `root.children.${part}._text`, part, base: part.toUpperCase(), values, library };
@@ -114,7 +115,7 @@ describe("The Locale view's fields", () => {
         expect(LOCALE_LANGUAGES.every((code) => LANGUAGE_CODE.test(code))).toBe(true);
     });
 
-    it('should offer as the default the default (not set while the app names none), the languages added and those offered, none that holds translations', () => {
+    it('should offer as the default the default (not set while the app names none), the languages added and those offered, none that holds translations, the codes not offered first and then the offered ones in their order', () => {
         // Arrange: German holds translations; Japanese is held by the page
         const read = answer([row('home', 'title', { de: 'Titel' })], ['de']);
 
@@ -124,9 +125,66 @@ describe("The Locale view's fields", () => {
 
         // Assert
         expect(unset['defaultLanguage']).toBe('en');
-        expect(unset['defaultOptions']).toEqual({ en: { _label: 'English (not set)' }, ja: { _label: 'ja' }, 'pt-BR': { _label: 'pt-BR' }, fr: { _label: 'French' } });
+        expect(unset['defaultOptions']).toEqual({ 'pt-BR': { _label: 'pt-BR' }, en: { _label: 'English (not set)' }, fr: { _label: 'French' }, ja: { _label: 'ja' } });
+        expect(Object.keys(unset['defaultOptions'] as object)).toEqual(['pt-BR', 'en', 'fr', 'ja']);
         expect(set['defaultLanguage']).toBe('fr');
-        expect(set['defaultOptions']).toEqual({ fr: { _label: 'French' }, en: { _label: 'English' }, ja: { _label: 'ja' } });
+        expect(Object.keys(set['defaultOptions'] as object)).toEqual(['en', 'fr', 'ja']);
+        expect(set['defaultOptions']).toEqual({ en: { _label: 'English' }, fr: { _label: 'French' }, ja: { _label: 'ja' } });
+    });
+
+    it('should keep the default choices in one order when the default changes, so a keyboard moving through them does not see them move', () => {
+        // Arrange
+        const read = answer([row('home', 'title')], []);
+
+        // Act
+        const before = localeFields(read, first, EN, nameOf);
+        const after = localeFields({ ...read, locale: 'fr', localeSet: true }, first, EN, nameOf);
+
+        // Assert
+        expect(Object.keys(before['defaultOptions'] as object)).toEqual(['de', 'en', 'fr', 'ja']);
+        expect(Object.keys(after['defaultOptions'] as object)).toEqual(['de', 'en', 'fr', 'ja']);
+    });
+
+    it('should show the language chosen and not yet made the default while it is a choice, else the default', () => {
+        // Arrange: German holds translations, so it is no choice
+        const read = answer([row('home', 'title', { de: 'Titel' })], ['de']);
+
+        // Act
+        const chosen = localeFields(read, { ...first, chosenDefault: 'fr' }, EN, nameOf);
+        const holdsTranslations = localeFields(read, { ...first, chosenDefault: 'de' }, EN, nameOf);
+        const none = localeFields(read, first, EN, nameOf);
+
+        // Assert
+        expect(chosen['defaultLanguage']).toBe('fr');
+        expect(holdsTranslations['defaultLanguage']).toBe('en');
+        expect(none['defaultLanguage']).toBe('en');
+    });
+
+    it("should say a refusal in the person's words: a path that is gone (which also refuses a default), a linked text and a default that holds translations", () => {
+        // Arrange: what ui_app_configure answers for a default while the app holds a stale translation path
+        const stale = [{ code: 'SUI-LOCALE-WARN', severity: 'warning' }, { code: 'SUI-LOCALE-PATH', severity: 'error', statePath: '$.screens.home.children.gone' }];
+
+        // Act
+        const path = localeRefusal(stale);
+        const linked = localeRefusal([{ code: 'SUI-LOCALE-LINKED', statePath: '$.screens.home.children.total' }]);
+        const base = localeRefusal([{ code: 'SUI-LOCALE-BASE' }]);
+        const other = localeRefusal([{ code: 'SUI-APP-REVISION' }]);
+
+        // Assert
+        expect(path).toEqual({ key: 'views.locale.refused.path', path: '$.screens.home.children.gone' });
+        expect(linked).toEqual({ key: 'views.locale.refused.linked', path: '$.screens.home.children.total' });
+        expect(base).toEqual({ key: 'views.locale.refused.default', path: '' });
+        expect(other).toBeUndefined();
+        expect(localeRefusal(null)).toBeUndefined();
+    });
+
+    it('should name a language in the German refusal of a default as neuter, as the German Remove confirm does', () => {
+        // Act
+        const refused = DE['views.locale.refused.default'];
+
+        // Assert
+        expect(refused).toBe('{name} hat Übersetzungen; entferne sie, bevor du es zur Standardsprache machst');
+        expect(DE['views.locale.removeConfirm']).toContain('seine');
     });
 
     it('should add the language chosen or the code typed, and refuse a code of another shape or the default', () => {
