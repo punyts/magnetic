@@ -48,6 +48,8 @@ interface Harness {
     /** How often the server's `ui_validate` ran */
     readonly validations: () => number;
     turn(text?: string): Promise<Extract<AgentEvent, { type: 'done' }>>;
+    /** Stops the running turn, as the person's Stop does */
+    stop(): void;
 }
 
 /** A turn runner over fake tools, chats and budgets; `validity` gives each `ui_validate` its answer in turn */
@@ -96,6 +98,7 @@ function harness(steps: Step[], options: { validity?: boolean[]; limits?: TurnLi
         entries,
         charges,
         validations: () => validations,
+        stop: () => void turns.stop('u1'),
         async turn(text = 'Build a shop') {
             const stop = await turns.subscribe('u1', 'a1', (event) => events.push(event));
             const started = await turns.start('u1', { id: 'a1', name: 'shop' }, text, []);
@@ -321,6 +324,54 @@ describe('AgentTurns', () => {
 
             // Assert
             expect(done).toMatchObject({ outcome: 'limit', message: 'The answer reached its length limit and was cut off. Continue, or ask again, to carry on.' });
+        });
+    });
+
+    describe('the recall of the last turn', () => {
+        const at = '2026-11-28T10:00:00.000Z';
+        const agentEntry = (outcome: 'finished' | 'limit' | 'stopped', message?: string): ChatEntry => ({
+            role: 'agent',
+            text: 'I added the list.',
+            at,
+            tools: [
+                { name: 'ui_tree', summary: 'app shop', ok: true, result: 'done' },
+                { name: 'ui_nodes_write', summary: 'app shop, screen home, 3 operations', ok: false, result: 'conflict' }
+            ],
+            outcome,
+            ...(message !== undefined && { message })
+        });
+
+        it('should give the next turn the tool lines and outcome of the last one, and the layout after a limit', async () => {
+            // Arrange
+            const run = harness([say('Carrying on.')], { history: [{ role: 'person', text: 'Build a shop', at }, agentEntry('limit', 'The turn reached its limit of 40 tool calls. Continue, or ask again, to carry on.')] });
+
+            // Act
+            await run.turn('Carry on');
+
+            // Assert
+            const opening = run.model.requests[0]?.messages[0]?.content as string;
+            expect(opening).toContain(
+                '<last_turn outcome="limit">\nui_tree app shop: ok\nui_nodes_write app shop, screen home, 3 operations: failed\nEnded: The turn reached its limit of 40 tool calls. Continue, or ask again, to carry on.\n</last_turn>'
+            );
+            expect(opening).toContain('<context name="layout">\n{"text":"home (panel)"}\n</context>');
+            expect(opening.indexOf('</earlier_chat>')).toBeLessThan(opening.indexOf('<last_turn'));
+            expect(opening.indexOf('</last_turn>')).toBeLessThan(opening.indexOf('<request>'));
+        });
+
+        it('should add the layout after a stopped turn, and not after a finished one', async () => {
+            // Arrange
+            const stopped = harness([say('Carrying on.')], { history: [agentEntry('stopped', 'Stopped.')] });
+            const finished = harness([say('Sure.')], { history: [agentEntry('finished')] });
+
+            // Act
+            await stopped.turn('Carry on');
+            await finished.turn('Rename it');
+
+            // Assert
+            expect(stopped.model.requests[0]?.messages[0]?.content).toContain('<context name="layout">');
+            const opening = finished.model.requests[0]?.messages[0]?.content as string;
+            expect(opening).not.toContain('<context name="layout">');
+            expect(opening).toContain('<last_turn outcome="finished">\nui_tree app shop: ok');
         });
     });
 });

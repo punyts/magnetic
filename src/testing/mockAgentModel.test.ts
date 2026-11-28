@@ -14,6 +14,25 @@ function firstRequest(text: string, tools: string[]): ModelRequest {
 }
 
 describe('MockAgentModel', () => {
+    it('should cut off its last answer at the length limit when the request says keep going', async () => {
+        // Arrange
+        const model = new MockAgentModel(0);
+        const last = (text: string): ModelRequest => {
+            const request = firstRequest(text, ['ui_tree']);
+            const user = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content: [{ type: 'text', text: '{"revision":3}' }] }] };
+            const assistant = { role: 'assistant', content: [{ type: 'text', text: 'Writing.' }] };
+            return { ...request, messages: [...request.messages, assistant, user, assistant, user] } as unknown as ModelRequest;
+        };
+
+        // Act
+        const cut = await model.request(last('Add a footer and keep going'), silentListener, new AbortController().signal);
+        const whole = await model.request(last('Add a footer'), silentListener, new AbortController().signal);
+
+        // Assert
+        expect(cut.stop_reason).toBe('max_tokens');
+        expect(whole.stop_reason).toBe('end_turn');
+    });
+
     it('should answer a request that holds a URL with a canned fetch of it when the turn has web_fetch, and without one otherwise', async () => {
         // Arrange
         const model = new MockAgentModel(0);

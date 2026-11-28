@@ -405,7 +405,10 @@ export class AgentTurns {
 
         try {
             const connections = this.options.connectionFacts === undefined ? undefined : await this.options.connectionFacts(app.workspaceId ?? userId).catch(() => undefined);
-            const facts = [...(await this.facts(byName, app.name, toggles)), ...(await this.focusFacts(byName, app.name, focus)), ...(connections === undefined ? [] : [connections])];
+            // After a turn that reached a limit or was stopped, the app's layout as it was left, whether or not it was asked for
+            const left = history.findLast((entry) => entry.role === 'agent')?.outcome;
+            const factToggles = (left === 'limit' || left === 'stopped') && !toggles.includes('layout') ? [...toggles, 'layout' as const] : toggles;
+            const facts = [...(await this.facts(byName, app.name, factToggles)), ...(await this.focusFacts(byName, app.name, focus)), ...(connections === undefined ? [] : [connections])];
             const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: 'user', content: this.firstMessage(history, app.name, facts, text) }];
             let jsonRetries = 0;
             // The code execution container the API ran this turn's dynamic filtering in: every later request of the
@@ -601,8 +604,21 @@ export class AgentTurns {
         };
     }
 
-    /** The turn's first message: the chat so far, the facts asked for, and the request */
+    /**
+     * The turn's first message: the chat so far, what the last turn did (each tool call as a line, and how it ended),
+     * the facts asked for, and the request
+     */
     private firstMessage(history: readonly ChatEntry[], appName: string, facts: readonly string[], text: string): string {
+        const last = history.findLast((entry): entry is Extract<ChatEntry, { role: 'agent' }> => entry.role === 'agent');
+        const lastTurn =
+            last === undefined
+                ? ''
+                : [
+                      `<last_turn outcome="${last.outcome}">`,
+                      ...last.tools.map((line) => `${line.name}${line.summary === '' ? '' : ` ${clip(line.summary, 120)}`}: ${line.ok ? 'ok' : 'failed'}`),
+                      ...(last.message === undefined ? [] : [`Ended: ${clip(last.message, 300)}`]),
+                      '</last_turn>'
+                  ].join('\n');
         const recall = history
             .slice(-RECALL * 2)
             .map((entry) => (entry.role === 'person' ? `Person: ${clip(entry.text, 600)}` : `You: ${clip(entry.text === '' ? (entry.message ?? '(no reply)') : entry.text, 600)}`))
@@ -610,6 +626,7 @@ export class AgentTurns {
         return [
             `The app being built is "${appName}". Work on it unless the person names another of their apps.`,
             recall === '' ? '' : `<earlier_chat>\n${recall}\n</earlier_chat>`,
+            lastTurn,
             ...facts,
             `<request>\n${text}\n</request>`
         ]

@@ -484,6 +484,9 @@ workspace, and stops when you sign out of that browser.
   - The activity drawer, at the foot of the chat, opens the chat and itself when a turn starts. It shows the model's progress notes and one line per tool call
     with its outcome, and has Stop and "Keep open". It closes 4 s after the turn ends, unless the pointer or the
     focus is in it, or it is kept open.
+  - After a turn that reached a limit, while no turn runs, the chat shows **Continue** (`@id` `continue`), which sends
+    a fixed request to carry on ("Carry on where you stopped: finish what is left of my last request.", in the page's
+    language). It is off while the person may not ask.
   - The page reads `GET /edit/<appId>/events` (server-sent events: `state` with the chat so far, `person`,
     `say`, `note`, `tool`, `toolDone` and `done`). It posts `/edit/<appId>/turns` (`{ text, context }`) and
     `/edit/<appId>/stop`. A stream holds the workspace open and closes when the session signs out.
@@ -492,7 +495,9 @@ workspace, and stops when you sign out of that browser.
     refused with 400. A turn that names none runs on `--model` (default `claude-haiku-5-5`).
 - **The agent** (`AgentTurns`) runs on the server, over the user's own stateui-mcp tools (`createStateUiTools`).
   - One turn at a time per user. A turn is a fresh conversation with the Claude API: the earlier chat goes in as
-    text, so no thinking has to be carried across turns.
+    text, so no thinking has to be carried across turns. What the last turn did follows it in `<last_turn>`: its
+    outcome, one line per tool call (name, summary, ok or failed) and its closing message. After a turn that reached
+    a limit or was stopped, the `layout` fact is added whether or not its toggle is on.
   - The system prompt is Magnetic's instructions plus stateui-mcp's guide (`buildServerInstructions`), cached, with
     the tools.
   - Requests stream, with adaptive thinking (`display: "updates"` for the progress notes), the effort set by
@@ -790,6 +795,8 @@ The options also take:
 `startMockOidcProvider()` starts the mock provider the tests use, and `MockAgentModel` is the scripted agent of
 `--mock-agent`; when the turn has `web_fetch` and the request holds a URL, its first answer holds a canned fetch of it,
 made without the network, or the API's `url_not_allowed` error for a site outside the turn's `allowed_domains`.
+A request that says "keep going" ends with an answer cut off at its length limit, so the turn ends at a limit and the
+editor offers Continue.
 
 ## Develop
 

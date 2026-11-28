@@ -3,7 +3,8 @@ import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startMagnetic } from '../server/startMagnetic.js';
 import type { RunningMagnetic } from '../server/startMagnetic.js';
-import { EDITOR, EDITOR_APP, EDITOR_FIELDS, EDITOR_KEYS, EDITOR_PANES, EditorApps } from './EditorApp.js';
+import { EDITOR, EDITOR_APP, EDITOR_FIELDS, EDITOR_HEARING, EDITOR_KEYS, EDITOR_PANES, EditorApps } from './EditorApp.js';
+import { textsOf } from '../http/text.js';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
 import { Stamps } from '../storage/Stamps.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
@@ -60,6 +61,29 @@ describe("the editor's data", () => {
             expect(inModel || own, path).toBe(true);
         }
         for (const namespace of namespaces) expect(EDITOR.models[definition.data[namespace]?.model ?? '']?.length, namespace).toBeGreaterThan(0);
+    });
+
+    it('should offer Continue in the chat, heard by its id, hidden until a turn reaches a limit and named in every language', () => {
+        // Arrange
+        const find = (node: unknown): Record<string, unknown> | undefined => {
+            if (typeof node !== 'object' || node === null) return undefined;
+            const record = node as Record<string, unknown>;
+            if (record['@id'] === 'continue') return record;
+            for (const value of Object.values(record)) {
+                const found = find(value);
+                if (found !== undefined) return found;
+            }
+            return undefined;
+        };
+
+        // Act
+        const button = find(EDITOR.definition());
+
+        // Assert
+        expect(button).toMatchObject({ component: 'button', _title: 'Continue' });
+        expect(EDITOR_HEARING['continue.press']).toEqual({ name: 'continue' });
+        expect(EDITOR.own[EDITOR_FIELDS['noContinue'] as string]).toEqual(['continue.hidden']);
+        expect(['de', 'fr', 'es'].map((language) => textsOf(language as 'de')['shell.continue'])).toEqual(['Weiter', 'Continuer', 'Continuar']);
     });
 
     it("should take each pane's flag to the pane's own hidden by its id", () => {

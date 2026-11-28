@@ -67,7 +67,8 @@ async function say(text: string, listener: ModelListener, signal: AbortSignal): 
  * cost. Each turn reads the app with `ui_tree`, then adds the person's request as a text on the app's first screen,
  * pausing between steps so the activity drawer can be watched. When the turn has `web_fetch` and the request holds a
  * URL, the first answer also holds a canned fetch of it, made without the network, refused as the API refuses a site
- * outside the turn's allowed domains. Costs nothing unless given
+ * outside the turn's allowed domains. A request that says "keep going" ends cut off at its length limit, so the turn
+ * ends at a limit and the editor offers Continue. Costs nothing unless given
  * `usage`, so budgets are not spent
  */
 export class MockAgentModel implements AgentModel {
@@ -121,6 +122,11 @@ export class MockAgentModel implements AgentModel {
                 ],
                 'tool_use'
             );
+        }
+        if (/keep going/i.test(request)) {
+            const cut = 'Your words are on the first screen, and I was going to add';
+            await say(cut, listener, signal);
+            return message([{ type: 'text', text: cut }], 'max_tokens');
         }
         const ok = results.length > 0 && !(results[0]?.content?.[0]?.text ?? '').includes('"error"');
         const text = ok ? 'Done: your words are on the first screen.' : 'The change did not go through.';

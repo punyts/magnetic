@@ -40,6 +40,21 @@ test.describe('The editor', () => {
         await expect(editor.editor.getByRole('img', { name: 'You' })).toBeVisible();
     });
 
+    test('a turn that reaches a limit offers Continue, which carries on with a fixed request', async () => {
+        // Arrange: the mock agent cuts off the answer of a request that says "keep going"
+        await editor.ask('Add a title and keep going');
+        const carryOn = editor.button('Continue');
+        await expect(carryOn).toBeVisible();
+
+        // Act
+        await carryOn.click();
+
+        // Assert
+        await expect(editor.editor.getByText(/^Carry on where you stopped/).first()).toBeVisible({ timeout: 30_000 });
+        await expect(editor.button('Stop')).toBeHidden({ timeout: 30_000 });
+        await expect(carryOn).toBeHidden();
+    });
+
     test('the frame starts at the size of the screen, and takes each device at its default size', async ({ page }) => {
         // A phone opens the frame at Phone size, a wider screen at Desktop
         const narrow = (page.viewportSize()?.width ?? 1440) < 760;

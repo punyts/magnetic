@@ -403,7 +403,11 @@ function agentMessage() {
     if (streaming === null) streaming = addMessage(T['editor.agent'], '');
     return streaming;
 }
+/** How the last turn ended: after a limit, while no turn runs, Continue carries on */
+let lastOutcome = '';
+function showContinue() { ed({ noContinue: running || lastOutcome !== 'limit' }); }
 function finishAgent(entry) {
+    lastOutcome = entry.outcome || '';
     const message = agentMessage();
     if (entry.text !== undefined && message.text === '') message.text = entry.text;
     const steps = entry.tools && entry.tools.length > 0 ? (entry.tools.length === 1 ? T['chat.oneStep'] : fill(T['chat.steps'], { count: entry.tools.length })) : '';
@@ -417,6 +421,7 @@ function finishAgent(entry) {
 function setRunning(value) {
     running = value;
     ed({ working: value, notWorking: !value });
+    showContinue();
     if (value) status(T['chat.working']);
     else if (editorState.status === T['chat.working']) status('');
 }
@@ -430,6 +435,7 @@ function showHistory(history) {
         else finishAgent(entry);
     }
     showMessages();
+    showContinue();
 }
 
 function handle(event) {
@@ -894,6 +900,7 @@ heardListeners.push((name, payload) => {
         case 'keepOpen': ed({ keepOpen: Boolean(value) }); scheduleDrawerClose(); return;
         case 'model': if (typeof value === 'string') { model = value; try { localStorage.setItem('magnetic.model', model); } catch { /* storage may be blocked */ } } return;
         case 'stop': void post('/stop', {}); return;
+        case 'continue': void sendRequest(T['chat.continueRequest']); return;
         case 'idea1': case 'idea2': case 'idea3': void sendRequest(T['shell.' + name]); return;
         case 'hintClose': hintClosed = true; ed({ hintHidden: true }); return;
         case 'focusClear': magneticShell.focus.length = 0; showFocus(); return;

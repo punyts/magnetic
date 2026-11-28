@@ -1,6 +1,19 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The next turn knows what the last one did, and the editor offers Continue after a limit.**
+  - The first message of a turn holds `<last_turn outcome="…">` after the earlier chat: one line per tool call of the
+    last agent entry (name, summary, ok or failed) and its closing message. After a `limit` or `stopped` outcome the
+    `layout` fact is added whether or not the toggle is on. The system prompt says what `<last_turn>` holds. Tests:
+    "the recall of the last turn" in `src/agent/AgentTurns.test.ts`.
+  - The editor's chat shows Continue (`@id` `continue`, heard as `continue`, hidden by `noContinue`, off with
+    `chatOff`) after a `limit` outcome while no turn runs; it sends `chat.continueRequest`. Texts `shell.continue` and
+    `chat.continueRequest` in English, German, French and Spanish. Tests: "should offer Continue in the chat, heard by
+    its id, hidden until a turn reaches a limit and named in every language" in `src/editor/EditorApp.test.ts`; "a
+    turn that reaches a limit offers Continue, which carries on with a fixed request" in `e2e/editor.spec.ts`.
+  - `MockAgentModel` cuts off its last answer at the length limit when the request says "keep going". Test: "should
+    cut off its last answer at the length limit when the request says keep going" in
+    `src/testing/mockAgentModel.test.ts`.
 - **A turn that reaches a limit ends with the agent's answer.**
   - With 5 tool calls or 45 seconds left, a text block after the tool results says what is left and asks the model to
     finish its step and tell the person what is done and what is left. At the tool-call limit or the deadline the

@@ -53,6 +53,7 @@ export const EDITOR_HEARING: Hearing = {
     'model.change': { name: 'model' },
     'keepOpen.change': { name: 'keepOpen' },
     'stop.press': { name: 'stop' },
+    'continue.press': { name: 'continue' },
     'crumb.select': { name: 'crumb' },
     'addToChat.press': { name: 'addToChat' },
     'remove.press': { name: 'remove' },
@@ -142,7 +143,7 @@ export const EDITOR_HEARING: Hearing = {
 
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
 const HIDDEN_AT_FIRST = [
-    'noSelection', 'noDetail', 'noFocus', 'noDataLine', 'noNotice', 'cannotRemove', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages',
+    'noSelection', 'noDetail', 'noFocus', 'noDataLine', 'noNotice', 'cannotRemove', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
     'isHome', 'notHome', 'noScreensStatus', 'notInOrg', 'noConnectionsStatus', 'cannotManage', 'noSharedStatus', 'cannotManageData', 'noBudget'
 ];
 
@@ -182,7 +183,7 @@ const RECORDS: Readonly<Record<string, readonly Operation[]>> = {
         { op: 'set', field: 'budgetUsed', type: 'number', default: 0 },
         { op: 'set', field: 'budgetTotal', type: 'number', default: 1 },
         { op: 'set', field: 'budgetTone', type: 'string', default: 'accent' },
-        ...flags('working', 'hasMessages', 'keepOpen', 'chatOff', 'notWorking', 'noStatus', 'noDataLine', 'noFocus', 'noModels', 'noMessages', 'noBudget')
+        ...flags('working', 'hasMessages', 'keepOpen', 'chatOff', 'notWorking', 'noStatus', 'noDataLine', 'noFocus', 'noModels', 'noMessages', 'noBudget', 'noContinue')
     ],
     // The inspector: what it is doing, the selection's breadcrumb and heading, the open tab, and the state path chosen
     inspector: [
@@ -661,6 +662,8 @@ function chatPanel(t: Texts): Record<string, unknown> {
             head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.chat'] }, close: icon(t['shell.closeChat'], 'chatClose', 'x') }),
             empty: caption(t['chat.empty'], { 'own:hidden': e('hasMessages') }),
             messages: { component: 'messageList', '<-records': '$.data.messages', 'own:hidden': e('noMessages'), placement: { grow: 1 } },
+            // After a turn that reached a limit, while no turn runs: sends a fixed request to carry on
+            continue: { component: 'button', size: 'sm', variant: 'soft', _title: t['shell.continue'], 'own:hidden': e('noContinue'), '<-disabled': e('chatOff'), '@id': 'continue' },
             drawer: {
                 component: 'panel',
                 padding: 'none',
