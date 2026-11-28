@@ -3,6 +3,7 @@ import { LIBRARY_RANK_JS } from './libraryRank.js';
 import { MAX_NODE_OPERATIONS } from '../inspector/constants.js';
 import { PRESS_ACTIONS_JS } from './pressActions.js';
 import { LINK_CHOICES_JS } from './linkChoices.js';
+import { DATA_CHOICES_JS } from './dataChoices.js';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -38,7 +39,11 @@ import { LINK_CHOICES_JS } from './linkChoices.js';
  *   the component gets such a section once it has an action, or from "Add something that happens when…" under the
  *   properties; events are shown in words. A link's Screen is a choice of the screens its params fit; a refused
  *   choice shows the screen the link holds again. The last name or action written can be taken back with Undo, at
- *   the top: one step, dropped by any other write of the page. A node
+ *   the top: one step, dropped by any other write of the page. A list or a table starts with its Data section
+ *   (`dataChoices.ts`): Shows, "Nothing" or one of the app's datasets, written with a one-text row for a list that has
+ *   none and up to six columns for a table that has none; a list's "Each row shows" (a row made of parts is never
+ *   replaced, and Edit the row selects it), a table's switch and title for each field. A row or a cell is a slot
+ *   node: the breadcrumb names it ("Row", "Cell of title") and it cannot be deleted or moved. A node
  *   that lays out parts has a Layout section (its type, then that type's settings, from stateui-app's `LAYOUTS`), and
  *   a node inside a layout has a Placement section (the fields its parent's layout gives a child). Changing the type
  *   keeps the settings both types share and drops the rest, and clears the children's placements the new type lacks,
@@ -57,7 +62,7 @@ import { LINK_CHOICES_JS } from './linkChoices.js';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}const appId = document.body.dataset.appId;
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
 const host = window.stateuiHost;
@@ -160,6 +165,16 @@ const keptLiterals = new Map();
 const unlinking = new Set();
 /** The fields panel as last drawn, so a control in it can be found to take the focus */
 let drawnFields = null;
+/** The datasets Data's Shows offers, by the index of their options (d<i>) */
+let dataSets = [];
+/** The fields Data's "Each row shows" offers, by the index of their options (r<i>) */
+let rowChoices = [];
+/** A table's column switches as drawn (columnsOf), by the index their controls carry (col<i>, colTitle<i>) */
+let columnChoices = [];
+/** The table whose switches past the twelfth were used: they stay open when its fields are drawn again */
+let columnsOpen = null;
+/** The most column switches listed before the rest are folded away */
+const COLUMNS_SHOWN = 12;
 /**
  * The words for the library's common events (text.ts); any other event is shown through its name in words. An alias
  * (changed, submitted) has its event's words only on a component that does not have that event too
@@ -636,6 +651,11 @@ shell.onTool((tool) => {
     draw();
 });
 
+/**
+ * The breadcrumb of a path: a crumb for the app or the screen, then one for each child by its key, and one for each
+ * slot's node in words ("Row", "Empty", "Cell of title"). The steps that only lead to a node (children, a table's
+ * columns and the column's key) have none
+ */
 function crumbsOf(path) {
     const steps = path.slice(2).split('.');
     const list = [];
@@ -643,10 +663,15 @@ function crumbsOf(path) {
     let rest;
     if (steps[0] === 'app') { at = '$.app'; list.push({ path: at, label: T['inspect.app'] }); rest = steps.slice(1); }
     else { at = '$.screens.' + steps[1]; list.push({ path: at, label: steps[1] + ' screen' }); rest = steps.slice(2); }
-    for (const step of rest) {
+    rest.forEach((step, index) => {
         at += '.' + step;
-        if (step !== 'children') list.push({ path: at, label: step });
-    }
+        const before = index > 0 ? rest[index - 1] : '';
+        if (step === 'children') return;
+        if (before === 'children') { list.push({ path: at, label: step }); return; }
+        if (step === 'columns' || before === 'columns') return;
+        if (step === 'cell' && index > 1 && rest[index - 2] === 'columns') { list.push({ path: at, label: fill(T['inspect.slotCell'], { column: before }) }); return; }
+        list.push({ path: at, label: step === 'row' ? T['inspect.slotRow'] : step === 'empty' ? T['inspect.slotEmpty'] : labelFor(step) });
+    });
     return list;
 }
 
@@ -1161,12 +1186,168 @@ function openEvent(event) {
     if (!openedEvents.events.includes(event)) openedEvents.events.push(event);
 }
 
+/** The dataset of the app a node's items link to; undefined when they link to none of them */
+function shownDataset(settings, scope) {
+    const path = itemsPath(settings);
+    return ((scope && scope.datasets) || []).find((each) => each.kind === 'dataset' && each.path === path);
+}
+
+/**
+ * What a list's row shows, under Shows: "Each row shows" for a row that is one linked text (or a list with no row
+ * yet), else "A row made of parts" with Edit the row; and, when the row names fields the dataset lacks, a line that
+ * says so with Edit the row. The row itself is never replaced
+ */
+function rowLines(slot, shown) {
+    const children = {};
+    rowChoices = [];
+    if (slot && slot.text === null) children.rowParts = { component: 'text', _text: T['inspect.rowParts'] };
+    else if (shown && rowFields(shown.fields).length > 0) {
+        rowChoices = rowFields(shown.fields);
+        const options = { [UNSET]: { _label: '…' }, ...Object.fromEntries(rowChoices.map((field, index) => ['r' + index, { _label: field.name }])) };
+        let value = UNSET;
+        if (slot) {
+            const at = rowChoices.findIndex((field) => field.name === slot.text);
+            if (at >= 0) value = 'r' + at;
+            else { options.held = { _label: slot.text }; value = 'held'; }
+        }
+        children.rowShows = { component: 'selectField', size: 'sm', _label: T['inspect.rowShows'], options, value, '@id': 'dataRow' };
+    }
+    const misfits = shown ? rowMisfits(slot, shown.fields) : [];
+    if (misfits.length > 0) children.rowMisfit = { component: 'text', muted: true, _text: fill(T['inspect.rowMisfit'], { dataset: shown.name }) };
+    if (slot && (slot.text === null || misfits.length > 0)) children.rowEdit = { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.rowEdit'], '@id': 'dataRowEdit' };
+    return { component: 'panel', padding: 'none', hidden: Object.keys(children).length === 0, children };
+}
+
+/**
+ * A table's columns, under Shows: a switch for each field of the dataset's model, with the column's title under it
+ * while it is on, then each column whose field the model lacks, said, with its switch to turn it off. Past twelve the
+ * rest are folded away
+ */
+function columnLines(path, settings, shown) {
+    columnChoices = shown ? columnsOf(settings, shown.fields) : [];
+    const lines = columnChoices.map((column, index) => {
+        const children = {};
+        if (column.misfit) children.misfit = { component: 'text', muted: true, _text: fill(T['inspect.columnMisfit'], { dataset: shown.name, field: column.field }) };
+        children.on = { component: 'switchField', size: 'sm', _label: column.field || column.key, checked: column.key !== null, '@id': 'col' + index };
+        if (column.key !== null && !column.misfit) children.title = { component: 'textField', size: 'sm', _label: fill(T['inspect.columnTitle'], { field: column.field }), value: column.title, '@id': 'colTitle' + index };
+        return ['col' + index, { component: 'panel', padding: 'none', children }];
+    });
+    const children = Object.fromEntries(lines.slice(0, COLUMNS_SHOWN));
+    const rest = lines.slice(COLUMNS_SHOWN);
+    if (rest.length > 0) children.more = { component: 'panel', padding: 'none', collapsible: true, collapsed: columnsOpen !== path, _title: fill(T['inspect.moreColumns'], { count: rest.length }), children: Object.fromEntries(rest) };
+    return { component: 'panel', padding: 'none', hidden: lines.length === 0, children };
+}
+
+/**
+ * The Data section of a list or a table (dataKind): Shows, "Nothing" or one of the app's datasets (a link the editor
+ * did not make is kept as a choice of its own, in words), then what each row shows or the columns. With no dataset in
+ * the app it says so, with Open Statenet
+ */
+function dataSection(info, scope) {
+    dataSets = [];
+    rowChoices = [];
+    columnChoices = [];
+    const kind = dataKind((info.component && info.component.properties) || {});
+    if (!kind || !scope) return {};
+    const settings = info.settings || {};
+    dataSets = (scope.datasets || []).filter((each) => each.kind === 'dataset');
+    const shown = shownDataset(settings, scope);
+    const held = settings['<-items'];
+    const none = {};
+    // The Link chooser draws its own Open Statenet while it is open
+    if (dataSets.length === 0 && !linking) {
+        none.noData = { component: 'text', _text: T['inspect.noData'] };
+        none.dataOpen = { component: 'button', size: 'sm', _title: T['inspect.openStatenet'], '@id': 'dataOpen' };
+    }
+    const options = { [UNSET]: { _label: T['inspect.showsNothing'] }, ...Object.fromEntries(dataSets.map((each, index) => ['d' + index, { _label: each.name }])) };
+    let value = UNSET;
+    if (shown) value = 'd' + dataSets.indexOf(shown);
+    else if (typeof held === 'string') { options.held = { _label: linkWords(held, scope) }; value = 'held'; }
+    const children = {
+        dataTitle: { component: 'text', textRole: 'label', _text: T['inspect.data'] },
+        dataNone: { component: 'panel', padding: 'none', hidden: Object.keys(none).length === 0, children: none },
+        dataShows: { component: 'selectField', size: 'sm', _label: T['inspect.shows'], options, value, '@id': 'dataItems' },
+        ...(kind === 'list' ? { dataRows: rowLines((info.slots && info.slots.row) || null, shown) } : { dataCols: columnLines(info.path, settings, shown) })
+    };
+    return { data: { component: 'panel', padding: 'none', children } };
+}
+
+/**
+ * Writes a choice of the Data section as one node write, with the write that takes it back as the Undo step, and
+ * reads the part again so what it shows follows. Like a change of actions, it waits for one being written
+ */
+async function saveData(writes, what) {
+    if (!selected || !writes || writes.operations.length === 0) return;
+    const node = selected;
+    savingActions = true;
+    try {
+        if (await writeNodes(writes.operations, { what, operations: writes.back })) {
+            if (selected === node) await reread(true);
+            settle();
+        } else if (selected === node) {
+            // Refused: the choices show again what the part holds
+            writeFields(fieldsOf(node.info));
+        }
+    } finally {
+        savingActions = false;
+        while (!savingActions && actionQueue.length > 0) actionQueue.shift()();
+    }
+}
+
+/** Shows chosen: a dataset, or Nothing; the choice of a link the editor did not make writes nothing */
+function chooseShows(choice) {
+    if (!selected || choice === 'held') return;
+    const info = selected.info;
+    const kind = dataKind((info.component && info.component.properties) || {});
+    const dataset = choice === UNSET ? null : dataSets[Number(String(choice).replace(/^d/, ''))];
+    if (!kind || (choice !== UNSET && !dataset)) return;
+    void saveData(showsWrites(selected.path, kind, info.settings || {}, info.slots || {}, dataset || null), T['inspect.shows']);
+}
+
+/** "Each row shows" chosen: the field of the row's one text */
+function chooseRow(choice) {
+    const field = rowChoices[Number(String(choice).replace(/^r/, ''))];
+    if (!selected || !field) return;
+    const slots = selected.info.slots || {};
+    void saveData(rowWrites(selected.path, slots.row || null, field.name), T['inspect.rowShows']);
+}
+
+/** A column switched on or off */
+function switchColumn(index, on) {
+    const column = columnChoices[index];
+    if (!selected || !column) return;
+    if (index >= COLUMNS_SHOWN) columnsOpen = selected.path;
+    void saveData(columnWrites(selected.path, selected.info.settings || {}, { name: column.field, type: column.type }, on === true, column.key), fill(T['inspect.column'], { field: column.field }));
+}
+
+/** A column's title typed: written once typing stops, without drawing the fields again */
+function titleColumn(index, title) {
+    const column = columnChoices[index];
+    if (!selected || !column || column.key === null || typeof title !== 'string') return;
+    const node = selected;
+    const at = node.path + '.columns.' + column.key + '._title';
+    clearTimeout(saveTimers.get(at));
+    saveTimers.set(at, setTimeout(async () => {
+        saveTimers.delete(at);
+        if (selected !== node) return;
+        const writes = columnTitleWrites(node.path, node.info.settings || {}, column.key, title);
+        if (writes.operations.length === 0) return;
+        if (await writeNodes(writes.operations, { what: fill(T['inspect.columnTitle'], { field: column.field }), operations: writes.back })) {
+            const columns = node.info.settings.columns;
+            if (columns && columns[column.key]) columns[column.key]._title = title;
+            settle();
+        }
+    }, TEXT_SAVE_MS));
+}
+
 function fieldsOf(info) {
     const properties = (info.component && info.component.properties) || {};
     const settings = info.settings || {};
     const scope = selected && selected.info === info ? selected.scope : null;
+    // A list's or a table's items are chosen in its Data section
+    const data = dataKind(properties) !== null;
     // What the component keeps while it runs (a field's Touched, Dirty, Score) is not a setting: it is not drawn
-    const entries = Object.entries(properties).filter(([, shape]) => shape && linkDrawn(shape) !== null);
+    const entries = Object.entries(properties).filter(([name, shape]) => shape && linkDrawn(shape) !== null && !(data && name === 'items'));
     entries.sort((a, b) => Number(b[1].kind === 'content') - Number(a[1].kind === 'content'));
     const children = {};
     fieldNames = [];
@@ -1199,7 +1380,7 @@ function fieldsOf(info) {
     // Undo first; then what its events do, a button's press before anything else; then layout and placement, where
     // they are found without scrolling past the component's own properties; under the properties the events that
     // have no section yet; the name line last
-    const sections = { ...eventSections(info, scope), ...layoutSections(info) };
+    const sections = { ...dataSection(info, scope), ...eventSections(info, scope), ...layoutSections(info) };
     const title = Object.keys(sections).length === 0 ? {} : { propertiesTitle: { component: 'text', textRole: 'label', _text: T['inspector.properties'] } };
     return { component: 'panel', padding: 'none', children: { undo: undoButton(), ...sections, ...title, ...children, ...moreEventsField(info), ...nameSection(info, scope) } };
 }
@@ -1350,6 +1531,10 @@ function clearProperties() {
     eventNames = [];
     moreEvents = [];
     screenChoices = [];
+    dataSets = [];
+    rowChoices = [];
+    columnChoices = [];
+    columnsOpen = null;
     actionQueue.length = 0;
     openedEvents = { path: null, events: [] };
     draft = null;
@@ -1693,6 +1878,7 @@ function onPressed(name) {
     const unlink = /^unlink(\d+)$/.exec(name);
     if (unlink) { void unlinkProperty(fieldNames[Number(unlink[1])]); return; }
     if (name === 'linkCancel') { closeLink(); return; }
+    if (name === 'dataRowEdit') { if (selected) void select(selected.path + '.row'); return; }
     if (name === 'dataOpen') { linking = null; if (shell.showView) shell.showView('statenet'); return; }
     const place = /^namePlace(\d+)$/.exec(name);
     if (place && placePaths[Number(place[1])]) { void select(placePaths[Number(place[1])]); return; }
@@ -1769,6 +1955,12 @@ function onRaised(report) {
         if (spec) changePlacement(field, valueOf(payload), spec.type === 'size' ? TEXT_SAVE_MS : 0);
         return;
     }
+    if (name === 'dataItems') { const chosen = String(valueOf(payload)); changeActions(() => chooseShows(chosen)); return; }
+    if (name === 'dataRow') { const chosen = String(valueOf(payload)); changeActions(() => chooseRow(chosen)); return; }
+    const columnTitled = /^colTitle(\d+)$/.exec(name);
+    if (columnTitled) { titleColumn(Number(columnTitled[1]), valueOf(payload)); return; }
+    const column = /^col(\d+)$/.exec(name);
+    if (column) { const on = valueOf(payload) === true; changeActions(() => switchColumn(Number(column[1]), on)); return; }
     if (name === 'layoutType') changeLayoutType(String(valueOf(payload)));
 }
 

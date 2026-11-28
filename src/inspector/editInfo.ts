@@ -668,13 +668,49 @@ function linksOf(node: JsonRecord): Record<string, string> {
     return Object.fromEntries(Object.entries(node).flatMap(([key, value]) => (key.startsWith('<-') && typeof value === 'string' ? [[key.slice(2), value]] : [])));
 }
 
-/** The nodes a shape's node-typed properties hold on a node (its slots, such as a list's `row`): each one's component, or null while empty */
-export function slotsOf(node: JsonRecord, shapes: Shapes): Record<string, { component: string } | null> {
-    const slots: Record<string, { component: string } | null> = {};
+/** A slot's node as `/node` answers it: its component, the field it shows when it is one linked text, and the `$row` fields its links name */
+export interface Slot {
+    readonly component: string;
+    /** The field a row shows when it is one text whose only link is `<-_text` to `$row.<field>`, with no children; null for any other */
+    readonly text: string | null;
+    /** Every `$row` field the links of the slot's nodes name, once each, in the order found */
+    readonly fields: readonly string[];
+}
+
+/** A link to a field of the row: `$row.title` (or `$row.title.more`) names `title` */
+const ROW_FIELD = /^\$row\.([^.]+)/;
+
+/** The `$row` fields the links of a slot's nodes name, at any depth */
+function rowFieldsIn(value: unknown, found: string[] = []): string[] {
+    if (!isRecord(value)) return found;
+    for (const [key, inner] of Object.entries(value)) {
+        if (key.startsWith('<-') && typeof inner === 'string') {
+            const field = ROW_FIELD.exec(inner)?.[1];
+            if (field !== undefined && !found.includes(field)) found.push(field);
+        } else if (key !== 'on' && isRecord(inner)) rowFieldsIn(inner, found);
+    }
+    return found;
+}
+
+/** The field a slot's node shows when it is a row of one linked text, the row the editor writes; null for any other */
+function oneTextField(node: JsonRecord): string | null {
+    if (node['component'] !== 'text' || node['children'] !== undefined) return null;
+    const links = Object.keys(node).filter((key) => key.startsWith('<-'));
+    const target = node['<-_text'];
+    if (links.length !== 1 || typeof target !== 'string') return null;
+    return /^\$row\.([A-Za-z_][\w-]*)$/.exec(target)?.[1] ?? null;
+}
+
+/**
+ * The nodes a shape's node-typed properties hold on a node (its slots, such as a list's `row`): each one's component,
+ * the field it shows when it is one linked text and the `$row` fields it names, or null while empty
+ */
+export function slotsOf(node: JsonRecord, shapes: Shapes): Record<string, Slot | null> {
+    const slots: Record<string, Slot | null> = {};
     for (const [name, property] of Object.entries(shapeProperties(shapes, node['component']))) {
         if (!isRecord(property) || property['type'] !== 'node') continue;
         const held = node[name];
-        slots[name] = isRecord(held) && typeof held['component'] === 'string' ? { component: held['component'] } : null;
+        slots[name] = isRecord(held) && typeof held['component'] === 'string' ? { component: held['component'], text: oneTextField(held), fields: rowFieldsIn(held) } : null;
     }
     return slots;
 }

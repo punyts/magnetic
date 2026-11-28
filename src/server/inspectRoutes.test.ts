@@ -8,6 +8,8 @@ import type { Database } from '@punyts/stateui-pg';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { actionWrites, screenFits } from '../http/pressActions.js';
+import { columnTitleWrites, columnWrites, rowWrites, showsWrites } from '../http/dataChoices.js';
+import type { DataSet, DataSlot } from '../http/dataChoices.js';
 const databases: TestDatabase[] = [];
 /** A database of its own for each server a test starts, dropped after the file */
 async function freshDb(): Promise<Database> {
@@ -299,7 +301,7 @@ describe("The editor's inspector routes", () => {
         // Assert
         expect(added.status).toBe(200);
         expect(button.body).toMatchObject({ id: 'goButton', slots: {}, component: { name: 'button', commands: ['focus'], commandValues: {} } });
-        expect(rows.body).toMatchObject({ id: null, slots: { row: { component: 'text' }, empty: null } });
+        expect(rows.body).toMatchObject({ id: null, slots: { row: { component: 'text', text: null, fields: [] }, empty: null } });
         // The slot's node is left out of the settings, and answers at its own path
         expect(rows.body['settings']).not.toHaveProperty('row');
         expect(row.body).toMatchObject({ settings: { component: 'text', _text: 'A row' }, parentLayout: null });
@@ -402,6 +404,58 @@ describe("The editor's inspector routes", () => {
 
         // Afterwards
         await write([{ op: 'remove', path: `${home}.pick` }, { op: 'remove', path: `${home}.shelf` }]);
+    });
+
+    it("should take the Data section's writes as the inspector sends them: a list linked with a one-text row, its row changed, unlinked; a table's columns", async () => {
+        // Arrange: a list and a table of nothing yet
+        const home = '$.screens.home.children';
+        const shelf = `${home}.shelf`;
+        const grid = `${home}.grid`;
+        await write([
+            { op: 'add', path: '$.screens.home', key: 'shelf', value: { component: 'list' } },
+            { op: 'add', path: '$.screens.home', key: 'grid', value: { component: 'table' } }
+        ]);
+        const scope = (await get(`/scope?path=${encodeURIComponent(shelf)}`)).body;
+        const notes = (scope['datasets'] as (DataSet & { kind: string })[]).find((each) => each.kind === 'dataset') as DataSet;
+        const read = async (path: string): Promise<{ settings: Record<string, unknown>; slots: Record<string, DataSlot | null> }> =>
+            (await get(`/node?path=${encodeURIComponent(path)}`)).body as never;
+
+        // Act: the list
+        let node = await read(shelf);
+        const shown = await write(showsWrites(shelf, 'list', node.settings, node.slots, notes).operations);
+        node = await read(shelf);
+        const rowAfterShows = node.slots['row'];
+        const changed = await write((rowWrites(shelf, node.slots['row'] ?? null, 'done') ?? { operations: [] }).operations);
+        node = await read(shelf);
+        const rowAfterChange = node.slots['row'];
+        const unlinked = await write(showsWrites(shelf, 'list', node.settings, node.slots, null).operations);
+        node = await read(shelf);
+
+        // Act: the table
+        let table = await read(grid);
+        const tabled = await write(showsWrites(grid, 'table', table.settings, table.slots, notes).operations);
+        table = await read(grid);
+        const columnsShown = table.settings['columns'];
+        const off = await write(columnWrites(grid, table.settings, { name: 'done', type: 'boolean' }, false, 'done').operations);
+        table = await read(grid);
+        const on = await write(columnWrites(grid, table.settings, { name: 'done', type: 'boolean' }, true, null).operations);
+        table = await read(grid);
+        const titled = await write(columnTitleWrites(grid, table.settings, 'title', 'Note').operations);
+        table = await read(grid);
+
+        // Assert
+        expect([shown.status, changed.status, unlinked.status, tabled.status, off.status, on.status, titled.status]).toEqual([200, 200, 200, 200, 200, 200, 200]);
+        expect(rowAfterShows).toEqual({ component: 'text', text: 'title', fields: ['title'] });
+        expect(rowAfterChange).toEqual({ component: 'text', text: 'done', fields: ['done'] });
+        // Nothing takes the link away and keeps the row
+        expect(node.settings).not.toHaveProperty('<-items');
+        expect(node.slots['row']).toMatchObject({ text: 'done' });
+        expect(columnsShown).toEqual({ title: { _title: 'Title', field: 'title' }, done: { _title: 'Done', field: 'done' } });
+        expect(table.settings['<-items']).toBe('$.data.notes');
+        expect(table.settings['columns']).toEqual({ title: { _title: 'Note', field: 'title' }, done: { _title: 'Done', field: 'done' } });
+
+        // Afterwards
+        await write([{ op: 'remove', path: shelf }, { op: 'remove', path: grid }]);
     });
 
     it('should set and remove a link key and an @id as one checked write each, and refuse either in the middle of a path', async () => {

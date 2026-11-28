@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { EditorPage, expect, signIn, test, uniqueName } from './fixtures.js';
+import { EditorPage, expect, seedDataApp, seedDataset, signIn, test, uniqueName } from './fixtures.js';
 
 test.describe('The inspector', () => {
     let editor: EditorPage;
@@ -569,17 +569,37 @@ test.describe('The inspector', () => {
     });
 
     test('a property nothing in an app without data fits is told so, and Open Statenet shows the Statenet view', async ({ page }) => {
-        // Arrange: an empty list in an app with no dataset: nothing else holds records its Items could link to
-        await withAbout(page, { shelf: { component: 'list', _empty: 'Nothing here' } });
-        await selectIn(page, editor.app.getByText('Nothing here', { exact: true }));
+        // Arrange: a link in an app with no dataset: no record its Params could link to, and no list to link to the row
+        // chosen in
+        await withAbout(page, { more: { component: 'link', _text: 'More' } });
+        await selectIn(page, editor.app.getByText('More', { exact: true }));
+        await expect(panel().getByText('Params: not linked', { exact: true })).toBeVisible();
 
         // Act
-        await panel().getByRole('button', { name: 'Link Items to state', exact: true }).click();
+        await panel().getByRole('button', { name: 'Link Params to state', exact: true }).click();
 
         // Assert: no data yet, with Open Statenet, and no list to link to the row chosen in
         await expect(panel().getByText('This app has no data yet. Make a dataset in Statenet.', { exact: true })).toBeVisible();
         await expect(panel().getByText('Place a list to link to the row chosen in it', { exact: true })).toBeVisible();
         await expect(panel().getByRole('button', { name: 'Open Statenet', exact: true })).toBeFocused();
+
+        // Act and Assert
+        await panel().getByRole('button', { name: 'Open Statenet', exact: true }).click();
+        await expect(page.locator('body')).toHaveAttribute('data-view', 'statenet');
+    });
+
+    test("a list's Data section in an app without data says so, with Open Statenet, and its items are not among its properties", async ({ page }) => {
+        // Arrange: an empty list in an app with no dataset
+        await withAbout(page, { shelf: { component: 'list', _empty: 'Nothing here' } });
+
+        // Act
+        await selectIn(page, editor.app.getByText('Nothing here', { exact: true }));
+
+        // Assert
+        await expect(panel().getByText('Data', { exact: true })).toBeVisible();
+        await expect(panel().getByText('This app has no data yet. Make a dataset in Statenet.', { exact: true })).toBeVisible();
+        await expect(choice('Shows').locator('option')).toHaveText(['Nothing']);
+        await expect(panel().getByRole('button', { name: 'Link Items to state', exact: true })).toHaveCount(0);
 
         // Act and Assert
         await panel().getByRole('button', { name: 'Open Statenet', exact: true }).click();
@@ -699,5 +719,103 @@ test.describe('The inspector', () => {
         // Assert
         await expect(page.locator('.inspect-layer .overlay .box.selected')).toHaveCount(0);
         await expect(editor.editor.getByText('Press S, then click a part of the app to see its properties.')).toBeVisible();
+    });
+});
+
+test.describe("The inspector's Data section", () => {
+    let editor: EditorPage;
+    let dataset: string;
+
+    test.beforeEach(async ({ context, page }, info) => {
+        // Arrange: alice's app on a dataset of her own, bound as menu, opened in the editor
+        await signIn(context, 'alice');
+        await page.goto('/');
+        dataset = uniqueName(info, 'menu');
+        await seedDataset({ user: 'alice', email: 'alice-data-section@example.test', dataset, records: { tea: { name: 'Tea', origin: 'China' }, coffee: { name: 'Coffee', origin: 'Brazil' } } });
+        const appId = await seedDataApp({ user: 'alice', app: uniqueName(info, 'menu-app'), dataset, key: 'tea', field: 'name', value: 'Green tea' });
+        editor = new EditorPage(page);
+        await editor.goto(appId);
+        await editor.closeLibrary();
+    });
+
+    const panel = (): Locator => editor.editor.getByRole('tabpanel');
+    const choice = (name: string): Locator => panel().getByRole('combobox', { name, exact: true });
+    const toggle = (name: string): Locator => panel().getByRole('switch', { name, exact: true });
+
+    /** Adds parts to the home screen as another writer, at the revision the app is at */
+    async function addParts(page: Page, parts: Record<string, Record<string, unknown>>): Promise<void> {
+        const revision = ((await (await page.request.get(`/edit/${editor.appId}/screens`)).json()) as { revision: number }).revision;
+        const response = await page.request.post(`/edit/${editor.appId}/nodes`, {
+            data: { operations: Object.entries(parts).map(([key, value]) => ({ op: 'add', path: '$.screens.home', key, value })), revision },
+            headers: { Origin: new URL(page.url()).origin }
+        });
+        expect(response.status(), await response.text()).toBe(200);
+    }
+    /** Selects a part of the app by a locator inside it with the Select tool */
+    async function selectIn(page: Page, part: Locator): Promise<void> {
+        if ((await editor.tool()) !== 'select') await editor.button('Select a part of the app (S)').filter({ visible: true }).first().click();
+        await expect(part).toBeVisible();
+        const box = await part.boundingBox();
+        expect(box).not.toBeNull();
+        if (box !== null) await page.mouse.click(box.x + 4, box.y + box.height / 2);
+        await expect(page.locator('.inspect-layer .overlay .box.selected')).toBeVisible();
+    }
+
+    test("a table's columns are switched on and off by field and titled, each written to the app", async ({ page }) => {
+        // Arrange: a table of the menu showing its names
+        await addParts(page, { prices: { component: 'table', '<-items': `$.data.menu`, columns: { name: { _title: 'Name', field: 'name' } } } });
+        await selectIn(page, editor.app.getByText('Name', { exact: true }));
+
+        // Assert: Shows the dataset, a switch per field, on for the column shown
+        await expect(choice('Shows').locator('option:checked')).toHaveText(dataset);
+        await expect(toggle('name')).toBeChecked();
+        await expect(toggle('origin')).not.toBeChecked();
+        await expect(panel().getByRole('textbox', { name: 'Title of name', exact: true })).toHaveValue('Name');
+
+        // Act: origin turned on
+        await toggle('origin').click();
+
+        // Assert: the column shows in the app, with a title made from its field
+        await expect(editor.app.getByText('Origin', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('China', { exact: true })).toBeVisible();
+        await expect(panel().getByRole('button', { name: 'Undo: Column origin', exact: true })).toBeVisible();
+
+        // Act: retitled
+        const title = panel().getByRole('textbox', { name: 'Title of origin', exact: true });
+        await expect(title).toHaveValue('Origin');
+        await title.fill('Grown in');
+
+        // Assert
+        await expect(editor.app.getByText('Grown in', { exact: true })).toBeVisible();
+
+        // Act: name turned off
+        await toggle('name').click();
+
+        // Assert: its column is gone (the app's heading still shows Tea), and the other kept
+        await expect(editor.app.getByText('Coffee', { exact: true })).toHaveCount(0);
+        await expect(editor.app.getByText('Grown in', { exact: true })).toBeVisible();
+    });
+
+    test("a list's row made of parts is kept, and Edit the row selects it as the Row, which cannot be deleted", async ({ page }) => {
+        // Arrange: a list of the menu whose row is a card the agent made
+        await addParts(page, { shelf: { component: 'list', '<-items': '$.data.menu', row: { component: 'card', '<-_title': '$row.name' } } });
+
+        // Act
+        await selectIn(page, editor.app.getByText('Coffee', { exact: true }));
+
+        // Assert: a click on a row selects the list; its row is not one text, so it is never replaced
+        await expect(choice('Shows').locator('option:checked')).toHaveText(dataset);
+        await expect(panel().getByText('A row made of parts', { exact: true })).toBeVisible();
+        await expect(choice('Each row shows')).toHaveCount(0);
+
+        // Act
+        await panel().getByRole('button', { name: 'Edit the row', exact: true }).click();
+
+        // Assert: the row template is the selection, named Row in the breadcrumb, and has no Delete
+        const crumbs = panel().getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem');
+        await expect(crumbs.last()).toHaveText('Row');
+        await expect(panel().getByRole('button', { name: 'Delete' })).toBeHidden();
+        await expect(panel().getByRole('button', { name: 'Link Title to state', exact: true })).toHaveCount(0);
+        await expect(panel().getByText('Title: This row › name', { exact: true })).toBeVisible();
     });
 });

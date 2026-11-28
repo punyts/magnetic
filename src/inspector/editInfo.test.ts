@@ -427,8 +427,25 @@ describe('What the inspector writes and what a node may name', () => {
 
     it("should give the nodes of a node's slots by the shape: each one's component, or null while it is empty", () => {
         // Act and Assert
-        expect(slotsOf(DOCUMENT.screens.home.root.children.list, SHAPES)).toEqual({ row: { component: 'text' }, empty: null });
-        expect(slotsOf(DOCUMENT.screens.home.root.children.entry, SHAPES)).toEqual({ actions: { component: 'button' } });
+        expect(slotsOf(DOCUMENT.screens.home.root.children.list, SHAPES)).toEqual({ row: { component: 'text', text: 'title', fields: ['title'] }, empty: null });
+        expect(slotsOf(DOCUMENT.screens.home.root.children.entry, SHAPES)).toEqual({ actions: { component: 'button', text: null, fields: [] } });
         expect(slotsOf(DOCUMENT.screens.home.root.children.plain, SHAPES)).toEqual({});
+    });
+
+    it('should tell a row of one linked text from a row made of parts, and give every $row field a row names', () => {
+        // Arrange: a card row with two linked texts, a text row with a second link, and a text row linked elsewhere
+        const card = { component: 'list', row: { component: 'panel', children: { a: { component: 'text', '<-_text': '$row.title' }, b: { component: 'text', '<-_text': '$row.author.name', '<-hidden': '$row.title' } } } };
+        const twoLinks = { component: 'list', row: { component: 'text', '<-_text': '$row.title', '<-hidden': '$row.read' } };
+        const elsewhere = { component: 'list', row: { component: 'text', '<-_text': '#entry.value' } };
+
+        // Act
+        const slots = [card, twoLinks, elsewhere].map((node) => slotsOf(node, SHAPES)['row']);
+
+        // Assert
+        expect(slots).toEqual([
+            { component: 'panel', text: null, fields: ['title', 'author'] },
+            { component: 'text', text: null, fields: ['title', 'read'] },
+            { component: 'text', text: null, fields: [] }
+        ]);
     });
 });

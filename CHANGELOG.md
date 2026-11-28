@@ -1,6 +1,39 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A list or a table shows a dataset by hand: the inspector's Data section.** Stage L4 of
+  docs/design/magnetic-editor-links-and-presses.md.
+  - A part whose shape has `items` and a `row: true` slot (a list) or a `columns` map (a table) starts with Data;
+    its `items` are no longer drawn among its properties. **Shows** (`dataItems`) is "Nothing" or one of the app's
+    datasets; a link the editor did not make is kept as a choice of its own, in words, and writes nothing. Choosing a
+    dataset removes a literal `items` and writes `<-items` in one write, with a one-text row of the first field a
+    text shows (`{ component: 'text', '<-_text': '$row.title' }`) for a list with no row, and up to six columns for a
+    table with none (title from the field's name, numbers aligned to the end; a key that does not start with a letter
+    gets `c_`). Nothing takes the link away and keeps the row and the columns. With no dataset in the app the section
+    says so with Open Statenet, unless the Link chooser shows them.
+  - A list's **Each row shows** (`dataRow`) changes the field of a row that is one linked text in place. Any other
+    row is never replaced: "A row made of parts" with **Edit the row** (`dataRowEdit`), which selects `<list>.row`;
+    a row that names `$row` fields the dataset lacks is kept and said ("This row shows fields {dataset} does not
+    have"), with Edit the row.
+  - A table has a switch per field of the model (`col<i>`, added last, a clashing key numbered) and, while it is on,
+    its title (`colTitle<i>`, written once typing stops); a column whose field the model lacks is listed so it can be
+    turned off; past twelve the switches fold into a collapsed panel. Each choice is one node write with Undo
+    ("Undo: Shows", "Undo: Column origin"), and waits for a change being written.
+  - `/node` `slots` now give each slot's `component`, `text` (the field of a row that is one text linked to
+    `$row.<field>`, else null) and `fields` (every `$row` field its links name). Breaking for a reader of the old
+    `{ component }`.
+  - The breadcrumb of a slot node skips `columns` and the column key and names the slot in words ("Row", "Empty",
+    "Cell of title"); a slot node has no Delete.
+  - New texts in en/de/fr/es: `inspect.data`, `inspect.shows`, `inspect.showsNothing`, `inspect.rowShows`,
+    `inspect.rowParts`, `inspect.rowEdit`, `inspect.rowMisfit`, `inspect.columnMisfit`, `inspect.columnTitle`,
+    `inspect.column`, `inspect.moreColumns`, `inspect.slotRow`, `inspect.slotEmpty`, `inspect.slotCell`.
+  - Tests: `src/http/dataChoices.test.ts` (each choice's writes and way back, and a sweep that writes every row field
+    and every column of each list and table of the library and validates with no error or warning),
+    `editInfo.test.ts` (slots), `inspectRoutes.test.ts` (a list linked, its row changed, unlinked; a table's
+    columns), `e2e/inspector.spec.ts` (a list's Data in an app without data; a table's columns switched and titled;
+    a row made of parts and Edit the row), and `e2e/build-by-hand.spec.ts`, whose Statenet fixme is now built: the
+    list shows the dataset from Data, a pressed row fills the field linked to it and typing changes the row; the last
+    test asserts the rows instead of "No books yet". The Items line's link in the L3 test moved to a link's Params.
 - **A property is linked to state by hand in the inspector: Link, the chooser, the linked line and Unlink.** Stage
   L3 of docs/design/magnetic-editor-links-and-presses.md.
   - Each drawn property has a Link button beside its field; a union, object, array or url property (a list's

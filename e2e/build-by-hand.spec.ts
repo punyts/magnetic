@@ -456,17 +456,24 @@ test.describe('An app built by hand', () => {
         await side().getByRole('button', { name: 'Close' }).click();
     });
 
-    test("Statenet: a field's value is linked to the row chosen in the list from the inspector, and is empty until a row is chosen", async () => {
-        // Arrange: the list's items linked to the dataset from its Items line (a list's Data section is not there yet:
-        // see the gap below)
+    test("Statenet: the list's items and what each row shows are chosen in its Data section, and a row pressed fills the field linked to it", async () => {
+        // Arrange: the list, whose items are chosen in its Data section and not among its properties
         const list = editor.app.locator('ui-list');
         await pickView('Screens');
         await select(editor.app.getByText('No books yet'));
-        await expect(inspector().getByText('Items: not linked', { exact: true })).toBeVisible();
-        await inspector().getByRole('button', { name: 'Link Items to state', exact: true }).click();
-        await choice('From').selectOption({ label: dataset });
-        await choice('Field').selectOption({ label: 'All records' });
-        await expect(inspector().getByText(`Items: ${dataset} › All records`, { exact: true })).toBeVisible();
+        await expect(inspector().getByText('Data', { exact: true })).toBeVisible();
+        await expect(inspector().getByText('Items: not linked', { exact: true })).toHaveCount(0);
+        await expect(choice('Shows').locator('option:checked')).toHaveText('Nothing');
+
+        // Act: Data › Shows the dataset, which gives the list a row of one text showing the first field
+        await choice('Shows').selectOption({ label: dataset });
+
+        // Assert: the rows show the records, and Each row shows says which field
+        await expect(editor.app.getByText('Dune Messiah', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('Emma', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('No books yet')).toHaveCount(0);
+        await expect(choice('Each row shows').locator('option:checked')).toHaveText('title');
+        await expect(inspector().getByRole('button', { name: 'Undo: Shows', exact: true })).toBeVisible();
 
         // Act: a field under the list, its Value linked to the title of the row chosen in it
         await place('textField', list);
@@ -495,30 +502,29 @@ test.describe('An app built by hand', () => {
                 })
             )
             .toBe(true);
-        await select(list);
-        await expect(choice('Selectable')).toHaveValue('single');
 
-        // Act and Assert: Unlink leaves a plain field, which is then deleted; the list's items are unlinked too, so the
-        // app is left as the next steps find it, showing "No books yet"
+        // Act and Assert: used, a row pressed fills the field; typed into, the field changes the row, and is typed back
+        await editor.button('Use the app (V)').click();
+        await expect.poll(() => editor.tool()).toBe('use');
+        await editor.app.getByText('Emma', { exact: true }).click();
+        await expect(picked).toHaveValue('Emma');
+        await picked.fill('Emma Woodhouse');
+        await expect(editor.app.getByText('Emma Woodhouse', { exact: true })).toBeVisible();
+        await picked.fill('Emma');
+        await expect(editor.app.getByText('Emma', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('Emma Woodhouse', { exact: true })).toHaveCount(0);
+
+        // Act and Assert: Unlink leaves a plain field, which is then deleted; the list keeps its dataset and its row
         await select(picked);
         await inspector().getByRole('button', { name: 'Unlink', exact: true }).click();
         await expect(field('Value')).toHaveValue('');
         await page.keyboard.press('Delete');
         await expect(picked).toHaveCount(0);
         await select(list);
-        await expect(inspector().getByText(`Items: ${dataset} › All records`, { exact: true })).toBeVisible();
-        await inspector().getByRole('button', { name: 'Unlink', exact: true }).click();
-        await expect(inspector().getByText('Items: not linked', { exact: true })).toBeVisible();
-        await expect(editor.app.getByText('No books yet')).toBeVisible();
+        await expect(choice('Selectable')).toHaveValue('single');
+        await expect(choice('Shows').locator('option:checked')).toHaveText(dataset);
+        await expect(editor.app.getByText('Dune Messiah', { exact: true })).toBeVisible();
     });
-
-    // GAP: a list has no Data section. Its items are linked from their "Not linked" line (above), but what each row
-    // shows is the list's `row` slot, which no control writes, and a table's `columns` likewise. A list with no row
-    // template draws no rows (the record view builds no slots), so no row can be pressed to fill the field linked to
-    // the chosen row, nor the record typed into, without the agent. A Data section would choose the dataset (Shows)
-    // and what each row shows, writing `<-items` and a one-text row together
-    // (docs/design/magnetic-editor-links-and-presses.md, stage L4).
-    test.fixme("Statenet: the list's items and what each row shows are chosen in its Data section, and a row pressed fills the field linked to it", async () => {});
 
     // ---- Logic ----------------------------------------------------------------------------------------------------
 
@@ -558,7 +564,7 @@ test.describe('An app built by hand', () => {
         await expect(side().getByRole('textbox', { name: /^\S+ title$/ })).toHaveCount(3);
         await side().getByRole('button', { name: 'Close' }).click();
 
-        // Assert: the rule ran on the app's state. No part of the app can show the count (see the gap above), so it is
+        // Assert: the rule ran on the app's state. No part of the app can show the count by hand yet (a computed value, stage L7), so it is
         // read where the editor shows state: the inspector's State tab
         await pickView('Screens');
         await editor.button('Select a part of the app (S)').click();
@@ -607,7 +613,12 @@ test.describe('An app built by hand', () => {
         const title = app.getByRole('textbox', { name: 'Title' });
         await expect(heading).toBeVisible();
         await expect(title).toHaveAttribute('placeholder', 'A book to read');
-        await expect(app.getByText('No books yet')).toBeVisible();
+        // The list shows the dataset's records, in the order they were added
+        const rows = app.locator('ui-list');
+        await expect(rows.getByText('Dune Messiah', { exact: true })).toBeVisible();
+        await expect(rows.getByText('Emma', { exact: true })).toBeVisible();
+        await expect(rows.getByText('Middlemarch', { exact: true })).toBeVisible();
+        await expect(app.getByText('No books yet')).toHaveCount(0);
         await expect(app.getByText('Spare', { exact: true })).toHaveCount(0);
         expect(await yOf(button)).toBeGreaterThan(await yOf(heading));
         expect(await yOf(title)).toBeGreaterThan(await yOf(button));
