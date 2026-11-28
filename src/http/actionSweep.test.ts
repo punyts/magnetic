@@ -3,7 +3,7 @@ import type { CatalogSource } from '@punyts/stateui-app/core';
 import { loadCatalogFile } from '@punyts/stateui-mcp';
 import { scopeOf } from '../inspector/editInfo.js';
 import type { ScopeParts, Shapes } from '../inspector/editInfo.js';
-import { actionChoices, actionKind, actionWrites, commandKeys, placeValue, withName } from './pressActions.js';
+import { actionChoices, actionKind, actionWrites, placeValue, withName } from './pressActions.js';
 import type { ActionChoices, ActionKind, NodeOperation } from './pressActions.js';
 
 /**
@@ -12,11 +12,13 @@ import type { ActionChoices, ActionKind, NodeOperation } from './pressActions.js
  * each of its events offers written as the inspector writes it (the name of a part it names in the same write), and
  * the document is validated as the server's node write validates it. An action may add no error and no warning, and
  * each is read back as the sentence it was made with. The component links its `hidden` to a switch, so on `change`
- * and `input` a set of what it links to (`SUI-ON-LINKED`) would be seen.
+ * and `input` a set of what it links to (`SUI-ON-LINKED`) would be seen. A fixed button beside it is swept too, for
+ * what it may tell and show of the component, so a component with commands and no events is written as a target; and
+ * no command is offered without what it needs (`commandNeeds`).
  */
 
 type Json = Record<string, unknown>;
-type Shape = { properties: Record<string, unknown>; events?: string[]; commands?: string[]; commandValues?: Record<string, string> };
+type Shape = { properties: Record<string, unknown>; events?: string[]; commands?: string[]; commandValues?: Record<string, string>; commandNeeds?: Record<string, string> };
 
 const catalog = await loadCatalogFile();
 const library = libraryFromCatalog(catalog as unknown as CatalogSource);
@@ -33,16 +35,19 @@ const PARTS: ScopeParts = { uses: { books: { dataset: 'books' }, draft: { model:
 const HOME = '$.screens.home.children';
 const PLAIN = `${HOME}.target`;
 const IN_ROW = `${HOME}.rows.row`;
+const BUTTON = `${HOME}.card.children.press`;
 
 /**
- * The document the sweep writes actions in: a list of the books that selects one row and one that selects none, a
- * text, a number and a switch field, a form with a field and a button in its actions, a stepper and a toast region
- * (commands whose value is a key of a map), and the component under test placed plainly, linking its `hidden` to the
- * switch, and as the row of the second list
+ * The document the sweep writes actions in: an app node with a named toast region; a list of the books that selects
+ * one row and one that selects none, a text, a number and a switch field, a form with a field and a button in its
+ * actions, a stepper and a toast region (commands whose value is a key of a map), and the component under test placed
+ * plainly, linking its `hidden` to the switch, and as the row of the second list. Names that do not reach their part
+ * alone: a field named `mail` while the form holds a field keyed `mail`, and a panel named `card` while the fixed
+ * button lies in a panel keyed `card`
  */
 function documentWith(component: string): Json {
     return {
-        app: { component: 'app' },
+        app: { component: 'app', toasts: { component: 'toastRegion', '@id': 'toasts', messages: { saved: { _text: 'Saved' } } } },
         start: 'home',
         screens: {
             home: {
@@ -53,11 +58,14 @@ function documentWith(component: string): Json {
                         title: { component: 'textField', '@id': 'title', _label: 'Title' },
                         count: { component: 'numberField', _label: 'Count' },
                         done: { component: 'switchField', '@id': 'done', _label: 'Done' },
-                        entry: { component: 'form', children: { name: { component: 'textField', _label: 'Name' } }, actions: { component: 'button', _title: 'Save' } },
+                        entry: { component: 'form', children: { name: { component: 'textField', _label: 'Name' }, mail: { component: 'textField', _label: 'Other mail' } }, actions: { component: 'button', _title: 'Save' } },
+                        email: { component: 'textField', '@id': 'mail', _label: 'Mail' },
                         steps: { component: 'stepper', steps: { pay: { _label: 'Pay' }, ship: { _label: 'Ship' } } },
                         toasts: { component: 'toastRegion', messages: { saved: { _text: 'Saved' } } },
                         target: { component, '<-hidden': '#done.checked' },
-                        rows: { component: 'list', '<-items': '$.data.books', selectable: 'none', row: { component } }
+                        rows: { component: 'list', '<-items': '$.data.books', selectable: 'none', row: { component } },
+                        card: { component: 'panel', children: { press: { component: 'button', _title: 'Press' } } },
+                        other: { component: 'panel', '@id': 'card', children: { inner: { component: 'text', _text: 'Inner' } } }
                     }
                 }
             }
@@ -107,30 +115,58 @@ function nodeOf(document: Json, path: string): Json {
 /** What the sentences of an event of the node at path offer, as the inspector reads them */
 function choicesAt(document: Json, path: string, event: string): ActionChoices {
     const scope = scopeOf(document, path, shapes, PARTS) as unknown as Record<string, unknown>;
-    const node = nodeOf(document, path);
-    const shape = shapeOf(String(node['component']));
-    return actionChoices(scope, path, event, { component: String(node['component']), commands: shape.commands ?? [], values: commandKeys(shape.commandValues, node, shape.properties) });
+    return actionChoices(scope, path, event);
 }
 
 /** Every action the sentences offer, each with the sentence it is made with and the name it gives a part */
-function offered(choices: ActionChoices): { action: Json; kind: ActionKind; name?: { path: string; value: string } }[] {
-    const all: { action: Json; kind: ActionKind; name?: { path: string; value: string } }[] = [];
+function offered(choices: ActionChoices): Offered[] {
+    const all: Offered[] = [];
     for (const place of choices.where) {
         all.push({ action: { command: 'set', target: place.path, value: placeValue(place) }, kind: 'set', ...(place.name && { name: place.name }) });
         for (const value of place.values ?? []) all.push({ action: { command: 'set', target: place.path, value }, kind: 'set', ...(place.name && { name: place.name }) });
         if (place.type === 'boolean') all.push({ action: { command: 'toggle', target: place.path }, kind: 'toggle', ...(place.name && { name: place.name }) });
     }
     for (const part of choices.parts) {
-        for (const action of [{ command: 'set', target: part.path, value: false }, { command: 'set', target: part.path, value: true }, { command: 'toggle', target: part.path }]) all.push({ action, kind: 'show', ...(part.name && { name: part.name }) });
+        for (const action of [{ command: 'set', target: part.path, value: false }, { command: 'set', target: part.path, value: true }, { command: 'toggle', target: part.path }]) all.push({ action, kind: 'show', component: part.component, ...(part.name && { name: part.name }) });
     }
     for (const entry of choices.tell) {
         const target = entry.target === null ? {} : { target: entry.target };
         for (const command of entry.commands) {
-            all.push({ action: { command, ...target }, kind: 'tell', ...(entry.name && { name: entry.name }) });
-            for (const value of entry.values[command] ?? []) all.push({ action: { command, ...target, value }, kind: 'tell', ...(entry.name && { name: entry.name }) });
+            // A command whose value is a key of a map is written with one, as the inspector writes it
+            const keys = entry.values[command];
+            if (!keys) all.push({ action: { command, ...target }, kind: 'tell', component: entry.component, ...(entry.name && { name: entry.name }) });
+            for (const value of keys ?? []) all.push({ action: { command, ...target, value }, kind: 'tell', component: entry.component, ...(entry.name && { name: entry.name }) });
         }
     }
     return all;
+}
+
+/** An action the sentences offer, with the sentence it is made with, the component it acts on and the name it gives a part */
+type Offered = { action: Json; kind: ActionKind; component?: string; name?: { path: string; value: string } };
+
+/**
+ * Writes actions as one list of an event of the node at path, each part they name named as the inspector names it, and
+ * says what is wrong: a new error or warning, an action read back as another sentence, or a command offered without
+ * what it needs (a value, or the row through $row)
+ */
+function problemsOf(base: Json, path: string, event: string, actions: readonly Offered[]): string[] {
+    const before = new Set(findings(base));
+    const named = new Map(actions.flatMap((each) => (each.name ? [[each.name.path, each.name]] : [])));
+    let writes = actionWrites(path, nodeOf(base, path)['on'], event, actions.map((each) => each.action));
+    for (const name of named.values()) writes = withName(writes, name);
+    const written = applied(base, writes.operations);
+    const after = findings(written).filter((finding) => !before.has(finding));
+    const read = choicesAt(written, path, event);
+    const where = path.slice(HOME.length + 1);
+    const problems: string[] = [];
+    if (after.length > 0) problems.push(`${where} on ${event}: ${after.join('; ')}`);
+    actions.forEach((each, index) => {
+        const kind = actionKind(each.action, ['home'], read);
+        if (kind !== each.kind) problems.push(`${where} on ${event}, action ${index} ${JSON.stringify(each.action)} reads as ${kind}`);
+        const need = each.kind === 'tell' && each.component !== undefined ? shapeOf(each.component).commandNeeds?.[String(each.action['command'])] : undefined;
+        if ((need === 'value' && !('value' in each.action)) || (need === 'row' && each.action['target'] !== '$row')) problems.push(`${where} on ${event}: ${JSON.stringify(each.action)} lacks the ${need} it needs`);
+    });
+    return problems;
 }
 
 describe('The When pressed sentences over the component library', () => {
@@ -139,41 +175,47 @@ describe('The When pressed sentences over the component library', () => {
         expect(findings(documentWith('button'))).toEqual([]);
     });
 
+    it('should offer a button every action the validator takes, the app node\'s parts and the parts whose names others hold included', () => {
+        // Arrange
+        const base = documentWith('text');
+        const choices = choicesAt(base, BUTTON, 'press');
+        const actions = offered(choices);
+
+        // Act
+        const problems = problemsOf(base, BUTTON, 'press', actions);
+
+        // Assert: the app's toast region by its path, shown with a key; the parts named mail and card by their paths
+        expect(problems).toEqual([]);
+        expect(actions.map((each) => each.action)).toEqual(expect.arrayContaining([{ command: 'show', target: '$.app.toasts', value: 'saved' }, { command: 'toggle', target: '$.app.toasts.hidden' }]));
+        expect(actions.map((each) => each.action)).toEqual(expect.arrayContaining([{ command: 'focus', target: `${HOME}.email` }, { command: 'toggle', target: `${HOME}.other.hidden` }]));
+        expect(actions.some((each) => /^#(mail|card|toasts)\b/.test(String(each.action['target'])))).toBe(false);
+    });
+
     it.each(components)('should offer only actions the validator takes with no new error or warning, each read back as its sentence: %s', (component) => {
         // Arrange
         const base = documentWith(component);
-        const before = new Set(findings(base));
         const events = shapeOf(component).events ?? [];
         const problems: string[] = [];
         let count = 0;
 
+        // Act: every action of each event in one list; then what the fixed button may tell and show of the component
         for (const path of [PLAIN, IN_ROW]) {
             for (const event of events) {
-                const choices = choicesAt(base, path, event);
-                const actions = offered(choices);
+                const actions = offered(choicesAt(base, path, event));
                 if (actions.length === 0) continue;
                 count += actions.length;
-
-                // Act: every action of the event in one list, each part they name named as the inspector names it
-                const named = new Map(actions.flatMap((each) => (each.name ? [[each.name.path, each.name]] : [])));
-                let writes = actionWrites(path, nodeOf(base, path)['on'], event, actions.map((each) => each.action));
-                for (const name of named.values()) writes = withName(writes, name);
-                const written = applied(base, writes.operations);
-                const after = findings(written).filter((finding) => !before.has(finding));
-                const read = choicesAt(written, path, event);
-                const screens = ['home'];
-
-                // Assert (gathered, so one run names every event that fails)
-                if (after.length > 0) problems.push(`${path.slice(HOME.length + 1)} on ${event}: ${after.join('; ')}`);
-                actions.forEach((each, index) => {
-                    const kind = actionKind(each.action, screens, read);
-                    if (kind !== each.kind) problems.push(`${path.slice(HOME.length + 1)} on ${event}, action ${index} ${JSON.stringify(each.action)} reads as ${kind}`);
-                });
+                problems.push(...problemsOf(base, path, event, actions));
             }
         }
+        const toward = offered(choicesAt(base, BUTTON, 'press')).filter((each) => each.component === component && each.kind !== 'set');
+        count += toward.length;
+        problems.push(...problemsOf(base, BUTTON, 'press', toward));
+
+        // Assert (gathered, so one run names every event that fails)
         expect(problems).toEqual([]);
-        // A component with an event is offered at least Show or hide a part of the other parts
-        if (events.length > 0) expect(count).toBeGreaterThan(0);
+        // Every component is offered to the button at least to be shown or hidden
+        expect(toward.length).toBeGreaterThan(0);
+        expect(count).toBeGreaterThan(0);
     });
 
     it('should not offer what the validator refuses or warns of: what the part links to on change, a system-named command, the connection, a Selected that selects no row', () => {

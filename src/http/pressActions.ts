@@ -69,31 +69,8 @@ export interface ActionChoices {
     readonly where: readonly WhereTarget[];
     readonly parts: readonly PartTarget[];
     readonly tell: readonly TellTarget[];
-}
-
-/** The selected part itself, as Tell a part to… offers it: its component, its commands, and the keys their values may be */
-export interface ActionSelf {
-    readonly component: string;
-    readonly commands: readonly string[];
-    readonly values: Readonly<Record<string, readonly string[]>>;
-}
-
-/**
- * The keys a command's value may be on the selected part, for each command its shape names a map property for
- * (`commandValues`): the keys of that map on the node, else of the shape's default, as `SUI-ON-VALUE` reads them
- */
-export function commandKeys(commandValues: unknown, settings: unknown, properties: unknown): Record<string, string[]> {
-    const record = (value: unknown): Record<string, unknown> | undefined => (value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined);
-    const named = record(commandValues) || {};
-    const node = record(settings) || {};
-    const shapes = record(properties) || {};
-    const found: Record<string, string[]> = {};
-    for (const [command, property] of Object.entries(named)) {
-        if (typeof property !== 'string') continue;
-        const map = record(Object.prototype.hasOwnProperty.call(node, property) ? node[property] : (record(shapes[property]) || {})['default']);
-        if (map) found[command] = Object.keys(map);
-    }
-    return found;
+    /** The parts named `#name`, by their paths: an action that names one by its path is the same action (`spelled`) */
+    readonly named: Readonly<Record<string, string>>;
 }
 
 /**
@@ -102,75 +79,118 @@ export function commandKeys(commandValues: unknown, settings: unknown, propertie
  * - Set a value and Switch a value on or off write the Link chooser's targets of a text, a number or a yes or no
  *   (`linkGroups`), without the connection, a Selected group of a list that does not select one row, and a part's
  *   `hidden`, which Show or hide a part writes;
- * - Show or hide a part acts on the other parts of the tree (and the app node's, once named) that have `hidden`;
+ * - Show or hide a part acts on the other parts of the tree and of the app node that have `hidden`;
  * - Tell a part to… offers the part itself, the part around it and the row it lies in when their components have
  *   commands, then the other parts that have; a command named as a system command (`toggle`, `undo`) is never offered,
- *   since `on` reads it as the system's.
- * On `change` and `input` nothing the node itself links to is offered (`SUI-ON-LINKED`). A part with no name gets one
- * in the same write (`name`)
+ *   since `on` reads it as the system's, nor one that needs what the sentence cannot give (`commandNeeds`): a value
+ *   with no keys to choose from, or a row other than through `$row`.
+ * A part is named `#name` where that name reaches it alone (`unique`); one with no name gets it in the same write
+ * (`name`). Any other part, such as one of the app node seen from a screen, is named by its path (`$.app.toasts`),
+ * which stateui-app resolves against its own tree. On `change` and `input` nothing the node itself links to is offered
+ * (`SUI-ON-LINKED`)
  */
-export function actionChoices(scope: Record<string, unknown>, path: string, event: string, self: ActionSelf): ActionChoices {
+export function actionChoices(scope: Record<string, unknown>, path: string, event: string): ActionChoices {
     const SYSTEM = ['set', 'toggle', 'navigate', 'request.approve', 'request.reject', 'request.withdraw', 'undo', 'redo'];
     const list = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.filter((each) => each !== null && typeof each === 'object') : []);
+    const record = (value: unknown): Record<string, unknown> => (value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
     const treeOf = (at: string): string => (/^\$\.(app|screens\.[^.]+)/.exec(at) || [])[1] || '';
-    const links = scope['links'] !== null && typeof scope['links'] === 'object' ? Object.values(scope['links'] as Record<string, unknown>) : [];
+    const links = Object.values(record(scope['links']));
     const linked = event === 'change' || event === 'input' ? links : [];
     const everyPart = list(scope['parts']);
-    const parts = everyPart.filter((part) => part['path'] !== path && part['inRow'] !== true && (treeOf(String(part['path'])) === treeOf(path) || part['named'] === true));
-    const naming = (part: Record<string, unknown>): { name?: ActionName } => (part['named'] === true ? {} : { name: { path: String(part['path']) + '.@id', value: String(part['suggested']) } });
+    const offered = (part: Record<string, unknown>): boolean => part['path'] !== path && part['inRow'] !== true && (treeOf(String(part['path'])) === treeOf(path) || treeOf(String(part['path'])) === 'app');
+    const parts = everyPart.filter(offered);
+    // What an action names a part by: `#name` where that name reaches it alone from the node, else its path
+    const byName = (part: Record<string, unknown>): boolean => part['unique'] === true && treeOf(String(part['path'])) === treeOf(path);
+    const baseOf = (part: Record<string, unknown>): string => (byName(part) ? '#' + String(part['suggested']) : String(part['path']));
+    const naming = (part: Record<string, unknown>): { name?: ActionName } => (part['named'] === true || !byName(part) ? {} : { name: { path: String(part['path']) + '.@id', value: String(part['suggested']) } });
+    // Whether the node links to a property of a part, by either name: its target as written or by the part's own name
+    const linksTo = (part: Record<string, unknown>, rest: string): boolean => linked.includes(baseOf(part) + '.' + rest) || linked.includes('#' + String(part['name']) + '.' + rest);
     const RANK: Record<string, number> = { row: 0, selected: 1, dataset: 2, parts: 3 };
     const where: WhereTarget[] = [];
     const kinds: [WhereTarget['type'], string][] = [['boolean', 'boolean'], ['number', 'number'], ['text', 'string']];
+    // The chooser is asked with each part marked by its place in the scope, so each target is put back on its own part
+    const MARK = '\u0001';
+    const marked = { ...scope, parts: everyPart.map((part, index) => ({ ...part, suggested: MARK + index, named: offered(part) ? true : part['named'] })) };
     for (const [type, takes] of kinds) {
-        for (const group of linkGroups(scope, path, '', { type: takes })) {
+        for (const group of linkGroups(marked, path, '', { type: takes })) {
             if (group.kind === 'sync' || group.single !== undefined) continue;
             for (const target of group.targets) {
-                if (target.word !== undefined || target.property === 'hidden' || linked.includes(target.path)) continue;
-                const part = target.property === undefined ? undefined : parts.find((each) => '#' + String(each['suggested']) + '.' + target.property === target.path);
-                const property = part ? list(part['properties']).find((each) => each['name'] === target.property) : undefined;
+                if (target.word !== undefined || target.property === 'hidden') continue;
+                const mark = new RegExp('^#' + MARK + '([0-9]+)\\.(.+)$').exec(target.path);
+                const part = mark ? everyPart[Number(mark[1])] : undefined;
+                if (mark && (!part || !offered(part))) continue;
+                const written = part && mark ? baseOf(part) + '.' + mark[2] : target.path;
+                if (linked.includes(written) || (part && mark && linksTo(part, String(mark[2])))) continue;
+                const property = part && target.property !== undefined ? list(part['properties']).find((each) => each['name'] === target.property) : undefined;
                 const values = property && Array.isArray(property['values']) ? (property['values'] as string[]) : undefined;
                 where.push({
-                    path: target.path,
+                    path: written,
                     type,
                     ...(values && { values }),
                     group: { kind: group.kind, ...(group.title !== undefined && { title: group.title }) },
                     target: { ...(target.field !== undefined && { field: target.field }), ...(target.part !== undefined && { part: target.part }), ...(target.property !== undefined && { property: target.property }) },
-                    ...(target.name && { name: target.name })
+                    ...(part ? naming(part) : {})
                 });
             }
         }
     }
     const ranked = where.map((each, index) => ({ each, index })).sort((a, b) => (RANK[a.each.group.kind] ?? 9) - (RANK[b.each.group.kind] ?? 9) || a.index - b.index).map((entry) => entry.each);
     const shown = parts
-        .filter((part) => list(part['properties']).some((each) => each['name'] === 'hidden') && !linked.includes('#' + String(part['suggested']) + '.hidden'))
-        .map((part) => ({ path: '#' + String(part['suggested']) + '.hidden', component: String(part['component']), label: String(part['label'] || part['name']), ...naming(part) }));
-    const told = (commands: unknown): string[] => (Array.isArray(commands) ? commands.filter((each): each is string => typeof each === 'string' && !SYSTEM.includes(each)) : []);
-    const keysOf = (values: unknown, commands: readonly string[]): Record<string, readonly string[]> => {
-        const held = values !== null && typeof values === 'object' ? (values as Record<string, unknown>) : {};
-        return Object.fromEntries(commands.flatMap((command) => (Array.isArray(held[command]) ? [[command, held[command] as string[]]] : [])));
+        .filter((part) => list(part['properties']).some((each) => each['name'] === 'hidden') && !linksTo(part, 'hidden'))
+        .map((part) => ({ path: baseOf(part) + '.hidden', component: String(part['component']), label: String(part['label'] || part['name']), ...naming(part) }));
+    const keysOf = (values: unknown): Record<string, readonly string[]> => Object.fromEntries(Object.entries(record(values)).filter((entry): entry is [string, string[]] => Array.isArray(entry[1])));
+    // The commands a sentence can give what they need: a value command only with keys to choose from, a row command only through $row
+    const told = (holder: Record<string, unknown>, kind: TellTarget['kind']): { commands: string[]; values: Record<string, readonly string[]> } => {
+        const keys = keysOf(holder['commandValues']);
+        const needs = record(holder['commandNeeds']);
+        const fits = (command: string): boolean => (needs[command] === 'value' ? (keys[command] || []).length > 0 : needs[command] === 'row' ? kind === 'row' : needs[command] === undefined);
+        const commands = Array.isArray(holder['commands']) ? holder['commands'].filter((each): each is string => typeof each === 'string' && !SYSTEM.includes(each) && fits(each)) : [];
+        return { commands, values: Object.fromEntries(commands.flatMap((command) => (keys[command] ? [[command, keys[command]]] : []))) };
     };
     const tell: TellTarget[] = [];
     const add = (entry: TellTarget): void => {
         if (entry.commands.length > 0) tell.push(entry);
     };
-    const own = told(self.commands);
-    add({ target: null, kind: 'self', component: self.component, label: '', commands: own, values: keysOf(self.values, own) });
+    add({ target: null, kind: 'self', component: String(scope['component']), label: '', ...told(scope, 'self') });
     const parent = scope['parent'] !== null && typeof scope['parent'] === 'object' ? (scope['parent'] as Record<string, unknown>) : null;
-    if (parent) {
-        const commands = told(parent['commands']);
-        add({ target: '$parent', kind: 'parent', component: String(parent['component']), label: '', commands, values: keysOf(parent['commandValues'], commands) });
-    }
+    if (parent) add({ target: '$parent', kind: 'parent', component: String(parent['component']), label: '', ...told(parent, 'parent') });
     const row = scope['row'] !== null && typeof scope['row'] === 'object' ? (scope['row'] as Record<string, unknown>) : null;
     const owner = row ? everyPart.find((part) => part['path'] === row['owner']) : undefined;
-    if (owner) {
-        const commands = told(owner['commands']);
-        add({ target: '$row', kind: 'row', component: String(owner['component']), label: '', commands, values: keysOf(owner['commandValues'], commands) });
-    }
+    if (owner) add({ target: '$row', kind: 'row', component: String(owner['component']), label: '', ...told(owner, 'row') });
     for (const part of parts) {
-        const commands = told(part['commands']);
-        add({ target: '#' + String(part['suggested']), kind: 'part', component: String(part['component']), label: String(part['label'] || part['name']), commands, values: keysOf(part['commandValues'], commands), ...naming(part) });
+        add({ target: baseOf(part), kind: 'part', component: String(part['component']), label: String(part['label'] || part['name']), ...told(part, 'part'), ...naming(part) });
     }
-    return { where: ranked, parts: shown, tell };
+    const named = Object.fromEntries(parts.filter(byName).map((part) => [String(part['path']), '#' + String(part['suggested'])]));
+    return { where: ranked, parts: shown, tell, named };
+}
+
+/**
+ * An action with its target spelled as the sentences spell it: a part they name `#name` written by its path (as it was
+ * offered before another part took a name, or written elsewhere) is named `#name`, so it reads as the same sentence.
+ * Any other action is returned as it is
+ */
+export function spelled(action: unknown, choices: ActionChoices): unknown {
+    if (action === null || typeof action !== 'object' || Array.isArray(action)) return action;
+    const target = (action as Record<string, unknown>)['target'];
+    if (typeof target !== 'string' || !target.startsWith('$.')) return action;
+    const base = Object.keys(choices.named)
+        .filter((path) => target === path || target.startsWith(path + '.'))
+        .sort((a, b) => b.length - a.length)[0];
+    return base === undefined ? action : { ...(action as Record<string, unknown>), target: choices.named[base] + target.slice(base.length) };
+}
+
+/**
+ * A part Tell a part to… may tell, in words, from the language's texts: This part, The form around it (the component's
+ * label filled in as the language places it: lower case after a word, a capital at the start, as German puts it),
+ * This row, or the part by its component and label
+ */
+export function tellWords(entry: { readonly kind: string; readonly component: string; readonly label: string }, texts: Readonly<Record<string, string>>): string {
+    if (entry.kind === 'self') return String(texts['inspect.thisPart']);
+    if (entry.kind === 'row') return String(texts['inspect.fromRow']);
+    if (entry.kind !== 'parent') return entry.component + ' · ' + entry.label;
+    const words = entry.component.replace(/^_/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+    const template = String(texts['inspect.around']);
+    return template.replace('{component}', template.startsWith('{component}') ? words.charAt(0).toUpperCase() + words.slice(1) : words);
 }
 
 /** Commands in a line, each as its name and what it acts on: the Logic view's wording, and a read-only action's */
@@ -205,7 +225,7 @@ export function actionsOf(on: unknown, event: string): unknown[] {
  */
 export function actionKind(command: unknown, screens: readonly string[], choices?: ActionChoices): ActionKind {
     if (command === null || typeof command !== 'object' || Array.isArray(command)) return 'other';
-    const record = command as Record<string, unknown>;
+    const record = (choices ? spelled(command, choices) : command) as Record<string, unknown>;
     const keys = Object.keys(record);
     const only = (...names: string[]): boolean => keys.length === names.length && names.every((name) => keys.includes(name));
     const name = record['command'];
@@ -289,4 +309,4 @@ export function withName(writes: { operations: NodeOperation[]; back: NodeOperat
 export const COMMANDS_TEXT_JS = `${commandsText.toString()}\n`;
 
 /** The functions of this file in the inspector script, each by its own name; `actionChoices` calls `linkGroups`, which the script holds too */
-export const PRESS_ACTIONS_JS = `${[commandsText, actionsOf, commandKeys, actionChoices, actionKind, actionWrites, screenFits, placeValue, withName].map((each) => each.toString()).join('\n')}\n`;
+export const PRESS_ACTIONS_JS = `${[commandsText, actionsOf, actionChoices, spelled, tellWords, actionKind, actionWrites, screenFits, placeValue, withName].map((each) => each.toString()).join('\n')}\n`;

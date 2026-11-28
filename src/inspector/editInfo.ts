@@ -394,6 +394,13 @@ export interface ScopePart {
     readonly named: boolean;
     /** The name the editor would write for it: its own once it has one, its key when something names it by its key, else one made from its label */
     readonly suggested: string;
+    /**
+     * Whether `#suggested` reaches it alone from the selected node, as stateui-app resolves a `#name` target: it is of
+     * the node's tree, and no other node of that tree goes by that name (its `@id`, otherwise its key), so neither an
+     * ancestor of the node nor a second match takes the name. False for a part of the app node seen from a screen,
+     * which only its path reaches
+     */
+    readonly unique: boolean;
     readonly path: string;
     readonly component: string;
     readonly label: string;
@@ -410,6 +417,8 @@ export interface ScopePart {
     readonly commands: readonly string[];
     /** The keys a command's value may be, for each command whose shape names a map property for it (`commandValues`) */
     readonly commandValues: Readonly<Record<string, readonly string[]>>;
+    /** What a command needs to act, for each command its shape marks (`commandNeeds`): a `value`, or the `row` of a row template */
+    readonly commandNeeds: Readonly<Record<string, string>>;
     /** Its own links, by property: what each `<-x` reads (`{ value: '#title.value' }`), so a link to it that would loop is not offered */
     readonly links: Readonly<Record<string, string>>;
 }
@@ -474,8 +483,14 @@ export interface Scope {
         readonly component: string;
         readonly commands: readonly string[];
         readonly commandValues: Readonly<Record<string, readonly string[]>>;
+        readonly commandNeeds: Readonly<Record<string, string>>;
         readonly fields: readonly string[];
     } | null;
+    /** The node's component, its commands, the keys their values may be (`commandValues`) and what they need (`commandNeeds`) */
+    readonly component: string;
+    readonly commands: readonly string[];
+    readonly commandValues: Readonly<Record<string, readonly string[]>>;
+    readonly commandNeeds: Readonly<Record<string, string>>;
     /** Every `@id` and key of the app's other nodes: the names a new name of this node must differ from */
     readonly takenNames: readonly string[];
     readonly namedBy: readonly NamedBy[];
@@ -528,6 +543,13 @@ function commandValuesOf(shapes: Shapes, node: JsonRecord): Record<string, strin
         if (isRecord(map)) found[command] = Object.keys(map);
     }
     return found;
+}
+
+/** What a component's commands need to act (`commandNeeds`): `value` or `row`, by command */
+function commandNeedsOf(shapes: Shapes, component: unknown): Record<string, string> {
+    const shape = shapeOf(shapes, component);
+    const needs = shape !== undefined && isRecord(shape['commandNeeds']) ? shape['commandNeeds'] : {};
+    return Object.fromEntries(Object.entries(needs).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 }
 
 /** The shape of a component; undefined when the library has none */
@@ -649,6 +671,10 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
         for (let index = 2; taken(name); index += 1) name = `${stem}${index}`;
         return name;
     };
+    // How many nodes of the node's tree go by each name as a `#name` target finds them: the `@id`, otherwise the key
+    const byName = new Map<string, number>();
+    for (const placed of nodes) if (placed.tree === self.tree) byName.set(nameOf(placed), (byName.get(nameOf(placed)) ?? 0) + 1);
+    const unique = (placed: Placed, name: string): boolean => placed.tree === self.tree && (byName.get(name) ?? 0) - (nameOf(placed) === name ? 1 : 0) === 0;
     const around = [...self.above].reverse().find((placed) => commandsOf(shapes, placed.node['component']).length > 0);
     const rowOwner = rowOwnerOf(self, shapes);
     return {
@@ -660,6 +686,7 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
                 name: nameOf(placed),
                 named: typeof placed.node['@id'] === 'string',
                 suggested: suggested(placed),
+                unique: unique(placed, suggested(placed)),
                 path: placed.path,
                 component: String(placed.node['component']),
                 label: labelOf(placed.node),
@@ -670,6 +697,7 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
                 inRow: rowOwnerOf(placed, shapes) !== undefined,
                 commands: commandsOf(shapes, placed.node['component']),
                 commandValues: commandValuesOf(shapes, placed.node),
+                commandNeeds: commandNeedsOf(shapes, placed.node['component']),
                 links: linksOf(placed.node)
             })),
         row: rowOwner === undefined ? null : { owner: rowOwner.path, binding: itemsBinding(rowOwner.node) },
@@ -681,10 +709,15 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
                       component: String(around.node['component']),
                       commands: commandsOf(shapes, around.node['component']),
                       commandValues: commandValuesOf(shapes, around.node),
+                      commandNeeds: commandNeedsOf(shapes, around.node['component']),
                       fields: Object.entries(isRecord(around.node['children']) ? around.node['children'] : {})
                           .filter(([, child]) => isRecord(child) && typeof child['component'] === 'string' && child['component'].endsWith('Field'))
                           .map(([key]) => key)
                   },
+        component: String(self.node['component']),
+        commands: commandsOf(shapes, self.node['component']),
+        commandValues: commandValuesOf(shapes, self.node),
+        commandNeeds: commandNeedsOf(shapes, self.node['component']),
         own: ownOf(shapes, self.node['component']),
         links: linksOf(self.node),
         name: nameOf(self),

@@ -1022,9 +1022,7 @@ function actionButton(title, icon, id) {
 
 /** What the sentences of an event of the selected part may write (actionChoices), from the part as read and its scope */
 function choicesFor(info, scope, event) {
-    const component = info.component || {};
-    const self = { component: String(info.settings.component), commands: Array.isArray(component.commands) ? component.commands : [], values: commandKeys(component.commandValues, info.settings, component.properties) };
-    return actionChoices(scope || {}, info.path, event, self);
+    return actionChoices(scope || {}, info.path, event);
 }
 
 /** The words of each sentence, by its kind */
@@ -1033,14 +1031,6 @@ const SENTENCES = { navigate: 'inspect.actNavigate', set: 'inspect.actSet', togg
 /** A place a value is set or switched, in words: its group of the Link chooser and the target in it ("Settings › seen", "Title › Value") */
 function whereWords(place) {
     return place.group.kind === 'parts' ? targetWords(place.target) : groupWords(place.group) + ' › ' + targetWords(place.target);
-}
-
-/** A part Tell a part to… may tell, in words: This part, The form around it, This row, or the part by its component and label */
-function tellWords(entry) {
-    if (entry.kind === 'self') return T['inspect.thisPart'];
-    if (entry.kind === 'parent') return fill(T['inspect.around'], { component: labelFor(entry.component).toLowerCase() });
-    if (entry.kind === 'row') return T['inspect.fromRow'];
-    return entry.component + ' · ' + entry.label;
 }
 
 /** A command in words: the library's common ones from the texts, any other from its name ("focus first error"), never raw */
@@ -1095,7 +1085,7 @@ function showHow(action) {
 function tellChoice(choices, chosen, label, id) {
     const at = chosen === undefined ? -1 : choices.tell.findIndex((entry) => entry.target === chosen);
     const options = at < 0 ? { [UNSET]: { _label: T['inspect.part'] + '…' } } : {};
-    choices.tell.forEach((entry, index) => { options['t' + index] = { _label: tellWords(entry) }; });
+    choices.tell.forEach((entry, index) => { options['t' + index] = { _label: tellWords(entry, T) }; });
     return actionChoice(label, options, at < 0 ? UNSET : 't' + at, id);
 }
 
@@ -1144,8 +1134,10 @@ function actionFields(kind, action, e, n, named, choices, scope) {
         fields['evB' + at] = whatChoice(entry, action.command, named('inspect.whatAt', n), 'actB' + at);
         const keys = entry && entry.values[action.command];
         if (keys) {
-            const options = { [UNSET]: { _label: T['inspect.showsNothing'] }, ...Object.fromEntries(keys.map((each, index) => ['k' + index, { _label: each }])) };
-            fields['evC' + at] = actionChoice(named('inspect.valueAt', n), options, 'value' in action ? 'k' + keys.indexOf(action.value) : UNSET, 'actC' + at);
+            // The command takes one of the keys: "…" shows only while an action written elsewhere has none
+            const chosen = keys.indexOf(action.value);
+            const options = { ...(chosen < 0 && { [UNSET]: { _label: '…' } }), ...Object.fromEntries(keys.map((each, index) => ['k' + index, { _label: each }])) };
+            fields['evC' + at] = actionChoice(named('inspect.valueAt', n), options, chosen < 0 ? UNSET : 'k' + chosen, 'actC' + at);
         }
     }
     return fields;
@@ -1201,10 +1193,11 @@ function eventSections(info, scope) {
     const on = info.settings && info.settings.on;
     const names = ((scope && scope.screens) || []).map((screen) => screen.name);
     eventNames.forEach((event, e) => {
-        const actions = actionsOf(on, event);
-        if (event !== 'press' && actions.length === 0 && !isOpened(info, event)) return;
+        if (event !== 'press' && actionsOf(on, event).length === 0 && !isOpened(info, event)) return;
         const choices = choicesFor(info, scope, event);
         eventChoices[e] = choices;
+        // A part named #name that an action names by its path is shown as the same sentence
+        const actions = actionsOf(on, event).map((action) => spelled(action, choices));
         const title = eventTitle(event, eventNames);
         children['ev' + e] = { component: 'text', textRole: 'label', _text: title };
         // Each control's name says which action of which event it is; what shows is the sentence and an icon
@@ -1271,11 +1264,16 @@ function changeActions(run) {
     says(T['inspect.saving']);
 }
 
-/** The event and the place in its actions a control's id names (actA0_1): { event, actions, n }, or null */
+/**
+ * The event and the place in its actions a control's id names (actA0_1): { event, actions, n }, or null. Each action
+ * is spelled as the sentences spell it, as its fields show it
+ */
 function actionAt(e, n) {
     const event = eventNames[Number(e)];
     if (!selected || event === undefined) return null;
-    return { event, actions: actionsOf(selected.info.settings.on, event), n: Number(n) };
+    const choices = eventChoices[Number(e)];
+    const actions = actionsOf(selected.info.settings.on, event);
+    return { event, actions: choices ? actions.map((action) => spelled(action, choices)) : actions, n: Number(n) };
 }
 
 /**
@@ -1306,16 +1304,28 @@ function chooseActionField(letter, e, n, raw) {
     if (kind === 'navigate') { if (letter === 'A') changeActions(() => chooseScreen(e, n, String(raw))); return; }
     const place = kind === 'set' && letter === 'B' ? (eventChoices[Number(e)] || { where: [] }).where.find((each) => each.path === held.target) : undefined;
     if (place && !place.values && place.type !== 'boolean') {
-        const key = selected.path + '.on.' + at.event + '.' + at.n;
+        const key = selected.path + '.on.' + at.event + '.' + held.target;
         const node = selected;
         clearTimeout(saveTimers.get(key));
         saveTimers.set(key, setTimeout(() => {
             saveTimers.delete(key);
-            changeActions(() => { if (selected === node) chooseField(letter, e, n, raw, true); });
+            changeActions(() => { if (selected === node) typedValue(letter, e, held.target, raw); });
         }, TEXT_SAVE_MS));
         return;
     }
     changeActions(() => chooseField(letter, e, n, raw, false));
+}
+
+/**
+ * A value typed for a Set a value, once typing paused: written to the one Set a value of the event that still sets the
+ * place it was typed for, wherever that action is now. Nothing is written when the action was removed, another place
+ * was chosen for it or two actions set that place, so a value never lands on an action it was not typed into
+ */
+function typedValue(letter, e, target, raw) {
+    const at = actionAt(e, 0);
+    if (!at) return;
+    const found = at.actions.flatMap((action, index) => (action && action.command === 'set' && action.target === target ? [index] : []));
+    if (found.length === 1) chooseField(letter, e, String(found[0]), raw, true);
 }
 
 /** The command a Show or hide a part writes, by how it shows its part */
@@ -1383,24 +1393,26 @@ function chooseField(letter, e, n, raw, typed) {
             if (!told || told === entry) return;
             if (making) { making.told = told.target; writeFields(fieldsOf(selected.info)); return; }
             const command = told.commands.includes(held.command) ? held.command : told.commands[0];
-            const keys = told.values[command];
-            write(tellAction(told, command, keys && keys.includes(held.value) ? held.value : undefined), told.name);
+            write(tellAction(told, command, keyFor(told.values[command], held.value)), told.name);
             return;
         }
         if (!entry) return;
         if (letter === 'B') {
             const command = pick(entry.commands, raw, 'c');
             if (!command || (held && held.command === command)) return;
-            const keys = entry.values[command];
-            write(tellAction(entry, command, held && keys && keys.includes(held.value) ? held.value : undefined), entry.name);
+            write(tellAction(entry, command, keyFor(entry.values[command], held ? held.value : undefined)), entry.name);
             return;
         }
         if (letter !== 'C' || !held) return;
-        const keys = entry.values[held.command] || [];
-        const value = raw === UNSET ? undefined : pick(keys, raw, 'k');
-        if (raw !== UNSET && value === undefined) return;
-        if (value !== held.value) write(tellAction(entry, held.command, value));
+        const value = pick(entry.values[held.command] || [], raw, 'k');
+        if (value !== undefined && value !== held.value) write(tellAction(entry, held.command, value));
     }
+}
+
+/** The value a command told takes: none for a command with no keys, else the one it held while that still fits, else the first key */
+function keyFor(keys, held) {
+    if (!keys) return undefined;
+    return keys.includes(held) ? held : keys[0];
 }
 
 /** The screen chosen for a Go to a screen: of the action waiting for it, which is written now, or of one there already */

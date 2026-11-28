@@ -300,13 +300,13 @@ describe("The editor's inspector routes", () => {
 
         // Assert
         expect(added.status).toBe(200);
-        expect(button.body).toMatchObject({ id: 'goButton', slots: {}, component: { name: 'button', commands: ['focus'], commandValues: {} } });
+        expect(button.body).toMatchObject({ id: 'goButton', slots: {}, component: { name: 'button', events: ['press'] } });
         expect(rows.body).toMatchObject({ id: null, slots: { row: { component: 'text', text: null, fields: [] }, empty: null } });
         // The slot's node is left out of the settings, and answers at its own path
         expect(rows.body['settings']).not.toHaveProperty('row');
         expect(row.body).toMatchObject({ settings: { component: 'text', _text: 'A row' }, parentLayout: null });
         expect(text.body['id']).toBeNull();
-        expect((text.body['component'] as { commands: unknown[] }).commands).toEqual([]);
+        expect(text.body['component']).not.toHaveProperty('commands');
 
         // Afterwards: the screen as it was, for the tests after this one
         await write([{ op: 'remove', path: '$.screens.home.children.go' }, { op: 'remove', path: '$.screens.home.children.rows' }]);
@@ -331,9 +331,14 @@ describe("The editor's inspector routes", () => {
         expect(field.status).toBe(200);
         expect(field.body).toMatchObject({
             revision: start + 1,
+            // The node's own commands, as Tell a part to… offers This part
+            component: 'textField',
+            commands: ['validate', 'reset', 'focus', 'clear'],
+            commandValues: {},
+            commandNeeds: {},
             screens: [expect.objectContaining({ name: 'about' }), expect.objectContaining({ name: 'home' })],
             // The panel around it takes commands of its own, so it is what $parent means for the field
-            parent: { path: '$.screens.home', component: 'panel', commands: ['expand', 'collapse', 'toggle'], commandValues: {}, fields: ['entry'] },
+            parent: { path: '$.screens.home', component: 'panel', commands: ['expand', 'collapse', 'toggle'], commandValues: {}, commandNeeds: {}, fields: ['entry'] },
             namedBy: [{ kind: 'link', path: '$.screens.home.children.echo.<-_text', node: '$.screens.home.children.echo', tree: 'home', value: '#entry.value' }]
         });
         expect(field.body['takenNames']).toEqual(expect.arrayContaining(['home', 'about', 'title', 'list', 'a', 'b', 'echo']));

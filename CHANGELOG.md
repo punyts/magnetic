@@ -1,6 +1,30 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: the When pressed sentences after the stage L5 review.**
+  - Fix: a part of the app node is offered from a screen by its path (`$.app.toasts`), not as `#name`, which a
+    screen's actions cannot reach; it is never given a name. Test: "should name a part of the app node by its path
+    from a screen, named or not, with no name written" in `src/http/pressActions.test.ts`.
+  - Fix: a part is named `#name` only when no other node of its tree goes by that name, the node's own ancestors
+    included (`unique` on each part of `GET /scope`); any other is named by its path, and an action that names a
+    part by its path once the name became its own alone reads as the same sentence (`spelled`). Tests: "should name
+    a part by its path when another node goes by its name, or an ancestor of the node does", "should say a part is
+    unique only when …" in `src/inspector/editInfo.test.ts`, and the button sweep in `src/http/actionSweep.test.ts`.
+  - Fix: a command that needs a value or a row (`commandNeeds` of its shape) is offered only with keys to choose
+    from or, for a row, through This row; a command whose value is a key of a map is written with its first key and
+    has no Nothing to choose. Breaking: `GET /scope` gives the node's own `component`, `commands`,
+    `commandValues` and `commandNeeds`, and `commandNeeds` of each part; `GET /node` no longer gives a
+    component's commands; `commandKeys` and the fourth argument of `actionChoices` are gone. Tests: the tell list
+    in `src/http/pressActions.test.ts`, and the sweep, which now also writes what a fixed button may tell and show
+    of every component.
+  - Fix: a value typed in Set to is written only to the action it was typed for, never to the place its Where was
+    changed to before typing paused, nor to another action. Test: the Set a value test in `e2e/inspector.spec.ts`.
+  - Fix: "The form around it" in German starts with a capital and lower cases the component mid-sentence in other
+    languages (`tellWords`, shared with the page script). Test: "should say the part around it with the component as
+    each language places it …".
+  - The e2e tests press Hide it, Show it, a number set, an app toast region shown and a form's check of an empty
+    required field in the app, check that choosing Where, Part or What is one write, and check the order of an
+    action's rows; the phone test uses the same helpers.
 - **The When pressed sentences Set a value, Switch a value on or off, Show or hide a part and Tell a part to… (stage L5).**
   - Add… offers each sentence where it has something to act on. Set a value and Switch a value on or off choose Where
     from the Link chooser's places of a text, a number or a yes or no, without the connection, a Selected of a list
@@ -19,7 +43,7 @@
   - Fix: the fields panel is emptied before it is drawn when the store would keep its keys in the old order (an
     action written in place of the one being made, a part with other sections selected), so every field shows in
     the order given.
-  - Tests: `src/http/pressActions.test.ts` (actionChoices, actionKind, placeValue, withName, commandKeys, the page
+  - Tests: `src/http/pressActions.test.ts` (actionChoices, actionKind, placeValue, withName, the page
     script), `src/http/actionSweep.test.ts` (every action of every event of every component, plainly and in a row,
     validates with no error or warning; what is left out would be refused), `src/inspector/editInfo.test.ts`,
     `src/server/inspectRoutes.test.ts`, and `e2e/inspector.spec.ts` at desktop and phone sizes.

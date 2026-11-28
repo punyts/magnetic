@@ -179,6 +179,7 @@ describe('What the inspector writes and what a node may name', () => {
             name: 'textField',
             named: false,
             suggested: 'textField',
+            unique: true,
             path: `${HOME}.entry.children.textField`,
             component: 'textField',
             label: 'Title',
@@ -189,6 +190,7 @@ describe('What the inspector writes and what a node may name', () => {
             inRow: false,
             commands: ['validate', 'reset', 'focus', 'clear'],
             commandValues: {},
+            commandNeeds: {},
             links: {}
         });
         expect(parts[`${HOME}.entry.actions`]).toMatchObject({ name: 'addBook', named: true, suggested: 'addBook', field: false, commands: ['focus'] });
@@ -220,7 +222,7 @@ describe('What the inspector writes and what a node may name', () => {
         const outside = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS);
 
         // Assert
-        expect(button?.parent).toEqual({ path: `${HOME}.entry`, component: 'form', commands: ['submit', 'reset'], commandValues: {}, fields: ['textField', 'pages'] });
+        expect(button?.parent).toEqual({ path: `${HOME}.entry`, component: 'form', commands: ['submit', 'reset'], commandValues: {}, commandNeeds: {}, fields: ['textField', 'pages'] });
         expect(field?.parent?.path).toBe(`${HOME}.entry`);
         expect(outside?.parent).toBeNull();
     });
@@ -417,7 +419,7 @@ describe('What the inspector writes and what a node may name', () => {
         const shapes = {
             ...SHAPES,
             text: { ...SHAPES.text, properties: { ...SHAPES.text.properties, tone: { type: 'string', values: ['plain', 'strong'] } } },
-            stepper: { properties: { steps: { type: 'map', default: { first: {}, second: {} } }, hidden: { type: 'boolean' } }, commands: ['complete', 'next'], commandValues: { complete: 'steps' } }
+            stepper: { properties: { steps: { type: 'map', default: { first: {}, second: {} } }, hidden: { type: 'boolean' } }, commands: ['complete', 'next'], commandValues: { complete: 'steps' }, commandNeeds: { complete: 'value' } }
         };
         const document = structuredClone(DOCUMENT) as Record<string, any>;
         document.screens.home.root.children.plain = { component: 'stepper' };
@@ -425,14 +427,39 @@ describe('What the inspector writes and what a node may name', () => {
 
         // Act
         const parts = Object.fromEntries((scopeOf(document, `${HOME}.heading`, shapes, PARTS)?.parts ?? []).map((part) => [part.path, part]));
-        const own = scopeOf(document, `${HOME}.other`, shapes, PARTS)?.parts.find((part) => part.path === `${HOME}.plain`);
+        const self = scopeOf(document, `${HOME}.other`, shapes, PARTS);
+        const own = self?.parts.find((part) => part.path === `${HOME}.plain`);
 
         // Assert
         expect(parts[`${HOME}.plain`]?.commandValues).toEqual({ complete: ['first', 'second'] });
+        expect(parts[`${HOME}.plain`]?.commandNeeds).toEqual({ complete: 'value' });
+        // The node itself, as Tell a part to… offers This part
+        expect(self).toMatchObject({ component: 'stepper', commands: ['complete', 'next'], commandValues: { complete: ['pay', 'ship'] }, commandNeeds: { complete: 'value' } });
         expect(parts[`${HOME}.other`]?.commandValues).toEqual({ complete: ['pay', 'ship'] });
         expect(parts[`${HOME}.again`]?.properties).toContainEqual({ name: 'tone', type: 'string', values: ['plain', 'strong'] });
         expect(parts[`${HOME}.list`]?.commandValues).toEqual({});
         expect(own?.commandValues).toEqual({ complete: ['first', 'second'] });
+    });
+
+    it('should say a part is unique only when no other node of the tree goes by its name, an ancestor of the node included', () => {
+        // Arrange: a part named mail beside one keyed mail, a part named card beside the node's own panel keyed card
+        const document = structuredClone(DOCUMENT) as Record<string, any>;
+        const children = document.screens.home.root.children;
+        children.email = { component: 'text', '@id': 'mail', _text: 'Mail' };
+        children.mail = { component: 'text', _text: 'Other' };
+        children.other = { component: 'panel', '@id': 'card', children: {} };
+        children.card = { component: 'panel', children: { inside: { component: 'text', _text: 'Inside' } } };
+        const at = `${HOME}.card.children.inside`;
+
+        // Act
+        const parts = Object.fromEntries((scopeOf(document, at, SHAPES, PARTS)?.parts ?? []).map((part) => [part.path, part.unique]));
+
+        // Assert
+        expect(parts[`${HOME}.email`]).toBe(false);
+        // The part keyed mail is offered a name of its own, which no node holds
+        expect(parts[`${HOME}.mail`]).toBe(true);
+        expect(parts[`${HOME}.other`]).toBe(false);
+        expect(parts[`${HOME}.heading`]).toBe(true);
     });
 
     it("should give the node's properties SUI-LINK-OWN watches, its own links and name, and each other part's links", () => {

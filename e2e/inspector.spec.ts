@@ -478,16 +478,8 @@ test.describe('The inspector', () => {
         await expect(panel().getByRole('button', { name: 'Undo: Go to a screen', exact: true })).toBeVisible();
         await expect(editor.app.getByText('About here', { exact: true })).toHaveCount(0);
         // The live app follows the write through its sync: the press is made once the document it rendered has it
-        await expect
-            .poll(() =>
-                page.evaluate(() => {
-                    const shown = (window as unknown as { stateuiHost?: { snapshot?: () => { document: unknown; revision: number } | undefined } }).stateuiHost?.snapshot?.();
-                    return shown !== undefined && document.body.dataset['revision'] === String(shown.revision) && JSON.stringify(shown.document).includes('"command":"navigate","target":"about"');
-                })
-            )
-            .toBe(true);
-        await editor.button('Use the app (V)').filter({ visible: true }).first().click();
-        await expect.poll(() => editor.tool()).toBe('use');
+        await rendered(page, '"command":"navigate","target":"about"');
+        await useTheApp();
         await editor.app.getByRole('button', { name: 'Go', exact: true }).click();
 
         // Assert
@@ -520,23 +512,40 @@ test.describe('The inspector', () => {
     const actField = (what: string, n = 1, event = 'When pressed'): Locator => choice(`${what}, action ${n} of ${event}`);
 
     test('Set a value writes a place chosen with a value that fits it and the value typed; Switch a value on or off flips a yes or no; both work when the app is used', async ({ page }) => {
-        // Arrange: a button, a field with no name and a named switch beside One
-        const parent = await withAbout(page, { go: { component: 'button', _title: 'Go' }, who: { component: 'textField', _label: 'Name' }, done: { component: 'switchField', '@id': 'done', _label: 'Done' } });
+        // Arrange: a button, a field with no name, a named switch and a number field beside One
+        const parent = await withAbout(page, {
+            go: { component: 'button', _title: 'Go' },
+            who: { component: 'textField', _label: 'Name' },
+            done: { component: 'switchField', '@id': 'done', _label: 'Done' },
+            count: { component: 'numberField', _label: 'Count' }
+        });
         const go = `${parent}.children.go`;
         await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
+        const before = await revisionNow(page);
 
         // Act: Add… › Set a value; nothing is written until Where is chosen
         await choice('Add…').selectOption({ label: 'Set a value' });
         await expect(panel().locator('ui-text').filter({ hasText: /^Set a value$/ })).toBeVisible();
         await expect(actField('Where')).toHaveValue('_unset');
-        expect(await onOf(page, go)).toBeUndefined();
         await actField('Where').selectOption({ label: 'Name › Value' });
 
-        // Assert: written with an empty text, and the field is named in the same write
+        // Assert: written with an empty text in one write (Add… wrote nothing), and the field is named in the same write
         await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'set', target: '#name.value', value: '' } });
+        expect(await revisionNow(page)).toBe(before + 1);
         expect((await settingsOf(page, `${parent}.children.who`))['@id']).toBe('name');
         const setTo = panel().getByRole('textbox', { name: 'Set to, action 1 of When pressed', exact: true });
         await expect(setTo).toBeVisible();
+        // The action reads top to bottom: its sentence, Where, Set to, then its Remove, and Add… after it
+        const tops = await Promise.all(
+            [
+                panel().locator('ui-text').filter({ hasText: /^Set a value$/ }),
+                actField('Where'),
+                setTo,
+                panel().getByRole('button', { name: 'Remove action 1 of When pressed', exact: true }),
+                choice('Add…')
+            ].map(async (each) => (await each.boundingBox())?.y ?? Number.NaN)
+        );
+        expect(tops).toEqual([...tops].sort((a, b) => a - b));
 
         // Act and Assert: the value typed is written once typing pauses
         await setTo.fill('Ada');
@@ -552,14 +561,42 @@ test.describe('The inspector', () => {
         await expect(panel().locator('ui-text').filter({ hasText: /^Switch a value on or off$/ })).toBeVisible();
         await expect(actField('Where', 2)).toHaveValue(/^w[0-9]+$/);
 
+        // Act and Assert: a number typed is written as a number (Count's Value takes a number or a text, so its Max)
+        await choice('Add…').selectOption({ label: 'Set a value' });
+        await actField('Where', 3).selectOption({ label: 'Count › Max' });
+        const count = panel().getByRole('spinbutton', { name: 'Set to, action 3 of When pressed', exact: true });
+        await count.fill('5');
+        await expect.poll(() => (onOf(page, go) as Promise<{ press: unknown[] }>).then((on) => on.press[2])).toEqual({ command: 'set', target: '#count.max', value: 5 });
+
         // Act: the app is used and the button pressed
-        await rendered(page, '"command":"toggle","target":"#done.checked"');
+        await rendered(page, '"target":"#count.max","value":5');
         await useTheApp();
         await editor.app.getByRole('button', { name: 'Go', exact: true }).click();
 
         // Assert
         await expect(editor.app.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Ada');
         await expect(editor.app.getByRole('switch', { name: 'Done', exact: true })).toBeChecked();
+        await expect(editor.app.getByRole('spinbutton', { name: 'Count', exact: true })).toHaveAttribute('aria-valuemax', '5');
+
+        // Act: a text typed, then its Where changed before typing pauses; then another action's number typed
+        await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
+        await panel().getByRole('textbox', { name: 'Set to, action 1 of When pressed', exact: true }).fill('Bob');
+        await actField('Where').selectOption({ label: 'Done › Checked' });
+        await expect.poll(() => (onOf(page, go) as Promise<{ press: unknown[] }>).then((on) => on.press[0])).toEqual({ command: 'set', target: '#done.checked', value: true });
+        await panel().getByRole('spinbutton', { name: 'Set to, action 3 of When pressed', exact: true }).fill('7');
+
+        // Assert: the text typed is written to no place, not the new one nor the number's
+        await expect.poll(() => (onOf(page, go) as Promise<{ press: unknown[] }>).then((on) => on.press[2])).toEqual({ command: 'set', target: '#count.max', value: 7 });
+        expect(await onOf(page, go)).toEqual({ press: [{ command: 'set', target: '#done.checked', value: true }, { command: 'toggle', target: '#done.checked' }, { command: 'set', target: '#count.max', value: 7 }] });
+
+        // Act: pressed again
+        await rendered(page, '"target":"#count.max","value":7');
+        await useTheApp();
+        await editor.app.getByRole('button', { name: 'Go', exact: true }).click();
+
+        // Assert: set on, then switched off; the count's Max is 7
+        await expect(editor.app.getByRole('spinbutton', { name: 'Count', exact: true })).toHaveAttribute('aria-valuemax', '7');
+        await expect(editor.app.getByRole('switch', { name: 'Done', exact: true })).not.toBeChecked();
     });
 
     test('Show or hide a part names the part chosen, writes how it is shown, and the part hides and shows when the app is used', async ({ page }) => {
@@ -568,19 +605,37 @@ test.describe('The inspector', () => {
         const go = `${parent}.children.go`;
         await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
 
+        const before = await revisionNow(page);
+
         // Act: Add… › Show or hide a part, Hide it, then the part
         await choice('Add…').selectOption({ label: 'Show or hide a part' });
         await expect(actField('Show or hide')).toHaveValue('toggle');
         await actField('Show or hide').selectOption({ label: 'Hide it' });
-        expect(await onOf(page, go)).toBeUndefined();
         await chooseWith(actField('Part'), 'text · Secret');
 
-        // Assert: hides the text, named in the same write
+        // Assert: hides the text in one write (nothing before the part), named in the same write
         await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'set', target: '#secret.hidden', value: true } });
+        expect(await revisionNow(page)).toBe(before + 1);
         expect((await settingsOf(page, `${parent}.children.secret`))['@id']).toBe('secret');
         await expect(actField('Show or hide')).toHaveValue('hide');
 
+        // Act and Assert: pressed in the app it hides the text
+        await rendered(page, '"target":"#secret.hidden","value":true');
+        await useTheApp();
+        await editor.app.getByRole('button', { name: 'Go', exact: true }).click();
+        await expect(editor.app.getByText('Secret', { exact: true })).toBeHidden();
+
+        // Act and Assert: Show it writes it shown, and pressed in the app it shows the text again
+        await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
+        await actField('Show or hide').selectOption({ label: 'Show it' });
+        await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'set', target: '#secret.hidden', value: false } });
+        await rendered(page, '"target":"#secret.hidden","value":false');
+        await useTheApp();
+        await editor.app.getByRole('button', { name: 'Go', exact: true }).click();
+        await expect(editor.app.getByText('Secret', { exact: true })).toBeVisible();
+
         // Act and Assert: Show it or hide it in turn is a toggle
+        await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
         await actField('Show or hide').selectOption({ label: 'Show it or hide it in turn' });
         await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'toggle', target: '#secret.hidden' } });
 
@@ -599,7 +654,10 @@ test.describe('The inspector', () => {
         // Arrange: a button and a field with no name holding a name
         const parent = await withAbout(page, { go: { component: 'button', _title: 'Go' }, who: { component: 'textField', _label: 'Name', value: 'Ada' } });
         const go = `${parent}.children.go`;
+        // A toast region of the app node, named: a screen tells it by its path
+        await writeElsewhere(page, [{ op: 'set', path: '$.app.toasts', value: { component: 'toastRegion', '@id': 'toasts', messages: { saved: { _text: 'Saved' } } } }]);
         await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
+        const before = await revisionNow(page);
 
         // Act: Add… › Tell a part to…; What waits for the part
         await choice('Add…').selectOption({ label: 'Tell a part to…' });
@@ -607,12 +665,12 @@ test.describe('The inspector', () => {
         await expect(actField('Part').locator('option').first()).toHaveText('Part…');
         await expect(actField('Part').locator('option').filter({ hasText: 'This part' })).toHaveCount(1);
         await chooseWith(actField('Part'), 'textField · Name');
-        expect(await onOf(page, go)).toBeUndefined();
         await expect(actField('What').locator('option')).toHaveText(['What…', 'check its fields', 'put it back as it was', 'put the cursor in it', 'empty it']);
         await actField('What').selectOption({ label: 'put the cursor in it' });
 
-        // Assert: the field is told by its name, written with it
+        // Assert: the field is told by its name, written with it in one write
         await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'focus', target: '#name' } });
+        expect(await revisionNow(page)).toBe(before + 1);
         expect((await settingsOf(page, `${parent}.children.who`))['@id']).toBe('name');
 
         // Act and Assert: another command; then the button itself, which can take the focus too, keeps it
@@ -625,19 +683,29 @@ test.describe('The inspector', () => {
         await actField('What').selectOption({ label: 'empty it' });
         await expect.poll(() => onOf(page, go)).toEqual({ press: { command: 'clear', target: '#name' } });
 
+        // Act: the app's toast region told to show, written with its first message
+        await choice('Add…').selectOption({ label: 'Tell a part to…' });
+        await chooseWith(actField('Part', 2), 'toastRegion');
+        await actField('What', 2).selectOption({ label: 'show' });
+
+        // Assert: by its path, with the only key it may show, and no Nothing to choose
+        await expect.poll(() => onOf(page, go)).toEqual({ press: [{ command: 'clear', target: '#name' }, { command: 'show', target: '$.app.toasts', value: 'saved' }] });
+        await expect(actField('Value', 2).locator('option')).toHaveText(['saved']);
+
         // Act: the app is used and the button pressed
-        await rendered(page, '"command":"clear","target":"#name"');
+        await rendered(page, '"command":"show","target":"$.app.toasts"');
         await useTheApp();
         await editor.app.getByRole('button', { name: 'Go', exact: true }).click();
 
         // Assert
         await expect(editor.app.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('');
+        await expect(editor.app.getByText('Saved', { exact: true })).toBeVisible();
     });
 
     test('Tell a part to… offers the form around a button as The form around it, and a part linked to a switch is not set on its own change', async ({ page }) => {
         // Arrange: a form with a field and a button in its actions, and a switch linked to a named one
         const parent = await withAbout(page, {
-            entry: { component: 'form', children: { who: { component: 'textField', _label: 'Name' } }, actions: { component: 'button', _title: 'Send' } },
+            entry: { component: 'form', children: { who: { component: 'textField', _label: 'Name', required: true } }, actions: { component: 'button', _title: 'Send' } },
             done: { component: 'switchField', '@id': 'done', _label: 'Done' },
             mirror: { component: 'switchField', _label: 'Mirror', '<-checked': '#done.checked' }
         });
@@ -650,6 +718,12 @@ test.describe('The inspector', () => {
 
         // Assert
         await expect.poll(() => onOf(page, `${parent}.children.entry.actions`)).toEqual({ press: { command: 'validate', target: '$parent' } });
+
+        // Act and Assert: pressed in the app, the form checks its fields and the empty required one is marked
+        await rendered(page, '"command":"validate","target":"$parent"');
+        await useTheApp();
+        await editor.app.getByRole('button', { name: 'Send', exact: true }).click();
+        await expect(editor.app.getByRole('textbox', { name: 'Name', exact: true })).toHaveAttribute('aria-invalid', 'true');
 
         // Act and Assert: on its own change the mirror is offered no Where that sets what it links to
         if ((page.viewportSize()?.width ?? 1440) < 760) return;

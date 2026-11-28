@@ -390,8 +390,11 @@ workspace, and stops when you sign out of that browser.
     text written once typing pauses); **Switch a value on or off** (a yes or no place); **Show or hide a part** (the
     part, and Show it, Hide it, or Show it or hide it in turn); **Tell a part to…** (This part, "The form around it"
     for `$parent`, This row for `$row`, or another part, then its command in words, "put the cursor in it", and a
-    value when the command takes a key of a map, such as a stepper's `complete`); Undo, Redo. Each is written once
-    what it needs is chosen, and a part it names that has no name is named in the same write. Nothing that would
+    value when the command takes a key of a map, such as a stepper's `complete`, its first key at first); Undo,
+    Redo. Each is written once what it needs is chosen, and a part it names that has no name is named in the same
+    write. A part is named `#name` only when no other node of its tree goes by that name; any other, and every part
+    of the app node, is named by its path (`$.app.toasts`). A command that needs a value or a row (`commandNeeds`)
+    is offered only with keys, or only to This row. Nothing that would
     not validate is offered: on `change` and `input` not what the part itself links to (`SUI-ON-LINKED`), never a
     command named like a system one (a panel's `toggle`), the connection, a list's Selected unless it selects one
     row, or a `hidden` as a place to set (Show or hide a part writes it) (`actionChoices` in `src/http/pressActions.ts`;

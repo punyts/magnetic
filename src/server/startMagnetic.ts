@@ -2173,8 +2173,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                               summary: component['summary'],
                               properties: component['properties'],
                               events: component['events'],
-                              commands: component['commands'] ?? [],
-                              commandValues: component['commandValues'] ?? {},
                               layout: component['layout'] === true
                           }
             });
