@@ -448,4 +448,25 @@ describe('What the inspector writes and what a node may name', () => {
             { component: 'text', text: null, fields: [] }
         ]);
     });
+
+    it("should leave out the fields a nested list's row or a nested table's cell names, where $row is the inner row", () => {
+        // Arrange: a row of a panel with a title, a list of notes and a table of tags, each with a row of its own
+        const outer = {
+            component: 'list',
+            row: {
+                component: 'panel',
+                children: {
+                    title: { component: 'text', '<-_text': '$row.title' },
+                    notes: { component: 'list', '<-items': '$row.notes', row: { component: 'text', '<-_text': '$row.heading' } },
+                    tags: { component: 'table', '<-items': '$row.tags', columns: { label: { field: 'label', cell: { component: 'text', '<-_text': '$row.label' } } } }
+                }
+            }
+        };
+
+        // Act
+        const slot = slotsOf(outer, SHAPES)['row'];
+
+        // Assert
+        expect(slot?.fields).toEqual(['title', 'notes', 'tags']);
+    });
 });

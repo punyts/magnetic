@@ -1,6 +1,26 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: the Data section after the stage L4 review.**
+  - A table column is a misfit only when it has a `field` whose first segment is not a field of the model: a column
+    with no field (drawn by its `cell` alone) and one with a dotted field (`meta.x` on a model with `meta`) are
+    listed with a plain switch and their title, and every column not matched to a field by key is listed, so a
+    second column of the same field gets its own switch (`columnsOf`).
+  - The Undo of a column turned off writes back the whole `columns` map, so the column returns where it was instead
+    of last (`columnWrites`).
+  - A row's misfit fields leave out what a nested list's `row` or a nested table's cells name, where `$row` is the
+    inner row (`slotsOf` in `src/inspector/editInfo.ts`).
+  - For a dataset whose body the person does not hold, or whose model gives no field, nothing is said to be missing:
+    no misfit lines, the columns listed as they are (`knownFields`, from `/scope`'s `owned`).
+  - A column's title being typed is kept when a Data choice draws the section again within the save delay, and is
+    written even when another part is selected meanwhile; both were lost.
+  - The breadcrumb no longer drops the step after a child whose key is `columns` (`<list>.row` under such a child
+    lost its Row crumb). It moved to `src/http/crumbs.ts`, also the page's code.
+  - Tests: `src/http/dataChoices.test.ts` (columns with no field, dotted, doubled, unknown fields; Undo order),
+    `src/inspector/editInfo.test.ts` (nested rows), `src/http/crumbs.test.ts`, `e2e/inspector.spec.ts` (the misfit
+    lines, Edit the row, the misfit column turned off and put back first by Undo; a title kept across a column switch
+    and a new selection; the crumbs under a child keyed `columns`); `e2e/build-by-hand.spec.ts` now asserts the run
+    page's rows in order.
 - **A list or a table shows a dataset by hand: the inspector's Data section.** Stage L4 of
   docs/design/magnetic-editor-links-and-presses.md.
   - A part whose shape has `items` and a `row: true` slot (a list) or a `columns` map (a table) starts with Data;

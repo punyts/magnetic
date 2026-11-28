@@ -751,6 +751,10 @@ test.describe("The inspector's Data section", () => {
         });
         expect(response.status(), await response.text()).toBe(200);
     }
+    /** A node's settings as the server holds them */
+    async function settingsOf(page: Page, path: string): Promise<Record<string, unknown>> {
+        return ((await (await page.request.get(`/edit/${editor.appId}/node?path=${encodeURIComponent(path)}`)).json()) as { settings: Record<string, unknown> }).settings;
+    }
     /** Selects a part of the app by a locator inside it with the Select tool */
     async function selectIn(page: Page, part: Locator): Promise<void> {
         if ((await editor.tool()) !== 'select') await editor.button('Select a part of the app (S)').filter({ visible: true }).first().click();
@@ -817,5 +821,87 @@ test.describe("The inspector's Data section", () => {
         await expect(panel().getByRole('button', { name: 'Delete' })).toBeHidden();
         await expect(panel().getByRole('button', { name: 'Link Title to state', exact: true })).toHaveCount(0);
         await expect(panel().getByText('Title: This row › name', { exact: true })).toBeVisible();
+    });
+
+    test("a row and a column that show a field the dataset lacks are said; Edit the row selects the row, the column's switch turns it off, and Undo puts it back where it was", async ({ page }) => {
+        // Arrange: a list whose one-text row shows a price, and a table with a price column, on a menu that has no price
+        await addParts(page, {
+            shelf: { component: 'list', '<-items': '$.data.menu', row: { component: 'text', '<-_text': '$row.price' } },
+            prices: { component: 'table', '<-items': '$.data.menu', columns: { price: { _title: 'Price', field: 'price' }, name: { _title: 'Name', field: 'name' } } }
+        });
+        const prices = '$.screens.home.children.prices';
+
+        // Act
+        await selectIn(page, editor.app.getByText('Price', { exact: true }));
+
+        // Assert: the column is said, with its switch on and no title field
+        await expect(panel().getByText(`${dataset} has no field price`, { exact: true })).toBeVisible();
+        await expect(toggle('price')).toBeChecked();
+        await expect(panel().getByRole('textbox', { name: 'Title of price', exact: true })).toHaveCount(0);
+        await expect(panel().getByRole('textbox', { name: 'Title of name', exact: true })).toHaveValue('Name');
+
+        // Act: the price column turned off
+        await toggle('price').click();
+
+        // Assert
+        await expect(editor.app.getByText('Price', { exact: true })).toHaveCount(0);
+        await expect(panel().getByText(`${dataset} has no field price`, { exact: true })).toHaveCount(0);
+        await expect.poll(async () => Object.keys((await settingsOf(page, prices))['columns'] as object)).toEqual(['name']);
+
+        // Act: Undo
+        await panel().getByRole('button', { name: 'Undo: Column price', exact: true }).click();
+
+        // Assert: the column is first again, as it was
+        await expect(editor.app.getByText('Price', { exact: true })).toBeVisible();
+        await expect.poll(async () => Object.keys((await settingsOf(page, prices))['columns'] as object)).toEqual(['price', 'name']);
+
+        // Act: the list selected (its rows show nothing, so by the list itself)
+        await selectIn(page, editor.app.locator('ui-list'));
+
+        // Assert: the one-text row is said, and Each row shows offers the fields the menu has
+        await expect(panel().getByText(`This row shows fields ${dataset} does not have`, { exact: true })).toBeVisible();
+        await expect(choice('Each row shows').locator('option:checked')).toHaveText('price');
+
+        // Act
+        await panel().getByRole('button', { name: 'Edit the row', exact: true }).click();
+
+        // Assert
+        await expect(panel().getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem').last()).toHaveText('Row');
+    });
+
+    test("a column's title typed is written when another Data choice or another selection follows at once", async ({ page }) => {
+        // Arrange
+        await addParts(page, { prices: { component: 'table', '<-items': '$.data.menu', columns: { name: { _title: 'Name', field: 'name' } } } });
+        await selectIn(page, editor.app.getByText('Name', { exact: true }));
+        const title = panel().getByRole('textbox', { name: 'Title of name', exact: true });
+
+        // Act: typed, then origin switched on before the title is written
+        await title.fill('Drink');
+        await toggle('origin').click();
+
+        // Assert: both are written, and the title field keeps what was typed
+        await expect(editor.app.getByText('China', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('Drink', { exact: true })).toBeVisible();
+        await expect(title).toHaveValue('Drink');
+
+        // Act: typed, then the table selected again straight away
+        await title.fill('Beverage');
+        await selectIn(page, editor.app.getByText('China', { exact: true }));
+
+        // Assert
+        await expect(editor.app.getByText('Beverage', { exact: true })).toBeVisible();
+        await expect(title).toHaveValue('Beverage');
+    });
+
+    test('a part whose key is columns keeps its crumbs below it', async ({ page }) => {
+        // Arrange: a list placed under the key columns
+        await addParts(page, { columns: { component: 'list', '<-items': '$.data.menu', row: { component: 'card', '<-_title': '$row.name' } } });
+        await selectIn(page, editor.app.getByText('Coffee', { exact: true }));
+
+        // Act
+        await panel().getByRole('button', { name: 'Edit the row', exact: true }).click();
+
+        // Assert: the list's own crumb and the Row
+        await expect(panel().getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem')).toHaveText(['home screen', 'columns', 'Row']);
     });
 });

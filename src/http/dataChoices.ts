@@ -28,10 +28,14 @@ export interface DataField {
     readonly type: string;
 }
 
-/** A dataset of the app as `/scope` gives it: its binding's path and its model's fields */
+/**
+ * A dataset of the app as `/scope` gives it: its binding's path, its model's fields and whether the person holds its
+ * body (`owned`; when not, its fields are unknown)
+ */
 export interface DataSet {
     readonly path: string;
     readonly name?: string;
+    readonly owned?: boolean;
     readonly fields: readonly DataField[];
 }
 
@@ -149,44 +153,62 @@ export function rowWrites(path: string, slot: DataSlot | null, field: string): D
     return { operations: [{ op: 'set', path: path + '.row.<-_text', value: '$row.' + field }], back: [{ op: 'set', path: path + '.row.<-_text', value: '$row.' + slot.text }] };
 }
 
-/** The `$row` fields a row names that a dataset's model does not have: the row is kept, and the section says so */
-export function rowMisfits(slot: DataSlot | null, fields: readonly DataField[]): string[] {
-    if (slot === null) return [];
+/**
+ * The fields of a dataset's model as far as they are known: null when the person does not hold the dataset's body or
+ * its model gives no field, so nothing is said to be missing from it
+ */
+export function knownFields(dataset: DataSet): readonly DataField[] | null {
+    return dataset.owned === false || dataset.fields.length === 0 ? null : dataset.fields;
+}
+
+/**
+ * The `$row` fields a row names that a dataset's model does not have: the row is kept, and the section says so. None
+ * when the fields are unknown (null)
+ */
+export function rowMisfits(slot: DataSlot | null, fields: readonly DataField[] | null): string[] {
+    if (slot === null || fields === null) return [];
     const names = fields.map((field) => field.name);
     return slot.fields.filter((field) => !names.includes(field));
 }
 
 /**
  * The column switches of a table: one per field of the model that a column's `field` takes, on when a column shows
- * it, then each column whose field the model lacks (`misfit`), on, so it can be turned off. `key` is the column's key
- * while it is on
+ * it, then every other column, on, so it can be turned off: a second column of a field, a column of a dotted field, a
+ * column with no field (one drawn by its cell alone) and a column whose field the model lacks (`misfit`: its field's
+ * first segment is not a field of the model). `key` is the column's key while it is on. With the fields unknown
+ * (null), every column is listed as it is and none is a misfit
  */
-export function columnsOf(settings: Record<string, unknown>, fields: readonly DataField[]): { field: string; type: string; key: string | null; title: string; misfit: boolean }[] {
+export function columnsOf(settings: Record<string, unknown>, fields: readonly DataField[] | null): { field: string; type: string; key: string | null; title: string; misfit: boolean }[] {
     const columns = settings['columns'] !== null && typeof settings['columns'] === 'object' ? (settings['columns'] as Record<string, unknown>) : {};
     const entries = Object.entries(columns).map(([key, column]) => ({ key, column: column !== null && typeof column === 'object' ? (column as Record<string, unknown>) : {} }));
+    const titleOf = (column: Record<string, unknown>): string => (typeof column['_title'] === 'string' ? column['_title'] : '');
     const found: { field: string; type: string; key: string | null; title: string; misfit: boolean }[] = [];
-    for (const field of fields.filter(columnField)) {
+    const matched: string[] = [];
+    for (const field of (fields ?? []).filter(columnField)) {
         const on = entries.find((entry) => entry.column['field'] === field.name);
-        found.push({ field: field.name, type: field.type, key: on ? on.key : null, title: on && typeof on.column['_title'] === 'string' ? on.column['_title'] : '', misfit: false });
+        if (on) matched.push(on.key);
+        found.push({ field: field.name, type: field.type, key: on ? on.key : null, title: on ? titleOf(on.column) : '', misfit: false });
     }
-    const names = fields.map((field) => field.name);
+    const names = (fields ?? []).map((field) => field.name);
     for (const entry of entries) {
+        if (matched.includes(entry.key)) continue;
         const field = typeof entry.column['field'] === 'string' ? entry.column['field'] : '';
-        if (names.includes(field)) continue;
-        found.push({ field, type: 'any', key: entry.key, title: typeof entry.column['_title'] === 'string' ? entry.column['_title'] : '', misfit: true });
+        const misfit = fields !== null && field !== '' && !names.includes(field.split('.')[0] ?? '');
+        found.push({ field, type: 'any', key: entry.key, title: titleOf(entry.column), misfit });
     }
     return found;
 }
 
 /**
  * What a column switch writes: a column for the field added last (the columns keep the order they were turned on in),
- * or the column taken away with its whole value kept for the way back. A key another column has gets a number
+ * or the column taken away with the whole map of columns kept for the way back, so the column returns where it was. A
+ * key another column has gets a number
  */
 export function columnWrites(path: string, settings: Record<string, unknown>, field: DataField, on: boolean, key: string | null): DataWrites {
     const columns = settings['columns'] !== null && typeof settings['columns'] === 'object' ? (settings['columns'] as Record<string, unknown>) : null;
     if (!on) {
         if (key === null || columns === null || !(key in columns)) return { operations: [], back: [] };
-        return { operations: [{ op: 'remove', path: path + '.columns.' + key }], back: [{ op: 'set', path: path + '.columns.' + key, value: columns[key] }] };
+        return { operations: [{ op: 'remove', path: path + '.columns.' + key }], back: [{ op: 'set', path: path + '.columns', value: columns }] };
     }
     if (key !== null) return { operations: [], back: [] };
     const stem = columnKey(field.name);
@@ -211,4 +233,4 @@ export function columnTitleWrites(path: string, settings: Record<string, unknown
 }
 
 /** The functions' text, for the page script */
-export const DATA_CHOICES_JS = `const FIRST_COLUMNS = ${FIRST_COLUMNS};\n${[dataKind, rowFields, columnKey, columnTitle, columnFor, columnField, itemsPath, showsWrites, rowWrites, rowMisfits, columnsOf, columnWrites, columnTitleWrites].map((each) => each.toString()).join('\n')}\n`;
+export const DATA_CHOICES_JS = `const FIRST_COLUMNS = ${FIRST_COLUMNS};\n${[dataKind, rowFields, columnKey, columnTitle, columnFor, columnField, itemsPath, showsWrites, rowWrites, knownFields, rowMisfits, columnsOf, columnWrites, columnTitleWrites].map((each) => each.toString()).join('\n')}\n`;

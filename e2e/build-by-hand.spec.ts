@@ -615,9 +615,7 @@ test.describe('An app built by hand', () => {
         await expect(title).toHaveAttribute('placeholder', 'A book to read');
         // The list shows the dataset's records, in the order they were added
         const rows = app.locator('ui-list');
-        await expect(rows.getByText('Dune Messiah', { exact: true })).toBeVisible();
-        await expect(rows.getByText('Emma', { exact: true })).toBeVisible();
-        await expect(rows.getByText('Middlemarch', { exact: true })).toBeVisible();
+        await expect(rows.getByText(/^(Dune Messiah|Emma|Middlemarch)$/)).toHaveText(['Dune Messiah', 'Emma', 'Middlemarch']);
         await expect(app.getByText('No books yet')).toHaveCount(0);
         await expect(app.getByText('Spare', { exact: true })).toHaveCount(0);
         expect(await yOf(button)).toBeGreaterThan(await yOf(heading));

@@ -4,6 +4,7 @@ import { MAX_NODE_OPERATIONS } from '../inspector/constants.js';
 import { PRESS_ACTIONS_JS } from './pressActions.js';
 import { LINK_CHOICES_JS } from './linkChoices.js';
 import { DATA_CHOICES_JS } from './dataChoices.js';
+import { CRUMBS_JS } from './crumbs.js';
 
 /**
  * `/assets/inspect.js`: the editor's inspector, after `/assets/host.js` and `/assets/shell.js`.
@@ -62,7 +63,7 @@ import { DATA_CHOICES_JS } from './dataChoices.js';
  * - State: `$.data` as a tree, what shows, reads and writes each path (a part whose component writes a property linked
  *   to it, such as a field's value, and the logic units), and the changes as they happen.
  */
-export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}const appId = document.body.dataset.appId;
+export const INSPECT_JS = String.raw`${SCRIPT_TEXTS}${LIBRARY_RANK_JS}${PRESS_ACTIONS_JS}${LINK_CHOICES_JS}${DATA_CHOICES_JS}${CRUMBS_JS}const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const shell = window.magneticShell;
 const host = window.stateuiHost;
@@ -171,6 +172,8 @@ let dataSets = [];
 let rowChoices = [];
 /** A table's column switches as drawn (columnsOf), by the index their controls carry (col<i>, colTitle<i>) */
 let columnChoices = [];
+/** The column titles typed and not yet written, by their path (<node path>.columns.<key>._title) */
+const typedTitles = new Map();
 /** The table whose switches past the twelfth were used: they stay open when its fields are drawn again */
 let columnsOpen = null;
 /** The most column switches listed before the rest are folded away */
@@ -651,29 +654,8 @@ shell.onTool((tool) => {
     draw();
 });
 
-/**
- * The breadcrumb of a path: a crumb for the app or the screen, then one for each child by its key, and one for each
- * slot's node in words ("Row", "Empty", "Cell of title"). The steps that only lead to a node (children, a table's
- * columns and the column's key) have none
- */
-function crumbsOf(path) {
-    const steps = path.slice(2).split('.');
-    const list = [];
-    let at;
-    let rest;
-    if (steps[0] === 'app') { at = '$.app'; list.push({ path: at, label: T['inspect.app'] }); rest = steps.slice(1); }
-    else { at = '$.screens.' + steps[1]; list.push({ path: at, label: steps[1] + ' screen' }); rest = steps.slice(2); }
-    rest.forEach((step, index) => {
-        at += '.' + step;
-        const before = index > 0 ? rest[index - 1] : '';
-        if (step === 'children') return;
-        if (before === 'children') { list.push({ path: at, label: step }); return; }
-        if (step === 'columns' || before === 'columns') return;
-        if (step === 'cell' && index > 1 && rest[index - 2] === 'columns') { list.push({ path: at, label: fill(T['inspect.slotCell'], { column: before }) }); return; }
-        list.push({ path: at, label: step === 'row' ? T['inspect.slotRow'] : step === 'empty' ? T['inspect.slotEmpty'] : labelFor(step) });
-    });
-    return list;
-}
+/** The words of the breadcrumb (crumbsOf) */
+const CRUMB_WORDS = { app: T['inspect.app'], row: T['inspect.slotRow'], empty: T['inspect.slotEmpty'], cell: T['inspect.slotCell'] };
 
 /** The words of the connection's targets */
 const SYNC_WORDS = { status: 'inspect.syncStatus', mode: 'inspect.syncMode', waiting: 'inspect.syncWaiting' };
@@ -1212,7 +1194,7 @@ function rowLines(slot, shown) {
         }
         children.rowShows = { component: 'selectField', size: 'sm', _label: T['inspect.rowShows'], options, value, '@id': 'dataRow' };
     }
-    const misfits = shown ? rowMisfits(slot, shown.fields) : [];
+    const misfits = shown ? rowMisfits(slot, knownFields(shown)) : [];
     if (misfits.length > 0) children.rowMisfit = { component: 'text', muted: true, _text: fill(T['inspect.rowMisfit'], { dataset: shown.name }) };
     if (slot && (slot.text === null || misfits.length > 0)) children.rowEdit = { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.rowEdit'], '@id': 'dataRowEdit' };
     return { component: 'panel', padding: 'none', hidden: Object.keys(children).length === 0, children };
@@ -1220,16 +1202,20 @@ function rowLines(slot, shown) {
 
 /**
  * A table's columns, under Shows: a switch for each field of the dataset's model, with the column's title under it
- * while it is on, then each column whose field the model lacks, said, with its switch to turn it off. Past twelve the
- * rest are folded away
+ * while it is on, then every other column with its switch to turn it off, said when its field is one the model lacks.
+ * A title still being typed is drawn as typed. Past twelve the rest are folded away
  */
 function columnLines(path, settings, shown) {
-    columnChoices = shown ? columnsOf(settings, shown.fields) : [];
+    columnChoices = shown ? columnsOf(settings, knownFields(shown)) : [];
     const lines = columnChoices.map((column, index) => {
         const children = {};
+        const name = column.field || column.key;
         if (column.misfit) children.misfit = { component: 'text', muted: true, _text: fill(T['inspect.columnMisfit'], { dataset: shown.name, field: column.field }) };
-        children.on = { component: 'switchField', size: 'sm', _label: column.field || column.key, checked: column.key !== null, '@id': 'col' + index };
-        if (column.key !== null && !column.misfit) children.title = { component: 'textField', size: 'sm', _label: fill(T['inspect.columnTitle'], { field: column.field }), value: column.title, '@id': 'colTitle' + index };
+        children.on = { component: 'switchField', size: 'sm', _label: name, checked: column.key !== null, '@id': 'col' + index };
+        if (column.key !== null && !column.misfit) {
+            const typed = typedTitles.get(path + '.columns.' + column.key + '._title');
+            children.title = { component: 'textField', size: 'sm', _label: fill(T['inspect.columnTitle'], { field: name }), value: typed === undefined ? column.title : typed, '@id': 'colTitle' + index };
+        }
         return ['col' + index, { component: 'panel', padding: 'none', children }];
     });
     const children = Object.fromEntries(lines.slice(0, COLUMNS_SHOWN));
@@ -1317,25 +1303,33 @@ function switchColumn(index, on) {
     const column = columnChoices[index];
     if (!selected || !column) return;
     if (index >= COLUMNS_SHOWN) columnsOpen = selected.path;
-    void saveData(columnWrites(selected.path, selected.info.settings || {}, { name: column.field, type: column.type }, on === true, column.key), fill(T['inspect.column'], { field: column.field }));
+    void saveData(columnWrites(selected.path, selected.info.settings || {}, { name: column.field, type: column.type }, on === true, column.key), fill(T['inspect.column'], { field: column.field || column.key }));
 }
 
-/** A column's title typed: written once typing stops, without drawing the fields again */
+/**
+ * A column's title typed: written once typing stops, without drawing the fields again, also when another part has
+ * been selected meanwhile. Until it is written the fields draw it as typed (typedTitles), so a choice of the Data
+ * section that draws them again in that time keeps it
+ */
 function titleColumn(index, title) {
     const column = columnChoices[index];
     if (!selected || !column || column.key === null || typeof title !== 'string') return;
     const node = selected;
     const at = node.path + '.columns.' + column.key + '._title';
     clearTimeout(saveTimers.get(at));
+    typedTitles.set(at, title);
     saveTimers.set(at, setTimeout(async () => {
         saveTimers.delete(at);
-        if (selected !== node) return;
         const writes = columnTitleWrites(node.path, node.info.settings || {}, column.key, title);
-        if (writes.operations.length === 0) return;
-        if (await writeNodes(writes.operations, { what: fill(T['inspect.columnTitle'], { field: column.field }), operations: writes.back })) {
-            const columns = node.info.settings.columns;
-            if (columns && columns[column.key]) columns[column.key]._title = title;
-            settle();
+        try {
+            if (writes.operations.length === 0) return;
+            if (await writeNodes(writes.operations, { what: fill(T['inspect.columnTitle'], { field: column.field || column.key }), operations: writes.back })) {
+                const columns = node.info.settings.columns;
+                if (columns && columns[column.key]) columns[column.key]._title = title;
+                if (selected === node) settle();
+            }
+        } finally {
+            if (typedTitles.get(at) === title) typedTitles.delete(at);
         }
     }, TEXT_SAVE_MS));
 }
@@ -1516,7 +1510,7 @@ function writeFields(node) {
 }
 
 function showProperties(info) {
-    const crumbs = crumbsOf(info.path);
+    const crumbs = crumbsOf(info.path, CRUMB_WORDS, labelFor);
     crumbPaths = crumbs.map((crumb) => crumb.path);
     const items = Object.fromEntries(crumbs.map((crumb, index) => ['c' + index, { _label: crumb.label }]));
     const summary = info.component && info.component.summary ? '. ' + info.component.summary : '';

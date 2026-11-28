@@ -680,14 +680,27 @@ export interface Slot {
 /** A link to a field of the row: `$row.title` (or `$row.title.more`) names `title` */
 const ROW_FIELD = /^\$row\.([^.]+)/;
 
-/** The `$row` fields the links of a slot's nodes name, at any depth */
-function rowFieldsIn(value: unknown, found: string[] = []): string[] {
+/**
+ * Whether a property of a component holds a row template of its own: a `row: true` slot (a list's `row`) or a map with
+ * a `row: true` entry in its items (a table's `columns.<key>.cell`). There `$row` is that node's row, not the outer one
+ */
+function holdsRow(shapes: Shapes, component: unknown, name: string): boolean {
+    const property = shapeProperties(shapes, component)[name];
+    if (!isRecord(property)) return false;
+    if (property['row'] === true) return true;
+    const items = property['items'];
+    return property['type'] === 'map' && isRecord(items) && Object.values(items).some((entry) => isRecord(entry) && entry['row'] === true);
+}
+
+/** The `$row` fields the links of a slot's nodes name, at any depth, leaving out the row templates of nested lists and tables */
+function rowFieldsIn(value: unknown, shapes: Shapes, found: string[] = []): string[] {
     if (!isRecord(value)) return found;
+    const component = value['component'];
     for (const [key, inner] of Object.entries(value)) {
         if (key.startsWith('<-') && typeof inner === 'string') {
             const field = ROW_FIELD.exec(inner)?.[1];
             if (field !== undefined && !found.includes(field)) found.push(field);
-        } else if (key !== 'on' && isRecord(inner)) rowFieldsIn(inner, found);
+        } else if (key !== 'on' && isRecord(inner) && !(typeof component === 'string' && holdsRow(shapes, component, key))) rowFieldsIn(inner, shapes, found);
     }
     return found;
 }
@@ -710,7 +723,7 @@ export function slotsOf(node: JsonRecord, shapes: Shapes): Record<string, Slot |
     for (const [name, property] of Object.entries(shapeProperties(shapes, node['component']))) {
         if (!isRecord(property) || property['type'] !== 'node') continue;
         const held = node[name];
-        slots[name] = isRecord(held) && typeof held['component'] === 'string' ? { component: held['component'], text: oneTextField(held), fields: rowFieldsIn(held) } : null;
+        slots[name] = isRecord(held) && typeof held['component'] === 'string' ? { component: held['component'], text: oneTextField(held), fields: rowFieldsIn(held, shapes) } : null;
     }
     return slots;
 }

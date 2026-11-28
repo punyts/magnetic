@@ -13,6 +13,7 @@ import {
     DATA_CHOICES_JS,
     dataKind,
     itemsPath,
+    knownFields,
     rowFields,
     rowMisfits,
     rowWrites,
@@ -143,6 +144,19 @@ describe('rowWrites and rowMisfits', () => {
         expect(rowMisfits(card, BOOKS.fields)).toEqual(['cover']);
         expect(rowMisfits(null, BOOKS.fields)).toEqual([]);
     });
+
+    it('should name no misfit when the dataset is not held or its fields are unknown', () => {
+        // Arrange
+        const card: DataSlot = { component: 'card', text: null, fields: ['title', 'cover'] };
+        const notHeld: DataSet = { ...BOOKS, owned: false };
+        const noFields: DataSet = { path: '$.data.books', owned: true, fields: [] };
+
+        // Act and Assert
+        expect(knownFields(BOOKS)).toBe(BOOKS.fields);
+        expect(knownFields(notHeld)).toBeNull();
+        expect(knownFields(noFields)).toBeNull();
+        expect(rowMisfits(card, knownFields(notHeld))).toEqual([]);
+    });
 });
 
 describe('columnsOf, columnWrites and columnTitleWrites', () => {
@@ -165,6 +179,60 @@ describe('columnsOf, columnWrites and columnTitleWrites', () => {
         expect(columns[0]?.title).toBe('Title');
     });
 
+    it('should list a column with no field, a dotted field and a second column of a field without calling them misfits', () => {
+        // Arrange
+        const fields: DataField[] = [...BOOKS.fields, { name: 'meta', type: 'object' }];
+        const settings = {
+            columns: {
+                name: { _title: 'Title', field: 'title' },
+                act: { _title: 'Actions', cell: { component: 'button' } },
+                deep: { field: 'meta.x' },
+                name2: { field: 'title', cell: { component: 'text' } },
+                gone: { field: 'cover.url' }
+            }
+        };
+
+        // Act
+        const extra = columnsOf(settings, fields).filter((column) => column.key !== null && column.key !== 'name');
+
+        // Assert
+        expect(extra.map((column) => [column.key, column.field, column.misfit, column.title])).toEqual([
+            ['act', '', false, 'Actions'],
+            ['deep', 'meta.x', false, ''],
+            ['name2', 'title', false, ''],
+            ['gone', 'cover.url', true, '']
+        ]);
+    });
+
+    it('should list every column as it is, with no misfit, when the fields are unknown', () => {
+        // Arrange
+        const settings = { columns: { title: { _title: 'Title', field: 'title' }, pages: { _title: 'Pages', field: 'pages' } } };
+
+        // Act
+        const columns = columnsOf(settings, null);
+
+        // Assert
+        expect(columns).toEqual([
+            { field: 'title', type: 'any', key: 'title', title: 'Title', misfit: false },
+            { field: 'pages', type: 'any', key: 'pages', title: 'Pages', misfit: false }
+        ]);
+    });
+
+    it('should put a column turned off back where it was with its way back', () => {
+        // Arrange
+        const columns = { title: { field: 'title' }, pages: { field: 'pages' }, author: { field: 'author' } };
+        const settings = { columns };
+
+        // Act
+        const removed = columnWrites(AT, settings, { name: 'title', type: 'string' }, false, 'title');
+        const document = applied(applied(documentWith('table'), [{ op: 'set', path: AT + '.columns', value: columns }]), removed.operations);
+        const undone = applied(document, removed.back);
+
+        // Assert
+        expect(Object.keys(nodeOf(document, AT)['columns'] as Json)).toEqual(['pages', 'author']);
+        expect(Object.keys(nodeOf(undone, AT)['columns'] as Json)).toEqual(['title', 'pages', 'author']);
+    });
+
     it('should add a column last with a number on a clash, take one away whole and title it', () => {
         // Arrange
         const pages: DataField = { name: 'pages', type: 'integer' };
@@ -180,7 +248,7 @@ describe('columnsOf, columnWrites and columnTitleWrites', () => {
         expect(added).toEqual({ operations: [{ op: 'set', path: `${P}.columns.pages2`, value: { _title: 'Pages', field: 'pages', align: 'end' } }], back: [{ op: 'remove', path: `${P}.columns.pages2` }] });
         expect(first.operations).toEqual([{ op: 'set', path: `${P}.columns`, value: { pages: { _title: 'Pages', field: 'pages', align: 'end' } } }]);
         expect(first.back).toEqual([{ op: 'remove', path: `${P}.columns` }]);
-        expect(removed.back).toEqual([{ op: 'set', path: `${P}.columns.pages`, value: { _title: 'Other', field: 'other' } }]);
+        expect(removed.back).toEqual([{ op: 'set', path: `${P}.columns`, value: { pages: { _title: 'Other', field: 'other' } } }]);
         expect(titled).toEqual({ operations: [{ op: 'set', path: `${P}.columns.pages._title`, value: 'Pages' }], back: [{ op: 'set', path: `${P}.columns.pages._title`, value: 'Other' }] });
         expect(columnTitleWrites(P, settings, 'pages', 'Other').operations).toEqual([]);
     });
