@@ -3,7 +3,7 @@ import type { CatalogSource } from '@punyts/stateui-app/core';
 import { loadCatalogFile } from '@punyts/stateui-mcp';
 import { scopeOf } from '../inspector/editInfo.js';
 import type { ScopeParts, Shapes } from '../inspector/editInfo.js';
-import { linkDrawn, linkGroups, linkWrites } from './linkChoices.js';
+import { linkDrawn, linkGroups, linkWrites, unlinkWrites } from './linkChoices.js';
 import type { LinkOperation, LinkProperty } from './linkChoices.js';
 
 /**
@@ -11,6 +11,8 @@ import type { LinkOperation, LinkProperty } from './linkChoices.js';
  * row template, has each property the inspector draws linked to every target the chooser offers, as the inspector
  * writes it, and the document is validated as the server's node write validates it (`validateDocument` of
  * stateui-app). A link may add no error and no warning to what the document had with the component placed plainly.
+ * A part of the screen already links the component's `value` (`#target.value`), so a choice that would loop back is
+ * seen. Unlink, with no literal kept, may add none either, on a node that makes a `requiredWhen` property required.
  */
 
 type Json = Record<string, unknown>;
@@ -41,7 +43,8 @@ const IN_ROW = `${HOME}.rows.row`;
 
 /**
  * The document the sweep links in: a list of the books that selects nothing yet, a text, a number and a switch field
- * to link to, and the component under test placed plainly and as the row of a second list of the books
+ * to link to, a field that links the value of the component under test, and that component placed plainly and as the
+ * row of a second list of the books
  */
 function documentWith(component: string): Json {
     return {
@@ -56,6 +59,7 @@ function documentWith(component: string): Json {
                         title: { component: 'textField', '@id': 'title', _label: 'Title' },
                         count: { component: 'numberField', '@id': 'count', _label: 'Count' },
                         done: { component: 'switchField', '@id': 'done', _label: 'Done' },
+                        mirror: { component: 'textField', '@id': 'mirror', _label: 'Mirror', '<-value': '#target.value' },
                         target: { component },
                         rows: { component: 'list', '<-items': '$.data.books', row: { component } }
                     }
@@ -104,7 +108,7 @@ function nodeOf(document: Json, path: string): Json {
 describe('The Link chooser over the component library', () => {
     it('should start from a document the validator takes with no error and no warning', () => {
         // Act and Assert
-        expect(findings(documentWith('text'))).toEqual([]);
+        expect(findings(documentWith('textField'))).toEqual([]);
     });
 
     it.each(components)('should offer only links the validator takes with no new error or warning: %s', (component) => {
@@ -140,6 +144,34 @@ describe('The Link chooser over the component library', () => {
         expect(added).toEqual([]);
         // A component with a literal field is offered at least the other parts' properties of its type
         if (Object.values(properties).some((property) => linkDrawn(property) === 'field')) expect(offered).toBeGreaterThan(0);
+    });
+
+    it.each(components)('should unlink with no literal kept and add no error or warning, or not offer Unlink: %s', (component) => {
+        // Arrange
+        const properties = (shapes[component] as { properties: Record<string, LinkProperty> }).properties;
+        const added: string[] = [];
+        for (const [name, property] of Object.entries(properties)) {
+            if (linkDrawn(property) === null) continue;
+            // A node on which the property is required: what its requiredWhen names is set to the value that requires it
+            const base = documentWith(component);
+            const condition = property.requiredWhen;
+            if (condition !== undefined && 'equals' in condition) nodeOf(base, PLAIN)[condition.property] = condition.equals as unknown;
+            const scope = scopeOf(base, PLAIN, shapes, PARTS) as unknown as Record<string, unknown>;
+            const group = linkGroups(scope, PLAIN, name, property)[0];
+            const target = group?.targets[0];
+            if (group === undefined || target === undefined) continue;
+            const linked = applied(base, linkWrites(PLAIN, name, nodeOf(base, PLAIN), group, target).operations);
+            // What the linked node already has is not the Unlink's: a required property it lacks is satisfied by the link
+            const before = new Set(findings(linked));
+
+            // Act
+            const writes = unlinkWrites(PLAIN, name, nodeOf(linked, PLAIN), properties, undefined);
+            const after = writes === null ? [] : findings(applied(linked, writes.operations)).filter((finding) => !before.has(finding));
+
+            // Assert (gathered)
+            if (after.length > 0) added.push(`${name} <- ${target.path}, unlinked: ${after.join('; ')}`);
+        }
+        expect(added).toEqual([]);
     });
 
     it('should not offer what the validator refuses or warns of: $.data to own state, $row outside a row, a row part from outside it', () => {

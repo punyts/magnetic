@@ -8,34 +8,52 @@
     in each list or table that selects at most one row, each binding, Parts of this screen and The connection, each
     only when it holds a target of a type the property takes; Field writes the `<-` link at once, with Undo. A link to
     the selected row names the list and sets `selectable` to `single` in the same write. A property
-    `SUI-LINK-OWN` watches is offered the parts of the screen only. With no group the chooser says the app has no
-    data yet, with Open Statenet (`magneticShell.showView`, set by the views), and to place a list.
+    `SUI-LINK-OWN` watches is offered the parts of the screen only. A part's property whose links lead back to the
+    property being linked is not offered (the store refuses the loop). With no group the chooser says the app has no
+    data yet, with Open Statenet (`magneticShell.showView`, set by the views), and to place a list; an app that has
+    data is told "Nothing in this app fits {label}" (`inspect.nothingFits`). From, Field and Cancel keep that
+    order: Field is one key, disabled until a group is chosen. Link moves the focus to From (or Open Statenet), a
+    group chosen to Field, and a link, an Unlink or a Cancel to the property's Change or Link button, through the
+    shell's new `magneticShell.editor.command`. Escape closes an open chooser, from its From or Field too, and keeps
+    the selection.
   - A linked property is a line in words ("Value: Selected in list › title") with Change and Unlink, "Empty until a
     row is chosen" and "A linked text is not translated" where they apply. It was a read-only field. Unlink writes
-    back the literal the link replaced this session, else a required property's default. A refused link to what is
-    no longer there (`SUI-LINK-MISSING`) is said in words.
+    back the literal the link replaced this session, else the default of a property that is required, or that its
+    `requiredWhen` requires on the node as unlinked, else an empty text for content; a sibling whose
+    `requiredWhen` names the unlinked property is filled the same way (an image's `_alt` once `decorative` is
+    unlinked). A property with no value to write back (a currency the format requires) offers Change only. A second
+    press of Unlink while one is written does nothing; the literal is kept after an Unlink, so an Undo of it and a
+    later Unlink find it. A link with no literal kept removes a literal the node holds. A refused link to what is no
+    longer there (`SUI-LINK-MISSING`) is said in words, and so is a link that loops (`SUI-LINK-CYCLE`).
   - A click selects the innermost part the document holds, so a click on what a component draws itself (a list's
-    record view, once its items are linked) selects the list instead of saying there is no node at that path. A
+    record view, once its items are linked) selects the list instead of saying there is no node at that path. Each
+    path of the click is tried with `/node` alone, falling through to the next only on a 404, and `/scope` is read
+    once for the part found; another error is shown. A
     property's "Not linked" line keys its text as its field is keyed, so the switch fields drawn after it keep their order.
   - `GET /edit/<id>/scope` adds `datasets` (each binding with its model's fields, read through the person's parts),
-    `row` (the row template the node lies in and its binding), `own` (from stateui-app's `ownState`), `linked`, and
-    per part `records`, `selectable` and `inRow`. Breaking: `scopeOf` takes the parts as a fourth argument.
+    `row` (the row template the node lies in and its binding), `own` (from stateui-app's `ownState`), `links`
+    (the node's linked properties and what each reads), `name` (the node's `@id`), and per part `records`,
+    `selectable`, `inRow` and `links`. Breaking: `scopeOf` takes the parts as a fourth argument.
   - The choices and the writes are `src/http/linkChoices.ts` (`linkDrawn`, `linkFits`, `linkGroups`,
     `linkWrites`, `unlinkWrites`, `describeLink`), included in the page script as `LINK_CHOICES_JS`.
   - Texts in four languages: `inspect.link`, `inspect.linkedTo` (in place of `inspect.linked`),
     `inspect.linkChange`, `inspect.unlink`, `inspect.unlinkWhat`, `inspect.notLinked`, `inspect.linkFrom`,
     `inspect.linkField`, `inspect.fromRow`, `inspect.fromSelected`, `inspect.emptyUntilChosen`,
     `inspect.fromParts`, `inspect.fromSync`, `inspect.syncStatus`, `inspect.syncMode`, `inspect.syncWaiting`,
-    `inspect.allRecords`, `inspect.notTranslated`, `inspect.noData`, `inspect.openStatenet`, `inspect.noList`,
-    `inspect.refused.link`.
+    `inspect.allRecords`, `inspect.notTranslated`, `inspect.noData`, `inspect.nothingFits`, `inspect.openStatenet`,
+    `inspect.noList`, `inspect.refused.link`.
   - Tests: `src/http/linkChoices.test.ts` (types that fit, the groups and their order, own state, This row, the
-    writes and their way back, the words, the page's copy); `src/http/linkSweep.test.ts` (every property of every
-    library component, placed plainly and in a row template, linked to every target offered, adds no error or
-    warning; what is left out is what the validator refuses or warns of); `src/inspector/editInfo.test.ts`
-    (datasets, row, records, selectable, own, linked); `src/server/inspectRoutes.test.ts` (`/scope` with a list and
-    a link to its selected row written with its name and selectable); `e2e/build-by-hand.spec.ts` (the field half
+    writes and their way back, Unlink with `requiredWhen`, loops left out, the refusal words, the page's copy);
+    `src/http/linkSweep.test.ts` (every property of every library component, placed plainly and in a row template,
+    linked to every target offered, adds no error or warning, beside a part that links the component's value; Unlink
+    with no literal kept adds none either; what is left out is what the validator refuses or warns of); `src/inspector/editInfo.test.ts`
+    (datasets, row, records, selectable, own, links, name); `src/server/inspectRoutes.test.ts` (`/scope` with a list
+    and a link to its selected row written with its name and selectable; a link of a translated text drops its
+    translation; a loop is refused); `e2e/build-by-hand.spec.ts` (the field half
     of the Statenet step: a field linked to the row chosen in the list, empty until one is chosen, unlinked; a row is pressed in L4, since a list with no row template draws no rows);
-    `e2e/inspector.spec.ts` (on a phone, a text linked to a part's value and unlinked).
+    `e2e/inspector.spec.ts` (on a phone, a text linked to a part's value and unlinked; the focus, Field before
+    Cancel, Escape, Undo of a link and a linked text that follows what is typed; an empty list in an app with no
+    data, and Open Statenet).
 - **The inspector offers only screens a press or a link can go to, keeps every change of actions, and says each
   control's action and event.** Fixes to stage L2 of docs/design/magnetic-editor-links-and-presses.md, found in
   review.

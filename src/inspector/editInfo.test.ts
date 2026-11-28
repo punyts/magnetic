@@ -187,7 +187,8 @@ describe('What the inspector writes and what a node may name', () => {
             properties: [{ name: 'value', type: 'string' }, { name: 'error', type: 'string' }],
             records: [],
             inRow: false,
-            commands: ['validate', 'reset', 'focus', 'clear']
+            commands: ['validate', 'reset', 'focus', 'clear'],
+            links: {}
         });
         expect(parts[`${HOME}.entry.actions`]).toMatchObject({ name: 'addBook', named: true, suggested: 'addBook', field: false, commands: ['focus'] });
     });
@@ -410,16 +411,18 @@ describe('What the inspector writes and what a node may name', () => {
         expect(parts[`${HOME}.heading`]).not.toHaveProperty('selectable');
     });
 
-    it("should give the node's properties SUI-LINK-OWN watches and its own link targets", () => {
+    it("should give the node's properties SUI-LINK-OWN watches, its own links and name, and each other part's links", () => {
         // Act
         const heading = scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS);
         const field = scopeOf(DOCUMENT, `${HOME}.entry.children.pages`, SHAPES, PARTS);
 
         // Assert
         expect(heading?.own).toEqual(['hidden', 'tone']);
-        expect(heading?.linked).toEqual(['#entry.hidden']);
+        expect(heading?.links).toEqual({ hidden: '#entry.hidden' });
         expect(field?.own).toEqual([]);
-        expect(field?.linked).toEqual(['$.data.draft.pages']);
+        expect(field?.links).toEqual({ value: '$.data.draft.pages' });
+        expect(heading?.name).toBe('shown');
+        expect(field?.parts.find((part) => part.path === `${HOME}.heading`)?.links).toEqual({ hidden: '#entry.hidden' });
     });
 
     it("should give the nodes of a node's slots by the shape: each one's component, or null while it is empty", () => {

@@ -408,6 +408,8 @@ export interface ScopePart {
     /** Whether it lies in a row template: a `#name` link from outside the template does not reach it */
     readonly inRow: boolean;
     readonly commands: readonly string[];
+    /** Its own links, by property: what each `<-x` reads (`{ value: '#title.value' }`), so a link to it that would loop is not offered */
+    readonly links: Readonly<Record<string, string>>;
 }
 
 /** A field of a model, as a link target offers it */
@@ -460,8 +462,10 @@ export interface Scope {
     readonly row: { readonly owner: string; readonly binding: string | null } | null;
     /** The node's properties `SUI-LINK-OWN` watches: `hidden`, `open` and the shared looks its shape has */
     readonly own: readonly string[];
-    /** The node's own link targets */
-    readonly linked: readonly string[];
+    /** The node's own links, by property: what each `<-x` reads */
+    readonly links: Readonly<Record<string, string>>;
+    /** The name a `#name` reference reaches the node by: its `@id`, otherwise its key */
+    readonly name: string;
     /** The nearest node above it whose component has commands (`$parent`), with its field children's keys; null when none has */
     readonly parent: { readonly path: string; readonly component: string; readonly commands: readonly string[]; readonly fields: readonly string[] } | null;
     /** Every `@id` and key of the app's other nodes: the names a new name of this node must differ from */
@@ -636,7 +640,8 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
                 records: recordProperties(shapes, placed.node['component']).map((name) => ({ name, binding: itemsBinding(placed.node) })),
                 ...(selectableOf(shapes, placed.node) !== undefined && { selectable: selectableOf(shapes, placed.node) }),
                 inRow: rowOwnerOf(placed, shapes) !== undefined,
-                commands: commandsOf(shapes, placed.node['component'])
+                commands: commandsOf(shapes, placed.node['component']),
+                links: linksOf(placed.node)
             })),
         row: rowOwner === undefined ? null : { owner: rowOwner.path, binding: itemsBinding(rowOwner.node) },
         parent:
@@ -651,10 +656,16 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
                           .map(([key]) => key)
                   },
         own: ownOf(shapes, self.node['component']),
-        linked: Object.entries(self.node).flatMap(([key, value]) => (key.startsWith('<-') && typeof value === 'string' ? [value] : [])),
+        links: linksOf(self.node),
+        name: nameOf(self),
         takenNames: [...held.keys()].filter(takenFor(self)),
         namedBy: namedByOf(self, references)
     };
+}
+
+/** A node's own links, by the property each links (`<-value` gives `value`) */
+function linksOf(node: JsonRecord): Record<string, string> {
+    return Object.fromEntries(Object.entries(node).flatMap(([key, value]) => (key.startsWith('<-') && typeof value === 'string' ? [[key.slice(2), value]] : [])));
 }
 
 /** The nodes a shape's node-typed properties hold on a node (its slots, such as a list's `row`): each one's component, or null while empty */

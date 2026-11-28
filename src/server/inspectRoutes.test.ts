@@ -392,12 +392,12 @@ describe("The editor's inspector routes", () => {
         expect(field['row']).toBeNull();
         expect(field['own']).toEqual(expect.arrayContaining(['hidden', 'size']));
         expect(field['own']).not.toContain('value');
-        expect(field['linked']).toEqual([]);
+        expect(field['links']).toEqual({});
         const shelf = (field['parts'] as { path: string }[]).find((part) => part.path === `${home}.shelf`);
         expect(shelf).toMatchObject({ records: [{ name: 'current', binding: 'notes' }], selectable: 'none', inRow: false });
         expect(linked.status).toBe(200);
         expect(linked.body['revision']).toBe(start + 1);
-        expect(after['linked']).toEqual(['#shelf.current.title']);
+        expect(after['links']).toEqual({ value: '#shelf.current.title' });
         expect((after['parts'] as { path: string }[]).find((part) => part.path === `${home}.shelf`)).toMatchObject({ named: true, selectable: 'single' });
 
         // Afterwards
@@ -461,6 +461,38 @@ describe("The editor's inspector routes", () => {
 
         // Afterwards
         await write([{ op: 'remove', path: `${list}.a.@id` }]);
+    });
+
+    it('should take a link of a translated text, dropping its translation, and refuse a link that loops back', async () => {
+        // Arrange
+        const list = '$.screens.home.children.list.children';
+        await tool(tools, 'ui_locale_write', { app: 'notes', screen: 'home', language: 'de', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root.children.list.children.a._text', value: 'Alpha' }] });
+        await write([
+            { op: 'set', path: `${list}.c`, value: { component: 'textField', '@id': 'c', '<-value': '#d.value' } },
+            { op: 'set', path: `${list}.d`, value: { component: 'textField', '@id': 'd' } }
+        ]);
+        const start = await revision();
+
+        // Act
+        const translated = await write([{ op: 'remove', path: `${list}.a._text` }, { op: 'set', path: `${list}.a.<-_text`, value: '$.runtime.sync.status' }]);
+        const app = await tool(tools, 'ui_get', { kind: 'apps', name: 'notes' });
+        const loop = await write([{ op: 'set', path: `${list}.d.<-value`, value: '#c.value' }]);
+        const codes = (answer: { body: Record<string, unknown> }): string[] => (answer.body['errors'] as { code: string }[]).map((error) => error.code);
+
+        // Assert
+        expect(translated.status).toBe(200);
+        expect((app['value'] as { screens: Record<string, Record<string, unknown>> }).screens['home']).not.toHaveProperty('locales');
+        expect(loop.status).toBe(400);
+        expect(codes(loop)).toContain('SUI-LINK-CYCLE');
+        expect(await revision()).toBe(start + 1);
+
+        // Afterwards
+        await write([
+            { op: 'remove', path: `${list}.a.<-_text` },
+            { op: 'set', path: `${list}.a._text`, value: 'alpha' },
+            { op: 'remove', path: `${list}.c` },
+            { op: 'remove', path: `${list}.d` }
+        ]);
     });
 
     it("should write what a button's press does as the inspector sends it: a merge for the first action, a set for the list, a remove for the last, and each step back", async () => {

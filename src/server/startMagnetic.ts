@@ -2112,11 +2112,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     }
 
     /**
-     * What the editor's inspector reads and writes of an app, each with the person's own tools: a node and its
-     * component (`/node`), what it may name (`/scope`), one checked node write (`/nodes`), the component library (`/components`), the state with
-     * the nodes and logic that use each path (`/state`), the latest logic runs (`/trace`) and the screens (`/screens`)
-     */
-    /**
      * The app's data bindings with the datasets and models they name, read through the person's own parts: what a
      * scope offers to link to, which the assembled document does not hold. A part they do not hold is left out
      */
@@ -2137,6 +2132,11 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         return { uses, datasets, models: modelBodies };
     }
 
+    /**
+     * What the editor's inspector reads and writes of an app, each with the person's own tools: a node and its
+     * component (`/node`), what it may name (`/scope`), one checked node write (`/nodes`), the component library (`/components`), the state with
+     * the nodes and logic that use each path (`/state`), the latest logic runs (`/trace`) and the screens (`/screens`)
+     */
     async function inspectRoute(request: IncomingMessage, response: ServerResponse, method: string, services: Services, app: AppPart, what: string): Promise<void> {
         const tools = toolsOf(services);
         const url = new URL(request.url ?? '/', 'http://localhost');

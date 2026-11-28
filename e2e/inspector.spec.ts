@@ -522,6 +522,70 @@ test.describe('The inspector', () => {
         await expect(editor.app.getByText('Echo', { exact: true })).toBeVisible();
     });
 
+    test('the Link chooser takes the focus to From, then Field, Escape closes it keeping the selection, Undo takes a link back, and a linked text follows the field', async ({ page }) => {
+        // Arrange: a named field holding a name, and a text beside it
+        const parent = await withAbout(page, { name: { component: 'textField', '@id': 'name', _label: 'Name', value: 'Ada' }, echo: { component: 'text', _text: 'Echo' } });
+        const echo = `${parent}.children.echo`;
+        await select(page, 'Echo');
+        const link = panel().getByRole('button', { name: 'Link Text to state', exact: true });
+
+        // Act: Link opens the chooser
+        await link.click();
+
+        // Assert: From has the focus; Field is drawn before Cancel and waits for a group
+        await expect(choice('From')).toBeFocused();
+        await expect(choice('Field')).toBeDisabled();
+        const fieldTop = (await choice('Field').boundingBox())?.y ?? Number.NaN;
+        const cancelTop = (await panel().getByRole('button', { name: 'Cancel', exact: true }).boundingBox())?.y ?? Number.NaN;
+        expect(fieldTop).toBeLessThan(cancelTop);
+
+        // Act and Assert: Escape from From closes the chooser and keeps the part selected, with the focus on Link
+        await page.keyboard.press('Escape');
+        await expect(choice('From')).toHaveCount(0);
+        await expect(panel().getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Echo');
+        await expect(page.locator('.inspect-layer .overlay .box.selected')).toBeVisible();
+        await expect(link).toBeFocused();
+
+        // Act and Assert: a group chosen moves the focus to Field; the link written, Undo takes it back
+        await link.click();
+        await choice('From').selectOption({ label: 'Parts of this screen' });
+        await expect(choice('Field')).toBeFocused();
+        await choice('Field').selectOption({ label: 'Name › Value' });
+        await expect(panel().getByText('Text: Name › Value', { exact: true })).toBeVisible();
+        await panel().getByRole('button', { name: 'Undo: Link Text to state', exact: true }).click();
+        await expect(panel().getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Echo');
+        expect(await settingsOf(page, echo)).toEqual({ component: 'text', _text: 'Echo' });
+
+        // Linked again, the text follows what is typed into the field when the app is used
+        if ((page.viewportSize()?.width ?? 1440) < 760) return;
+        await link.click();
+        await choice('From').selectOption({ label: 'Parts of this screen' });
+        await choice('Field').selectOption({ label: 'Name › Value' });
+        await expect(editor.app.getByText('Ada', { exact: true })).toBeVisible();
+        await editor.button('Use the app (V)').filter({ visible: true }).first().click();
+        await expect.poll(() => editor.tool()).toBe('use');
+        await editor.app.getByRole('textbox', { name: 'Name', exact: true }).fill('Grace');
+        await expect(editor.app.getByText('Grace', { exact: true })).toBeVisible();
+    });
+
+    test('a property nothing in an app without data fits is told so, and Open Statenet shows the Statenet view', async ({ page }) => {
+        // Arrange: an empty list in an app with no dataset: nothing else holds records its Items could link to
+        await withAbout(page, { shelf: { component: 'list', _empty: 'Nothing here' } });
+        await selectIn(page, editor.app.getByText('Nothing here', { exact: true }));
+
+        // Act
+        await panel().getByRole('button', { name: 'Link Items to state', exact: true }).click();
+
+        // Assert: no data yet, with Open Statenet, and no list to link to the row chosen in
+        await expect(panel().getByText('This app has no data yet. Make a dataset in Statenet.', { exact: true })).toBeVisible();
+        await expect(panel().getByText('Place a list to link to the row chosen in it', { exact: true })).toBeVisible();
+        await expect(panel().getByRole('button', { name: 'Open Statenet', exact: true })).toBeFocused();
+
+        // Act and Assert
+        await panel().getByRole('button', { name: 'Open Statenet', exact: true }).click();
+        await expect(page.locator('body')).toHaveAttribute('data-view', 'statenet');
+    });
+
     test('a change after the app changed elsewhere is not written: the part is read again and the person is told in their words', async ({ page }) => {
         // Arrange: One is selected, then another writer changes the app before the page has read it again (the read
         // of the screens, which the page takes the app's revision from with each new document, does not get through)

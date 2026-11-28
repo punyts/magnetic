@@ -2,7 +2,8 @@
  * What a property of a part may be linked to, as the inspector's Link chooser offers it, and the writes of a link and
  * an Unlink. The choices come from what the node may name (`GET /edit/<id>/scope`), so every choice is one the
  * validator takes with no error and no warning: a target of a type the property does not take is not offered, a
- * property `SUI-LINK-OWN` watches is offered the parts of the screen only, and `$row` only inside a row template.
+ * property `SUI-LINK-OWN` watches is offered the parts of the screen only, `$row` only inside a row template, and a
+ * part's property whose links lead back to the property is not offered (`SUI-LINK-CYCLE`).
  *
  * These functions are also the page script's own: `LINK_CHOICES_JS` is their text. So each must stay self-contained,
  * using only its arguments, the language and the others of this file by name
@@ -20,6 +21,8 @@ export interface LinkProperty {
     readonly type?: unknown;
     readonly kind?: string;
     readonly required?: boolean;
+    /** Required while another property of the node has a value (`decorative` false, `format` `currency`) */
+    readonly requiredWhen?: { readonly property: string; readonly equals?: unknown; readonly notEquals?: unknown };
     readonly default?: unknown;
     readonly runtime?: boolean;
 }
@@ -90,7 +93,8 @@ export function linkFits(name: string, property: LinkProperty, type: unknown): b
  * The chooser's groups for a property of the node at `path`, each with the targets that fit, in this order: This row
  * (inside a row template), Selected in each list or table of the tree that selects at most one row, each binding of
  * the app, Parts of this screen, The connection. A property `SUI-LINK-OWN` watches gets Parts of this screen only. A
- * group with no target is left out. A part in a row template is never offered from outside it, and a part of the
+ * part's property is left out when its links lead back to the property (a loop the store refuses), following each
+ * part's `links` and the node's own (`scope.links`, `scope.name`). A group with no target is left out. A part in a row template is never offered from outside it, and a part of the
  * other tree (the app node, from a screen) only once it has a name, which a write of the same tree could not give it
  */
 export function linkGroups(scope: Record<string, unknown>, path: string, name: string, property: LinkProperty): LinkGroup[] {
@@ -102,6 +106,28 @@ export function linkGroups(scope: Record<string, unknown>, path: string, name: s
     const datasets = list(scope['datasets']);
     const parts = list(scope['parts']).filter((part) => part['path'] !== path && part['inRow'] !== true && (treeOf(String(part['path'])) === treeOf(path) || part['named'] === true));
     const own = Array.isArray(scope['own']) && scope['own'].includes(name);
+    const everyPart = list(scope['parts']);
+    const linksOf = (holder: unknown): Record<string, unknown> => (holder !== null && typeof holder === 'object' ? (holder as Record<string, unknown>) : {});
+    // Whether the links from a part's property lead back to the node's property: the store refuses such a loop
+    const loops = (start: Record<string, unknown>, property: string): boolean => {
+        let links = linksOf(start['links']);
+        let at = property;
+        for (let hops = 0; hops <= everyPart.length + 1; hops += 1) {
+            const target = links[at];
+            const step = typeof target === 'string' ? /^#([A-Za-z_][\w-]*)\.([^.]+)/.exec(target) : null;
+            if (!step) return false;
+            if (step[1] === scope['name']) {
+                if (step[2] === name) return true;
+                links = linksOf(scope['links']);
+            } else {
+                const next = everyPart.find((each) => each['name'] === step[1]);
+                if (!next) return false;
+                links = linksOf(next['links']);
+            }
+            at = step[2] as string;
+        }
+        return true;
+    };
     const naming = (part: Record<string, unknown>): Partial<LinkTarget> => (part['named'] === true ? {} : { name: { path: String(part['path']) + '.@id', value: String(part['suggested']) } });
     const fieldsOf = (binding: unknown): Record<string, unknown>[] => {
         const dataset = datasets.find((each) => each['binding'] === binding && each['kind'] === 'dataset');
@@ -156,7 +182,7 @@ export function linkGroups(scope: Record<string, unknown>, path: string, name: s
     for (const part of parts) {
         const records = list(part['records']).map((record) => record['name']);
         for (const each of list(part['properties'])) {
-            if (records.includes(each['name']) || !linkFits(name, property, each['type'])) continue;
+            if (records.includes(each['name']) || !linkFits(name, property, each['type']) || loops(part, String(each['name']))) continue;
             shown.push({ path: '#' + String(part['suggested']) + '.' + String(each['name']), part: String(part['label'] || part['name']), property: String(each['name']), ...naming(part) });
         }
     }
@@ -199,16 +225,55 @@ export function linkWrites(path: string, name: string, settings: Record<string, 
 
 /**
  * What Unlink writes, and the writes that take it back: the link removed, and the literal it replaced written again
- * (`kept`, which the inspector holds for the session); without one, the shape's default when the property is required
+ * (`kept`, which the inspector holds for the session). Without one, a property that must have a value gets one: a
+ * required property, or one whose `requiredWhen` holds for the node's settings (or the shape's defaults) while the
+ * property it names is not linked. That value is the shape's default, else an empty text for a content text. A
+ * property whose `requiredWhen` names the one unlinked is given one the same way when the unlink makes it required
+ * (an image's `_alt` once `decorative` falls back to false). Null when a value is needed and there is none (a
+ * currency with no default): Unlink is not offered, only Change. `properties` are the shape's
  */
-export function unlinkWrites(path: string, name: string, settings: Record<string, unknown>, property: LinkProperty, kept: unknown): { operations: LinkOperation[]; back: LinkOperation[] } {
+export function unlinkWrites(
+    path: string,
+    name: string,
+    settings: Record<string, unknown>,
+    properties: Record<string, LinkProperty>,
+    kept: unknown
+): { operations: LinkOperation[]; back: LinkOperation[] } | null {
     const key = path + '.<-' + name;
-    const value = kept !== undefined ? kept : property.required === true ? property.default : undefined;
+    const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    const after: Record<string, unknown> = { ...settings };
+    delete after['<-' + name];
+    // Whether a property must have a value on the node once the link is gone, and has none
+    const lacks = (each: string): boolean => {
+        const property = properties[each] || {};
+        if (each in after || typeof after['<-' + each] === 'string') return false;
+        if (property.required === true) return true;
+        const condition = property.requiredWhen;
+        if (condition === undefined || typeof after['<-' + condition.property] === 'string') return false;
+        const actual = condition.property in after ? after[condition.property] : (properties[condition.property] || {}).default;
+        return 'equals' in condition ? same(actual, condition.equals) : !same(actual, condition.notEquals);
+    };
+    // The value a property that lacks one gets: the shape's default, else an empty text for a content text
+    const fill = (each: string): unknown => {
+        const property = properties[each] || {};
+        if (property.default !== undefined) return property.default;
+        return each.startsWith('_') || property.kind === 'content' ? '' : undefined;
+    };
     const operations: LinkOperation[] = [{ op: 'remove', path: key }];
     const back: LinkOperation[] = [];
-    if (value !== undefined) {
-        operations.push({ op: 'set', path: path + '.' + name, value });
-        back.push({ op: 'remove', path: path + '.' + name });
+    if (kept !== undefined) after[name] = kept;
+    // The property itself, then the ones its value makes required (an image's _alt once decorative is unlinked)
+    const filled = [name, ...Object.keys(properties).filter((each) => each !== name && (properties[each] || {}).requiredWhen?.property === name)];
+    for (const each of filled) {
+        if (!lacks(each)) continue;
+        const value = fill(each);
+        if (value === undefined) return null;
+        after[each] = value;
+    }
+    for (const each of filled) {
+        if (!(each in after) || each in settings) continue;
+        operations.push({ op: 'set', path: path + '.' + each, value: after[each] });
+        back.push({ op: 'remove', path: path + '.' + each });
     }
     back.push({ op: 'set', path: key, value: settings['<-' + name] });
     return { operations, back };

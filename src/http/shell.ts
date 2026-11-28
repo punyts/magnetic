@@ -1284,6 +1284,8 @@ const magneticShell = {
         onRaised: (listener) => raisedListeners.push(listener),
         onReady: (listener) => readyListeners.push(listener),
         frame: () => (panel ? panel.frame() : null),
+        /** Runs a command of a node of the editor by its state path (focus on a control the inspector drew) */
+        command: (target, command, value) => { if (panel && ready) panel.command(target, command, value); },
         inspect: (query) => (panel ? panel.inspect(query) : Promise.resolve(undefined))
     }
 };

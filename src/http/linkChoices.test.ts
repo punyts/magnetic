@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describeLink, LINK_CHOICES_JS, linkFits, linkGroups, linkWrites, unlinkWrites } from './linkChoices.js';
 import { INSPECT_JS } from './inspect.js';
+import { textsOf } from './text.js';
 import type { LinkGroup } from './linkChoices.js';
 
 const HOME = '$.screens.home.children';
@@ -167,9 +168,9 @@ describe("The inspector's Link chooser", () => {
         const settings = { component: 'textField', '<-value': '$.data.draft.title' };
 
         // Act
-        const kept = unlinkWrites(FIELD, 'value', settings, { type: 'string', default: '' }, 'Draft');
-        const required = unlinkWrites(FIELD, 'value', settings, { type: 'string', required: true, default: 'none' }, undefined);
-        const plain = unlinkWrites(FIELD, 'value', settings, { type: 'string', default: '' }, undefined);
+        const kept = unlinkWrites(FIELD, 'value', settings, { value: { type: 'string', default: '' } }, 'Draft');
+        const required = unlinkWrites(FIELD, 'value', settings, { value: { type: 'string', required: true, default: 'none' } }, undefined);
+        const plain = unlinkWrites(FIELD, 'value', settings, { value: { type: 'string', default: '' } }, undefined);
 
         // Assert
         expect(kept).toEqual({
@@ -182,8 +183,72 @@ describe("The inspector's Link chooser", () => {
                 { op: 'set', path: `${FIELD}.<-value`, value: '$.data.draft.title' }
             ]
         });
-        expect(required.operations[1]).toEqual({ op: 'set', path: `${FIELD}.value`, value: 'none' });
+        expect(required?.operations[1]).toEqual({ op: 'set', path: `${FIELD}.value`, value: 'none' });
         expect(plain).toEqual({ operations: [{ op: 'remove', path: `${FIELD}.<-value` }], back: [{ op: 'set', path: `${FIELD}.<-value`, value: '$.data.draft.title' }] });
+    });
+
+    it('should unlink a property its requiredWhen requires, or one that names it, to its default, an empty text for content, or not at all', () => {
+        // Arrange
+        const image = { _alt: { type: 'string', kind: 'content', requiredWhen: { property: 'decorative', equals: false } }, decorative: { type: 'boolean', default: false } };
+        const money = {
+            format: { type: 'string', default: 'number' },
+            currency: { type: 'string', requiredWhen: { property: 'format', equals: 'currency' } },
+            unit: { type: 'string', default: 'EUR', requiredWhen: { property: 'format', equals: 'currency' } }
+        };
+        const linkedAlt = { component: 'image', '<-_alt': '$.data.draft.title' };
+
+        // Act
+        const alt = unlinkWrites(FIELD, '_alt', linkedAlt, image, undefined);
+        const decorative = unlinkWrites(FIELD, '_alt', { ...linkedAlt, decorative: true }, image, undefined);
+        const currency = unlinkWrites(FIELD, 'currency', { component: 'numberField', format: 'currency', '<-currency': '$.data.draft.title' }, money, undefined);
+        const keptCurrency = unlinkWrites(FIELD, 'currency', { component: 'numberField', format: 'currency', '<-currency': '$.data.draft.title' }, money, 'USD');
+        const unit = unlinkWrites(FIELD, 'unit', { component: 'numberField', format: 'currency', '<-unit': '$.data.draft.title' }, money, undefined);
+        const linkedFormat = unlinkWrites(FIELD, 'currency', { component: 'numberField', '<-format': '$.data.draft.title', '<-currency': '$.data.draft.title' }, money, undefined);
+        const unlinkedDecorative = unlinkWrites(FIELD, 'decorative', { component: 'image', '<-decorative': '$.data.draft.read' }, image, undefined);
+        const notCurrency = unlinkWrites(FIELD, 'currency', { component: 'numberField', '<-currency': '$.data.draft.title' }, money, undefined);
+
+        // Assert
+        expect(alt?.operations).toEqual([
+            { op: 'remove', path: `${FIELD}.<-_alt` },
+            { op: 'set', path: `${FIELD}._alt`, value: '' }
+        ]);
+        expect(decorative?.operations).toEqual([{ op: 'remove', path: `${FIELD}.<-_alt` }]);
+        expect(currency).toBeNull();
+        expect(keptCurrency?.operations[1]).toEqual({ op: 'set', path: `${FIELD}.currency`, value: 'USD' });
+        expect(unit?.operations[1]).toEqual({ op: 'set', path: `${FIELD}.unit`, value: 'EUR' });
+        expect(linkedFormat?.operations).toEqual([{ op: 'remove', path: `${FIELD}.<-currency` }]);
+        expect(unlinkedDecorative?.operations).toEqual([
+            { op: 'remove', path: `${FIELD}.<-decorative` },
+            { op: 'set', path: `${FIELD}._alt`, value: '' }
+        ]);
+        expect(notCurrency?.operations).toEqual([{ op: 'remove', path: `${FIELD}.<-currency` }]);
+    });
+
+    it("should not offer a part's property whose links lead back to the property being linked", () => {
+        // Arrange: c's value links a's, which links b's own; d's value links b's label, which links e's
+        const scope = {
+            ...SCOPE,
+            name: 'b',
+            links: { label: '#e.value' },
+            parts: [
+                { name: 'a', named: true, suggested: 'a', path: `${HOME}.a`, label: 'A', inRow: false, records: [], properties: [{ name: 'value', type: 'string' }], links: { value: '#b.value' } },
+                { name: 'c', named: true, suggested: 'c', path: `${HOME}.c`, label: 'C', inRow: false, records: [], properties: [{ name: 'value', type: 'string' }], links: { value: '#a.value' } },
+                { name: 'd', named: true, suggested: 'd', path: `${HOME}.d`, label: 'D', inRow: false, records: [], properties: [{ name: 'value', type: 'string' }], links: { value: '#b.label' } },
+                { name: 'e', named: true, suggested: 'e', path: `${HOME}.e`, label: 'E', inRow: false, records: [], properties: [{ name: 'value', type: 'string' }], links: { value: '$.data.draft.title' } }
+            ]
+        };
+
+        // Act
+        const offered = linkGroups(scope, `${HOME}.b`, 'value', { type: 'string' }).flatMap((group) => group.targets.map((target) => target.path));
+        const forLabel = linkGroups(scope, `${HOME}.b`, 'label', { type: 'string' }).flatMap((group) => group.targets.map((target) => target.path));
+
+        // Assert
+        expect(offered).not.toContain('#a.value');
+        expect(offered).not.toContain('#c.value');
+        expect(offered).toContain('#d.value');
+        expect(offered).toContain('#e.value');
+        expect(forLabel).not.toContain('#d.value');
+        expect(forLabel).toContain('#a.value');
     });
 
     it("should say where a link reads from: a row's field, a selected record, a binding, one record, a part and the connection", () => {
@@ -196,6 +261,23 @@ describe("The inspector's Link chooser", () => {
         expect(describeLink('#title.value', SCOPE)).toEqual({ kind: 'part', part: 'Title', property: 'value' });
         expect(describeLink('$.runtime.sync.waiting', SCOPE)).toEqual({ kind: 'sync', which: 'waiting' });
         expect(describeLink('$.runtime.requests.save', SCOPE)).toEqual({ kind: 'other', text: '$.runtime.requests.save' });
+    });
+
+    it("should word a refused link to what is no longer there, and leave another refusal's message as it is", () => {
+        // Arrange: the page script's own refusalText, with the English texts
+        const start = INSPECT_JS.indexOf('function refusalText');
+        const text = INSPECT_JS.slice(start, INSPECT_JS.indexOf('async function sendNodes', start));
+        const refusalText = runInNewContext(`(${text.trim()})`, { T: textsOf('en'), fill: (template: string) => template }) as (error: unknown, operations: unknown[]) => string;
+        const missing = { code: 'SUI-LINK-MISSING', message: 'Link target x is missing', statePath: `${FIELD}` };
+        const link = [{ op: 'set', path: `${FIELD}.<-value`, value: '#gone.value' }];
+
+        // Act
+        const worded = refusalText(missing, link);
+        const elsewhere = refusalText(missing, [{ op: 'set', path: `${FIELD}.value`, value: 'x' }]);
+
+        // Assert
+        expect(worded).toBe('What this links to is no longer there');
+        expect(elsewhere).toBe('Link target x is missing');
     });
 
     it('should be the same functions in the page script, which holds their text', () => {

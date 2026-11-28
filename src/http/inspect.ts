@@ -156,6 +156,10 @@ let linkGroupKeys = [];
 let linkTargets = [];
 /** The literal each link replaced this session, by the property's path: what Unlink writes back */
 const keptLiterals = new Map();
+/** The properties (<node path>.<name>) whose Unlink is being written */
+const unlinking = new Set();
+/** The fields panel as last drawn, so a control in it can be found to take the focus */
+let drawnFields = null;
 /**
  * The words for the library's common events (text.ts); any other event is shown through its name in words. An alias
  * (changed, submitted) has its event's words only on a component that does not have that event too
@@ -201,7 +205,7 @@ function nodeLabel(node) { return node.component + ' · ' + lastKey(node.path); 
 async function getJson(path) {
     const response = await fetch(base + path);
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.message || T['inspect.requestFailed']);
+    if (!response.ok) throw Object.assign(new Error(body.message || T['inspect.requestFailed']), { status: response.status });
     return body;
 }
 
@@ -689,10 +693,11 @@ function withLink(field, index, label) {
 }
 
 /**
- * A linked property: what it reads from in words, then Change and Unlink. A link to the row chosen in a list says it
- * is empty until one is chosen; a linked text says it is not translated (a locale may not set a linked property)
+ * A linked property: what it reads from in words, then Change and Unlink. Unlink is left out when the property must
+ * have a value and there is none to write back (unlinkWrites). A link to the row chosen in a list says it is empty
+ * until one is chosen; a linked text says it is not translated (a locale may not set a linked property)
  */
-function linkedLine(index, name, label, target, scope) {
+function linkedLine(index, name, label, target, scope, unlinkable) {
     const children = {
         linkedTo: { component: 'text', _text: fill(T['inspect.linkedTo'], { label, target: linkWords(target, scope) }) },
         buttons: {
@@ -701,7 +706,7 @@ function linkedLine(index, name, label, target, scope) {
             layout: { type: 'row', gap: 'sm' },
             children: {
                 change: { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.linkChange'], '@id': 'link' + index },
-                unlink: { component: 'button', variant: 'soft', size: 'sm', icon: 'x', _title: T['inspect.unlink'], '@id': 'unlink' + index }
+                ...(unlinkable && { unlink: { component: 'button', variant: 'soft', size: 'sm', icon: 'x', _title: T['inspect.unlink'], '@id': 'unlink' + index } })
             }
         }
     };
@@ -711,14 +716,18 @@ function linkedLine(index, name, label, target, scope) {
 }
 
 /**
- * The Link chooser in place of a property's field: From, then Field once a group is chosen, and Cancel. With no group
- * it says the app has no data yet, with Open Statenet, and, when the screen has no list or table, to place one
+ * The Link chooser in place of a property's field: From, Field (open once a group is chosen) and Cancel, always in
+ * that order: the editor's store keeps the keys of a panel written again in their places and adds new ones last. With
+ * no group, an app with no dataset is told it has no data yet, with Open Statenet, and, when the screen has no list or
+ * table, to place one; an app that has data is told nothing in it fits the property
  */
 function linkChooser(label, groups, scope, path) {
     const children = { linkTitle: { component: 'text', textRole: 'label', _text: label } };
     linkGroupKeys = groups.map((group) => group.key);
     linkTargets = [];
-    if (groups.length === 0) {
+    if (groups.length === 0 && ((scope && scope.datasets) || []).length > 0) {
+        children.noData = { component: 'text', _text: fill(T['inspect.nothingFits'], { label }) };
+    } else if (groups.length === 0) {
         const tree = (at) => (/^\$\.(app|screens\.[^.]+)/.exec(at) || [])[1];
         const hasList = ((scope && scope.parts) || []).some((part) => tree(part.path) === tree(path) && Array.isArray(part.records) && part.records.length > 0);
         children.noData = { component: 'text', _text: T['inspect.noData'] };
@@ -734,28 +743,60 @@ function linkChooser(label, groups, scope, path) {
             value: at < 0 ? UNSET : 'g' + at,
             '@id': 'linkFrom'
         };
-        if (at >= 0) {
-            linkTargets = groups[at].targets;
-            // A key of its own per group: the choice of another group is another field, with nothing chosen
-            children['linkField' + at] = {
-                component: 'selectField',
-                size: 'sm',
-                _label: T['inspect.linkField'],
-                options: { [UNSET]: { _label: '…' }, ...Object.fromEntries(linkTargets.map((target, index) => ['t' + index, { _label: targetWords(target) }])) },
-                value: UNSET,
-                '@id': 'linkField'
-            };
-        }
+        linkTargets = at >= 0 ? groups[at].targets : [];
+        // One key whatever the group: written again for another group, it holds that group's fields with nothing chosen
+        children.linkField = {
+            component: 'selectField',
+            size: 'sm',
+            _label: T['inspect.linkField'],
+            options: { [UNSET]: { _label: '…' }, ...Object.fromEntries(linkTargets.map((target, index) => ['t' + index, { _label: targetWords(target) }])) },
+            value: UNSET,
+            disabled: at < 0,
+            '@id': 'linkField'
+        };
     }
     children.linkCancel = { component: 'button', variant: 'soft', size: 'sm', _title: T['screens.cancel'], '@id': 'linkCancel' };
     return { component: 'panel', padding: 'none', bordered: true, children };
 }
 
-/** Opens the Link chooser of a property of the selected part in place of its field */
+/**
+ * Moves the focus to a control of a property's row, by its keys below the row (['linkFrom']), when a redraw took
+ * away the control that had it; true when the control is there
+ */
+function focusIn(name, steps) {
+    const index = fieldNames.indexOf(name);
+    const at = editor.pathOf('propertyFields');
+    if (index < 0 || !at || !editor.command || !drawnFields) return false;
+    let node = drawnFields;
+    for (const step of ['f' + index, ...steps]) node = node && node.children ? node.children[step] : undefined;
+    if (!node) return false;
+    editor.command(at + '.children.f' + index + steps.map((step) => '.children.' + step).join(''), 'focus');
+    return true;
+}
+
+/** After a link, an Unlink or a Cancel: the focus goes to the property's Change button, else its Link button */
+function focusProperty(name) {
+    if (!focusIn(name, ['buttons', 'change'])) focusIn(name, ['link']);
+}
+
+/** Opens the Link chooser of a property of the selected part in place of its field, with the focus on From */
 function openLink(name) {
     if (!selected || name === undefined) return;
     linking = { path: selected.path, name, group: null };
     writeFields(fieldsOf(selected.info));
+    if (!focusIn(name, ['linkFrom'])) focusIn(name, ['dataOpen']);
+}
+
+/** Closes an open Link chooser, with the focus back on the property's own buttons; true when one was open */
+function closeLink() {
+    if (!linking) return false;
+    const name = linking.name;
+    linking = null;
+    if (selected) {
+        writeFields(fieldsOf(selected.info));
+        focusProperty(name);
+    }
+    return true;
 }
 
 /**
@@ -771,25 +812,36 @@ async function applyLink(target) {
     if (!group) return;
     const settings = node.info.settings || {};
     const writes = linkWrites(node.path, name, settings, group, target);
+    // The literal the link replaces is what Unlink writes back; with none, a literal of an earlier link goes too
     if (name in settings) keptLiterals.set(node.path + '.' + name, settings[name]);
+    else keptLiterals.delete(node.path + '.' + name);
     linking = null;
     if (await writeNodes(writes.operations, { what: fill(T['inspect.link'], { label: labelFor(name) }), operations: writes.back })) await reread(true);
     else if (selected === node) writeFields(fieldsOf(node.info));
+    if (selected === node) focusProperty(name);
 }
 
-/** Takes a property's link away: the literal it replaced this session comes back, else a required property's default */
+/**
+ * Takes a property's link away: the literal it replaced this session comes back, else the value a property that must
+ * have one gets (unlinkWrites). The literal stays kept, so after Undo puts the link back Unlink writes it again. A
+ * second press while the first is being written does nothing
+ */
 async function unlinkProperty(name) {
     if (!selected || name === undefined) return;
     const node = selected;
+    const at = node.path + '.' + name;
     const settings = node.info.settings || {};
-    if (typeof settings['<-' + name] !== 'string') return;
-    const shape = (node.info.component && node.info.component.properties[name]) || {};
-    const kept = keptLiterals.get(node.path + '.' + name);
-    const writes = unlinkWrites(node.path, name, settings, shape, kept);
-    if (await writeNodes(writes.operations, { what: fill(T['inspect.unlinkWhat'], { label: labelFor(name) }), operations: writes.back })) {
-        keptLiterals.delete(node.path + '.' + name);
-        await reread(true);
+    if (unlinking.has(at) || typeof settings['<-' + name] !== 'string') return;
+    const properties = (node.info.component && node.info.component.properties) || {};
+    const writes = unlinkWrites(node.path, name, settings, properties, keptLiterals.get(at));
+    if (!writes) return;
+    unlinking.add(at);
+    try {
+        if (await writeNodes(writes.operations, { what: fill(T['inspect.unlinkWhat'], { label: labelFor(name) }), operations: writes.back })) await reread(true);
+    } finally {
+        unlinking.delete(at);
     }
+    if (selected === node) focusProperty(name);
 }
 
 /** The Undo button: what it shows while there is a step to take back */
@@ -1128,7 +1180,7 @@ function fieldsOf(info) {
         const value = name in settings ? settings[name] : shape.default;
         const on = { '@id': 'prop' + index };
         if (linking && linking.path === info.path && linking.name === name) children[key] = linkChooser(label, linkGroups(scope || {}, info.path, name, shape), scope, info.path);
-        else if (typeof linked === 'string') children[key] = linkedLine(index, name, label, linked, scope);
+        else if (typeof linked === 'string') children[key] = linkedLine(index, name, label, linked, scope, unlinkWrites(info.path, name, settings, properties, keptLiterals.get(info.path + '.' + name)) !== null);
         // The line keys its text field, as withLink does: a part drawn again keeps its children in their order only when the keys are the same
         else if (linkDrawn(shape) === 'line') children[key] = { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center' }, children: { field: { component: 'text', placement: { grow: 1 }, _text: fill(T['inspect.notLinked'], { label }) }, link: linkButton(index, label) } };
         else if (name === 'screen' && settings.component === 'link' && scope) {
@@ -1277,6 +1329,7 @@ function changePlacement(name, value, wait) {
 
 /** Fills the editor's propertyFields panel, wherever the editor keeps it */
 function writeFields(node) {
+    drawnFields = node;
     const at = editor.pathOf('propertyFields');
     if (at) editor.write([{ path: at, value: node }]);
 }
@@ -1364,16 +1417,26 @@ async function select(pathOrPaths) {
     const paths = Array.isArray(pathOrPaths) ? pathOrPaths : [pathOrPaths];
     let read;
     let path;
-    for (const each of paths) {
-        try {
-            read = await readNode(each);
-            path = each;
-            break;
-        } catch (error) {
-            if (each === paths[paths.length - 1]) says(error.message, true);
+    try {
+        await shell.written();
+        // Each path alone first (a part the document does not hold answers 404); what it may name only for the one found
+        let found;
+        for (const each of paths) {
+            try {
+                found = await getJson('/node?path=' + encodeURIComponent(each));
+                path = each;
+                break;
+            } catch (error) {
+                if (error.status !== 404 || each === paths[paths.length - 1]) throw error;
+            }
         }
+        const scope = await getJson('/scope?path=' + encodeURIComponent(path));
+        shell.revised(Math.min(found.revision, scope.revision));
+        read = { info: found, scope };
+    } catch (error) {
+        says(error.message, true);
+        return;
     }
-    if (!read) return;
     const info = read.info;
     if (naming && naming.path !== path) naming = null;
     if (draft && draft.path !== path) draft = null;
@@ -1629,7 +1692,7 @@ function onPressed(name) {
     if (link) { openLink(fieldNames[Number(link[1])]); return; }
     const unlink = /^unlink(\d+)$/.exec(name);
     if (unlink) { void unlinkProperty(fieldNames[Number(unlink[1])]); return; }
-    if (name === 'linkCancel') { linking = null; if (selected) writeFields(fieldsOf(selected.info)); return; }
+    if (name === 'linkCancel') { closeLink(); return; }
     if (name === 'dataOpen') { linking = null; if (shell.showView) shell.showView('statenet'); return; }
     const place = /^namePlace(\d+)$/.exec(name);
     if (place && placePaths[Number(place[1])]) { void select(placePaths[Number(place[1])]); return; }
@@ -1671,6 +1734,7 @@ function onRaised(report) {
         if (!selected || !linking || key === undefined || key === linking.group) return;
         linking.group = key;
         writeFields(fieldsOf(selected.info));
+        focusIn(linking.name, ['linkField']);
         return;
     }
     if (name === 'linkField') {
@@ -1746,15 +1810,19 @@ function addSelectedToChat() {
 
 /** The person is typing: the key's own target, inside any app's shadow DOM, is a field */
 function typing(event) { const target = event.composedPath()[0]; return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)); }
-// Escape lets go of what is being placed, then of the selection
+// Escape lets go of what is being placed, then closes an open Link chooser, then lets go of the selection
 function letGo() {
     if (placing) { stopPlacing(T['inspect.cancelled']); return true; }
+    if (closeLink()) return true;
     if (selected) { unselect(); return true; }
     return false;
 }
 shell.onEscape(letGo);
 document.addEventListener('keydown', (event) => {
-    if (!shell.editing() || event.ctrlKey || event.metaKey || typing(event)) return;
+    if (!shell.editing() || event.ctrlKey || event.metaKey) return;
+    // Escape closes an open Link chooser also from its From or Field, which hold the focus while it is open
+    if (event.key === 'Escape' && closeLink()) { event.preventDefault(); return; }
+    if (typing(event)) return;
     if (event.key === 'Escape') {
         if (shell.escape()) event.preventDefault();
         return;

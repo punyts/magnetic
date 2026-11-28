@@ -355,12 +355,15 @@ workspace, and stops when you sign out of that browser.
     each list or table of the screen that selects at most one row; each binding of the app by its dataset's name;
     Parts of this screen; The connection), and **Field**, which writes the link (`<-`) at once. A link to the row
     chosen in a list also names the list and sets its `selectable` to `single` in the same write. A property
-    `SUI-LINK-OWN` watches (`hidden`, `open`, a shared look) is offered the parts of the screen only. With
-    nothing to link to, the chooser says the app has no data yet with **Open Statenet**, and to place a list when the
-    screen has none. A linked property is a line saying what it reads from ("Value: Selected in list › title",
+    `SUI-LINK-OWN` watches (`hidden`, `open`, a shared look) is offered the parts of the screen only, and a part's
+    property whose links lead back to the property is never offered. With nothing to link to, the chooser says the
+    app has no data yet with **Open Statenet**, and to place a list when the screen has none; an app with data is
+    told nothing in it fits. Link moves the focus to From, a group chosen to Field, and Escape closes the chooser
+    and keeps the selection. A linked property is a line saying what it reads from ("Value: Selected in list › title",
     "Items: books › All records") with **Change** and **Unlink**, "Empty until a row is chosen" under a link to the
     chosen row and "A linked text is not translated" under a linked text. Unlink writes back the literal the link
-    replaced this session, else a required property's default. The choices are `src/http/linkChoices.ts`, which
+    replaced this session, else the default of a property that is required (or that its `requiredWhen` requires),
+    else an empty text for content; a property with no value to write back offers Change only. The choices are `src/http/linkChoices.ts`, which
     is also the page's code; `src/http/linkSweep.test.ts` links every property of every component of the library
     to every target offered and finds no error or warning. A part whose component has a `press` event (a
     button, a link) starts with **When pressed**: the actions of the press in order (the node's `on.press`), each a
