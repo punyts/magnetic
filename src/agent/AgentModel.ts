@@ -12,6 +12,25 @@ export interface ModelListener {
     note(delta: string): void;
 }
 
+/** What a request that failed or was stopped had streamed: the model and the usage of its answer so far */
+export interface PartialAnswer {
+    readonly model: string;
+    readonly usage: ModelMessage['usage'];
+}
+
+const partials = new WeakMap<object, PartialAnswer>();
+
+/** Marks the error a request rejected with with what it had streamed, which the API bills */
+export function withPartialAnswer<T>(error: T, partial: PartialAnswer): T {
+    if (typeof error === 'object' && error !== null) partials.set(error, partial);
+    return error;
+}
+
+/** What the request that rejected with this error had streamed, if it had started an answer */
+export function partialAnswerOf(error: unknown): PartialAnswer | undefined {
+    return typeof error === 'object' && error !== null ? partials.get(error) : undefined;
+}
+
 /**
  * One request to the model, streamed. The port the agent loop talks to, so tests can play recorded answers instead
  * of calling the API
@@ -34,6 +53,12 @@ export class ClaudeModel implements AgentModel {
         const stream = this.client.beta.messages.stream(params, { signal });
         stream.on('text', (delta) => listener.text(delta));
         stream.on('thinking', (delta) => listener.note(delta));
-        return stream.finalMessage();
+        try {
+            return await stream.finalMessage();
+        } catch (error) {
+            // The usage of the answer so far: its input from the start, its output as of the last usage the stream sent
+            const snapshot = stream.currentMessage;
+            throw snapshot === undefined ? error : withPartialAnswer(error, { model: snapshot.model, usage: snapshot.usage });
+        }
     }
 }

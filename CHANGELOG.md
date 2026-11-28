@@ -1,6 +1,19 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: requests are priced as Anthropic bills them.**
+  - Checked against the pricing page on 2026-11-28: Sonnet 5.5 cache reads cost $0.10 per million tokens, not $0.20;
+    Haiku 5.5 costs $0.50 / $2.50 per million input / output tokens ($0.05 cache reads, $0.625 cache writes) for a
+    prompt over 100,000 tokens, counting its input, cache reads and cache writes (`ModelPrice.longPrompt`). Opus 5.5
+    and web search ($10 per 1,000) were right. Nobody is credited for earlier Sonnet turns.
+  - `costOf` prices a request with `usage.iterations` as the sum of its iterations, each at its own model (an entry
+    with no model at the request's), so a fallback is charged for the declined attempt and the fallback model's
+    answer. Web searches are added once, from `server_tool_use`.
+  - A request that fails or is stopped is charged for what it streamed: `ClaudeModel` marks the error with the
+    stream's usage so far (`withPartialAnswer`, read with `partialAnswerOf`), and the turn charges it.
+  - Tests: "should keep each model's prices as the pricing page lists them", "should price a Haiku request whose
+    prompt passes 100,000 tokens …" and "should price a request with iterations as the sum of them …" in
+    `src/agent/Budgets.test.ts`; "the charge of each request" in `src/agent/AgentTurns.test.ts`.
 - **The next turn knows what the last one did, and the editor offers Continue after a limit.**
   - The first message of a turn holds `<last_turn outcome="…">` after the earlier chat: one line per tool call of the
     last agent entry (name, summary, ok or failed) and its closing message. After a `limit` or `stopped` outcome the

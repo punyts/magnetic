@@ -2,14 +2,24 @@ import { report } from '@punyts/core';
 import type { Database } from '@punyts/stateui-pg';
 import { betaPlaceOf, betaTaken } from '../beta/Beta.js';
 
-/** The tokens of one model request, as the Claude API reports them in `usage` */
-export interface TokenUsage {
+/** The tokens of one sampling of a request: the request itself, or one entry of its `usage.iterations` */
+export interface IterationTokens {
     readonly input_tokens: number;
     readonly output_tokens: number;
     readonly cache_creation_input_tokens?: number | null;
     readonly cache_read_input_tokens?: number | null;
+}
+
+/** The tokens of one model request, as the Claude API reports them in `usage` */
+export interface TokenUsage extends IterationTokens {
     /** The server tools the request ran; web searches are billed apart from tokens */
     readonly server_tool_use?: { readonly web_search_requests?: number | null } | null;
+    /**
+     * Each sampling the request billed, when it had more than the one that answered: a declined attempt and the
+     * fallback model's answer (`fallback_message`), the turns of a server tool loop, a compaction. Each names its
+     * model, or none for the request's own
+     */
+    readonly iterations?: ReadonlyArray<IterationTokens & { readonly type: string; readonly model?: string | null }> | null;
 }
 
 /** Dollars per million tokens */
@@ -19,32 +29,43 @@ export interface ModelPrice {
     readonly cacheRead: number;
     /** A five-minute cache write */
     readonly cacheWrite: number;
+    /** Prices for a prompt longer than `above` tokens (its input, cache reads and cache writes together), when they differ */
+    readonly longPrompt?: { readonly above: number; readonly price: Omit<ModelPrice, 'longPrompt'> };
 }
 
-/** The first-party prices of the models Magnetic offers */
+/**
+ * The first-party prices of the models Magnetic offers, from Anthropic's pricing page
+ * (https://platform.claude.com/docs/en/about-claude/pricing, checked 2026-11-28). Only Haiku 5.5 has a long-prompt tier
+ */
 export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
     'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-    'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
-    'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }
+    'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+    'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125, longPrompt: { above: 100_000, price: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 } } }
 };
 
 /** Dollars per web search (`web_search`), on top of the tokens its results add: $10 per 1,000 */
 export const WEB_SEARCH_PRICE = 0.01;
 
+/** What the tokens of one sampling cost on a model: a model without a price is priced as the dearest one */
+function tokensCost(model: string, tokens: IterationTokens): number {
+    const listed = MODEL_PRICES[model] ?? (MODEL_PRICES['claude-opus-5-5'] as ModelPrice);
+    const cacheWrite = tokens.cache_creation_input_tokens ?? 0;
+    const cacheRead = tokens.cache_read_input_tokens ?? 0;
+    const prompt = tokens.input_tokens + cacheWrite + cacheRead;
+    const price = listed.longPrompt !== undefined && prompt > listed.longPrompt.above ? listed.longPrompt.price : listed;
+    return (tokens.input_tokens * price.input + tokens.output_tokens * price.output + cacheWrite * price.cacheWrite + cacheRead * price.cacheRead) / 1_000_000;
+}
+
 /**
- * What one request cost, in dollars: its tokens, and its web searches. A model without a price is priced as the
- * dearest one, so a budget never runs long. Fetched pages are input tokens and cost nothing more
+ * What one request cost, in dollars: its tokens, and its web searches. A request with `usage.iterations` is the sum of
+ * its samplings, each at its own model's prices (a fallback: the declined attempt at the requested model's, the answer
+ * at the fallback model's), since the top-level counts of a fallback cover only the attempt that answered. A model without a price
+ * is priced as the dearest one, so a budget never runs long. Fetched pages are input tokens and cost nothing more
  */
 export function costOf(model: string, usage: TokenUsage): number {
-    const price = MODEL_PRICES[model] ?? MODEL_PRICES['claude-opus-5-5'] as ModelPrice;
-    return (
-        (usage.input_tokens * price.input +
-            usage.output_tokens * price.output +
-            (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +
-            (usage.cache_read_input_tokens ?? 0) * price.cacheRead) /
-            1_000_000 +
-        (usage.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_PRICE
-    );
+    const iterations = usage.iterations ?? [];
+    const tokens = iterations.length === 0 ? tokensCost(model, usage) : iterations.reduce((sum, iteration) => sum + tokensCost(iteration.model ?? model, iteration), 0);
+    return tokens + (usage.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_PRICE;
 }
 
 export interface BudgetLimits {

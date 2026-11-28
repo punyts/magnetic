@@ -1,10 +1,11 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { report as reportCategory } from '@punyts/core';
 import type { ToolOutcome, UiToolDefinition } from '@punyts/stateui-mcp';
+import { partialAnswerOf } from './AgentModel.js';
 import type { AgentModel, ModelMessage, ModelRequest } from './AgentModel.js';
 import { msSince } from '../server/reporting.js';
 import { costOf } from './Budgets.js';
-import type { Budgets } from './Budgets.js';
+import type { Budgets, TokenUsage } from './Budgets.js';
 import type { ChatEntry, Chats, ToolLine, TurnOutcome } from './Chats.js';
 import { WEB_INSTRUCTIONS } from './instructions.js';
 import { describeWebResult, hostOf, NO_WEB, WEB_TOOL_NAMES, webErrorOf, webTools } from './webTools.js';
@@ -403,6 +404,13 @@ export class AgentTurns {
             }
         };
 
+        /** Prices a request from its usage and charges it to the person, in the ledger of the app's workspace */
+        const charge = async (model: string, usage: TokenUsage): Promise<void> => {
+            const spent = costOf(model, usage);
+            cost += spent;
+            await budgets.charge(userId, spent, { workspaceId: app.workspaceId ?? userId, appId: app.id, model, usage });
+        };
+
         try {
             const connections = this.options.connectionFacts === undefined ? undefined : await this.options.connectionFacts(app.workspaceId ?? userId).catch(() => undefined);
             // After a turn that reached a limit or was stopped, the app's layout as it was left, whether or not it was asked for
@@ -434,6 +442,9 @@ export class AgentTurns {
                     jsonRetries = 0;
                     reportCategory('magnetic.agent', 'Model answered', { appId: app.id, model: response.model, stop: response.stop_reason, ms: msSince(requestStarted) });
                 } catch (error) {
+                    // A request that failed or was stopped is billed for what it streamed
+                    const partial = partialAnswerOf(error);
+                    if (partial !== undefined) await charge(partial.model, partial.usage);
                     if (turnAbort.signal.aborted) break;
                     // With eager input streaming a tool input that is not JSON rejects the stream; that alone is retried,
                     // with a note asking for smaller inputs, as a large node tree is where a model breaks its JSON
@@ -446,9 +457,7 @@ export class AgentTurns {
                 }
                 if (response.container?.id !== undefined) container = response.container.id;
                 const content = echoable(response.content);
-                const spent = costOf(response.model, response.usage);
-                cost += spent;
-                await budgets.charge(userId, spent, { workspaceId: app.workspaceId ?? userId, appId: app.id, model: response.model, usage: response.usage });
+                await charge(response.model, response.usage);
                 if (spoken !== '') said.push(spoken);
                 serverBlocks(content);
                 // A spent budget ends the turn at once, so a hard limit is passed by one request at most

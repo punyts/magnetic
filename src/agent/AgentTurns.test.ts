@@ -1,5 +1,6 @@
 import type { ToolOutcome, UiToolDefinition } from '@punyts/stateui-mcp';
 import { describe, expect, it } from 'vitest';
+import { withPartialAnswer } from './AgentModel.js';
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from './AgentModel.js';
 import { AgentTurns, changesApp, CHECK_FAILED_NOTE, LIMIT_REACHED_NOTE } from './AgentTurns.js';
 import type { AgentEvent, TurnLimits } from './AgentTurns.js';
@@ -324,6 +325,63 @@ describe('AgentTurns', () => {
 
             // Assert
             expect(done).toMatchObject({ outcome: 'limit', message: 'The answer reached its length limit and was cut off. Continue, or ask again, to carry on.' });
+        });
+    });
+
+    describe('the charge of each request', () => {
+        it('should charge a request that failed for what it streamed', async () => {
+            // Arrange
+            const failed: Step = () => {
+                throw withPartialAnswer(new Error('overloaded'), { model: 'claude-opus-5-5', usage: { ...USAGE, output_tokens: 50 } as ModelMessage['usage'] });
+            };
+            const run = harness([failed]);
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done.outcome).toBe('failed');
+            expect(run.charges).toHaveLength(1);
+            expect(run.charges[0]?.dollars).toBeCloseTo((1000 * 4 + 50 * 20) / 1e6, 10);
+            expect(done.cost).toBeCloseTo(run.charges[0]?.dollars ?? 0, 10);
+        });
+
+        it('should charge a request that was stopped for what it streamed', async () => {
+            // Arrange
+            let stop: () => void = () => undefined;
+            const stopped: Step = (_params, _listener, signal) =>
+                new Promise((_resolve, reject) => {
+                    signal.addEventListener('abort', () => reject(withPartialAnswer(new Error('aborted'), { model: 'claude-opus-5-5', usage: USAGE as ModelMessage['usage'] })));
+                    stop();
+                });
+            const run = harness([stopped]);
+            stop = () => run.stop();
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done.outcome).toBe('stopped');
+            expect(run.charges.map((each) => each.detail.model)).toEqual(['claude-opus-5-5']);
+            expect(run.charges[0]?.dollars).toBeCloseTo((1000 * 4 + 200 * 20) / 1e6, 10);
+        });
+
+        it('should charge an answer a fallback model gave for both attempts, each at its own prices', async () => {
+            // Arrange
+            const usage = {
+                ...USAGE,
+                iterations: [
+                    { type: 'message', model: 'claude-opus-5-5', input_tokens: 1000, output_tokens: 10, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+                    { type: 'fallback_message', model: 'claude-sonnet-5-5', input_tokens: 1000, output_tokens: 200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+                ]
+            };
+            const run = harness([() => answer([{ type: 'text', text: 'Done.' }], 'end_turn', usage)]);
+
+            // Act
+            const done = await run.turn();
+
+            // Assert
+            expect(done.cost).toBeCloseTo((1000 * 4 + 10 * 20) / 1e6 + (1000 * 2 + 200 * 10) / 1e6, 10);
         });
     });
 

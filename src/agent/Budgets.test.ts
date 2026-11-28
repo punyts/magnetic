@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import { Budgets, costOf } from './Budgets.js';
+import { Budgets, costOf, MODEL_PRICES } from './Budgets.js';
 
 describe('Budgets', () => {
     let test: TestDatabase;
@@ -19,8 +19,57 @@ describe('Budgets', () => {
 
     it('should price a request by its tokens, cached ones included', () => {
         expect(costOf('claude-opus-5-5', { input_tokens: 1_000_000, output_tokens: 0 })).toBeCloseTo(4);
-        expect(costOf('claude-sonnet-5-5', { input_tokens: 0, output_tokens: 1_000_000, cache_read_input_tokens: 1_000_000 })).toBeCloseTo(10.2);
+        expect(costOf('claude-sonnet-5-5', { input_tokens: 0, output_tokens: 1_000_000, cache_read_input_tokens: 1_000_000 })).toBeCloseTo(10.1);
         expect(costOf('claude-unknown', { input_tokens: 1_000_000, output_tokens: 0 })).toBeCloseTo(4);
+    });
+
+    it("should keep each model's prices as the pricing page lists them", () => {
+        // Act
+        const prices = Object.fromEntries(Object.entries(MODEL_PRICES).map(([model, price]) => [model, price]));
+
+        // Assert
+        expect(prices).toEqual({
+            'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+            'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+            'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125, longPrompt: { above: 100_000, price: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 } } }
+        });
+    });
+
+    it('should price a Haiku request whose prompt passes 100,000 tokens, cache reads and writes counted, at the long-prompt prices', () => {
+        // Arrange
+        const short = { input_tokens: 40_000, output_tokens: 1_000, cache_read_input_tokens: 60_000 };
+        const long = { ...short, cache_creation_input_tokens: 1 };
+
+        // Act
+        const atShort = costOf('claude-haiku-5-5', short);
+        const atLong = costOf('claude-haiku-5-5', long);
+
+        // Assert
+        expect(atShort).toBeCloseTo((40_000 * 0.1 + 1_000 * 0.5 + 60_000 * 0.01) / 1e6, 10);
+        expect(atLong).toBeCloseTo((40_000 * 0.5 + 1_000 * 2.5 + 60_000 * 0.05 + 1 * 0.625) / 1e6, 10);
+    });
+
+    it('should price a request with iterations as the sum of them, each at its own model, and add its web searches', () => {
+        // Arrange: Opus 5.5 declined and another model answered; the top-level counts are the answer's alone
+        const usage = {
+            input_tokens: 2_000,
+            output_tokens: 500,
+            server_tool_use: { web_search_requests: 1 },
+            iterations: [
+                { type: 'message', model: 'claude-opus-5-5', input_tokens: 1_000, output_tokens: 100, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+                { type: 'fallback_message', model: 'claude-sonnet-5-5', input_tokens: 2_000, output_tokens: 500, cache_read_input_tokens: 10_000, cache_creation_input_tokens: 0 },
+                { type: 'compaction', input_tokens: 300, output_tokens: 30, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
+            ]
+        };
+
+        // Act
+        const dollars = costOf('claude-opus-5-5', usage);
+
+        // Assert
+        const opus = (1_000 * 4 + 100 * 20) / 1e6;
+        const sonnet = (2_000 * 2 + 500 * 10 + 10_000 * 0.1) / 1e6;
+        const compaction = (300 * 4 + 30 * 20) / 1e6;
+        expect(dollars).toBeCloseTo(opus + sonnet + compaction + 0.01, 10);
     });
 
     it('should add $10 for every 1,000 web searches to the price of a request, and keep the count in the ledger', async () => {

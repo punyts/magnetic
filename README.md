@@ -541,8 +541,13 @@ workspace, and stops when you sign out of that browser.
     after 10 minutes idle and the browser with the last one. `--agent-browser off` withholds them. The answer tools
     are withheld, as no logic waits for an agent here.
   - Each chat is kept in `chat_entry`, every entry; a turn reads the last 100.
-- **Budgets** (`Budgets`, a ledger of requests in `agent_request`). Each request is priced from its token counts, plus
-  $10 per 1,000 web searches (the count is kept in `web_searches`). A user may spend
+- **Budgets** (`Budgets`, a ledger of requests in `agent_request`). Each request is priced from its token counts at
+  the first-party prices (`MODEL_PRICES`: Opus 5.5 $4 / $20 per million input / output tokens, $0.20 cache reads, $5
+  cache writes; Sonnet 5.5 $2 / $10, $0.10, $2.50; Haiku 5.5 $0.10 / $0.50, $0.01, $0.125, and $0.50 / $2.50, $0.05,
+  $0.625 for a prompt over 100,000 tokens, its cache reads and writes counted), plus $10 per 1,000 web searches (the
+  count is kept in `web_searches`). A request with `usage.iterations` (a fallback, whose declined attempt the API also
+  bills) is the sum of its iterations, each at its own model's prices. A request that fails or is stopped is charged
+  for what it had streamed, from the stream's usage so far. A user may spend
   `--daily-budget` dollars per UTC day (default 1; `off` for none), `--user-allowance` dollars ever (a one-time
   allowance such as the beta's $5; default none), and the server `--monthly-budget` per UTC month (default 100).
   `--allowance-users` gives the allowance only to the first people to sign in; the others start with none and may
