@@ -1,4 +1,4 @@
-import { HISTORY_JS, UNDO_STEPS, overlayPath, recorded, redone, translationStep, undone } from './history.js';
+import { HISTORY_JS, UNDO_STEPS, linkBack, overlayPath, recorded, redone, translationStep, undone } from './history.js';
 import type { History, HistoryStep } from './history.js';
 import { INSPECT_JS } from './inspect.js';
 
@@ -78,6 +78,28 @@ describe('translationStep', () => {
         // Assert
         expect(changed).toEqual({ what: 'Title in German', forward: [{ language: 'de', writes: [write] }], back: [{ language: 'de', writes: [{ tree: 'home', op: 'set', path: 'root.children.title._text', value: 'Buch' }] }] });
         expect(added.back).toEqual([{ language: 'de', writes: [{ tree: 'home', op: 'remove', path: 'root.children.title._text' }] }]);
+    });
+});
+
+describe('linkBack', () => {
+    it('should write the node back first, then each translation the text held, one write per language', () => {
+        // Arrange
+        const operations = [{ op: 'remove' as const, path: '$.screens.home.children.echo.<-_text' }, { op: 'set' as const, path: '$.screens.home.children.echo._text', value: 'Echo' }];
+
+        // Act
+        const back = linkBack(operations, { de: 'Widerhall', fr: 'Écho', es: '' }, 'home', 'root.children.echo._text');
+
+        // Assert
+        expect(back).toEqual([
+            { operations },
+            { language: 'de', writes: [{ tree: 'home', op: 'set', path: 'root.children.echo._text', value: 'Widerhall' }] },
+            { language: 'fr', writes: [{ tree: 'home', op: 'set', path: 'root.children.echo._text', value: 'Écho' }] }
+        ]);
+    });
+
+    it('should be the node write alone for a text with no translations', () => {
+        // Act and Assert
+        expect(linkBack([], undefined, 'app', 'root._text')).toEqual([{ operations: [] }]);
     });
 });
 

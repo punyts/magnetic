@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Undo of a link puts the text's translations back.** Linking a text drops its translations (an overlay may not set a
+  linked property); the link's Undo step now writes the node back and then each translation the text held, one
+  Locale write per language (`linkBack` in `src/http/history.ts`), so the language comes back too when it held only
+  that text. Redo links it again. Tests: `src/http/history.test.ts` ("linkBack"), `e2e/inspector.spec.ts` ("Undo of a
+  link puts back the text's translations the link dropped").
 - **Undo in the inspector is many steps, with Redo.** A stack of the last 20 setting writes of the page (names,
   actions, links, unlinks and, new, Translations) each with its inverse; Redo makes an undone step again. A 409, a write
   the stack cannot invert (a property, layout or place), a revision the page did not write and a reload empty both.

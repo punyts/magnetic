@@ -808,6 +808,35 @@ test.describe('The inspector', () => {
         await expect(editor.app.getByText('Grace', { exact: true })).toBeVisible();
     });
 
+    test("Undo of a link puts back the text's translations the link dropped", async ({ page }) => {
+        // Arrange: a named field, and a text beside it translated into German
+        const parent = await withAbout(page, { name: { component: 'textField', '@id': 'name', _label: 'Name', value: 'Ada' }, echo: { component: 'text', _text: 'Echo' } });
+        const echo = `${parent}.children.echo`;
+        const translated = await page.request.post(`/edit/${editor.appId}/views/locale`, {
+            data: { revision: await revisionNow(page), language: 'de', writes: [{ tree: 'home', op: 'set', path: `root${echo.slice('$.screens.home'.length)}._text`, value: 'Widerhall' }] },
+            headers: { Origin: new URL(page.url()).origin }
+        });
+        expect(translated.status(), await translated.text()).toBe(200);
+        const germanOf = async (): Promise<unknown> => ((await (await page.request.get(`/edit/${editor.appId}/node?path=${encodeURIComponent(echo)}`)).json()) as { translations: Record<string, Record<string, string>> | null }).translations?.['_text']?.['de'];
+        await expect.poll(germanOf).toBe('Widerhall');
+        await select(page, 'Echo');
+
+        // Act: the text linked to the field drops its translation
+        await panel().getByRole('button', { name: 'Link Text to state', exact: true }).click();
+        await choice('From').selectOption({ label: 'Parts of this screen' });
+        await choice('Field').selectOption({ label: 'Name › Value' });
+        await expect(panel().getByText('Text: Name › Value', { exact: true })).toBeVisible();
+        await expect.poll(germanOf).toBeUndefined();
+        await panel().getByRole('button', { name: 'Undo: Link Text to state', exact: true }).click();
+
+        // Assert: the text is its own again, with its German translation back
+        await expect(panel().getByRole('textbox', { name: 'Text', exact: true })).toHaveValue('Echo');
+        await expect.poll(germanOf).toBe('Widerhall');
+        expect(await settingsOf(page, echo)).toEqual({ component: 'text', _text: 'Echo' });
+        await expect(panel().getByRole('textbox', { name: 'Text in German', exact: true })).toHaveValue('Widerhall');
+        await expect(panel().getByRole('button', { name: 'Redo: Link Text to state', exact: true })).toBeVisible();
+    });
+
     test('a property nothing in an app without data fits is told so, and Open Statenet shows the Statenet view', async ({ page }) => {
         // Arrange: a link in an app with no dataset: no record its Params could link to, and no list to link to the row
         // chosen in

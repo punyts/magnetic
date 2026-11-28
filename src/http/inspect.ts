@@ -979,7 +979,9 @@ async function applyLink(target) {
     if (name in settings) keptLiterals.set(node.path + '.' + name, settings[name]);
     else keptLiterals.delete(node.path + '.' + name);
     linking = null;
-    if (await writeNodes(writes.operations, { what: fill(T['inspect.link'], { label: labelFor(name) }), operations: writes.back })) await reread(true);
+    // The link drops the text's translations (an overlay may not set a linked property): Undo puts them back after it
+    const back = linkBack(writes.back, node.info.translations && node.info.translations[name], node.info.tree, overlayPath(node.path, node.info.tree) + '.' + name);
+    if (await writeNodes(writes.operations, { what: fill(T['inspect.link'], { label: labelFor(name) }), back })) await reread(true);
     else if (selected === node) writeFields(fieldsOf(node.info));
     if (selected === node) focusProperty(name);
 }

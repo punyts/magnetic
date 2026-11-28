@@ -75,5 +75,15 @@ export function translationStep(what: string, language: string, write: HistoryOp
     return { what, forward: [{ language, writes: [write] }], back: [{ language, writes: [back] }] };
 }
 
+/**
+ * The way back of a link of a text: the node write back (operations), then, per language, the translations the text
+ * held (translations, by language), which the link dropped and the text, a literal again, may hold once more. path is
+ * the text's path as an overlay names it, in tree
+ */
+export function linkBack(operations: readonly HistoryOperation[], translations: Readonly<Record<string, unknown>> | undefined, tree: string, path: string): HistoryWrite[] {
+    const held = Object.entries(translations || {}).filter((entry) => typeof entry[1] === 'string' && entry[1] !== '');
+    return [{ operations }, ...held.map(([language, value]) => ({ language, writes: [{ tree, op: 'set' as const, path, value }] }))];
+}
+
 /** The functions' text, for the page script */
-export const HISTORY_JS = `const UNDO_STEPS = ${UNDO_STEPS};\n${[recorded, undone, redone, overlayPath, translationStep].map((each) => each.toString()).join('\n')}\n`;
+export const HISTORY_JS = `const UNDO_STEPS = ${UNDO_STEPS};\n${[recorded, undone, redone, overlayPath, translationStep, linkBack].map((each) => each.toString()).join('\n')}\n`;
