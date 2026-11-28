@@ -3,7 +3,8 @@ import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startMagnetic } from '../server/startMagnetic.js';
 import type { RunningMagnetic } from '../server/startMagnetic.js';
-import { EDITOR, EDITOR_APP, EDITOR_FIELDS, EDITOR_HEARING, EDITOR_KEYS, EDITOR_PANES, EditorApps } from './EditorApp.js';
+import { LOCALE_APP } from '../locale/LocalePage.js';
+import { EDITOR, EDITOR_APP, EDITOR_FIELDS, EDITOR_HEARING, EDITOR_KEYS, EDITOR_PANES, EDITOR_VIEWS, EditorApps } from './EditorApp.js';
 import { textsOf } from '../http/text.js';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
 import { Stamps } from '../storage/Stamps.js';
@@ -84,6 +85,20 @@ describe("the editor's data", () => {
         expect(EDITOR_HEARING['continue.press']).toEqual({ name: 'continue' });
         expect(EDITOR.own[EDITOR_FIELDS['noContinue'] as string]).toEqual(['continue.hidden']);
         expect(['de', 'fr', 'es'].map((language) => textsOf(language as 'de')['shell.continue'])).toEqual(['Weiter', 'Continuer', 'Continuar']);
+    });
+
+    it('should offer the Locale view in the selector and place its page on the stage, shown by its own hidden', () => {
+        // Arrange
+        const t = textsOf('en');
+
+        // Act
+        const definition = EDITOR.definition() as unknown as Record<string, unknown>;
+
+        // Assert
+        expect(EDITOR_VIEWS).toEqual(['screens', 'statenet', 'theme', 'logic', 'locale']);
+        expect(EDITOR_PANES['localeHidden']).toBe('localePane');
+        expect(EDITOR.own[EDITOR_FIELDS['localeHidden'] as string]).toEqual(['localePane.hidden']);
+        expect(JSON.stringify(definition)).toContain(JSON.stringify({ component: 'embeddedApp', app: LOCALE_APP, live: true, fill: true, _label: t['shell.view.locale'] }).slice(1, -1));
     });
 
     it("should take each pane's flag to the pane's own hidden by its id", () => {

@@ -2,6 +2,7 @@ import { escapeHtml } from '@punyts/stateui-mcp';
 import { FAVICON_LINK } from './logo.js';
 import { htmlOpen, schemeCss } from './pages.js';
 import type { PageLook } from './pages.js';
+import { LOCALE_APP } from '../locale/LocalePage.js';
 import { LOGIC_APP } from '../logic/LogicPage.js';
 import { SCREENS_APP } from '../screens/ScreensPage.js';
 import { SIDE_APP } from '../side/SidePage.js';
@@ -196,7 +197,8 @@ const PLACED_PAGES = {
     [${JSON.stringify(SCREENS_APP)}]: { url: '/assets/screens.json', title: T['screens.board'], keys: ['escape'] },
     [${JSON.stringify(STATENET_APP)}]: { url: '/assets/statenet.json', title: T['shell.view.statenet'] },
     [${JSON.stringify(THEME_APP)}]: { url: '/assets/theme.json', title: T['shell.view.theme'] },
-    [${JSON.stringify(LOGIC_APP)}]: { url: '/assets/logic.json', title: T['shell.view.logic'] }
+    [${JSON.stringify(LOGIC_APP)}]: { url: '/assets/logic.json', title: T['shell.view.logic'] },
+    [${JSON.stringify(LOCALE_APP)}]: { url: '/assets/locale.json', title: T['shell.view.locale'] }
 };
 const BOARD_PAGE = ${JSON.stringify(SCREENS_APP)};
 /** The documents of the placed pages, by name, as last opened: a script finds its nodes in it */
@@ -526,7 +528,9 @@ async function sendRequest(text) {
     // What the next request shows the agent: what the view shown is about (views.js)
     const context = magneticShell.contextOf ? magneticShell.contextOf() : [];
     const focus = magneticShell.focus.slice();
-    const refused = await post('/turns', { text: value, context, ...(model && MODELS.length > 1 && { model }), ...(focus.length > 0 && { focus }) });
+    // The Locale view tells which language the person translates into
+    const translating = magneticShell.translatingOf ? magneticShell.translatingOf() : '';
+    const refused = await post('/turns', { text: value, context, ...(model && MODELS.length > 1 && { model }), ...(focus.length > 0 && { focus }), ...(translating && { translating }) });
     if (refused !== undefined) { status(refused); void loadBudget(); return; }
     ed({ blank: false, notBlank: true, hintHidden: true });
     magneticShell.focus.length = 0;

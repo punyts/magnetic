@@ -393,6 +393,72 @@ describe("The editor's view routes", () => {
         expect(noView.status).toBe(400);
     });
 
+    it("should list the texts of the app node and two screens with their translations, the components' own and the stale ones, leaving out linked texts, handlers, arrays and content maps", async () => {
+        // Arrange
+        const created = await tool(tools, 'ui_app_create', {
+            name: 'words',
+            app: { _title: 'Words' },
+            data: { notes: { dataset: 'notes' }, mine: { model: 'note', scope: 'person' } },
+            home: {
+                component: 'panel',
+                layout: { type: 'column', gap: 'md' },
+                children: {
+                    title: { component: 'text', '@id': 'heading', _text: 'Orders' },
+                    shown: { component: 'text', '<-_text': '$.data.notes.n1.title' },
+                    add: { component: 'button', _title: 'Add', on: { press: { command: 'set', target: '$.data.mine.done', value: true } } },
+                    name: { component: 'textField', _label: 'Name', _errors: { required: 'A name is needed' } },
+                    fruit: { component: 'selectField', _label: 'Fruit', options: [{ value: 'apple', _label: 'Apple' }] },
+                    notice: { component: 'alert', _text: 'Saved', _closeLabel: 'Close' }
+                }
+            }
+        });
+        const wordsId = created['id'] as string;
+        const revision = async (): Promise<number> => (await tool(tools, 'ui_get', { kind: 'apps', name: 'words', depth: 0 }))['revision'] as number;
+        await tool(tools, 'ui_screen_create', { app: 'words', name: 'more', title: 'More', expectedRevision: await revision(), root: { component: 'panel', children: { intro: { component: 'text', _text: 'More words' } } } });
+        await tool(tools, 'ui_locale_write', { app: 'words', screen: 'home', language: 'de', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root.children.title._text', value: 'Bestellungen' }] });
+        await tool(tools, 'ui_locale_write', { app: 'words', screen: 'app', language: 'de', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root._title', value: 'Wörter' }] });
+        await tool(tools, 'ui_locale_write', { app: 'words', screen: 'more', language: 'fr', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root.children.intro._text', value: 'Plus de mots' }] });
+        // Translations whose texts are gone, as a library change under the stored app leaves them: written past the tools' checks
+        const parts = (await magnetic.workspaces.get(aliceId)).parts;
+        const stored = (await parts.findByName('apps', 'words')) as { body: Record<string, any>; revision: number };
+        const body = structuredClone(stored.body);
+        body['locales']['de']['gone'] = { _text: 'Weg' };
+        body['screens']['more']['locales']['fr']['children']['old'] = { _text: 'Vieux' };
+        await parts.write('apps', 'words', body as never, stored.revision);
+
+        // Act
+        const response = await fetch(`${magnetic.origin}/edit/${wordsId}/views/locale`, { headers: { Cookie: alice } });
+        const answer = (await response.json()) as Record<string, any>;
+
+        // Assert
+        expect(response.status).toBe(200);
+        expect(answer).toMatchObject({ revision: await revision(), locale: 'en', localeSet: false, languages: ['de', 'fr'], library: ['de', 'es', 'fr'], linked: 1 });
+        expect(answer['trees']).toEqual([
+            { tree: 'app', title: '' },
+            { tree: 'home', title: 'Home' },
+            { tree: 'more', title: 'More' }
+        ]);
+        const rows = answer['rows'] as Array<Record<string, any>>;
+        expect(rows.map((row) => `${row['tree']}:${row['path']}`)).toEqual([
+            'app:root._title',
+            'home:root.children.title._text',
+            'home:root.children.add._title',
+            'home:root.children.name._label',
+            'home:root.children.fruit._label',
+            'home:root.children.notice._text',
+            'home:root.children.notice._closeLabel',
+            'more:root.children.intro._text'
+        ]);
+        expect(rows[0]).toEqual({ tree: 'app', path: 'root._title', node: '$.app', part: 'root', component: 'app', property: '_title', base: 'Words', values: { de: 'Wörter' }, library: {} });
+        expect(rows[1]).toEqual({ tree: 'home', path: 'root.children.title._text', node: '$.screens.home.children.title', part: 'heading', component: 'text', property: '_text', base: 'Orders', values: { de: 'Bestellungen' }, library: {} });
+        expect(rows[6]).toMatchObject({ part: 'notice', component: 'alert', base: 'Close', values: {}, library: { de: 'Schließen', fr: 'Fermer' } });
+        expect(rows[7]).toMatchObject({ node: '$.screens.more.children.intro', values: { fr: 'Plus de mots' } });
+        expect(answer['stale']).toEqual([
+            { tree: 'app', language: 'de', path: 'root.gone' },
+            { tree: 'more', language: 'fr', path: 'root.children.old' }
+        ]);
+    });
+
     it('should keep the view routes to signed-in people who may edit the app', async () => {
         // Act
         const anonymous = await fetch(`${magnetic.origin}/edit/${appId}/views/graph`);

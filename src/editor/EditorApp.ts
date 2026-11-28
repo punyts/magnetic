@@ -9,6 +9,7 @@ import type { PageSpec } from '../pages/PageSpec.js';
 import type { Hearing } from '../http/raised.js';
 import { CODE_SOURCE, PersonPages } from '../pages/PersonPages.js';
 import type { PageSource } from '../pages/PersonPages.js';
+import { LOCALE_APP } from '../locale/LocalePage.js';
 import { LOGIC_APP } from '../logic/LogicPage.js';
 import { LANGUAGE_NAMES, LANGUAGES, MODES } from '../prefs/Preferences.js';
 import { SCREENS_APP } from '../screens/ScreensPage.js';
@@ -153,7 +154,7 @@ const HIDDEN_AT_FIRST = [
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
 export const EDITOR_PANES: Readonly<Record<string, string>> = Object.fromEntries(
-    ['chat', 'inspector', 'share', 'prefs', 'hint', 'drawer', 'narrow', 'library', 'screens', 'connections', 'shared', 'feedback', 'side', 'statenet', 'theme', 'logic', 'wide', 'board'].map((name) => [`${name}Hidden`, `${name}Pane`])
+    ['chat', 'inspector', 'share', 'prefs', 'hint', 'drawer', 'narrow', 'library', 'screens', 'connections', 'shared', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board'].map((name) => [`${name}Hidden`, `${name}Pane`])
 );
 
 type Operation = Record<string, unknown>;
@@ -386,8 +387,8 @@ const CANVAS_FRAME = { embed: { border: 'transparent', radius: '0px', fill: 'tra
 /**
  * The canvas: Magnetic's pages the view selector shows (`$.data.canvas.view`), each a live embeddedApp the page's app
  * host opens by name, first on the stage so every panel lies over it. The screens board and Statenet take the whole
- * window, Theme and Logic the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
- * it; the page script shows one at a time through their own `hidden` (`boardPane`, `statenetPane`, `themePane`, `logicPane`). Each is
+ * window, Theme, Logic and Locale the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
+ * it; the page script shows one at a time through their own `hidden` (`boardPane`, `statenetPane`, `themePane`, `logicPane`, `localePane`). Each is
  * a stack of its own (`z: 0`), so what is drawn over a page's app, such as the inspector's layer, stays under the panels
  */
 function canvasPages(t: Texts): Record<string, unknown> {
@@ -398,7 +399,8 @@ function canvasPages(t: Texts): Record<string, unknown> {
         board: page(SCREENS_APP, t['screens.board'], WHOLE, 'boardPane'),
         statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane'),
         theme: page(THEME_APP, t['shell.view.theme'], VIEW_PLACEMENT, 'themePane'),
-        logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane')
+        logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane'),
+        locale: page(LOCALE_APP, t['shell.view.locale'], VIEW_PLACEMENT, 'localePane')
     };
 }
 
@@ -490,7 +492,7 @@ function nameCorner(t: Texts): Record<string, unknown> {
 }
 
 /** The editor's views, in the order the selector shows them (docs/design/magnetic-show-views.md) */
-export const EDITOR_VIEWS = ['screens', 'statenet', 'theme', 'logic'] as const;
+export const EDITOR_VIEWS = ['screens', 'statenet', 'theme', 'logic', 'locale'] as const;
 
 /**
  * The corner at the top right: the view selector (a segmented control; below 760px a menu on the top rail instead),

@@ -10,6 +10,8 @@ import { THEME_PRESETS } from '../theme/ThemePage.js';
 import { ownerTreeOf, screenInfoOf, themeTokensOf, unitsOf } from '../inspector/viewInfo.js';
 import type { GraphConnection, ThemeBody } from '../inspector/viewInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
+import { localeInfo } from '../locale/localeInfo.js';
+import type { LocaleLibrary } from '../locale/localeInfo.js';
 
 type JsonRecord = Record<string, unknown>;
 type AppPart = NonNullable<Awaited<ReturnType<Services['instanceViews']['find']>>>;
@@ -39,6 +41,8 @@ export interface ViewRouteContext {
     readonly kept: Pick<EditorViews, 'of' | 'keep'>;
     /** The shapes of the library's components by name: which linked properties a component writes */
     readonly shapes: Shapes;
+    /** The component library as the Locale view reads it: the components, the languages they ship and their overlays */
+    readonly locale: LocaleLibrary;
     readonly report: (message: string, fields?: Record<string, unknown>) => void;
 }
 
@@ -79,6 +83,8 @@ class Refused extends Error {
  *   out of use, a unit of its own) takes `revision`, the app's revision the change was made at (400 without one, 409
  *   when the app is at another), and answers `appRevision`, the one the change left. A change that leaves the app as
  *   it is (a theme's tokens, a module's unit, a new model) answers none.
+ * - `GET locale`: the app's texts, each with its translations by language and the components' own, the count of linked
+ *   texts, and the translations whose text is gone (`localeInfo`).
  * - `GET kept?view=statenet` and `POST kept`: where the person left the view of this app (`EditorViews`).
  */
 export function viewRoutes(context: ViewRouteContext) {
@@ -438,6 +444,13 @@ export function viewRoutes(context: ViewRouteContext) {
         return { revision: app.revision, units, handlers, screens, connections };
     }
 
+    /** The Locale view's read: the app's texts and translations at the app's revision */
+    async function locale(place: ViewPlace): Promise<JsonRecord> {
+        const app = await appNow(place);
+        const document = await documentOf(place);
+        return { revision: app.revision, ...localeInfo(document, app.body as unknown as JsonRecord, context.locale) };
+    }
+
     /**
      * The operations of one logic write: one unit (`unit` with `value`, or `remove: true`), or `units`, 1 to
      * `MAX_LOGIC_UNITS` entries of the same, written as one `ui_logic_write` and so as one revision step
@@ -567,6 +580,9 @@ export function viewRoutes(context: ViewRouteContext) {
                     break;
                 case 'GET logic':
                     answer = await logic(place);
+                    break;
+                case 'GET locale':
+                    answer = await locale(place);
                     break;
                 case 'POST logic':
                     answer = await changeLogic(place, await body());

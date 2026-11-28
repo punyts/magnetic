@@ -1,6 +1,27 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The Locale view shows every text of an app and what is missing, read only.**
+  - The view selector has Locale beside Logic (`EDITOR_VIEWS`, the pane `localePane`); its page `magnetic-locale`
+    (`src/locale/LocalePage.ts`, en/de/fr/es) is placed on the stage like Theme's and Logic's and heard by its ids
+    through `LOCALE_HEARING`. The views' plumbing for pages (`PAGE_VIEWS`, `PAGE_OWN`, `PAGE_HEARING` in
+    `src/http/views.ts`) now covers theme, logic and locale alike.
+  - `GET /edit/<appId>/views/locale` (`src/server/viewRoutes.ts`, `src/locale/localeInfo.ts`) answers the default
+    language, the languages the app holds, the component library's languages, the app node and screens as trees, a row
+    per text (string leaves of each tree, leaving out linked texts, handlers, arrays and content maps) with its
+    translations and the library's words, the stale translation paths (`SUI-LOCALE-PATH`, named at the first missing
+    segment) and the count of linked texts. Test: "should list the texts of the app node and two screens with their
+    translations, the components' own and the stale ones, leaving out linked texts, handlers, arrays and content maps"
+    in `src/server/viewRoutes.test.ts`.
+  - The page's fields come from `localeFields` (`src/locale/localeFields.ts`, embedded in the views' script): the
+    default language first as Default, each other with "{count} of {total} translated", Translate into never offering
+    the default, Where (all, the app node, each screen), Only missing, 100 rows at a time with Show more, and why the
+    list is empty. Tests: `src/locale/localeFields.test.ts`, `src/locale/LocalePage.test.ts`, the Locale test in
+    `src/editor/EditorApp.test.ts`, the Locale view test in `src/server/editor.browser.test.ts`, and
+    `e2e/locale-view.spec.ts` (with the control route `POST /locale-app` in `e2e/server.mjs`).
+  - The agent has a `locale` context toggle: the turn says the person is in the Locale view and gives the default
+    language, the language chosen (`translating`, sent with each turn from the view and checked as a language code by
+    `/turns`) and each tree's translations. Tests: "the context of the view" in `src/agent/AgentTurns.test.ts`.
 - **Fix: the end of a turn and its prices after review.**
   - A turn that has reached a limit (a late answer past the deadline, or web calls that brought the tool calls to the
     limit) is no longer checked by the server's `ui_validate`: the model could not act on the errors, and the errors

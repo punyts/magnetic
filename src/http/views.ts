@@ -1,3 +1,5 @@
+import { LOCALE, LOCALE_APP, LOCALE_HEARING, LOCALE_PAGE_ROWS } from '../locale/LocalePage.js';
+import { LOCALE_FIELDS_JS } from '../locale/localeFields.js';
 import { LOGIC, LOGIC_APP, LOGIC_HEARING } from '../logic/LogicPage.js';
 import { SCREENS_APP } from '../screens/ScreensPage.js';
 import { FIELD_TYPES, METHODS, SIDE, SIDE_APP, SIDE_BLANK, SIDE_FIELDS, SIDE_HEARING } from '../side/SidePage.js';
@@ -34,6 +36,10 @@ import { COMMANDS_TEXT_JS } from './pressActions.js';
  *   transitions, a rule as when and do, a table and a compute by their inputs and outputs. Each is edited as JSON at
  *   the side, moved to the other lane or deleted; New makes one. The screens' handlers, which run in the browser, are
  *   listed below.
+ * - **Locale**: the app's languages, each with how many of its texts are translated (the default marked Default), and
+ *   the texts, each with its translation in the language picked to translate into, filtered by where it is and to the
+ *   missing ones, a hundred at a time; a line says how many translations name texts that are gone and how many linked
+ *   texts follow their data.
  *
  * Every change goes through the person's own tools on the server (`POST /edit/<id>/views/<what>`), as the agent's do;
  * a refusal shows the tool's message, and a change elsewhere meanwhile a sentence of the page's. The views' text is `T` (the page's texts), and the agent's next request is told
@@ -64,17 +70,22 @@ export const VIEWS_LAYERS_CSS = [
 ].join('\n');
 
 export const VIEWS_JS = String.raw`${SCRIPT_TEXTS}(function views() {
-${HEARING_JS}${COMMANDS_TEXT_JS}const NET_OWN = ${JSON.stringify(STATENET.own)};
+${HEARING_JS}${COMMANDS_TEXT_JS}${LOCALE_FIELDS_JS}const NET_OWN = ${JSON.stringify(STATENET.own)};
 const SIDE_OWN = ${JSON.stringify(SIDE.own)};
 const THEME_OWN = ${JSON.stringify(THEME.own)};
 const LOGIC_OWN = ${JSON.stringify(LOGIC.own)};
-${hearingJs('netHearing', STATENET_HEARING)}${hearingJs('sideHearing', SIDE_HEARING)}${hearingJs('themeHearing', THEME_HEARING)}${hearingJs('logicHearing', LOGIC_HEARING)}const shell = window.magneticShell;
+const LOCALE_OWN = ${JSON.stringify(LOCALE.own)};
+${hearingJs('netHearing', STATENET_HEARING)}${hearingJs('sideHearing', SIDE_HEARING)}${hearingJs('themeHearing', THEME_HEARING)}${hearingJs('logicHearing', LOGIC_HEARING)}${hearingJs('localeHearing', LOCALE_HEARING)}const shell = window.magneticShell;
 const host = window.stateuiHost;
 if (!shell) return;
 const editor = shell.editor;
 const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId) + '/views';
-const VIEWS = ['screens', 'statenet', 'theme', 'logic'];
+const VIEWS = ['screens', 'statenet', 'theme', 'logic', 'locale'];
+/** The views shown by a page of Magnetic's in the area the panels leave, each with its own state and its table of what it hears */
+const PAGE_VIEWS = ['theme', 'logic', 'locale'];
+const PAGE_OWN = { theme: THEME_OWN, logic: LOGIC_OWN, locale: LOCALE_OWN };
+const PAGE_HEARING = { theme: themeHearing, logic: logicHearing, locale: localeHearing };
 const LAYERS = ['layout', 'data', 'logic'];
 const VIEW_KEY = 'magnetic.editorView.' + appId;
 const LAYERS_KEY = 'magnetic.layers';
@@ -93,8 +104,8 @@ const SIDE_BLANK = ${JSON.stringify(SIDE_BLANK)};
 const SIDE_FIELDS = ${JSON.stringify(SIDE_FIELDS)};
 const SIDE_APP = ${JSON.stringify(SIDE_APP)};
 /** The editor's canvas pages, by view: each a live embeddedApp first on its stage, shown by its hidden flag */
-const PAGE_APPS = { screens: ${JSON.stringify(SCREENS_APP)}, statenet: ${JSON.stringify(STATENET_APP)}, theme: ${JSON.stringify(THEME_APP)}, logic: ${JSON.stringify(LOGIC_APP)} };
-const PAGE_HIDDEN = { screens: 'boardHidden', statenet: 'statenetHidden', theme: 'themeHidden', logic: 'logicHidden' };
+const PAGE_APPS = { screens: ${JSON.stringify(SCREENS_APP)}, statenet: ${JSON.stringify(STATENET_APP)}, theme: ${JSON.stringify(THEME_APP)}, logic: ${JSON.stringify(LOGIC_APP)}, locale: ${JSON.stringify(LOCALE_APP)} };
+const PAGE_HIDDEN = { screens: 'boardHidden', statenet: 'statenetHidden', theme: 'themeHidden', logic: 'logicHidden', locale: 'localeHidden' };
 const FIELD_TYPES = ${JSON.stringify(FIELD_TYPES)};
 const METHODS = ${JSON.stringify(METHODS)};
 
@@ -204,6 +215,7 @@ function contextOf() {
     if (view === 'theme') return ['theme'];
     if (view === 'statenet') return ['data'];
     if (view === 'logic') return ['logic'];
+    if (view === 'locale') return ['locale'];
     return ['screens', ...LAYERS.filter((name) => layers[name])];
 }
 shell.contextOf = contextOf;
@@ -220,7 +232,7 @@ function showSelector() {
     editor.set({
         view,
         notScreensView: view !== 'screens',
-        noBoard: view === 'theme' || view === 'logic',
+        noBoard: PAGE_VIEWS.includes(view),
         layers: { ...layers },
         layerLook: Object.fromEntries(LAYERS.map((name) => [name, layers[name] ? 'solid' : 'ghost'])),
         layerTone: Object.fromEntries(LAYERS.map((name) => [name, layers[name] ? 'accent' : 'neutral']))
@@ -234,9 +246,9 @@ function showSelector() {
 /** Shows a view; led when a card of Statenet led there, so the page offers the way back */
 function setView(name, led) {
     if (!VIEWS.includes(name)) return;
-    fromGraph = Boolean(led && view === 'statenet' && (name === 'theme' || name === 'logic'));
+    fromGraph = Boolean(led && view === 'statenet' && PAGE_VIEWS.includes(name));
     if (name !== 'statenet') leaveGraph();
-    if (name !== 'theme' && name !== 'logic') leavePage();
+    if (!PAGE_VIEWS.includes(name)) leavePage();
     view = name;
     store(VIEW_KEY, view);
     document.body.dataset.view = view;
@@ -260,6 +272,7 @@ function load() {
     if (view === 'statenet') return loadGraph();
     if (view === 'theme') return loadTheme(chosenTheme);
     if (view === 'logic') return loadLogic();
+    if (view === 'locale') return loadLocale();
     return Promise.resolve();
 }
 
@@ -1134,44 +1147,45 @@ function authFields(auth) {
     return fields;
 }
 
-// ---- Theme and Logic: pages of Magnetic's on the editor's stage -----------------------------------------------------
+// ---- Theme, Logic and Locale: pages of Magnetic's on the editor's stage ---------------------------------------------
 
 /*
- * Theme and Logic are Magnetic's pages magnetic-theme (src/theme/ThemePage.ts) and magnetic-logic
- * (src/logic/LogicPage.ts), which the editor places on its stage, in the area its panels leave, and shows while their
- * view does. This script writes their $.data.theme or $.data.logic and acts on what it hears from them (THEME_HEARING,
- * LOGIC_HEARING); the side panel opens beside
- * them
+ * Theme, Logic and Locale are Magnetic's pages magnetic-theme (src/theme/ThemePage.ts), magnetic-logic
+ * (src/logic/LogicPage.ts) and magnetic-locale (src/locale/LocalePage.ts), which the editor places on its stage, in the
+ * area its panels leave, and shows while their view does (PAGE_VIEWS). This script writes their $.data.<view> and acts
+ * on what it hears from them (PAGE_HEARING); the side panel opens beside them
  */
 /** The pages mounted, by view: { panel, element } */
 const viewPages = {};
 /** Resolves once the editor has a view's page mounted, by view */
 const viewArrived = {};
 const viewReady = {};
-/** The page of the view shown: its view, its panel and its element; null while neither Theme nor Logic shows */
+/** The page of the view shown: its view, its panel and its element; null while none of PAGE_VIEWS shows */
 let page = null;
 /** Whether a card of Statenet led to the view shown, so the page offers the way back */
 let fromGraph = false;
 
 /** The page's data, below $.data.<view> */
 function pageWrite(fields) {
-    if (page) for (const [name, value] of Object.entries(fields)) (page.view === 'theme' ? themeHearing : logicHearing).keep('$.data.' + page.view + '.' + name, value);
-    if (page) page.panel.write(ownWrites(page.view === 'theme' ? THEME_OWN : LOGIC_OWN, Object.entries(fields).map(([name, value]) => ({ path: '$.data.' + page.view + '.' + name, value }))));
+    if (!page) return;
+    for (const [name, value] of Object.entries(fields)) PAGE_HEARING[page.view].keep('$.data.' + page.view + '.' + name, value);
+    page.panel.write(ownWrites(PAGE_OWN[page.view], Object.entries(fields).map(([name, value]) => ({ path: '$.data.' + page.view + '.' + name, value }))));
 }
 function viewHeard(event) {
     if (!page) return;
-    const heard = (page.view === 'theme' ? themeHearing : logicHearing).heard(event.detail);
+    const heard = PAGE_HEARING[page.view].heard(event.detail);
     if (!heard) return;
     const { name, payload } = heard;
     if (name === 'back') { setView('statenet'); return; }
     if (name === 'dismiss') { says(''); return; }
     if (page.view === 'theme') void themeHeard(name, payload);
     else if (page.view === 'logic') void logicHeard(name, payload);
+    else if (page.view === 'locale') localeHeard(name, payload);
 }
-// The editor places both pages; the shell hands each over once it is mounted, and each time it is mounted again. A page
+// The editor places every page; the shell hands each over once it is mounted, and each time it is mounted again. A page
 // mounted again while its view shows has nothing in it: the view is read and drawn again
-for (const name of ['theme', 'logic']) viewReady[name] = new Promise((resolve) => { viewArrived[name] = resolve; });
-const takeViewPages = () => ['theme', 'logic'].forEach((name) => {
+for (const name of PAGE_VIEWS) viewReady[name] = new Promise((resolve) => { viewArrived[name] = resolve; });
+const takeViewPages = () => PAGE_VIEWS.forEach((name) => {
     shell.page(PAGE_APPS[name], {
         mounted: (panel, element) => {
             viewPages[name] = { panel, element };
@@ -1221,7 +1235,7 @@ const editShared = new Set();
 
 function valueIn(mode, path) { const token = theme.tokens.find((each) => each.path === path); return token ? token.values[mode] : undefined; }
 
-/** The reads of the Theme and Logic views in flight: only the last one started draws, so a read that began before a write cannot undo what the write showed */
+/** The reads of the Theme, Logic and Locale views in flight: only the last one started draws, so a read that began before a write cannot undo what the write showed */
 let readTurn = 0;
 async function loadTheme(name) {
     // The theme asked for is the one chosen from here on: a new revision (a theme just made changes the app) reads the
@@ -1369,6 +1383,60 @@ async function cloneTheme() {
     const name = newThemeName() || freeThemeName(theme.theme + '-' + (document.body.dataset.appName || 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
     const answer = await change('theme', { action: 'clone', theme: theme.theme, to: name });
     if (answer) { pageWrite({ newName: '' }); shell.editorChanged(); await loadTheme(answer.theme); }
+}
+
+// ---- Locale --------------------------------------------------------------------------------------------------------
+
+/*
+ * The Locale view reads the app's texts and translations (GET locale) and draws them with localeFields
+ * (src/locale/localeFields.ts) from what the person chose: the language to translate into, where, Only missing and how
+ * many rows show. A choice changes what shows and reads nothing
+ */
+/** How many more texts each Show more shows */
+const LOCALE_PAGE_ROWS = ${LOCALE_PAGE_ROWS};
+let locale = null;
+const localeChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS };
+const languageNames = (() => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }); } catch { return null; } })();
+/** A language's name in the editor's language, or its code where the browser has none */
+function languageName(code) { try { return (languageNames && languageNames.of(code)) || code; } catch { return code; } }
+/** The language the person translates into, which the agent is told with the Locale view's context */
+shell.translatingOf = () => (view === 'locale' && localeChoice.language) || '';
+
+async function loadLocale() {
+    const turn = ++readTurn;
+    let answer;
+    try { answer = await getJson('/locale'); } catch (error) { if (turn === readTurn) says(error.message, true); return; }
+    if (turn !== readTurn) return;
+    locale = answer;
+    shell.revised(answer.revision, true);
+    if (view !== 'locale' || !(await enterPage('locale')) || view !== 'locale') return;
+    drawLocale();
+}
+
+function drawLocale() {
+    if (!locale || !page || page.view !== 'locale') return;
+    const fields = localeFields(locale, localeChoice, T, languageName);
+    localeChoice.language = fields.language;
+    localeChoice.where = fields.where;
+    pageWrite(fields);
+}
+
+/** A choice of the texts list: drawn again from the first rows, unless it is the choice already made (a field's echo) */
+function localeHeard(name, payload) {
+    const value = payload && typeof payload === 'object' && 'value' in payload ? payload.value : payload;
+    const choose = (key, chosen) => {
+        if (localeChoice[key] === chosen) return;
+        localeChoice[key] = chosen;
+        localeChoice.shown = LOCALE_PAGE_ROWS;
+        drawLocale();
+    };
+    switch (name) {
+        case 'translate': case 'pickLanguage': if (typeof value === 'string' && value) choose('language', value); return;
+        case 'pickWhere': if (typeof value === 'string' && value) choose('where', value); return;
+        case 'pickMissing': choose('onlyMissing', value === true); return;
+        case 'more': localeChoice.shown += LOCALE_PAGE_ROWS; drawLocale(); return;
+        default:
+    }
 }
 
 // ---- Logic ---------------------------------------------------------------------------------------------------------

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { APPS } from '../apps/AppsPage.js';
 import { EDITOR } from '../editor/EditorApp.js';
 import { HOME } from '../home/HomeApp.js';
+import { LOCALE } from '../locale/LocalePage.js';
 import { LOGIC } from '../logic/LogicPage.js';
 import { SCREENS } from '../screens/ScreensPage.js';
 import { startMagnetic } from '../server/startMagnetic.js';
@@ -34,7 +35,7 @@ describe("Magnetic's pages as StateUI apps", () => {
         await test.drop();
     });
 
-    it.each([SIGN_IN, LINK, APPS, EDITOR, HOME, LOGIC, SCREENS, SIDE, STATENET, THEME].map((spec) => [spec.name, spec] as const))(
+    it.each([SIGN_IN, LINK, APPS, EDITOR, HOME, LOCALE, LOGIC, SCREENS, SIDE, STATENET, THEME].map((spec) => [spec.name, spec] as const))(
         'should make %s with no error, every own state on its node and no data that is only a node’s state',
         async (_name, spec) => {
             // Arrange

@@ -555,4 +555,27 @@ describe.skipIf(!installed)("The editor's inspector in a browser (Chromium throu
         expect(surfaces.length).toBeGreaterThanOrEqual(3);
         for (const surface of surfaces) expect(surface).toBe('rgba(0, 0, 0, 0)');
     }, 60_000);
+
+    it('should open the Locale view from the views control, and from the menu that takes its place in a narrow window', async () => {
+        // Arrange
+        const localePage = page.locator('#editor .stateui-panel[role="region"][aria-label="Locale"]');
+        const viewNow = (): Promise<string | undefined> => page.evaluate('document.body.dataset.view');
+
+        // Act
+        await editor.getByRole('radio', { name: 'Locale', exact: true }).click();
+        await expect.poll(viewNow, { timeout: 10_000 }).toBe('locale');
+        await localePage.getByText('Languages', { exact: true }).waitFor({ timeout: 20_000 });
+        const wide = await localePage.getByText('English · en').isVisible();
+        await editor.getByRole('radio', { name: 'Screens', exact: true }).click();
+        await expect.poll(viewNow, { timeout: 10_000 }).toBe('screens');
+        await page.setViewportSize({ width: 375, height: 812 });
+        await editor.getByRole('combobox', { name: 'View' }).selectOption({ label: 'Locale' });
+        await expect.poll(viewNow, { timeout: 10_000 }).toBe('locale');
+        await localePage.getByText('Languages', { exact: true }).waitFor({ timeout: 20_000 });
+
+        // Assert
+        expect(wide).toBe(true);
+        expect(await localePage.getByText('Add a language to translate the app’s texts').isVisible()).toBe(true);
+        expect(await localePage.getByText('English · en').isVisible()).toBe(true);
+    }, 60_000);
 });

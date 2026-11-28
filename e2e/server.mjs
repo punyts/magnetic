@@ -148,6 +148,40 @@ async function seedDataApp({ user, app, dataset, key, field, value }) {
 }
 
 /**
+ * POST /locale-app: a dev user's app with texts on its app node and two screens, as the agent would make it: { user, app }
+ * makes the app `app` (title "Shop") whose home screen has the heading "Orders", the button "Add order", a text linked
+ * to the app's data and a text field labelled "Customer", and whose screen cart has the heading "Cart". German
+ * translates the heading "Orders" ("Bestellungen") and the app's title ("Laden"). Answers { id }
+ */
+async function seedLocaleApp({ user, app }) {
+    const id = await devUserId(user);
+    if (id === undefined) throw new Error(`${user} has not signed in`);
+    const run = await toolsOf(id);
+    await run('ui_model_write', { model: `${app}-shop`, operations: [{ op: 'set', field: 'owner', type: 'string' }] });
+    await run('ui_data_write', { dataset: `${app}-shop`, model: `${app}-shop`, operations: [{ op: 'set', path: 'main', value: { owner: 'Ada' } }] });
+    const created = await run('ui_app_create', {
+        name: app,
+        app: { _title: 'Shop' },
+        data: { shop: { dataset: `${app}-shop` } },
+        home: {
+            component: 'panel',
+            layout: { type: 'column', gap: 'md' },
+            children: {
+                title: { component: 'text', textRole: 'heading', element: 'h2', _text: 'Orders' },
+                add: { component: 'button', _title: 'Add order' },
+                owner: { component: 'text', '<-_text': '$.data.shop.main.owner' },
+                customer: { component: 'textField', _label: 'Customer' }
+            }
+        }
+    });
+    const revision = async () => (await run('ui_get', { kind: 'apps', name: app, depth: 0 })).revision;
+    await run('ui_screen_create', { app, name: 'cart', title: 'Cart', expectedRevision: await revision(), root: { component: 'panel', children: { heading: { component: 'text', textRole: 'heading', element: 'h2', _text: 'Cart' } } } });
+    await run('ui_locale_write', { app, screen: 'home', language: 'de', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root.children.title._text', value: 'Bestellungen' }] });
+    await run('ui_locale_write', { app, screen: 'app', language: 'de', expectedRevision: await revision(), operations: [{ op: 'set', path: 'root._title', value: 'Laden' }] });
+    return { id: created.id };
+}
+
+/**
  * POST /editor-node: a dev user changes a node of their own copy of the editor, as they would in the editor: { user,
  * path, value } with the node path below the editor's home screen. They must have opened the editor once, which made
  * the copy
@@ -173,7 +207,8 @@ async function stripeSends(type, object) {
 const checkouts = new Map();
 
 // For the tests only, on loopback: who the mock provider signs in next (POST /person with the person's claims), the
-// invites emailed so far (GET /mail), a dev user's dataset (POST /dataset) and logic module (POST /module), and a node of
+// invites emailed so far (GET /mail), a dev user's dataset (POST /dataset), logic module (POST /module) and app with
+// translations (POST /locale-app), and a node of
 // their copy of the editor (POST /editor-node)
 const control = createServer((request, response) => {
     let body = '';
@@ -230,6 +265,11 @@ const control = createServer((request, response) => {
             );
         } else if (request.method === 'POST' && request.url === '/data-app') {
             seedDataApp(JSON.parse(body)).then(
+                (made) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(made)),
+                (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
+            );
+        } else if (request.method === 'POST' && request.url === '/locale-app') {
+            seedLocaleApp(JSON.parse(body)).then(
                 (made) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(made)),
                 (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
             );

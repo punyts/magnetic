@@ -65,6 +65,17 @@ export async function seedDataApp(seed: { user: string; app: string; dataset: st
     return ((await response.json()) as { id: string }).id;
 }
 
+/**
+ * Makes a dev user an app with texts on its app node and two screens: the home screen's heading "Orders" and the app's
+ * title "Shop" are translated into German, "Add order" and the field "Customer" are not, a text is linked to data, and
+ * the screen cart has the heading "Cart". Answers the app's id
+ */
+export async function seedLocaleApp(seed: { user: string; app: string }): Promise<string> {
+    const response = await fetch(`${CONTROL}/locale-app`, { method: 'POST', body: JSON.stringify(seed) });
+    expect(response.status, response.status === 200 ? '' : await response.text()).toBe(200);
+    return ((await response.json()) as { id: string }).id;
+}
+
 /** Gives a dev user's app a logic module working on one of their datasets (seedDataset), as the agent would make it */
 export async function seedModule(seed: { user: string; app: string; module: string; dataset: string }): Promise<void> {
     const response = await fetch(`${CONTROL}/module`, { method: 'POST', body: JSON.stringify(seed) });

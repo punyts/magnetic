@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { withPartialAnswer } from './AgentModel.js';
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from './AgentModel.js';
 import { AgentTurns, changesApp, CHECK_FAILED_NOTE, LIMIT_REACHED_NOTE } from './AgentTurns.js';
-import type { AgentEvent, TurnLimits } from './AgentTurns.js';
+import type { AgentEvent, ContextToggle, TurnLimits, TurnView } from './AgentTurns.js';
 import type { Budgets, ChargeDetail } from './Budgets.js';
 import type { ChatEntry, Chats } from './Chats.js';
 
@@ -37,7 +37,7 @@ function answer(content: unknown[], stopReason: string, usage: unknown = USAGE):
 const call = (id: string, name: string): Step => () => answer([{ type: 'tool_use', id, name, input: { app: 'shop' } }], 'tool_use');
 const say = (text: string): Step => () => answer([{ type: 'text', text }], 'end_turn');
 
-function tool(name: string, annotations: Hints, run: () => ToolOutcome = () => ({ isError: false, body: { revision: 2 } })): UiToolDefinition {
+function tool(name: string, annotations: Hints, run: (input: Record<string, unknown>) => ToolOutcome = () => ({ isError: false, body: { revision: 2 } })): UiToolDefinition {
     return { name, description: name, inputSchema: { type: 'object', properties: {} } as unknown as UiToolDefinition['inputSchema'], annotations, run };
 }
 
@@ -48,7 +48,7 @@ interface Harness {
     readonly charges: { dollars: number; detail: ChargeDetail }[];
     /** How often the server's `ui_validate` ran */
     readonly validations: () => number;
-    turn(text?: string): Promise<Extract<AgentEvent, { type: 'done' }>>;
+    turn(text?: string, toggles?: readonly ContextToggle[], view?: TurnView): Promise<Extract<AgentEvent, { type: 'done' }>>;
     /** Stops the running turn, as the person's Stop does */
     stop(): void;
 }
@@ -68,6 +68,12 @@ function harness(steps: Step[], options: { validity?: boolean[]; limits?: TurnLi
         tool('ui_tree', READ, () => ({ isError: false, body: { text: 'home (panel)' } })),
         tool('ui_nodes_write', WRITE),
         tool('ui_screenshot', SHOW),
+        // The app's body by path: its default language unset, a German title of the app node and a French text of a screen
+        tool('ui_get', READ, (input) => {
+            const body: Record<string, unknown> = { locales: { de: { _title: 'Laden' } }, screens: { home: { root: { component: 'panel' }, locales: { fr: { children: { title: { _text: 'Boutique' } } } } }, cart: { root: { component: 'panel' } } } };
+            const path = typeof input['path'] === 'string' ? input['path'] : '';
+            return path in body ? { isError: false, body: { revision: 2, value: body[path] } } : { isError: true, body: { error: 'missing-path' } };
+        }),
         tool('ui_validate', READ, () => {
             validations++;
             const valid = validity.shift() ?? true;
@@ -103,9 +109,9 @@ function harness(steps: Step[], options: { validity?: boolean[]; limits?: TurnLi
         charges,
         validations: () => validations,
         stop: () => void turns.stop('u1'),
-        async turn(text = 'Build a shop') {
+        async turn(text = 'Build a shop', toggles: readonly ContextToggle[] = [], view: TurnView = {}) {
             const stop = await turns.subscribe('u1', 'a1', (event) => events.push(event));
-            const started = await turns.start('u1', { id: 'a1', name: 'shop' }, text, []);
+            const started = await turns.start('u1', { id: 'a1', name: 'shop' }, text, toggles, undefined, [], undefined, view);
             if ('refused' in started) throw new Error(started.refused);
             await started.finished;
             stop();
@@ -457,6 +463,38 @@ describe('AgentTurns', () => {
 
             // Assert
             expect(done.cost).toBeCloseTo((1000 * 4 + 10 * 20) / 1e6 + (1000 * 2 + 200 * 10) / 1e6, 10);
+        });
+    });
+
+    describe('the context of the view', () => {
+        it('should tell the agent the person is in the Locale view, the language they translate into and the translations of each tree', async () => {
+            // Arrange
+            const run = harness([say('Translated.')]);
+
+            // Act
+            await run.turn('Translate the title', ['locale'], { translating: 'de' });
+
+            // Assert
+            const opening = run.model.requests[0]?.messages[0]?.content as string;
+            const fact = /<context name="locale">\n(.*)\n<\/context>/.exec(opening)?.[1] as string;
+            expect(JSON.parse(fact)).toEqual({
+                note: "The person is in the Locale view, translating the app's texts into de. Translations are written with ui_locale_write; the default language is set with ui_app_configure.",
+                locale: 'en (not set)',
+                translating: 'de',
+                appLocales: { de: { _title: 'Laden' } },
+                screenLocales: { home: { fr: { children: { title: { _text: 'Boutique' } } } } }
+            });
+        });
+
+        it('should not read the translations when the Locale view is not shown', async () => {
+            // Arrange
+            const run = harness([say('Done.')]);
+
+            // Act
+            await run.turn('Add a list', ['layout']);
+
+            // Assert
+            expect(run.model.requests[0]?.messages[0]?.content).not.toContain('<context name="locale">');
         });
     });
 

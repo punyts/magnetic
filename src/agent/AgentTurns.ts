@@ -12,8 +12,13 @@ import { describeWebResult, hostOf, NO_WEB, WEB_TOOL_NAMES, webErrorOf, webTools
 import type { TurnWeb } from './webTools.js';
 
 /** The facts a person can add to a turn with the toggles above the chat box */
-export const CONTEXT_TOGGLES = ['theme', 'layout', 'data', 'logic', 'screens'] as const;
+export const CONTEXT_TOGGLES = ['theme', 'layout', 'data', 'logic', 'screens', 'locale'] as const;
 export type ContextToggle = (typeof CONTEXT_TOGGLES)[number];
+
+/** What the view the person is in adds to a turn: in the Locale view, the language they translate into */
+export interface TurnView {
+    readonly translating?: string;
+}
 
 /** What the shell is told while a turn runs, over its event stream */
 export type AgentEvent =
@@ -271,7 +276,7 @@ export class AgentTurns {
      * Starts a turn on an app. Refused, with a reason for the person, when a turn of the user is already running or
      * the budget is spent. The turn runs on; its end is the `done` event. `finished` resolves when it has ended
      */
-    async start(userId: string, app: TurnApp, text: string, toggles: readonly ContextToggle[], model: string = this.options.modelName, focus: readonly string[] = [], web: TurnWeb = NO_WEB): Promise<{ refused: string } | { finished: Promise<void> }> {
+    async start(userId: string, app: TurnApp, text: string, toggles: readonly ContextToggle[], model: string = this.options.modelName, focus: readonly string[] = [], web: TurnWeb = NO_WEB, view: TurnView = {}): Promise<{ refused: string } | { finished: Promise<void> }> {
         if (!this.models.includes(model)) return { refused: 'That model is not offered on this server.' };
         const place = placeOf(app, userId);
         const taken = (): { refused: string } | undefined =>
@@ -297,7 +302,7 @@ export class AgentTurns {
             free();
             throw error;
         }
-        const finished = this.run(userId, workspace, app, text, toggles, model, abort.signal, focus, web)
+        const finished = this.run(userId, workspace, app, text, toggles, model, abort.signal, focus, web, view)
             .catch((error: unknown) => this.options.report.info('Agent turn could not be recorded', { userId, appId: app.id, error: error instanceof Error ? error.message : String(error) }))
             .finally(() => {
                 workspace.release();
@@ -325,7 +330,7 @@ export class AgentTurns {
         return [modelName, ...models.filter((model) => model !== modelName)];
     }
 
-    private async run(userId: string, workspace: TurnWorkspace, app: TurnApp, text: string, toggles: readonly ContextToggle[], model: string, signal: AbortSignal, focus: readonly string[], web: TurnWeb): Promise<void> {
+    private async run(userId: string, workspace: TurnWorkspace, app: TurnApp, text: string, toggles: readonly ContextToggle[], model: string, signal: AbortSignal, focus: readonly string[], web: TurnWeb, view: TurnView): Promise<void> {
         const { chats, budgets, report } = this.options;
         // Stopped by the person or by the deadline; wired before the first await, so a stop that comes early is not lost
         const turnAbort = new AbortController();
@@ -418,7 +423,7 @@ export class AgentTurns {
             // After a turn that reached a limit or was stopped, the app's layout as it was left, whether or not it was asked for
             const left = history.findLast((entry) => entry.role === 'agent')?.outcome;
             const factToggles = (left === 'limit' || left === 'stopped') && !toggles.includes('layout') ? [...toggles, 'layout' as const] : toggles;
-            const facts = [...(await this.facts(byName, app.name, factToggles)), ...(await this.focusFacts(byName, app.name, focus)), ...(connections === undefined ? [] : [connections])];
+            const facts = [...(await this.facts(byName, app.name, factToggles, view)), ...(await this.focusFacts(byName, app.name, focus)), ...(connections === undefined ? [] : [connections])];
             const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: 'user', content: this.firstMessage(history, app.name, facts, text) }];
             let jsonRetries = 0;
             // The code execution container the API ran this turn's dynamic filtering in: every later request of the
@@ -681,7 +686,12 @@ export class AgentTurns {
     }
 
     /** The facts of the toggles, each read with a read-only tool; a fact that cannot be read says so */
-    private async facts(tools: ReadonlyMap<string, UiToolDefinition>, app: string, toggles: readonly ContextToggle[]): Promise<string[]> {
+    private async facts(tools: ReadonlyMap<string, UiToolDefinition>, app: string, toggles: readonly ContextToggle[], view: TurnView = {}): Promise<string[]> {
+        /** A value of the app's body, or undefined where it has none */
+        const appValue = async (path: string): Promise<unknown> => {
+            const outcome = await runTool(tools.get('ui_get'), 'ui_get', { kind: 'apps', name: app, path });
+            return outcome.isError ? undefined : (outcome.body as { value?: unknown }).value;
+        };
         const reads: Record<ContextToggle, () => Promise<unknown>> = {
             layout: async () => (await runTool(tools.get('ui_tree'), 'ui_tree', { app })).body,
             logic: async () => (await runTool(tools.get('ui_tree'), 'ui_tree', { app, logic: true, depth: 0 })).body,
@@ -695,6 +705,27 @@ export class AgentTurns {
                 const theme = themes[0];
                 if (theme === undefined) return { note: 'The app uses the default theme.' };
                 return { themes, default: (await runTool(tools.get('ui_get'), 'ui_get', { kind: 'themes', name: theme })).body };
+            },
+            locale: async () => {
+                // The app node's translations are its body's `locales`, each screen's its own
+                const locale = await appValue('locale');
+                const screens = await appValue('screens');
+                const screenLocales = Object.fromEntries(
+                    Object.entries(typeof screens === 'object' && screens !== null ? screens : {}).flatMap(([name, screen]) => {
+                        const locales = typeof screen === 'object' && screen !== null ? (screen as { locales?: unknown }).locales : undefined;
+                        return locales === undefined ? [] : [[name, locales]];
+                    })
+                );
+                return {
+                    note:
+                        'The person is in the Locale view, translating the app\'s texts' +
+                        (view.translating === undefined ? '' : ` into ${view.translating}`) +
+                        '. Translations are written with ui_locale_write; the default language is set with ui_app_configure.',
+                    locale: typeof locale === 'string' ? locale : 'en (not set)',
+                    ...(view.translating !== undefined && { translating: view.translating }),
+                    appLocales: (await appValue('locales')) ?? {},
+                    screenLocales
+                };
             }
         };
         const facts: string[] = [];

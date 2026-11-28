@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installShowcaseInto, isNetworkRequest, loadCatalogFile, loadChunk3d, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
+import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installShowcaseInto, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
 import type { AppLogicLimits, GrantKeys, HttpTenant, InstanceNamespaceStore, NetworkListener, PreviewBrowser, Services, ServicesStorage, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
 import { createAggregate } from '@punyts/statenet';
 import { isReported, report } from '@punyts/core';
@@ -67,13 +67,15 @@ import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { COMPONENT_CATEGORIES, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { SitePages } from '../pages/SitePages.js';
-import { LAYOUTS } from '@punyts/stateui-app/core';
+import { isLanguageCode, LAYOUTS } from '@punyts/stateui-app/core';
 import { EDITOR, EDITOR_APP, EditorApps } from '../editor/EditorApp.js';
 import { isBlankApp, STARTER_APP_LAYOUT, starterScreen } from '../editor/StarterScreen.js';
 import { LINK, LINK_HEARING, PAGE_APPS, PageApps, SIGN_IN, SIGN_IN_HEARING } from '../pages/PageApps.js';
 import { SCREENS } from '../screens/ScreensPage.js';
 import { STATENET } from '../statenet/StatenetPage.js';
 import { THEME } from '../theme/ThemePage.js';
+import { LOCALE } from '../locale/LocalePage.js';
+import { localeLibrary } from '../locale/localeInfo.js';
 import { LOGIC } from '../logic/LogicPage.js';
 import { SIDE } from '../side/SidePage.js';
 import type { PageAppDocument } from '../pages/PageApps.js';
@@ -167,6 +169,7 @@ const EDITOR_PAGES: ReadonlyMap<string, PageSpec> = new Map([
     ['/assets/statenet.json', STATENET],
     ['/assets/theme.json', THEME],
     ['/assets/logic.json', LOGIC],
+    ['/assets/locale.json', LOCALE],
     ['/assets/side.json', SIDE],
     ['/assets/apps.json', APPS]
 ]);
@@ -717,7 +720,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     // The server's orgs, made before the pages: the company org holds Magnetic's own pages (docs/design/magnetic-orgs-and-invites.md)
     const serverOrgs = options.serverOrgs === undefined || options.serverOrgs.length === 0 ? [] : await exclusive('server-orgs', () => ensureServerOrgs({ orgs, policies, report: (message, fields) => options.report.info(message, fields) }, options.serverOrgs ?? []));
     const pagesWorkspaceId = serverOrgs.find((org) => org.pages === true)?.workspaceId ?? PAGES_WORKSPACE_ID;
-    const sitePages = new SitePages(db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, pageApps, [PAGE_APPS.signIn, PAGE_APPS.link, HOME, EDITOR, STATENET, SCREENS, THEME, LOGIC, SIDE, APPS], exclusive);
+    const sitePages = new SitePages(db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, pageApps, [PAGE_APPS.signIn, PAGE_APPS.link, HOME, EDITOR, STATENET, SCREENS, THEME, LOGIC, LOCALE, SIDE, APPS], exclusive);
     /** Each person's "Your apps", made from Magnetic's version and kept when they change it */
     const homes = new HomeApps(toolsOf, stamps, exclusive, () => sitePages);
     /** Each person's editor, made from Magnetic's version and kept when they change it */
@@ -942,7 +945,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         origin: () => publicOrigin ?? origin,
         report: (message, fields) => options.report.info(message, fields)
     });
-    // The editor's views: Screens, Statenet, Theme and Logic (docs/design/magnetic-show-views.md)
+    // The editor's views: Screens, Statenet, Theme, Logic and Locale (docs/design/magnetic-show-views.md)
     const handleViews = viewRoutes({
         toolsOf: (services) => toolsOf(services),
         readJson: (request) => readJsonBody(request, MAX_FORM_BYTES),
@@ -963,6 +966,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         sharedCount: async (workspaceId, appId) => (await grants.forApp(workspaceId, appId)).filter((grant) => grant.revokedAt === undefined).length,
         kept: new EditorViews(db),
         shapes,
+        locale: localeLibrary(loadCatalogFile(), loadComponentOverlay),
         report: (message, fields) => options.report.info(message, fields)
     });
     // The beta (docs/design/magnetic-beta.md): one org, joined through a link signed with the server's key
@@ -1975,7 +1979,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         }
         if (what === '/turns' && method === 'POST') {
             const body = await readJsonBody(request, MAX_TURN_BYTES);
-            const fields = (typeof body === 'object' && body !== null ? body : {}) as { text?: unknown; context?: unknown; model?: unknown; focus?: unknown };
+            const fields = (typeof body === 'object' && body !== null ? body : {}) as { text?: unknown; context?: unknown; model?: unknown; focus?: unknown; translating?: unknown };
             const text = typeof fields.text === 'string' ? fields.text.trim() : '';
             if (text === '' || text.length > MAX_REQUEST_CHARS) {
                 sendJson(response, 400, { message: `Write a request of up to ${MAX_REQUEST_CHARS} characters.` });
@@ -1983,6 +1987,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             }
             const context = Array.isArray(fields.context) ? fields.context.filter((name): name is ContextToggle => (CONTEXT_TOGGLES as readonly unknown[]).includes(name)) : [];
             const focus = Array.isArray(fields.focus) ? fields.focus.filter((entry): entry is string => typeof entry === 'string' && FOCUS_PATH.test(entry)).slice(0, MAX_FOCUS) : [];
+            // The language the person translates into in the Locale view, told to the agent with the locale toggle
+            const translating = typeof fields.translating === 'string' && isLanguageCode(fields.translating) ? fields.translating : undefined;
             if (fields.model !== undefined && (typeof fields.model !== 'string' || !turns.models.includes(fields.model))) {
                 sendJson(response, 400, { message: 'Choose one of the models offered.' });
                 return;
@@ -1994,7 +2000,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 sendJson(response, 409, { message: `Your org does not allow this model. Choose one of: ${allowed.join(', ')}.` });
                 return;
             }
-            const started = await turns.start(userId, { id: appId, name: app.name, workspaceId }, text, context, model, focus, await webFor(place.orgId));
+            const started = await turns.start(userId, { id: appId, name: app.name, workspaceId }, text, context, model, focus, await webFor(place.orgId), translating === undefined ? {} : { translating });
             if ('refused' in started) sendJson(response, 409, { message: started.refused });
             else sendJson(response, 202, { ok: true });
             return;
