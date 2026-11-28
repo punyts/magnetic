@@ -1,6 +1,14 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The server validates an app the agent changed and did not check, at the end of a turn.**
+  - When the model answers with no tool call after a tool that changes the app succeeded (`changesApp`: not
+    read-only, and not a tool that only shows the app, as `ui_preview` and `ui_screenshot`) with no `ui_validate`
+    since, the server runs `ui_validate { app }`, shown and kept as a tool line. A valid app ends the turn with no
+    extra request; otherwise the answer and the errors go back ("The app has these errors; fix them, then answer the
+    person") and the loop continues. At most twice a turn; the check is not one of the turn's tool calls. Tests: "the
+    server check at the end of a turn" in `src/agent/AgentTurns.test.ts`; "should run a turn that writes nodes,
+    streaming what it says and does" in `src/server/agentRoutes.test.ts`.
 - **Fix: web access after review: the container, fallbacks, failing closed, sites and the mock.**
   - Every request of a turn after the first sends the `container` id the API answered with, so dynamic filtering's
     paused or waiting code resumes in its own container; the tools stay the same bytes for the whole turn. Test:

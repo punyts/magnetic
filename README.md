@@ -171,7 +171,7 @@ from the aggregate). Magnetic's own categories, all off by default:
 |---|---|
 | `magnetic.http` | Each request: method, route (the path with ids, codes and tokens as `:id`, no query string), status, duration |
 | `magnetic.signin` | A sign-in: the provider's name and the outcome (started, signed-in, refused, unreachable, no-org, link-used, signed-out) |
-| `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a retry of broken tool JSON |
+| `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), the server's own check of an app at the end of a turn (ok, valid, round, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a retry of broken tool JSON |
 | `magnetic.budget` | Each check of a person's budget (user id, decision: allowed, daily, monthly, allowance-used, bought-used, no-allowance) and each charge (user id, model) |
 | `magnetic.pages` | A page's code version remade (page, duration) and a person's copy made (page, user id, duration) |
 | `magnetic.statenet` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
@@ -500,6 +500,11 @@ workspace, and stops when you sign out of that browser.
     request the model declines is retried on the fallback model.
   - A turn ends when the model answers without a tool call, after 40 tool calls, after 5 minutes, on a refusal, or
     on Stop.
+  - **The server's check.** When the model ends a turn after a tool that changes the app succeeded (any tool not marked
+    read-only, except `ui_preview` and `ui_screenshot`, which only show it) and it has not run `ui_validate` since,
+    the server runs `ui_validate` itself, shown as a tool line. A valid app ends the turn with no more requests; the
+    errors of one that is not go back to the model ("The app has these errors; fix them, then answer the person") and
+    the turn goes on. At most twice a turn, and never counted as one of its tool calls.
   - **Web access** (`--agent-web`, off by default; `src/agent/webTools.ts`). `fetch` gives the agent the Claude API's
     `web_fetch`, `search` also `web_search`. The API runs them inside a request; Magnetic adds the entries after the
     client tools, at the version its table gives the model (`_20260209`, with dynamic filtering, for Opus 5.5 and

@@ -86,6 +86,20 @@ const BETAS_UPDATES = 'thinking-display-updates-2026-08-18';
 
 /** The most characters of a tool result sent back to the model */
 const MAX_RESULT_CHARS = 60_000;
+/** How many times a turn's end may be checked by the server's own `ui_validate` (docs/design/magnetic-agent-orchestration.md, decision 8) */
+const SERVER_CHECKS = 2;
+/** The message that sends the errors the server's check found back to the model */
+export const CHECK_FAILED_NOTE = 'The app has these errors; fix them, then answer the person.';
+
+/**
+ * Whether a tool changes the app, so its success leaves the app unchecked: any tool not marked read-only, except one
+ * that only shows the app (idempotent and not destructive, as `ui_preview` and `ui_screenshot`)
+ */
+export function changesApp(tool: UiToolDefinition): boolean {
+    const hints = tool.annotations;
+    return hints.readOnlyHint !== true && !(hints.idempotentHint === true && hints.destructiveHint === false);
+}
+
 /** The earlier exchanges of the chat given to each turn, as text */
 const RECALL = 6;
 
@@ -331,6 +345,9 @@ export class AgentTurns {
         const said: string[] = [];
         let cost = 0;
         let toolCalls = 0;
+        // A tool that changes the app succeeded after the last `ui_validate`; and how often the server checked
+        let unchecked = false;
+        let serverChecks = 0;
         const limitMessage = `The turn reached its limit of ${this.limits.toolCalls} tool calls. Ask again to continue.`;
         // The web calls the API ran in its answers, by id: a call and its result may come in different answers (a
         // call beside client tool calls runs only after their results go back)
@@ -432,7 +449,19 @@ export class AgentTurns {
                     continue;
                 }
                 const uses = content.filter((block): block is Anthropic.Beta.Messages.BetaToolUseBlock => block.type === 'tool_use');
-                if (uses.length === 0) break;
+                if (uses.length === 0) {
+                    // The model ends the turn: an app it changed and did not check is checked by the server, which
+                    // sends errors back for the model to fix, at most twice a turn and never as one of its tool calls
+                    const validate = byName.get('ui_validate');
+                    if (!unchecked || serverChecks >= SERVER_CHECKS || validate === undefined || response.stop_reason === 'max_tokens') break;
+                    serverChecks++;
+                    unchecked = false;
+                    const errors = await this.serverCheck(userId, app, validate, serverChecks, lines);
+                    if (errors === undefined || turnAbort.signal.aborted) break;
+                    messages.push({ role: 'assistant', content });
+                    messages.push({ role: 'user', content: [{ type: 'text', text: `${CHECK_FAILED_NOTE}\n${clip(JSON.stringify(errors), MAX_RESULT_CHARS)}` }] });
+                    continue;
+                }
                 if (response.stop_reason === 'max_tokens') {
                     outcome = 'failed';
                     message = 'The answer was cut off before a tool call was complete.';
@@ -455,6 +484,9 @@ export class AgentTurns {
                     lines.push(line);
                     this.emit(userId, app.id, { type: 'toolDone', id: use.id, ok: line.ok, result: line.result });
                     results.push({ type: 'tool_result', tool_use_id: use.id, content: resultContent(result), ...(result.isError && { is_error: true }) });
+                    const tool = byName.get(use.name);
+                    if (use.name === 'ui_validate') unchecked = false;
+                    else if (!result.isError && tool !== undefined && changesApp(tool)) unchecked = true;
                 }
                 messages.push({ role: 'user', content: results });
                 if (toolCalls >= this.limits.toolCalls) {
@@ -485,6 +517,26 @@ export class AgentTurns {
         // Tool calls by name only: never the request, the inputs or what the agent said
         reportCategory('magnetic.agent', 'Turn ended', { appId: app.id, model, outcome, toolCalls: lines.map((line) => line.name), ms: msSince(turnStarted) });
         report.info('Agent turn', { userId, appId: app.id, model, outcome, toolCalls: lines.length, cost: Number(cost.toFixed(4)) });
+    }
+
+    /**
+     * The server's own `ui_validate` of the app at the end of a turn, shown and kept as a tool line. Returns the errors
+     * when the app is not valid; undefined when it is, or when the check itself failed (the turn ends as it would)
+     */
+    private async serverCheck(userId: string, app: TurnApp, validate: UiToolDefinition, round: number, lines: ToolLine[]): Promise<unknown> {
+        const id = `server_validate_${round}`;
+        const input = { app: app.name };
+        const summary = describeCall(input);
+        this.emit(userId, app.id, { type: 'tool', id, name: validate.name, summary });
+        const started = performance.now();
+        const result = await runTool(validate, validate.name, input);
+        const body = result.body as { valid?: unknown; errors?: unknown };
+        const invalid = !result.isError && body.valid === false;
+        reportCategory('magnetic.agent', 'Server checked the app', { appId: app.id, ok: !result.isError, valid: !invalid, round, ms: msSince(started) });
+        const line: ToolLine = { name: validate.name, summary, ok: !result.isError, result: invalid ? `${Array.isArray(body.errors) ? body.errors.length : 0} errors` : describeOutcome(result) };
+        lines.push(line);
+        this.emit(userId, app.id, { type: 'toolDone', id, ok: line.ok, result: line.result });
+        return invalid ? (body.errors ?? []) : undefined;
     }
 
     /**

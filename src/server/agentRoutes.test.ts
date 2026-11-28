@@ -293,9 +293,11 @@ describe('Agent turns', () => {
         expect(started.status).toBe(202);
         const seen = await events;
 
-        expect(seen.map((event) => event.type)).toEqual(['state', 'person', 'say', 'note', 'tool', 'toolDone', 'say', 'done']);
+        expect(seen.map((event) => event.type)).toEqual(['state', 'person', 'say', 'note', 'tool', 'toolDone', 'say', 'tool', 'toolDone', 'done']);
         expect(seen.find((event) => event.type === 'tool')).toMatchObject({ name: 'ui_nodes_write', summary: expect.stringContaining('app greeting-card') });
         expect(seen.find((event) => event.type === 'toolDone')).toMatchObject({ ok: true, result: 'revision 2' });
+        // The model ended without checking what it wrote, so the server validated the app, which is valid
+        expect(seen.filter((event) => event.type === 'tool').at(-1)).toMatchObject({ name: 'ui_validate', summary: 'app greeting-card' });
         const done = seen.at(-1) as Extract<AgentEvent, { type: 'done' }>;
         expect(done.outcome).toBe('finished');
         expect(done.cost).toBeCloseTo(2 * (1000 * 4 + 200 * 20) / 1e6);
@@ -340,7 +342,7 @@ describe('Agent turns', () => {
         // The chat is kept and the turn charged
         const chat = await new Chats(magnetic.database).read(aliceId, appId);
         expect(chat.map((entry) => entry.role)).toEqual(['person', 'agent']);
-        expect(chat[1]).toMatchObject({ text: 'Adding a greeting.\n\n Done: the home screen greets you.', outcome: 'finished', tools: [{ name: 'ui_nodes_write', ok: true }] });
+        expect(chat[1]).toMatchObject({ text: 'Adding a greeting.\n\n Done: the home screen greets you.', outcome: 'finished', tools: [{ name: 'ui_nodes_write', ok: true }, { name: 'ui_validate', ok: true }] });
         expect((await magnetic.budgets.spent(aliceId)).today).toBeCloseTo(done.cost);
     });
 
