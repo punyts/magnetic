@@ -9,14 +9,14 @@ const EN = textsOf('en') as unknown as Record<string, string>;
 const DE = textsOf('de') as unknown as Record<string, string>;
 const names: Record<string, string> = { en: 'English', de: 'German', fr: 'French' };
 const nameOf = (code: string): string => names[code] ?? code;
-const first: LocaleChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', chosenDefault: '', offered: ['de', 'en', 'fr', 'ja'] };
+const first: LocaleChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', chosenDefault: '', offered: ['de', 'en', 'fr', 'ja'], preview: '' };
 
 function row(tree: string, part: string, values: Record<string, string> = {}, library: Record<string, string> = {}): LocaleAnswerRow {
     return { tree, path: `root.children.${part}._text`, part, base: part.toUpperCase(), values, library };
 }
 
 function answer(rows: LocaleAnswerRow[], languages: string[] = ['de', 'fr'], stale: { count: number }[] = []): LocaleAnswer {
-    return { locale: 'en', localeSet: false, languages, trees: [{ tree: 'app', title: '' }, { tree: 'home', title: 'Home' }, { tree: 'cart', title: 'Cart' }], rows, linked: 2, stale };
+    return { locale: 'en', localeSet: false, languages, library: ['de', 'es', 'fr'], trees: [{ tree: 'app', title: '' }, { tree: 'home', title: 'Home' }, { tree: 'cart', title: 'Cart' }], rows, linked: 2, stale };
 }
 
 describe("The Locale view's fields", () => {
@@ -250,5 +250,44 @@ describe("The Locale view's fields", () => {
         expect(cart).toMatchObject({ empty: 'There are no texts to translate here', hasRows: false });
         expect(cartMissing).toMatchObject({ empty: 'There are no texts to translate here', hasRows: false });
         expect(homeDone).toMatchObject({ empty: 'Every text here is translated', hasRows: false });
+    });
+
+    it("should offer to show the app in the default, the app's languages and the library's, a library language the app lacks as built-in texts only, but no language the page holds", () => {
+        // Arrange: German and Japanese translated, Italian added on the page and not yet saved
+        const read = answer([row('home', 'title', { de: 'Titel', ja: 'タイトル' })], ['de', 'ja']);
+
+        // Act
+        const fields = localeFields(read, { ...first, added: ['it'] }, EN, nameOf);
+
+        // Assert: in that order, the default chosen
+        expect(fields['previewOptions']).toEqual({
+            en: { _label: 'English' },
+            de: { _label: 'German' },
+            ja: { _label: 'ja' },
+            es: { _label: 'es (built-in texts only)' },
+            fr: { _label: 'French (built-in texts only)' }
+        });
+        expect(fields.preview).toBe('en');
+    });
+
+    it('should keep the language chosen to show the app in while it is offered, else show the default', () => {
+        // Arrange
+        const read = answer([row('home', 'title', { de: 'Titel' })], ['de']);
+
+        // Act
+        const french = localeFields(read, { ...first, preview: 'fr' }, EN, nameOf);
+        const held = localeFields(read, { ...first, added: ['it'], preview: 'it' }, EN, nameOf);
+        const libraryDefault = localeFields({ ...read, locale: 'de', languages: ['en'] }, { ...first, preview: 'de' }, EN, nameOf);
+
+        // Assert: a held language is not offered; a library language that is the default is offered once, as the default
+        expect(french.preview).toBe('fr');
+        expect(held.preview).toBe('en');
+        expect(libraryDefault.preview).toBe('de');
+        expect(libraryDefault['previewOptions']).toEqual({
+            de: { _label: 'German' },
+            en: { _label: 'English' },
+            es: { _label: 'es (built-in texts only)' },
+            fr: { _label: 'French (built-in texts only)' }
+        });
     });
 });

@@ -24,7 +24,8 @@ const L = '$.data.locale';
  * into and its Remove removes it, Add a language adds the language chosen (or typed as Another code, which the choice
  * shows), Remove them removes the stale translations, the default language's choice names the language the app's texts
  * are written in, the three choices of the texts list change what it shows, a
- * translation typed comes with its row, and Show more shows the next rows
+ * translation typed comes with its row, Show more shows the next rows, and Show the app in picks the language that
+ * Show on the board and Open the run page show the app in
  */
 export const LOCALE_HEARING: Hearing = {
     'back.press': { name: 'back' },
@@ -41,7 +42,10 @@ export const LOCALE_HEARING: Hearing = {
     'language.change': { name: 'pickLanguage' },
     'where.change': { name: 'pickWhere' },
     'onlyMissing.change': { name: 'pickMissing' },
-    'moreRows.press': { name: 'more' }
+    'moreRows.press': { name: 'more' },
+    'previewLanguage.change': { name: 'choosePreview', keep: '$.data.locale.preview' },
+    'previewBoard.press': { name: 'previewBoard' },
+    'previewRun.press': { name: 'previewRun' }
 };
 
 const field = (name: string, type: string, value: unknown): Record<string, unknown> => ({ op: 'set', field: name, type, default: value });
@@ -119,11 +123,15 @@ function textRow(): Record<string, unknown> {
  *   `languageOptions` (never the default), `where` with `whereOptions` (`all`, `app`, `screen-<name>`), `onlyMissing`,
  *   `rows` (one record per text shown: `id` its tree and path, `where`, `part`, `base`, `value`, `label`,
  *   `placeholder` the component's own translation, `shown` its where and part in a line), `hasRows` with `noRows`,
- *   `empty` (why no row shows), `noMore`, `linked` with `noLinked`, `status`, `refusal` with `noRefusal`, and `noBack`.
+ *   `empty` (why no row shows), `noMore`, `linked` with `noLinked`, `preview` with `previewOptions` (the default, the
+ *   app's languages and the library's, a library language the app lacks named as built-in texts only), `status`,
+ *   `refusal` with `noRefusal`, and `noBack`.
  * - It hears `translate` and `removeLanguage` with a language's code, `chooseNew` with Add a language's choice (and
  *   keeps it and the code typed), `addLanguage`, `removeStale`, `chooseDefault` with the language chosen in
  *   "The app's texts are written in", `setDefault` (Make it the default language), `translation` with a text's row and the value typed,
- *   `pickLanguage`, `pickWhere` and `pickMissing` with the choice's value, `more`, and `back` (to Statenet).
+ *   `pickLanguage`, `pickWhere` and `pickMissing` with the choice's value, `more`, `choosePreview` with the language
+ *   chosen in Show the app in (and keeps it), `previewBoard` (Show on the board), `previewRun` (Open the run page,
+ *   whose address the page script opens: no URL is in the page), and `back` (to Statenet).
  */
 export const LOCALE: PageSpec = pageSpec({
     records: [{ path: L, model: LOCALE_APP }],
@@ -154,7 +162,9 @@ export const LOCALE: PageSpec = pageSpec({
             hasRows: true,
             noRows: false,
             linked: 'Linked texts follow their data and are not translated here: 2',
-            noLinked: false
+            noLinked: false,
+            preview: 'en',
+            previewOptions: { en: { _label: 'English' }, de: { _label: 'German' }, es: { _label: 'Spanish (built-in texts only)' }, fr: { _label: 'French (built-in texts only)' } }
         }
     },
     models: {
@@ -180,6 +190,8 @@ export const LOCALE: PageSpec = pageSpec({
             field('noMore', 'boolean', true),
             field('linked', 'string', ''),
             field('noLinked', 'boolean', true),
+            field('preview', 'string', ''),
+            field('previewOptions', 'object', {}),
             field('status', 'string', ''),
             field('refusal', 'string', ''),
             field('noRefusal', 'boolean', true),
@@ -270,7 +282,18 @@ export const LOCALE: PageSpec = pageSpec({
                         row: textRow()
                     },
                     moreRows: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.locale.more'], 'own:hidden': `${L}.noMore`, '@id': 'moreRows' },
-                    linked: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${L}.linked`, 'own:hidden': `${L}.noLinked` }
+                    linked: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${L}.linked`, 'own:hidden': `${L}.noLinked` },
+                    // Show the app in: the language the board or the run page shows the app in, which saves nothing
+                    showIn: {
+                        component: 'panel',
+                        padding: 'none',
+                        layout: { type: 'row', gap: 'sm', align: 'end', collapseBelow: 'sm' },
+                        children: {
+                            previewLanguage: { component: 'selectField', _label: t['views.locale.showIn'], placement: { grow: 1 }, '<-options': `${L}.previewOptions`, '<-value': `${L}.preview`, '@id': 'previewLanguage' },
+                            previewBoard: { component: 'button', variant: 'outline', _title: t['views.locale.showBoard'], '@id': 'previewBoard' },
+                            previewRun: { component: 'button', variant: 'outline', _title: t['views.locale.openRun'], '@id': 'previewRun' }
+                        }
+                    }
                 }
             }
         };

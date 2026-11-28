@@ -1177,6 +1177,26 @@ function writeApp(send) {
 // The page holds a revision from the start, so its first write is never sent without one
 if (document.body.classList.contains('editing')) void readRevision();
 
+// The language the board shows the app in (the Locale view's Show on the board): none at first, the editor's language as
+// the page says it. The live app switches through the host (stateuiHost.view), which nothing syncs; the line over the
+// board says it while it is not the app's default, in the Screens view
+let previewLocale = null;
+let previewBase = null;
+let shownInText = '';
+function showIn(change) {
+    if (!change || typeof change.locale !== 'string' || typeof change.base !== 'string') return;
+    previewLocale = change.locale === change.base ? null : change.locale;
+    previewBase = { locale: change.base, name: change.baseName || change.base };
+    if (host && host.view) host.view({ locale: change.locale });
+    shownInText = fill(T['shell.shownIn'], { language: change.name || change.locale });
+    ed({ shownIn: shownInText, backToDefault: fill(T['shell.backToDefault'], { language: previewBase.name }) });
+    showShownIn();
+}
+function showShownIn() { ed({ noShownIn: previewLocale === null || appView }); }
+heardListeners.push((name) => {
+    if (name === 'previewBack' && previewBase) showIn({ locale: previewBase.locale, name: previewBase.name, base: previewBase.locale, baseName: previewBase.name });
+});
+
 // What /assets/inspect.js uses of the editor: the tools, the editor and the paths the next turn is about
 const magneticShell = {
     /**
@@ -1270,10 +1290,19 @@ const magneticShell = {
     /** Lets go of the first thing Escape lets go of; true when there was one */
     escape: () => TOOL_KEYS.escape(),
     showInspector: (open) => ed({ inspectorHidden: !open }),
+    /**
+     * Shows the board's live app in a language (the Locale view's Show on the board): { locale, name, base, baseName },
+     * the language and the app's default, each with its name. Held here, not saved and not kept across a reload; while
+     * it is not the default a line over the board says it, with the way back to the default
+     */
+    showIn,
+    /** The language the board shows the app in, when the Locale view chose one that is not the default; else null */
+    previewLocale: () => previewLocale,
     /** The Statenet, Theme or Logic view is shown (on) or the Screens view (off): the rail and the library go while one is */
     appView(on) {
         appView = on;
         ed({ hintHidden: hintHidden() });
+        showShownIn();
         if (on) { showLibraryPanel(false, false); showScreensPanel(false); showConnectionsPanel(false); showSharedPanel(false); }
         showWidth();
     },
@@ -1347,6 +1376,8 @@ function showAll() {
     setRunning(running);
     showChat(chatOpen);
     showWidth();
+    if (previewBase) ed({ shownIn: shownInText, backToDefault: fill(T['shell.backToDefault'], { language: previewBase.name }) });
+    showShownIn();
     showLibraryPanel(libraryOpen === null ? libraryAtFirst() : libraryOpen, false);
     if (editing()) { applyOpen(address.open); watchStage(); }
 }

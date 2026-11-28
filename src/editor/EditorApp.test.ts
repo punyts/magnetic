@@ -3,7 +3,7 @@ import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startMagnetic } from '../server/startMagnetic.js';
 import type { RunningMagnetic } from '../server/startMagnetic.js';
-import { LOCALE_APP } from '../locale/LocalePage.js';
+import { LOCALE_APP, LOCALE_TOUCH_SIZES } from '../locale/LocalePage.js';
 import { EDITOR, EDITOR_APP, EDITOR_FIELDS, EDITOR_HEARING, EDITOR_KEYS, EDITOR_PANES, EDITOR_VIEWS, EditorApps } from './EditorApp.js';
 import { textsOf } from '../http/text.js';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
@@ -99,6 +99,36 @@ describe("the editor's data", () => {
         expect(EDITOR_PANES['localeHidden']).toBe('localePane');
         expect(EDITOR.own[EDITOR_FIELDS['localeHidden'] as string]).toEqual(['localePane.hidden']);
         expect(JSON.stringify(definition)).toContain(JSON.stringify({ component: 'embeddedApp', app: LOCALE_APP, live: true, fill: true, _label: t['shell.view.locale'] }).slice(1, -1));
+    });
+
+    it('should have a line at the top of the board that says the language it shows the app in and goes back to the default, hidden at first, named in every language', () => {
+        // Arrange
+        const find = (node: unknown, id: string): Record<string, unknown> | undefined => {
+            if (typeof node !== 'object' || node === null) return undefined;
+            const record = node as Record<string, unknown>;
+            if (record['@id'] === id) return record;
+            for (const value of Object.values(record)) {
+                const found = find(value, id);
+                if (found !== undefined) return found;
+            }
+            return undefined;
+        };
+
+        // Act
+        const definition = EDITOR.definition() as { home: { children: { stage: { children: Record<string, Record<string, unknown>> } } } };
+        const line = definition.home.children.stage.children['shownIn'];
+        const back = find(line, 'previewBack');
+
+        // Assert
+        expect(EDITOR.own[EDITOR_FIELDS['noShownIn'] as string]).toEqual([`${String(line?.['@id'])}.hidden`]);
+        expect(JSON.stringify(line)).toContain(`"<-_text":"${EDITOR_FIELDS['shownIn']}"`);
+        expect(back).toMatchObject({ component: 'button', '<-_title': EDITOR_FIELDS['backToDefault'] });
+        expect(EDITOR_HEARING['previewBack.press']).toEqual({ name: 'previewBack' });
+        expect(EDITOR_FIELDS['noShownIn']).toBe('$.data.canvas.noShownIn');
+        expect(line?.['hidden']).toBe(true);
+        expect(JSON.stringify(line)).toContain(JSON.stringify({ size: LOCALE_TOUCH_SIZES }));
+        expect(['en', 'de', 'fr', 'es'].map((language) => textsOf(language as 'de')['shell.shownIn'])).toEqual(['Shown in {language}', 'Gezeigt auf {language}', 'Affiché en {language}', 'Mostrado en {language}']);
+        expect(['en', 'de', 'fr', 'es'].map((language) => textsOf(language as 'de')['shell.backToDefault'])).toEqual(['Back to {language}', 'Zurück zu {language}', 'Revenir à {language}', 'Volver a {language}']);
     });
 
     it("should take each pane's flag to the pane's own hidden by its id", () => {

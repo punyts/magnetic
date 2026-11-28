@@ -112,4 +112,26 @@ describe("The Locale view's page", () => {
         expect(home.locales['fr']).toMatchObject({ children: { writtenIn: { children: { defaultLanguage: { _label: 'Les textes de l’app sont écrits en' }, setDefault: { _title: 'En faire la langue par défaut' } } } } });
         expect(home.locales['es']).toMatchObject({ children: { writtenIn: { children: { defaultLanguage: { _label: 'Los textos de la app están escritos en' }, setDefault: { _title: 'Hacerlo el idioma predeterminado' } } } } });
     }, 60_000);
+
+    it('should end with Show the app in, its choice, Show on the board and Open the run page, stacked on a phone, with no address in the page, in every language', async () => {
+        // Act
+        const served = await fetch(`${magnetic.origin}/assets/locale.json`, { headers: { Cookie: alice } });
+        const home = ((await served.json()) as { document: { screens: { home: { root: Record<string, any>; locales: Record<string, Record<string, any>> } } } }).document.screens.home;
+        const children = home.root['children'];
+
+        // Assert
+        const order = Object.keys(children);
+        expect(order[order.length - 1]).toBe('showIn');
+        expect(children['showIn']['layout']).toMatchObject({ type: 'row', collapseBelow: 'sm' });
+        expect(children['showIn']['children']['previewLanguage']).toEqual({ component: 'selectField', _label: 'Show the app in', placement: { grow: 1 }, '<-options': '$.data.locale.previewOptions', '<-value': '$.data.locale.preview', '@id': 'previewLanguage' });
+        expect(children['showIn']['children']['previewBoard']).toEqual({ component: 'button', variant: 'outline', _title: 'Show on the board', '@id': 'previewBoard' });
+        expect(children['showIn']['children']['previewRun']).toEqual({ component: 'button', variant: 'outline', _title: 'Open the run page', '@id': 'previewRun' });
+        expect(JSON.stringify(children['showIn'])).not.toContain('/apps/');
+        expect(LOCALE_HEARING['previewLanguage.change']).toEqual({ name: 'choosePreview', keep: '$.data.locale.preview' });
+        expect(LOCALE_HEARING['previewBoard.press']).toEqual({ name: 'previewBoard' });
+        expect(LOCALE_HEARING['previewRun.press']).toEqual({ name: 'previewRun' });
+        expect(home.locales['de']).toMatchObject({ children: { showIn: { children: { previewLanguage: { _label: 'App zeigen auf' }, previewBoard: { _title: 'Auf der Arbeitsfläche zeigen' }, previewRun: { _title: 'Laufende App öffnen' } } } } });
+        expect(home.locales['fr']).toMatchObject({ children: { showIn: { children: { previewLanguage: { _label: 'Afficher l’app en' }, previewBoard: { _title: 'Afficher sur la toile' }, previewRun: { _title: 'Ouvrir la page de l’app' } } } } });
+        expect(home.locales['es']).toMatchObject({ children: { showIn: { children: { previewLanguage: { _label: 'Mostrar la app en' }, previewBoard: { _title: 'Mostrar en el lienzo' }, previewRun: { _title: 'Abrir la página de la app' } } } } });
+    }, 60_000);
 });

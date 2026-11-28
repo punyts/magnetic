@@ -14,7 +14,9 @@ export interface LocaleAnswer {
     /** Whether the app names its default language: when it does not, its texts are taken to be in `en` */
     readonly localeSet: boolean;
     readonly languages: readonly string[];
-    readonly trees: readonly { readonly tree: string; readonly title: string }[];
+    /** The languages the component library ships its own texts in (`de`, `es`, `fr`) */
+    readonly library: readonly string[];
+    readonly trees:readonly { readonly tree: string; readonly title: string }[];
     readonly rows: readonly LocaleAnswerRow[];
     readonly linked: number;
     /** Each stale path with how many translations it holds */
@@ -25,7 +27,7 @@ export interface LocaleAnswer {
  * What the person chose: the language to translate into, where, Only missing and how many rows show; the languages they
  * added that the app does not hold yet (each is saved with its first translation) and Add a language's choice; the
  * language chosen in "The app's texts are written in" and not yet made the default ('' for none); and the languages Add
- * a language offers (`LOCALE_LANGUAGES`)
+ * a language offers (`LOCALE_LANGUAGES`); and the language chosen in Show the app in ('' for the default)
  */
 export interface LocaleChoice {
     readonly language: string;
@@ -36,6 +38,7 @@ export interface LocaleChoice {
     readonly newLanguage: string;
     readonly chosenDefault: string;
     readonly offered: readonly string[];
+    readonly preview: string;
 }
 
 /** One error of a refused change as the page script reads it */
@@ -87,11 +90,13 @@ export function languageToAdd(chosen: string, typed: string, locale: string, pat
  * (for the whole app, or for the place Where names), the stale and linked lines. Each language but the default has a
  * Translate and a Remove button named with the language. The language to translate into is never the default: a
  * choice of a language neither the app nor the person holds falls back to the first. A text with the component's own translation
- * counts as translated. `texts` are the page's texts (`T`), `nameOf` a language's name in the editor's language.
+ * counts as translated. Show the app in offers the default, the app's languages and the library's, a library language
+ * the app lacks named as built-in texts only; a language the page holds is not offered until its first translation,
+ * since the app cannot show it, and a choice no longer offered falls back to the default. `texts` are the page's texts (`T`), `nameOf` a language's name in the editor's language.
  *
  * It runs in the page script too (`LOCALE_FIELDS_JS`), so it uses nothing from outside itself
  */
-export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: Readonly<Record<string, string>>, nameOf: (code: string) => string): Record<string, unknown> & { language: string; where: string } {
+export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: Readonly<Record<string, string>>, nameOf: (code: string) => string): Record<string, unknown> & { language: string; where: string; preview: string } {
     const fill = (text: string, values: Record<string, string | number>): string => text.replace(/\{(\w+)\}/g, (mark, name: string) => (values[name] === undefined ? mark : String(values[name])));
     const translated = (row: LocaleAnswerRow, code: string): boolean => (typeof row.values[code] === 'string' && row.values[code] !== '') || typeof row.library[code] === 'string';
     const saved = answer.languages.filter((code) => code !== answer.locale);
@@ -155,6 +160,11 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
                 : where === 'all'
                   ? 'views.locale.allDone'
                   : 'views.locale.allDoneHere';
+    const previewOptions: Record<string, { _label: string }> = { [answer.locale]: { _label: nameOf(answer.locale) } };
+    for (const code of saved) previewOptions[code] = { _label: nameOf(code) };
+    for (const code of answer.library) {
+        if (!Object.hasOwn(previewOptions, code)) previewOptions[code] = { _label: fill(texts['views.locale.libraryOnly'] ?? '', { name: nameOf(code) }) };
+    }
     return {
         languages: languageRows,
         addOptions,
@@ -175,7 +185,9 @@ export function localeFields(answer: LocaleAnswer, choice: LocaleChoice, texts: 
         empty: rows.length > 0 ? '' : (texts[empty] ?? ''),
         noMore: language === '' || matches.length <= choice.shown,
         linked: fill(texts['views.locale.linked'] ?? '', { count: answer.linked }),
-        noLinked: answer.linked === 0
+        noLinked: answer.linked === 0,
+        preview: choice.preview !== '' && Object.hasOwn(previewOptions, choice.preview) ? choice.preview : answer.locale,
+        previewOptions
     };
 }
 

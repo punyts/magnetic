@@ -9,7 +9,7 @@ import type { PageSpec } from '../pages/PageSpec.js';
 import type { Hearing } from '../http/raised.js';
 import { CODE_SOURCE, PersonPages } from '../pages/PersonPages.js';
 import type { PageSource } from '../pages/PersonPages.js';
-import { LOCALE_APP } from '../locale/LocalePage.js';
+import { LOCALE_APP, LOCALE_TOUCH_SIZES } from '../locale/LocalePage.js';
 import { LOGIC_APP } from '../logic/LogicPage.js';
 import { LANGUAGE_NAMES, LANGUAGES, MODES } from '../prefs/Preferences.js';
 import { SCREENS_APP } from '../screens/ScreensPage.js';
@@ -116,6 +116,7 @@ export const EDITOR_HEARING: Hearing = {
     'request.send': { name: 'chat.send' },
     'chatClose.press': { name: 'chatClose' },
     'hintClose.press': { name: 'hintClose' },
+    'previewBack.press': { name: 'previewBack' },
     'connectionsClose.press': { name: 'connectionsClose' },
     'connectionsManage.press': { name: 'connectionsManage' },
     'sharedClose.press': { name: 'sharedClose' },
@@ -145,7 +146,7 @@ export const EDITOR_HEARING: Hearing = {
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
 const HIDDEN_AT_FIRST = [
     'noSelection', 'noDetail', 'noFocus', 'noDataLine', 'noNotice', 'cannotRemove', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
-    'isHome', 'notHome', 'noScreensStatus', 'notInOrg', 'noConnectionsStatus', 'cannotManage', 'noSharedStatus', 'cannotManageData', 'noBudget'
+    'isHome', 'notHome', 'noScreensStatus', 'notInOrg', 'noConnectionsStatus', 'cannotManage', 'noSharedStatus', 'cannotManageData', 'noBudget', 'noShownIn'
 ];
 
 /**
@@ -199,15 +200,16 @@ const RECORDS: Readonly<Record<string, readonly Operation[]>> = {
     preferences: [...texts('prefsStatus'), { op: 'set', field: 'mode', type: 'string', default: 'system' }, { op: 'set', field: 'language', type: 'string', default: 'en' }],
     // The feedback sheet: what is being written, and what sending it said
     feedback: [...texts('feedbackText', 'feedbackStatus'), { op: 'set', field: 'feedbackKind', type: 'string', default: 'bug' }],
-    // The canvas: the view it shows (Screens, Statenet, Theme, Logic), the frame's device and size, and the zoom
+    // The canvas: the view it shows (Screens, Statenet, Theme, Logic, Locale), the frame's device and size, the zoom, and
+    // the language the board shows the app in while it is not the default (the line over the board and its way back)
     canvas: [
-        ...texts('zoom'),
+        ...texts('zoom', 'shownIn', 'backToDefault'),
         { op: 'set', field: 'view', type: 'string', default: 'screens' },
         { op: 'set', field: 'size', type: 'string', default: 'desktop' },
         // The frame's size among the common sizes of the device chosen (`1280x800`), and those sizes as options
         { op: 'set', field: 'frame', type: 'string', default: '1280x800' },
         { op: 'set', field: 'frames', type: 'object', default: {} },
-        ...flags('notScreensView', 'noBoard')
+        ...flags('notScreensView', 'noBoard', 'noShownIn')
     ],
     // The rail: the pointer tool, the layers on the screen tiles, and how its buttons look: solid while on, ghost while
     // off, the accent while on, the ink while off (the page writes the looks with the tool, the layers and the panels)
@@ -588,6 +590,20 @@ function zoom(t: Texts): Record<string, unknown> {
             fit: icon(t['shell.fitKey'], 'zoomFit', 'fit')
         }, { layout: { type: 'row', gap: 'none', align: 'center' } })
     }, { 'own:hidden': e('noBoard') });
+}
+
+/**
+ * The line at the top of the board while it shows the app in another language than its default (the Locale view's Show
+ * on the board): which language, and Back to the default. Centred below the top corners; below 760px below the rail
+ * along the top, where it wraps to two lines and Back is a 44px touch target
+ */
+function shownInLine(): Record<string, unknown> {
+    return float({ center: 'x', y: BELOW_RAIL, maxWidth: 'calc(100% - 24px)' }, {
+        bar: row({
+            text: bound(e('shownIn'), { textRole: 'label' }),
+            back: { component: 'button', size: 'sm', variant: 'soft', tone: 'accent', '<-_title': e('backToDefault'), '@id': 'previewBack' }
+        }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true }, theme: { size: LOCALE_TOUCH_SIZES } })
+    }, { 'own:hidden': e('noShownIn') });
 }
 
 /** The chat bar at the bottom: what the next request is about, the request, the model and Send */
@@ -1075,6 +1091,7 @@ function editorScreen(t: Texts): Record<string, unknown> {
                     rail: rail(t),
                     railTop: rail(t, true),
                     zoom: zoom(t),
+                    shownIn: shownInLine(),
                     hint: blankHint(t),
                     chat: chatPanel(t),
                     chatBar: chatBar(t),

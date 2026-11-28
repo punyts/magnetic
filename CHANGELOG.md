@@ -1,6 +1,16 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A person shows their app in another language from the Locale view, on the board and on the run page.** The Locale
+  page ends with "Show the app in" (`previewLanguage`, heard as `choosePreview`): the default language, the app's
+  languages and the library's languages the app lacks ("Spanish (built-in texts only)"); a language the page still holds
+  is not offered. Show on the board (`previewBoard`) saves every waiting translation, sets the shell's `previewLocale`
+  (`magneticShell.showIn`, the board's `view({ locale })`) and opens the Screens view, where a line at the top of the
+  board says "Shown in German" with "Back to English" (`previewBack`, shown only in the Screens view). Open the run page
+  (`previewRun`) opens `/apps/<id>?locale=<code>` in a new tab. Text in en/de/fr/es. Tests:
+  `src/locale/localeFields.test.ts` (the choices and the choice kept), `src/locale/LocalePage.test.ts` (the controls,
+  their hearing and texts), `src/editor/EditorApp.test.ts` (the line and its own hidden), the Show the app in test in
+  `e2e/locale-view.spec.ts`, and the Locale test in `e2e/build-by-hand.spec.ts`, no longer a `test.fixme`.
 - **Fix: the Locale view's default language is saved by a button, not by each change of its choice.** Choosing a
   language in "The app's texts are written in" (`defaultLanguage`, heard as `chooseDefault`) only shows it; "Make it
   the default language" (`setDefault`, `views.locale.makeDefault` in en/de/fr/es) saves it, and a second press while

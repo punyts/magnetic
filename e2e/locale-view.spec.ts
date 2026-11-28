@@ -398,6 +398,65 @@ test.describe('The Locale view', () => {
         await expect(localePage.getByText('English · en')).toBeVisible();
     });
 
+    test('shows the app in another language on the board, with the line at its top and the way back, and opens the run page in it', async ({ page, context }) => {
+        // Arrange
+        const localePage = canvasPage(page, 'Locale');
+        const showIn = localePage.getByRole('combobox', { name: 'Show the app in' });
+        await pickView(editor, page, 'Locale');
+        await expect(localePage.getByText('2 of 6 translated')).toBeVisible();
+
+        // Assert: the default, the app's languages, and a library language the app lacks as built-in texts only
+        await expect(showIn).toHaveValue('en');
+        await expect(showIn.locator('option')).toHaveText(['English', 'German', 'French', 'Spanish (built-in texts only)']);
+
+        // Act
+        await showIn.selectOption({ label: 'German' });
+        await localePage.getByRole('button', { name: 'Show on the board', exact: true }).click();
+
+        // Assert: the Screens view, the app's heading in German, and the line at the top of the board, inside the window
+        await expect(page.locator('body')).toHaveAttribute('data-view', 'screens');
+        await expect(editor.app.getByText('Bestellungen', { exact: true })).toBeVisible();
+        const line = editor.editor.getByText('Shown in German', { exact: true });
+        const back = editor.editor.getByRole('button', { name: 'Back to English', exact: true });
+        await expect(line).toBeVisible();
+        const lineBox = await line.boundingBox();
+        const backBox = await back.boundingBox();
+        const width = page.viewportSize()?.width ?? 1440;
+        expect(lineBox && backBox).toBeTruthy();
+        expect(backBox!.x + backBox!.width).toBeLessThanOrEqual(width);
+        if (isPhone(page)) expect(backBox!.height).toBeGreaterThanOrEqual(44);
+
+        // Act and Assert: the line goes with the Screens view and comes back with it
+        await pickView(editor, page, 'Locale');
+        await expect(line).toBeHidden();
+        await pickView(editor, page, 'Screens');
+        await expect(line).toBeVisible();
+
+        // Act: Back to English
+        await back.click();
+
+        // Assert: the heading in English, and the line gone
+        await expect(editor.app.getByText('Orders', { exact: true })).toBeVisible();
+        await expect(editor.app.getByText('Bestellungen', { exact: true })).toHaveCount(0);
+        await expect(line).toBeHidden();
+
+        // Act: Open the run page in German
+        await pickView(editor, page, 'Locale');
+        await expect(showIn).toHaveValue('de');
+        const opened = context.waitForEvent('page');
+        await localePage.getByRole('button', { name: 'Open the run page', exact: true }).click();
+        const run = await opened;
+
+        // Assert
+        try {
+            await run.waitForLoadState();
+            expect(new URL(run.url()).search).toBe('?locale=de');
+            await expect(run.locator('#alone').getByText('Bestellungen', { exact: true })).toBeVisible();
+        } finally {
+            await run.close();
+        }
+    });
+
     test("picks the language to translate into with a language's Translate and with Translate into", async ({ page }) => {
         // Arrange
         const localePage = canvasPage(page, 'Locale');

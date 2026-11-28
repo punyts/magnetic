@@ -60,8 +60,14 @@ test.describe('An app built by hand', () => {
     const card = (path: string): Locator => graph().locator(`[role="treeitem"][data-id="${path}"]`);
     const themePage = (): Locator => canvasPage(page, 'Theme');
     const logicPage = (): Locator => canvasPage(page, 'Logic');
+    const localePage = (): Locator => canvasPage(page, 'Locale');
+    /** A text's row in the Locale view: the innermost part of the page that holds the text and a translation field */
+    const textRow = (base: string): Locator => localePage().locator('*')
+        .filter({ has: page.getByText(base, { exact: true }) })
+        .filter({ has: page.getByRole('textbox') })
+        .last();
 
-    async function pickView(name: 'Screens' | 'Statenet' | 'Theme' | 'Logic'): Promise<void> {
+    async function pickView(name: 'Screens' | 'Statenet' | 'Theme' | 'Logic' | 'Locale'): Promise<void> {
         await editor.editor.getByRole('radio', { name }).click();
         await expect(page.locator('body')).toHaveAttribute('data-view', name.toLowerCase());
     }
@@ -697,13 +703,71 @@ test.describe('An app built by hand', () => {
 
     // ---- Locale ---------------------------------------------------------------------------------------------------
 
-    // GAP: the editor has no control for an app's languages at all. Appearance and language (src/editor/EditorApp.ts)
-    // sets the editor's own language; an app's locales are written only by the agent (ui_locale_write), and neither the
-    // inspector nor Statenet's tree (src/server/viewRoutes.ts `graph`) shows them. A Locale view beside Screens,
-    // Statenet, Theme and Logic would list the app's languages, add one, and show every content text (`_text`,
-    // `_label`, `_title`…) of its nodes in a table with a column for each language, as the Theme view does for
-    // tokens and modes; the app on the board would then need a language switch to check it.
-    test.fixme("Locale: a second language is added, a label translated, and the app shown in it", async () => {});
+    test('Locale: a second language is added, a label translated, and the app shown in it', async () => {
+        // Arrange: the Locale view, the default language first
+        await pickView('Locale');
+        await expect(localePage().getByText('English · en')).toBeVisible();
+        await expect(localePage().getByText('Default', { exact: true })).toBeVisible();
+
+        // Act: German added from Add a language
+        await localePage().getByRole('combobox', { name: 'Add a language' }).selectOption({ label: 'German' });
+        await localePage().getByRole('button', { name: 'Add', exact: true }).click();
+
+        // Assert: held by the page until its first translation, and picked to translate into
+        await expect(localePage().getByText('German · de')).toBeVisible();
+        await expect(localePage().getByText('Saved with its first translation')).toBeVisible();
+        await expect(localePage().getByRole('combobox', { name: 'Translate into' })).toHaveValue('de');
+
+        // Act: the label Add book translated in its row, and the field left
+        const translation = textRow('Add book').getByRole('textbox', { name: / in German$/ });
+        await translation.fill('Buch hinzufügen');
+        await translation.press('Tab');
+
+        // Assert: German is the app's, with one text translated
+        await expect(localePage().getByText(/^1 of \d+ translated$/)).toBeVisible();
+        await expect(localePage().getByText('Saved with its first translation')).toHaveCount(0);
+
+        // Act and Assert: Only missing hides it, and shows it again once off
+        const onlyMissing = localePage().getByRole('checkbox', { name: 'Only missing' });
+        await onlyMissing.click();
+        await expect(localePage().getByText('Add book', { exact: true })).toHaveCount(0);
+        await onlyMissing.click();
+        await expect(translation).toHaveValue('Buch hinzufügen');
+
+        // Act: Show the app in › German › Show on the board
+        await localePage().getByRole('combobox', { name: 'Show the app in' }).selectOption({ label: 'German' });
+        await localePage().getByRole('button', { name: 'Show on the board', exact: true }).click();
+
+        // Assert: the Screens view, the board's app in German, and the line at its top
+        await expect(page.locator('body')).toHaveAttribute('data-view', 'screens');
+        await expect(editor.app.getByRole('button', { name: 'Buch hinzufügen' })).toBeVisible();
+        await expect(editor.editor.getByText('Shown in German', { exact: true })).toBeVisible();
+
+        // Act: Back to English
+        await editor.editor.getByRole('button', { name: 'Back to English', exact: true }).click();
+
+        // Assert: the label in English again, and the line gone
+        await expect(editor.app.getByRole('button', { name: 'Add book' })).toBeVisible();
+        await expect(editor.app.getByRole('button', { name: 'Buch hinzufügen' })).toHaveCount(0);
+        await expect(editor.editor.getByText('Shown in German', { exact: true })).toBeHidden();
+
+        // Act: Open the run page, German still chosen in Show the app in
+        await pickView('Locale');
+        await expect(localePage().getByRole('combobox', { name: 'Show the app in' })).toHaveValue('de');
+        const opened = context.waitForEvent('page');
+        await localePage().getByRole('button', { name: 'Open the run page', exact: true }).click();
+        const run = await opened;
+
+        // Assert: the app on its own page, in German
+        try {
+            await run.waitForLoadState();
+            expect(new URL(run.url()).pathname + new URL(run.url()).search).toBe(`/apps/${appId}?locale=de`);
+            await expect(run.locator('#alone').getByRole('button', { name: 'Buch hinzufügen' })).toBeVisible();
+        } finally {
+            await run.close();
+        }
+        await pickView('Screens');
+    });
 
     // ---- The app, as a visitor sees it ----------------------------------------------------------------------------
 

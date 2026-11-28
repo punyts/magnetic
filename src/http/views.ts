@@ -42,7 +42,9 @@ import { COMMANDS_TEXT_JS } from './pressActions.js';
  *   (the language the app's texts are written in, chosen among those with no translations), and the texts, each
  *   with its translation in the language picked to translate into, typed in place and saved when left or after a pause, filtered by
  *   where it is and to the missing ones, a hundred at a time; a line says how many translations name texts that are
- *   gone, with Remove them, and how many linked texts follow their data.
+ *   gone, with Remove them, and how many linked texts follow their data. Show the app in picks a language (the default,
+ *   the app's and the library's) that Show on the board shows the board's live app in (`magneticShell.showIn`) and Open
+ *   the run page opens the app's own page in (`/apps/<id>?locale=<code>`).
  *
  * Every change goes through the person's own tools on the server (`POST /edit/<id>/views/<what>`), as the agent's do;
  * a refusal shows the tool's message, and a change elsewhere meanwhile a sentence of the page's. The views' text is `T` (the page's texts), and the agent's next request is told
@@ -1417,7 +1419,7 @@ const TRANSLATION_SAVE_MS = 600;
 const LOCALE_LANGUAGES = ${JSON.stringify(LOCALE_LANGUAGES)};
 const LANGUAGE_PATTERN = ${JSON.stringify(LANGUAGE_CODE.source)};
 let locale = null;
-const localeChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', chosenDefault: '', offered: LOCALE_LANGUAGES };
+const localeChoice = { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', chosenDefault: '', offered: LOCALE_LANGUAGES, preview: '' };
 /** The translations waiting for a pause in typing, by row id: { timer, save, language } */
 const translationsWaiting = new Map();
 /** Every translation waiting for its pause saved now: its field was left, or the rows are about to be drawn again */
@@ -1455,6 +1457,7 @@ function drawLocale() {
     localeChoice.newLanguage = fields.newLanguage;
     localeChoice.language = fields.language;
     localeChoice.where = fields.where;
+    localeChoice.preview = fields.preview;
     pageWrite(fields);
 }
 
@@ -1479,6 +1482,9 @@ function localeHeard(name, payload) {
         case 'chooseDefault': if (typeof value === 'string' && value) localeChoice.chosenDefault = value; return;
         case 'setDefault': void setDefault(); return;
         case 'translation': if (payload && typeof payload === 'object') translationTyped(payload); return;
+        case 'choosePreview': if (typeof value === 'string' && value) localeChoice.preview = value; return;
+        case 'previewBoard': void previewBoard(); return;
+        case 'previewRun': void previewRun(); return;
         default:
     }
 }
@@ -1630,6 +1636,31 @@ async function saveTranslation(id, language, value) {
             reloadWaiting = true;
         } else await loadLocale();
     }
+}
+
+/** The language chosen in Show the app in, the default when none is; the translations waiting are saved first, so it shows them */
+async function previewChosen() {
+    flushTranslations();
+    do await shell.written(); while (translationsSaving > 0);
+    return locale ? localeChoice.preview || locale.locale : '';
+}
+
+/**
+ * Show on the board: the board's live app in the language chosen (held by the shell, not saved), and the Screens view,
+ * whose top line says it while it is not the default
+ */
+async function previewBoard() {
+    const code = await previewChosen();
+    if (!code || !locale) return;
+    shell.showIn({ locale: code, name: languageName(code), base: locale.locale, baseName: languageName(locale.locale) });
+    setView('screens');
+}
+
+/** Open the run page: the app on its own page in a new tab, in the language chosen (?locale=, which the host reads first) */
+async function previewRun() {
+    const code = await previewChosen();
+    if (!code) return;
+    window.open('/apps/' + encodeURIComponent(appId) + '?locale=' + encodeURIComponent(code), '_blank', 'noopener');
 }
 
 /** A translation refused for a path that is gone or a linked text, said in the person's words with the path */
