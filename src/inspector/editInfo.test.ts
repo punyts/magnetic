@@ -213,6 +213,9 @@ describe('What the inspector writes and what a node may name', () => {
         // No label: the key, which is the part's own and so not taken by it; the list of home is not the list of about
         expect(parts[`${HOME}.list`]).toBe('list2');
         expect(parts[`${HOME}.table`]).toBe('table');
+        // The node itself, as Save a record names a button that has no name
+        expect(scopeOf(DOCUMENT, `${HOME}.reset`, SHAPES, PARTS)?.suggested).toBe('startOver');
+        expect(scopeOf(DOCUMENT, `${HOME}.heading`, SHAPES, PARTS)?.suggested).toBe('shown');
     });
 
     it('should give the node around it that takes $parent commands, with the keys of its field children', () => {
@@ -309,6 +312,54 @@ describe('What the inspector writes and what a node may name', () => {
         expect(unitsOf(`${HOME}.heading`)).toEqual(['rules.reads']);
         expect(unitsOf(`${HOME}.plain`)).toEqual(['rules.clears']);
         expect(unitsOf('$.app.children.banner')).toEqual([]);
+    });
+
+    it('should read back the pair Save a record writes as a save, and list a rule of any other shape on the press as a unit only', () => {
+        // Arrange: a generated pair (save, then clear and go to About), a form's save that resets it, and two others
+        const document = structuredClone(DOCUMENT) as Record<string, unknown>;
+        const rules = {
+            addBookPressed: { when: { path: '#addBook.pressed' }, do: [{ command: 'save-data', into: '$.data.books', value: { title: '#title.value', pages: '#pages.value' }, as: 'addBookSaved', await: 'applied' }] },
+            addBookSaved: { when: { result: 'addBookSaved', is: 'accepted' }, do: [{ command: 'set', target: '#title.value', value: '' }, { command: 'set', target: '#pages.value', value: '' }, { command: 'navigate', target: 'about' }] },
+            shownPressed: { when: { path: '#shown.pressed' }, do: [{ command: 'save-data', into: '$.data.books', value: { form: '#entry' }, as: 'shownSaved' }] },
+            shownSaved: { when: { result: 'shownSaved', is: 'accepted' }, do: [{ command: 'reset', target: '#entry' }] },
+            plainPressed: { when: { path: '#plain.pressed' }, do: [{ command: 'save-data', into: '$.data.books', value: { title: '#title.value' }, as: 'plainSaved' }] },
+            plainSaved: { when: { result: 'plainSaved', is: 'accepted' }, do: [{ command: 'set', target: '#title.value', value: '' }, { command: 'notify', target: 'saved' }] },
+            plainTouched: { when: { path: '#plain.hidden' }, do: [{ command: 'set', target: '$.data.draft.pages', value: 1 }] }
+        };
+        document['logic'] = { rules };
+        const unitsOf = (path: string): unknown => scopeOf(document, path, SHAPES, PARTS)?.units;
+
+        // Act and Assert: the generated shapes are saves; a result rule that does more, and a rule on another property, are units only
+        expect(unitsOf(`${HOME}.entry.actions`)).toEqual([
+            { unit: 'rules.addBookPressed', trigger: '#addBook.pressed', save: { into: '$.data.books', fields: { title: 'title', pages: 'pages' }, form: null, clear: true, then: 'about', result: 'rules.addBookSaved' } }
+        ]);
+        expect(unitsOf(`${HOME}.heading`)).toEqual([
+            { unit: 'rules.shownPressed', trigger: '#shown.pressed', save: { into: '$.data.books', fields: {}, form: 'entry', clear: true, then: null, result: 'rules.shownSaved' } }
+        ]);
+        expect(unitsOf(`${HOME}.plain`)).toEqual([
+            { unit: 'rules.plainPressed', trigger: '#plain.pressed', save: null },
+            { unit: 'rules.plainTouched', trigger: '#plain.hidden', save: null }
+        ]);
+        expect(unitsOf(`${HOME}.again`)).toEqual([]);
+    });
+
+    it('should read back a save with no result rule, and not one whose value is an expression', () => {
+        // Arrange
+        const document = structuredClone(DOCUMENT) as Record<string, unknown>;
+        document['logic'] = {
+            rules: {
+                addBookPressed: { when: { path: '#addBook.pressed' }, do: [{ command: 'save-data', into: '$.data.books', value: { title: '#title.value' } }] },
+                shownPressed: { when: { path: '#shown.pressed' }, do: [{ command: 'save-data', into: '$.data.books', value: { title: '{{ #title.value }}' } }] }
+            }
+        };
+
+        // Act
+        const button = scopeOf(document, `${HOME}.entry.actions`, SHAPES, PARTS)?.units;
+        const heading = scopeOf(document, `${HOME}.heading`, SHAPES, PARTS)?.units;
+
+        // Assert
+        expect(button).toEqual([{ unit: 'rules.addBookPressed', trigger: '#addBook.pressed', save: { into: '$.data.books', fields: { title: 'title' }, form: null, clear: false, then: null, result: null } }]);
+        expect(heading).toEqual([{ unit: 'rules.shownPressed', trigger: '#shown.pressed', save: null }]);
     });
 
     it('should find a name a node write gives while another node of the app has it, as its id or its key, on any screen', () => {

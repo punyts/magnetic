@@ -477,6 +477,8 @@ export interface Scope {
     readonly links: Readonly<Record<string, string>>;
     /** The name a `#name` reference reaches the node by: its `@id`, otherwise its key */
     readonly name: string;
+    /** The name the editor would write for the node, as a part's `suggested` is made */
+    readonly suggested: string;
     /** The nearest node above it whose component has commands (`$parent`), with its field children's keys; null when none has */
     readonly parent: {
         readonly path: string;
@@ -494,6 +496,8 @@ export interface Scope {
     /** Every `@id` and key of the app's other nodes: the names a new name of this node must differ from */
     readonly takenNames: readonly string[];
     readonly namedBy: readonly NamedBy[];
+    /** The logic units triggered by the node's state by its name, each with the save it is when Save a record wrote it */
+    readonly units: readonly ScopeUnit[];
 }
 
 /** The route params a screen declares, and the ones a navigate must give: required, with no default (stateui-app's checkNavigate) */
@@ -721,9 +725,120 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
         own: ownOf(shapes, self.node['component']),
         links: linksOf(self.node),
         name: nameOf(self),
+        suggested: suggested(self),
         takenNames: [...held.keys()].filter(takenFor(self)),
-        namedBy: namedByOf(self, references)
+        namedBy: namedByOf(self, references),
+        units: unitsOfNode(document, nameOf(self))
     };
+}
+
+/**
+ * A Save a record pair read back: the binding path it saves into, each model field's source by the name of its part
+ * (or the form whose fields make the record), whether the fields are cleared after, the screen gone to after, and the
+ * rule on the accepted result that does those (null when there is none)
+ */
+export interface ScopeSave {
+    readonly into: string;
+    readonly fields: Readonly<Record<string, string>>;
+    readonly form: string | null;
+    readonly clear: boolean;
+    readonly then: string | null;
+    readonly result: string | null;
+}
+
+/** A logic unit triggered by the node's own state (`#<name>.<property>`), with the save it is when it is the pair Save a record writes */
+export interface ScopeUnit {
+    /** `<group>.<name>` */
+    readonly unit: string;
+    readonly trigger: string;
+    readonly save: ScopeSave | null;
+}
+
+/** A source of a saved record: `#title.value` names the part `title` */
+const SOURCE = /^#([A-Za-z_][\w-]*)\.value$/;
+/** A form as the whole record: `#entry` */
+const FORM_SOURCE = /^#([A-Za-z_][\w-]*)$/;
+
+function keysAre(value: JsonRecord, ...keys: string[]): boolean {
+    const own = Object.keys(value);
+    return own.length === keys.length && keys.every((key) => own.includes(key));
+}
+
+/**
+ * The save a press rule is when it has the shape Save a record writes: its only command a `save-data` into a binding
+ * of `$.data` of a value whose fields each read a part's `value` (or `{ form: '#entry' }`), and, when it names a
+ * result, a rule on that result being accepted that clears exactly those fields (resets the form), then goes to a
+ * screen, or does one of the two. Null for any other shape: the editor shows it as a unit it does not rewrite
+ */
+function saveOf(rule: JsonRecord, rules: JsonRecord, screens: readonly string[]): ScopeSave | null {
+    const steps = rule['do'];
+    if (!keysAre(rule, 'when', 'do') || !Array.isArray(steps) || steps.length !== 1 || !isRecord(steps[0])) return null;
+    const save = steps[0];
+    const named = typeof save['as'] === 'string';
+    // The form writes "await": "applied" with as; a save that waits for durability is read back the same
+    const awaits = named && save['await'] !== undefined;
+    if (awaits && save['await'] !== 'applied' && save['await'] !== 'durable') return null;
+    if (save['command'] !== 'save-data' || !keysAre(save, 'command', 'into', 'value', ...(named ? ['as'] : []), ...(awaits ? ['await'] : []))) return null;
+    if (typeof save['into'] !== 'string' || !BINDING_PATH.test(save['into']) || !isRecord(save['value'])) return null;
+    const value = save['value'];
+    const formName = keysAre(value, 'form') && typeof value['form'] === 'string' ? (FORM_SOURCE.exec(value['form'])?.[1] ?? null) : null;
+    const fields: Record<string, string> = {};
+    if (formName === null) {
+        for (const [field, source] of Object.entries(value)) {
+            const part = typeof source === 'string' ? SOURCE.exec(source)?.[1] : undefined;
+            if (part === undefined) return null;
+            fields[field] = part;
+        }
+        if (Object.keys(fields).length === 0) return null;
+    }
+    if (!named) return { into: save['into'], fields, form: formName, clear: false, then: null, result: null };
+    const found = Object.entries(rules).filter(([, other]) => {
+        const when = isRecord(other) ? other['when'] : undefined;
+        return isRecord(when) && keysAre(when, 'result', 'is') && when['result'] === save['as'] && when['is'] === 'accepted';
+    });
+    if (found.length !== 1) return null;
+    const [resultName, result] = found[0] as [string, JsonRecord];
+    const after = result['do'];
+    if (!keysAre(result, 'when', 'do') || !Array.isArray(after) || !after.every(isRecord)) return null;
+    const commands = after as JsonRecord[];
+    const last = commands[commands.length - 1];
+    const goes = last !== undefined && last['command'] === 'navigate' && keysAre(last, 'command', 'target') && typeof last['target'] === 'string' && screens.includes(last['target']);
+    const clears = goes ? commands.slice(0, -1) : commands;
+    let clear: boolean;
+    if (formName !== null) {
+        const reset = clears[0];
+        clear = clears.length === 1 && reset !== undefined && reset['command'] === 'reset' && keysAre(reset, 'command', 'target') && reset['target'] === `#${formName}`;
+        if (!clear && clears.length > 0) return null;
+    } else {
+        const sources = new Set(Object.values(fields));
+        const targets = clears.map((command) => (command['command'] === 'set' && keysAre(command, 'command', 'target', 'value') && typeof command['target'] === 'string' ? (SOURCE.exec(command['target'])?.[1] ?? '') : ''));
+        clear = clears.length > 0;
+        if (clear && (targets.includes('') || new Set(targets).size !== targets.length || targets.length !== sources.size || !targets.every((target) => sources.has(target)))) return null;
+    }
+    if (!clear && !goes) return null;
+    return { into: save['into'], fields, form: formName, clear, then: goes ? String((last as JsonRecord)['target']) : null, result: `rules.${resultName}` };
+}
+
+/** The app's logic units whose trigger is the node's own state by its name (`#addBook.pressed`): rules, and machines with such a transition */
+function unitsOfNode(document: JsonRecord, name: string): ScopeUnit[] {
+    const logic = isRecord(document['logic']) ? document['logic'] : {};
+    const rules = isRecord(logic['rules']) ? logic['rules'] : {};
+    const machines = isRecord(logic['machines']) ? logic['machines'] : {};
+    const screens = isRecord(document['screens']) ? Object.keys(document['screens']) : [];
+    const mine = (path: unknown): path is string => typeof path === 'string' && path.startsWith(`#${name}.`);
+    const found: ScopeUnit[] = [];
+    for (const [unit, rule] of Object.entries(rules)) {
+        const when = isRecord(rule) ? rule['when'] : undefined;
+        if (!isRecord(when) || !mine(when['path'])) continue;
+        const pressed = keysAre(when, 'path') && when['path'] === `#${name}.pressed`;
+        found.push({ unit: `rules.${unit}`, trigger: when['path'], save: pressed ? saveOf(rule as JsonRecord, rules, screens) : null });
+    }
+    for (const [unit, machine] of Object.entries(machines)) {
+        const transitions = isRecord(machine) && Array.isArray(machine['transitions']) ? machine['transitions'] : [];
+        const trigger = transitions.map((transition) => (isRecord(transition) && isRecord(transition['when']) ? transition['when']['path'] : undefined)).find(mine);
+        if (trigger !== undefined) found.push({ unit: `machines.${unit}`, trigger, save: null });
+    }
+    return found;
 }
 
 /** A node's own links, by the property each links (`<-value` gives `value`) */

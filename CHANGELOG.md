@@ -1,6 +1,26 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Save a record under When pressed, and the logic a press runs shown with the part (stage L6).**
+  - Add… offers Save a record on a part that can be pressed and has no save yet. The form chooses the dataset, a
+    form around the part or a field of the screen for each model field (preselected where the label matches), clear
+    the fields after saving, and Then go to a screen, and asks for the names the record needs. A number comes from a
+    field only when the model requires it, written as `#pages.value`; an optional number is left out of the record and
+    the form says so, since an expression cannot name a node. Save this writes the names, then a server rule on
+    `#name.pressed` running `save-data` with `as` and `await: 'applied'`, and a rule on its accepted result that
+    clears and navigates. Tests: the Save a record steps of `e2e/build-by-hand.spec.ts` (the Logic fixme is now a
+    test), and "should take the writes Save a record makes and answer them back as the save of the button …" in `src/server/inspectRoutes.test.ts`.
+  - `POST /edit/<appId>/views/logic` takes `{ revision, units }`, 1 to 4 units written or removed as one checked
+    logic write. Tests: `src/server/viewRoutes.test.ts`.
+  - `GET /scope` gives `units`: the logic units a press of the node runs, a save and its result rule read back as
+    `save` (into, value, form or sources, clear, navigate), any other by name; and `suggested`, the name the editor
+    would give the node itself. The press section lists them as lines: a save as its sentence, which opens the form
+    again, any other as "Runs addBookPressed" with the way to the Logic view, each with Remove, which asks first; it
+    says its actions run at once, before the save. Tests: the save read-back tests in
+    `src/inspector/editInfo.test.ts`.
+  - The Logic view says "Runs when addBook is pressed" for a rule a part's press triggers, and the screen that holds
+    the part shows a pressed badge; Runs opens the unit there (`magneticShell.openUnit`). Test: "should list the nodes of a screen a rule runs on a press of …"
+    in `src/inspector/viewInfo.test.ts`.
 - **Fix: the When pressed sentences after the stage L5 review.**
   - Fix: a part of the app node is offered from a screen by its path (`$.app.toasts`), not as `#name`, which a
     screen's actions cannot reach; it is never given a name. Test: "should name a part of the app node by its path

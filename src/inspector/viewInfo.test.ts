@@ -106,6 +106,44 @@ describe("The editor's views of an app", () => {
         expect(paths['$.data.captions']).toMatchObject({ reads: true, writes: false });
     });
 
+    it('should list the nodes of a screen a rule runs on a press of, by their name, and not a rule with any other trigger', () => {
+        // Arrange: Add book named by its @id, a button named by its key, and a rule on a field's value
+        const document = {
+            screens: {
+                home: {
+                    root: {
+                        component: 'panel',
+                        children: {
+                            button: { component: 'button', '@id': 'addBook' },
+                            clear: { component: 'button' },
+                            title: { component: 'textField', '@id': 'title' }
+                        }
+                    }
+                },
+                about: { root: { component: 'panel', children: {} } }
+            },
+            logic: {
+                rules: {
+                    addBookPressed: { when: { path: '#addBook.pressed' }, do: [{ command: 'save-data', into: '$.data.books', value: { title: '#title.value' } }] },
+                    clearPressed: { when: { path: '#clear.pressed' }, do: [{ command: 'set', target: '#title.value', value: '' }] },
+                    typed: { when: { path: '#title.value' }, do: [{ command: 'set', target: '$.data.typed', value: true }] }
+                }
+            },
+            data: { books: {} }
+        };
+
+        // Act
+        const home = screenInfoOf(document, 'home', SHAPES)?.pressed;
+        const about = screenInfoOf(document, 'about', SHAPES)?.pressed;
+
+        // Assert
+        expect(home).toEqual([
+            { node: '$.screens.home.children.button', part: 'addBook', unit: 'rules.addBookPressed' },
+            { node: '$.screens.home.children.clear', part: 'clear', unit: 'rules.clearPressed' }
+        ]);
+        expect(about).toEqual([]);
+    });
+
     it('should cut a path at its dataset', () => {
         // Act and Assert
         expect(rootOf('$.data.tasks.r1.done')).toBe('$.data.tasks');

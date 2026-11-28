@@ -287,6 +287,31 @@ describe("The editor's view routes", () => {
         expect((await get('logic')).body['units']).toEqual([]);
     });
 
+    it('should write two units as one revision step, remove both the same way, and refuse five or a unit named twice', async () => {
+        // Arrange
+        const before = await get('logic');
+        const at = before.body['revision'] as number;
+        const rule = (target: string) => ({ when: { path: '$.data.notes.{id}.title' }, do: [{ command: 'set', target, value: false }] });
+        const five = ['a', 'b', 'c', 'd', 'e'].map((name) => ({ unit: `rules.${name}`, value: rule('$.data.notes.{id}.done') }));
+
+        // Act
+        const written = await post('logic', { revision: at, units: [{ unit: 'rules.first', value: rule('$.data.notes.{id}.done') }, { unit: 'rules.second', value: rule('$.data.notes.{id}.done') }] });
+        const listed = await get('logic');
+        const tooMany = await post('logic', { revision: written.body['appRevision'], units: five });
+        const twice = await post('logic', { revision: written.body['appRevision'], units: [{ unit: 'rules.first', remove: true }, { unit: 'rules.first', remove: true }] });
+        const both = await post('logic', { revision: written.body['appRevision'], units: [{ unit: 'rules.first', value: rule('$.data.notes.{id}.done') }], unit: 'rules.second' });
+        const removed = await post('logic', { revision: written.body['appRevision'], units: [{ unit: 'rules.first', remove: true }, { unit: 'rules.second', remove: true }] });
+
+        // Assert
+        expect(written.status, JSON.stringify(written.body)).toBe(200);
+        expect(written.body['appRevision']).toBe(at + 1);
+        expect((listed.body['units'] as { name: string }[]).map((unit) => unit.name)).toEqual(expect.arrayContaining(['first', 'second']));
+        expect([tooMany.status, twice.status, both.status]).toEqual([400, 400, 400]);
+        expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+        expect(removed.body['appRevision']).toBe(at + 2);
+        expect((await get('logic')).body['units']).toEqual(before.body['units']);
+    });
+
     it("should make a connection and an endpoint through the Connections page's code, and answer it without a secret", async () => {
         // Act
         const made = await post('connections', { do: 'create', name: 'weather', baseUrl: 'https://api.example.com', kind: 'key', keyName: 'X-Key', secret: 'secret-value' });

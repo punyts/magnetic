@@ -582,13 +582,63 @@ test.describe('An app built by hand', () => {
         await editor.button('Close the inspector').click();
     });
 
-    // GAP: nothing a visitor does in this app reaches its logic. A press of Add book would need a rule on the button's
-    // own state (`#name.pressed`, which the library takes as a trigger now) that reads the field by its name, and no
-    // control of the editor gives a part a name or writes such a rule, so "pressing the button saves
-    // the form's record into the dataset" cannot be built by hand; the rule above runs only when the dataset changes
-    // from the editor. A unit's body is also raw JSON in the side panel (`unitEditor` in src/http/views.ts): a form
-    // for a rule's when and do, a machine's states and a table's rows would go there.
-    test.fixme('Logic: pressing Add book saves the title typed as a record of the dataset', async () => {});
+    test('Logic: pressing Add book saves the title typed as a record of the dataset', async () => {
+        // Arrange: Add book, whose When pressed offers Save a record
+        await pickView('Screens');
+        const button = editor.app.getByRole('button', { name: 'Add book' });
+        await select(button);
+        await expect(field('Title')).toHaveValue('Add book');
+        const sentence = inspector().getByRole('button', { name: `Save a record into ${dataset}`, exact: true });
+
+        // Act: Add… › Save a record. The dataset, the Title field for title and the names are chosen already; pages is a
+        // number the model does not need, so it is left out and said
+        await choice('Add…').selectOption({ label: 'Save a record' });
+        await expect(choice('Into').locator('option:checked')).toHaveText(dataset);
+        await expect(choice('title from').locator('option:checked')).toHaveText('textField · Title');
+        await expect(choice('read from').locator('option:checked')).toHaveText('Nothing');
+        await expect(inspector().getByText('pages is left out: an optional number is not saved from a field', { exact: true })).toBeVisible();
+        await expect(choice('Then go to').locator('option:checked')).toHaveText('Stay here');
+        await expect(inspector().getByRole('textbox', { name: /^Name of button/ })).toHaveValue('addBook');
+        await expect(inspector().getByRole('textbox', { name: 'Name of textField · Title', exact: true })).toHaveValue(/^title/);
+        await inspector().getByRole('button', { name: 'Save this', exact: true }).click();
+
+        // Assert: the press now reads as the save, and Add… no longer offers a second one
+        await expect(sentence).toBeVisible();
+        await expect(choice('Add…').locator('option', { hasText: 'Save a record' })).toHaveCount(0);
+
+        // Assert: the Logic view shows both rules, the first as what runs when the button is pressed
+        await pickView('Logic');
+        const lane = (unit: string): Locator => logicPage().getByRole('group', { name: 'Server', exact: true }).locator('ui-card').filter({ hasText: unit });
+        await expect(lane('addBookPressed')).toContainText('Runs when addBook is pressed');
+        await expect(lane('addBookSaved')).toBeVisible();
+
+        // Act: the app as a visitor runs it, a title typed and Add book pressed
+        const visitor = await context.newPage();
+        try {
+            await visitor.goto(`/apps/${appId}`);
+            const app = visitor.locator('#alone');
+            const title = app.getByRole('textbox', { name: 'Title' });
+            await title.fill('Persuasion');
+            await app.getByRole('button', { name: 'Add book' }).click();
+
+            // Assert: the record is a row of the list, and the field is emptied once it is saved
+            await expect(app.locator('ui-list').getByText('Persuasion', { exact: true })).toBeVisible();
+            await expect(title).toHaveValue('');
+        } finally {
+            await visitor.close();
+        }
+
+        // Act and Assert: the sentence reopens the form with what it saved, and Cancel leaves it as it was
+        await pickView('Screens');
+        await select(button);
+        await sentence.click();
+        await expect(choice('Into').locator('option:checked')).toHaveText(dataset);
+        await expect(choice('title from').locator('option:checked')).toHaveText('textField · Title');
+        await expect(choice('Then go to').locator('option:checked')).toHaveText('Stay here');
+        await expect(inspector().getByRole('textbox', { name: /^Name of / })).toHaveCount(0);
+        await inspector().getByRole('button', { name: 'Cancel', exact: true }).click();
+        await expect(sentence).toBeVisible();
+    });
 
     // ---- Locale ---------------------------------------------------------------------------------------------------
 
@@ -615,7 +665,7 @@ test.describe('An app built by hand', () => {
         await expect(title).toHaveAttribute('placeholder', 'A book to read');
         // The list shows the dataset's records, in the order they were added
         const rows = app.locator('ui-list');
-        await expect(rows.getByText(/^(Dune Messiah|Emma|Middlemarch)$/)).toHaveText(['Dune Messiah', 'Emma', 'Middlemarch']);
+        await expect(rows.getByText(/^(Dune Messiah|Emma|Middlemarch|Persuasion)$/)).toHaveText(['Dune Messiah', 'Emma', 'Middlemarch', 'Persuasion']);
         await expect(app.getByText('No books yet')).toHaveCount(0);
         await expect(app.getByText('Spare', { exact: true })).toHaveCount(0);
         expect(await yOf(button)).toBeGreaterThan(await yOf(heading));

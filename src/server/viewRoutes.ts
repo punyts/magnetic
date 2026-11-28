@@ -14,6 +14,9 @@ import type { Shapes } from '../inspector/editInfo.js';
 type JsonRecord = Record<string, unknown>;
 type AppPart = NonNullable<Awaited<ReturnType<Services['instanceViews']['find']>>>;
 
+/** The units one `POST views/logic` may write: a Save a record writes two */
+export const MAX_LOGIC_UNITS = 4;
+
 function isRecord(value: unknown): value is JsonRecord {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -435,21 +438,41 @@ export function viewRoutes(context: ViewRouteContext) {
         return { revision: app.revision, units, handlers, screens, connections };
     }
 
+    /**
+     * The operations of one logic write: one unit (`unit` with `value`, or `remove: true`), or `units`, 1 to
+     * `MAX_LOGIC_UNITS` entries of the same, written as one `ui_logic_write` and so as one revision step
+     */
+    function logicOperations(body: JsonRecord): JsonRecord[] {
+        const one = (entry: JsonRecord): JsonRecord => {
+            const unit = typeof entry['unit'] === 'string' ? entry['unit'] : '';
+            if (!/^(machines|rules|tables|computes|effects)\.[A-Za-z_][\w-]*$/.test(unit)) throw new Refused(400, 'Name the unit as machines, rules, tables, computes or effects, a dot and its name.');
+            if (entry['remove'] === true) return { op: 'remove', unit };
+            if (!isRecord(entry['value'])) throw new Refused(400, 'A unit is an object.');
+            return { op: 'set', unit, value: entry['value'] };
+        };
+        if (body['units'] === undefined) return [one(body)];
+        if (body['unit'] !== undefined) throw new Refused(400, 'Send either "unit" or "units".');
+        const units = body['units'];
+        if (!Array.isArray(units) || units.length === 0 || units.length > MAX_LOGIC_UNITS || !units.every(isRecord)) {
+            throw new Refused(400, `Send "units": 1 to ${MAX_LOGIC_UNITS} units, each { unit, value } or { unit, remove: true }.`);
+        }
+        const operations = (units as JsonRecord[]).map(one);
+        if (new Set(operations.map((operation) => operation['unit'])).size !== operations.length) throw new Refused(400, 'Name each unit once.');
+        return operations;
+    }
+
     async function changeLogic(place: ViewPlace, body: JsonRecord): Promise<JsonRecord> {
         const app = await appNow(place);
-        const unit = typeof body['unit'] === 'string' ? body['unit'] : '';
-        if (!/^(machines|rules|tables|computes|effects)\.[A-Za-z_][\w-]*$/.test(unit)) throw new Refused(400, 'Name the unit as machines, rules, tables, computes or effects, a dot and its name.');
-        const operation = body['remove'] === true ? { op: 'remove', unit } : { op: 'set', unit, value: body['value'] };
-        if (operation.op === 'set' && !isRecord(body['value'])) throw new Refused(400, 'A unit is an object.');
+        const operations = logicOperations(body);
         if (typeof body['module'] === 'string') {
             // A unit of a logic module: the module's own revision, which a new module's first write leaves out
-            const written = await call(place.services, 'ui_logic_write', { module: body['module'], ...(typeof body['revision'] === 'number' && { expectedRevision: body['revision'] }), operations: [operation] });
+            const written = await call(place.services, 'ui_logic_write', { module: body['module'], ...(typeof body['revision'] === 'number' && { expectedRevision: body['revision'] }), operations });
             return { revision: written['revision'], units: written['units'] ?? [], warnings: written['warnings'] ?? [] };
         }
         // A unit of the app: at the revision the person saw, never at whatever the app is at now
         const revision = body['revision'];
         if (typeof revision !== 'number' || !Number.isInteger(revision)) throw new Refused(400, 'Send "revision": the revision of the app the change was made at, a whole number.');
-        const written = await call(place.services, 'ui_logic_write', { app: app.name, expectedRevision: revision, operations: [operation] });
+        const written = await call(place.services, 'ui_logic_write', { app: app.name, expectedRevision: revision, operations });
         return { revision: written['revision'], appRevision: written['revision'], units: written['units'] ?? [], warnings: written['warnings'] ?? [] };
     }
 

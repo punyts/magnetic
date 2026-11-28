@@ -360,6 +360,47 @@ describe("The editor's inspector routes", () => {
         await write([{ op: 'remove', path: '$.screens.home.children.echo' }, { op: 'remove', path: '$.screens.home.children.entry' }]);
     });
 
+    it('should take the writes Save a record makes and answer them back as the save of the button, then as units once removed', async () => {
+        // Arrange: a field and a button with no names, as placed
+        const home = '$.screens.home.children';
+        await write([
+            { op: 'add', path: '$.screens.home', key: 'textField', value: { component: 'textField', _label: 'Title' } },
+            { op: 'add', path: '$.screens.home', key: 'button', value: { component: 'button', _title: 'Add note' } }
+        ]);
+
+        // Act: the names, then both rules as one units write at the revision the names left
+        const named = await write([
+            { op: 'set', path: `${home}.button.@id`, value: 'addNote' },
+            { op: 'set', path: `${home}.textField.@id`, value: 'noteTitle' }
+        ]);
+        const saved = await send('views/logic', {
+            revision: named.body['revision'],
+            units: [
+                { unit: 'rules.addNotePressed', value: { when: { path: '#addNote.pressed' }, do: [{ command: 'save-data', into: '$.data.notes', value: { title: '#noteTitle.value' }, as: 'addNoteSaved', await: 'applied' }] } },
+                { unit: 'rules.addNoteSaved', value: { when: { result: 'addNoteSaved', is: 'accepted' }, do: [{ command: 'set', target: '#noteTitle.value', value: '' }, { command: 'navigate', target: 'about' }] } }
+            ]
+        });
+        const scope = (await get(`/scope?path=${encodeURIComponent(`${home}.button`)}`)).body;
+        const field = (await get(`/scope?path=${encodeURIComponent(`${home}.textField`)}`)).body;
+        const removed = await send('views/logic', { revision: saved.body['appRevision'], units: [{ unit: 'rules.addNotePressed', remove: true }, { unit: 'rules.addNoteSaved', remove: true }] });
+        const after = (await get(`/scope?path=${encodeURIComponent(`${home}.button`)}`)).body;
+
+        // Assert: valid with no warning, one revision step, read back as the save it is
+        expect(named.status).toBe(200);
+        expect(saved.status).toBe(200);
+        expect(saved.body['warnings']).toEqual([]);
+        expect(saved.body['appRevision']).toBe((named.body['revision'] as number) + 1);
+        expect(scope['units']).toEqual([
+            { unit: 'rules.addNotePressed', trigger: '#addNote.pressed', save: { into: '$.data.notes', fields: { title: 'noteTitle' }, form: null, clear: true, then: 'about', result: 'rules.addNoteSaved' } }
+        ]);
+        expect(field['units']).toEqual([]);
+        expect(removed.status).toBe(200);
+        expect(after['units']).toEqual([]);
+
+        // Afterwards
+        await write([{ op: 'remove', path: `${home}.button` }, { op: 'remove', path: `${home}.textField` }]);
+    });
+
     it("should answer the app's datasets, the row a node lies in, its own properties and links, and take a link to the row chosen in a list", async () => {
         // Arrange: a list of the notes with a row that shows each title, and a field
         const home = '$.screens.home.children';

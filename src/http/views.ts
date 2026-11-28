@@ -58,6 +58,7 @@ export const VIEWS_LAYERS_CSS = [
     '.tile-layer .chip.outside { border-style: dashed; } .tile-layer .chip.data { border-color: #00897b; } .tile-layer .chip.unit { border-color: #f57c00; }',
     '.tile-layer .chip em { font-style: normal; opacity: .7; margin-left: .4em; }',
     '.tile-layer .badge { position: absolute; transform: translate(-50%, -50%); background: #f57c00; color: #fff; border-radius: 999px; padding: 0 calc(5px / var(--zoom, 1)); font-size: .9em; }',
+    '.tile-layer .badge.pressed { border: 0; font: inherit; cursor: pointer; pointer-events: auto; }',
     '.leads { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }',
     '.leads path { fill: none; stroke: #f57c00; stroke-width: 3px; }'
 ].join('\n');
@@ -207,6 +208,13 @@ function contextOf() {
 }
 shell.contextOf = contextOf;
 shell.showView = (name) => setView(name);
+/** The unit the Logic view opens at the side once it has read the logic (shell.openUnit) */
+let unitToOpen = null;
+shell.openUnit = (id) => {
+    unitToOpen = id;
+    if (view === 'logic' && logic) { openPendingUnit(); return; }
+    setView('logic');
+};
 
 function showSelector() {
     editor.set({
@@ -1377,11 +1385,20 @@ function triggerText(trigger) {
     if (trigger.after) parts.push(T['views.after'] + ' ' + shown(trigger.after));
     return parts.filter(Boolean).join(' ');
 }
+/** The part a rule runs on a press of: its trigger is only a button's #name.pressed; null for any other trigger */
+function pressedPart(trigger) {
+    if (!trigger || typeof trigger !== 'object' || Object.keys(trigger).length !== 1 || typeof trigger.path !== 'string') return null;
+    const found = /^#([A-Za-z_][\w-]*)\.pressed$/.exec(trigger.path);
+    return found ? found[1] : null;
+}
 /** What a unit does, in a line: a machine's transitions, a rule's when and do, an effect's request, a table's or compute's inputs and outputs */
 function doesText(unit) {
     const value = unit.value || {};
     if (unit.group === 'machines') return (value.transitions || []).map((transition) => [].concat(transition.from || '*').join('|') + ' → ' + (transition.to || '·')).join(', ') || shown(value.initial);
-    if (unit.group === 'rules') return T['views.when'] + ' ' + triggerText(value.when) + ' → ' + commandsText(value.do);
+    if (unit.group === 'rules') {
+        const pressed = pressedPart(value.when);
+        return (pressed === null ? T['views.when'] + ' ' + triggerText(value.when) : fill(T['views.runsWhenPressed'], { part: pressed })) + ' → ' + commandsText(value.do);
+    }
     if (unit.group === 'effects') return triggerText({ path: value.request }) + ' → ' + commandsText(value.run);
     return shown(value.inputs) + ' → ' + shown(value.outputs);
 }
@@ -1405,6 +1422,15 @@ async function loadLogic() {
     shell.revised(answer.revision, true);
     if (view !== 'logic' || !(await enterPage('logic')) || view !== 'logic') return;
     drawLogic();
+    openPendingUnit();
+}
+
+/** Opens the unit shell.openUnit asked for, once, when the logic read holds it */
+function openPendingUnit() {
+    if (unitToOpen === null || !logic) return;
+    const unit = logic.units.find((each) => unitId(each) === unitToOpen);
+    unitToOpen = null;
+    if (unit) unitEditor(unit);
 }
 
 function drawLogic() {
@@ -1542,7 +1568,7 @@ async function drawTile(tile, run) {
     drawn.push({ tile, layer, at: '' });
     const mounted = tile.inspect !== null;
     let rects = new Map();
-    const wanted = [...(layers.layout ? boxesOf(info.layout).map((box) => box.path) : []), ...(layers.logic ? info.handlers.map((handler) => handler.node) : [])];
+    const wanted = [...(layers.layout ? boxesOf(info.layout).map((box) => box.path) : []), ...(layers.logic ? [...info.handlers.map((handler) => handler.node), ...info.pressed.map((each) => each.node)] : [])];
     if (mounted && wanted.length > 0) {
         const answer = await tile.inspect({ paths: [...new Set(wanted)] }).catch(() => undefined);
         if (run !== drawing) return;
@@ -1575,6 +1601,17 @@ async function drawTile(tile, run) {
             if (!rect) continue;
             const badge = element('span', { className: 'badge', title: handler.event + ' → ' + commandsText(handler.commands), text: '⚡' });
             Object.assign(badge.style, { left: rect.x + rect.width + 'px', top: rect.y + 'px' });
+            layer.append(badge);
+        }
+        // A part a rule runs on a press of is badged as one with handlers is, a step lower, and opens that rule
+        for (const each of info.pressed) {
+            const rect = rects.get(each.node);
+            if (!rect) continue;
+            const name = each.unit.slice(each.unit.indexOf('.') + 1);
+            const badge = element('button', { type: 'button', className: 'badge pressed', title: fill(T['views.runsWhenPressed'], { part: each.part }) + ' · ' + name, text: '⚙' });
+            badge.setAttribute('aria-label', badge.title);
+            Object.assign(badge.style, { left: rect.x + rect.width + 'px', top: rect.y + 16 + 'px' });
+            badge.addEventListener('click', () => shell.openUnit(each.unit));
             layer.append(badge);
         }
         const chips = info.units.map((unit) => {

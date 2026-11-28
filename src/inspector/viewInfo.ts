@@ -137,6 +137,32 @@ export interface ScreenInfo {
     readonly navigates: readonly Navigate[];
     /** The app's units that read or write a path the screen uses */
     readonly units: readonly UnitInfo[];
+    /** The nodes of the screen a rule of the app runs on a press of (its trigger is `#<name>.pressed`), with the rule */
+    readonly pressed: readonly Pressed[];
+}
+
+/** A node a rule runs on a press of, and the rule as `rules.<name>` */
+export interface Pressed {
+    readonly node: string;
+    /** The name the rule's trigger finds the node by */
+    readonly part: string;
+    readonly unit: string;
+}
+
+/** A rule's trigger that is only a node's press: `#addBook.pressed` names `addBook` */
+const PRESS_TRIGGER = /^#([A-Za-z_][\w-]*)\.pressed$/;
+
+/** The rules of the app's own logic that run on a press of a node, by the node's name */
+function pressRules(document: JsonRecord): Map<string, string[]> {
+    const rules = isRecord(document['logic']) && isRecord(document['logic']['rules']) ? document['logic']['rules'] : {};
+    const found = new Map<string, string[]>();
+    for (const [name, rule] of Object.entries(rules)) {
+        const when = isRecord(rule) ? rule['when'] : undefined;
+        const path = isRecord(when) && Object.keys(when).length === 1 && typeof when['path'] === 'string' ? when['path'] : '';
+        const node = PRESS_TRIGGER.exec(path)?.[1];
+        if (node !== undefined) found.set(node, [...(found.get(node) ?? []), `rules.${name}`]);
+    }
+    return found;
 }
 
 const GROUP_OF: Record<string, string> = { machine: 'machines', rule: 'rules', guard: 'rules', table: 'tables', compute: 'computes', effect: 'effects' };
@@ -239,7 +265,11 @@ export function screenInfoOf(document: JsonRecord, screen: string, shapes: Shape
     };
     const handlers: Handler[] = [];
     const navigates: Navigate[] = [];
+    const presses = pressRules(document);
+    const pressed: Pressed[] = [];
     walkNodes(root, `$.screens.${screen}`, (node, path) => {
+        const name = typeof node['@id'] === 'string' ? node['@id'] : path.slice(path.lastIndexOf('.') + 1);
+        for (const unit of presses.get(name) ?? []) pressed.push({ node: path, part: name, unit });
         for (const [key, value] of Object.entries(node)) {
             if (typeof value !== 'string' || !key.startsWith('<-')) continue;
             use(value, path, 'reads');
@@ -261,7 +291,7 @@ export function screenInfoOf(document: JsonRecord, screen: string, shapes: Shape
     const units = unitsOf(document).filter((unit) => [...unit.reads, ...unit.writes].some((path) => used.some((mine) => meets(path, mine))));
     const touching = new Set(units.map((unit) => `logic:${unit.group}.${unit.name}`));
     navigates.push(...logicNavigates(document).filter((navigate) => touching.has(navigate.from)));
-    return { screen, layout: boxOf(root, `$.screens.${screen}`, screen, 0), paths: [...paths.values()], handlers, navigates, units };
+    return { screen, layout: boxOf(root, `$.screens.${screen}`, screen, 0), paths: [...paths.values()], handlers, navigates, units, pressed };
 }
 
 // ---- The statenet tree ---------------------------------------------------------------------------------------------

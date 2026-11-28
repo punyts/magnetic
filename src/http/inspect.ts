@@ -35,8 +35,14 @@ import { CRUMBS_JS } from './crumbs.js';
  *   write. A part a rule names is not renamed here. A part with a `press` event starts with "When pressed": the
  *   actions of the press in order (the node's `on.press`), each a sentence with Move up and Remove (icons, whose
  *   names say which action of which event), and Add… for one more: Go to a screen ("Go to About", a choice of the
- *   screens that need no route param), Undo, Redo. An action the sentences do not cover is one read-only line, moved
- *   and removed but never rewritten. A change of actions made while one is written waits for it. Any other event of
+ *   screens that need no route param), Undo, Redo, and, for a part with a `pressed` property, Save a record: a form
+ *   (Into, a source for each field of the model or the form's fields, Then clear the fields, Then go to, the names it
+ *   writes) that writes the missing names, then the rules `<name>Pressed` and `<name>Saved` as one `units` write of
+ *   `POST /edit/<id>/views/logic`. The units the part's state triggers (`/scope` `units`) are listed last: a save read
+ *   back as its sentence, which reopens the form, any other as "Runs {unit}" with Open in Logic, each with Remove
+ *   after a confirm; while a save is listed, the press's actions say they run before it. An action the sentences do
+ *   not cover is one read-only line, moved and removed but never rewritten. A change of actions made while one is
+ *   written waits for it. Any other event of
  *   the component gets such a section once it has an action, or from "Add something that happens when…" under the
  *   properties; events are shown in words. A link's Screen is a choice of the screens its params fit; a refused
  *   choice shows the screen the link holds again. The last name or action written can be taken back with Undo, at
@@ -153,6 +159,16 @@ let openedEvents = { path: null, events: [] };
 let draft = null;
 /** True while a change of actions is written and read again: a second change waits, or it would be built from what the part was */
 let savingActions = false;
+/**
+ * The Save a record form while it is open: the part it is for, the binding path saved into, each model field's source
+ * part by path, whether the form's fields make the record, the clear, the screen gone to after, the names typed by
+ * path, and the units it rewrites ({ press, result }, null for a new save)
+ */
+let saving = null;
+/** What the form's controls name by index: the datasets, the model fields, the field parts offered and the parts it names */
+let saveLists = { datasets: [], fields: [], parts: [], named: [] };
+/** The logic units the selected part's lines show, by the index of their line */
+let unitLines = [];
 /** The changes of actions made while one is written, in order: each runs from the part as read again once the one before ends */
 const actionQueue = [];
 /** The properties drawn as a choice of the app's screens: their change is saved at once, and "Not set" is the empty text */
@@ -1168,8 +1184,8 @@ function draftFields(made, e, n, named, choices, scope) {
     return fields;
 }
 
-/** Add…: the sentences, each offered only where it has something to act on */
-function addOptions(choices) {
+/** Add…: the sentences, each offered only where it has something to act on; Save a record last, where save is true */
+function addOptions(choices, save) {
     const options = { [UNSET]: { _label: T['inspect.actAdd'] }, navigate: { _label: T['inspect.actNavigate'] } };
     if (choices.where.length > 0) options.set = { _label: T['inspect.actSet'] };
     if (choices.where.some((place) => place.type === 'boolean')) options.toggle = { _label: T['inspect.actToggle'] };
@@ -1177,7 +1193,321 @@ function addOptions(choices) {
     if (choices.tell.length > 0) options.tell = { _label: T['inspect.actTell'] };
     options.undo = { _label: T['inspect.actUndo'] };
     options.redo = { _label: T['inspect.actRedo'] };
+    if (save) options.save = { _label: T['inspect.actSave'] };
     return options;
+}
+
+// ---- Save a record: rules on the button's press, written through the Logic view's route ----
+
+/** Whether a component can be pressed: it has a pressed property (a button), which a rule may listen to */
+function pressable(info) {
+    const properties = (info.component && info.component.properties) || {};
+    return Object.prototype.hasOwnProperty.call(properties, 'pressed');
+}
+
+function partByPath(scope, path) { return ((scope && scope.parts) || []).find((part) => part.path === path); }
+
+/** A dataset of the app by the path it is bound at; undefined when the app binds none there */
+function savedDataset(scope, path) { return ((scope && scope.datasets) || []).find((each) => each.kind === 'dataset' && each.path === path); }
+
+/**
+ * The parts a record's field may be saved from: field parts with a value, out of any row template, that their name
+ * reaches alone from the button
+ */
+function sourceParts(scope) {
+    return ((scope && scope.parts) || []).filter((part) => part.field && !part.inRow && part.unique && (part.properties || []).some((property) => property.name === 'value'));
+}
+
+/**
+ * Whether a field of the model is saved from a part: an optional number is not, because an empty number field holds
+ * "" and a template cannot name a part to turn it into null; a required one is, and the model refuses the record
+ * while its field is empty
+ */
+function sourced(field) {
+    return (field.type !== 'number' && field.type !== 'integer') || field.required === true;
+}
+
+/** The form the button sits in when every field child of it is a field of the dataset's model: the record is then the form's */
+function recordForm(scope, dataset) {
+    const parent = scope && scope.parent;
+    if (!parent || parent.component !== 'form' || !dataset || parent.fields.length === 0) return null;
+    const names = dataset.fields.map((field) => field.name);
+    if (!parent.fields.every((key) => names.includes(key))) return null;
+    const part = partByPath(scope, parent.path);
+    return part && part.unique ? part : null;
+}
+
+/** Chooses a source for each field that has none: a part whose name or label is the field's name, without case */
+function preselect(made, scope) {
+    const dataset = savedDataset(scope, made.dataset);
+    const parts = sourceParts(scope);
+    for (const field of dataset ? dataset.fields : []) {
+        if (!sourced(field) || made.sources[field.name]) continue;
+        const wanted = field.name.toLowerCase();
+        const part = parts.find((each) => each.name.toLowerCase() === wanted || String(each.label || '').toLowerCase() === wanted);
+        if (part) made.sources[field.name] = part.path;
+    }
+}
+
+/** A new form: the first dataset, its fields' sources preselected, the fields cleared after, staying on the screen */
+function newSave(info, scope) {
+    const datasets = ((scope && scope.datasets) || []).filter((each) => each.kind === 'dataset');
+    const made = { path: info.path, dataset: datasets.length > 0 ? datasets[0].path : null, sources: {}, form: true, clear: true, then: null, names: {}, units: null };
+    preselect(made, scope);
+    return made;
+}
+
+/** The form filled from a save read back (/scope units[].save), rewriting its units; a field added to the model since has no source */
+function editSave(info, scope, unit) {
+    const save = unit.save;
+    const sources = {};
+    for (const [field, name] of Object.entries(save.fields)) {
+        const part = ((scope && scope.parts) || []).find((each) => each.name === name);
+        if (part) sources[field] = part.path;
+    }
+    return { path: info.path, dataset: save.into, sources, form: save.form !== null, clear: save.clear, then: save.then, names: {}, units: { press: unit.unit, result: save.result } };
+}
+
+/** The parts the save names that have no name yet: the button, then the form or each source chosen */
+function namesNeeded(info, scope, made) {
+    const dataset = savedDataset(scope, made.dataset);
+    const form = made.form ? recordForm(scope, dataset) : null;
+    const paths = [...new Set([info.path, ...(form ? [form.path] : Object.values(made.sources).filter(Boolean))])];
+    return paths.filter((path) => {
+        if (path === info.path) return typeof info.id !== 'string';
+        const part = partByPath(scope, path);
+        return Boolean(part) && !part.named;
+    });
+}
+
+/** The name the form writes for a part that has none: what was typed, else the one the scope suggests */
+function nameAt(info, scope, made, path) {
+    if (made.names[path] !== undefined) return made.names[path];
+    if (path === info.path) return scope.suggested || scope.name;
+    const part = partByPath(scope, path);
+    return part ? part.suggested : lastKey(path);
+}
+
+/** A part the form names, as the name line calls it: the selected one by its component and its title or label */
+function namedLabel(info, scope, path) {
+    if (path !== info.path) return partLabel(scope, path);
+    const settings = info.settings || {};
+    const words = [settings._title, settings._label, settings._text].find((each) => typeof each === 'string' && each !== '');
+    return settings.component + ' · ' + (words || lastKey(path));
+}
+
+/** Whether Save this may be pressed: a dataset, and the form's fields or one source with every required field given one */
+function saveReady(scope, made) {
+    const dataset = savedDataset(scope, made.dataset);
+    if (!dataset) return false;
+    if (made.form && recordForm(scope, dataset)) return true;
+    const fields = dataset.fields.filter(sourced);
+    return fields.some((field) => made.sources[field.name]) && fields.every((field) => !field.required || made.sources[field.name]);
+}
+
+/**
+ * The Save a record form: Into, the form's fields or a source for each field of the model (an optional number left
+ * out, and said), Then clear the fields, Then go to, the names it will write, Save this and Cancel. The lists its
+ * controls name by index are kept in saveLists
+ */
+function saveFormFields(info, scope) {
+    const made = saving;
+    const datasets = ((scope && scope.datasets) || []).filter((each) => each.kind === 'dataset');
+    const dataset = savedDataset(scope, made.dataset);
+    const parts = sourceParts(scope);
+    const form = dataset ? recordForm(scope, dataset) : null;
+    saveLists = { datasets, fields: [], parts, named: [] };
+    const fields = { svTitle: { component: 'text', _text: T['inspect.actSave'] } };
+    if (datasets.length === 0) {
+        fields.svNoData = { component: 'text', _text: T['inspect.noData'] };
+        fields.svOpen = { component: 'button', size: 'sm', _title: T['inspect.openStatenet'], '@id': 'dataOpen' };
+    } else {
+        const at = dataset ? datasets.indexOf(dataset) : -1;
+        const options = { ...(at < 0 && { [UNSET]: { _label: '…' } }), ...Object.fromEntries(datasets.map((each, index) => ['d' + index, { _label: each.name }])) };
+        fields.svInto = { component: 'selectField', size: 'sm', _label: T['inspect.saveInto'], options, value: at < 0 ? UNSET : 'd' + at, '@id': 'saveInto' };
+    }
+    if (dataset) {
+        if (form) fields.svForm = { component: 'switchField', size: 'sm', _label: T['inspect.saveForm'], checked: made.form, '@id': 'saveForm' };
+        if (!form || !made.form) {
+            const options = { [UNSET]: { _label: T['inspect.saveNothing'] }, ...Object.fromEntries(parts.map((part, index) => ['p' + index, { _label: part.component + ' · ' + (part.label || part.name) }])) };
+            dataset.fields.forEach((field, i) => {
+                saveLists.fields[i] = field.name;
+                if (!sourced(field)) { fields['svK' + i] = { component: 'text', muted: true, _text: fill(T['inspect.saveNoNumber'], { field: field.name }) }; return; }
+                const chosen = parts.findIndex((part) => part.path === made.sources[field.name]);
+                fields['svF' + i] = { component: 'selectField', size: 'sm', _label: fill(T[field.required ? 'inspect.saveRequired' : 'inspect.saveFrom'], { field: field.name }), options, value: chosen < 0 ? UNSET : 'p' + chosen, '@id': 'saveFrom' + i };
+            });
+        }
+    }
+    fields.svClear = { component: 'switchField', size: 'sm', _label: T['inspect.saveClear'], checked: made.clear, '@id': 'saveClear' };
+    const then = made.then && ((scope && scope.screens) || []).some((screen) => screen.name === made.then) ? made.then : UNSET;
+    fields.svThen = { component: 'selectField', size: 'sm', _label: T['inspect.saveThen'], options: screenOptions(scope, T['inspect.stayHere'], []), value: then, '@id': 'saveThen' };
+    namesNeeded(info, scope, made).forEach((path, k) => {
+        saveLists.named[k] = path;
+        fields['svName' + k] = { component: 'textField', size: 'sm', _label: fill(T['inspect.saveNames'], { part: namedLabel(info, scope, path) }), value: nameAt(info, scope, made, path), '@id': 'saveName' + k };
+    });
+    fields.svApply = { component: 'button', size: 'sm', _title: T['inspect.saveApply'], disabled: !saveReady(scope, made), '@id': 'saveApply' };
+    fields.svCancel = { component: 'button', variant: 'soft', size: 'sm', _title: T['screens.cancel'], '@id': 'saveCancel' };
+    return fields;
+}
+
+/**
+ * The logic units the part's state triggers (/scope units), one line each: a save of the shape the form writes as its
+ * sentence, which reopens the form, any other as "Runs {unit}" with Open in Logic; each with Remove. The unit the open
+ * form rewrites is not listed
+ */
+function unitLinesOf(info, scope) {
+    unitLines = (scope && scope.units) || [];
+    const children = {};
+    unitLines.forEach((unit, n) => {
+        if (saving && saving.path === info.path && saving.units && saving.units.press === unit.unit) return;
+        if (unit.save) {
+            const dataset = savedDataset(scope, unit.save.into);
+            children['unS' + n] = { component: 'button', variant: 'link', size: 'sm', _title: fill(T['inspect.saveInto.sentence'], { dataset: dataset ? dataset.name : unit.save.into }), '@id': 'saveEdit' + n };
+        } else {
+            children['unT' + n] = { component: 'text', _text: fill(T['inspect.actRuns'], { unit: unit.unit }) };
+            children['unO' + n] = { component: 'button', variant: 'soft', size: 'sm', _title: T['inspect.openLogic'], '@id': 'unitOpen' + n };
+        }
+        children['unR' + n] = actionButton(T['inspect.actRemove'] + ' ' + unit.unit, 'trash', 'unitRemove' + n);
+    });
+    return children;
+}
+
+function redrawFields() { if (selected) writeFields(fieldsOf(selected.info)); }
+
+/** The value a cleared source takes: false for a yes-or-no value, else "", what an emptied field holds */
+function clearedValue(scope, path) {
+    const part = partByPath(scope, path);
+    const value = part && (part.properties || []).find((property) => property.name === 'value');
+    return value && value.type === 'boolean' ? false : '';
+}
+
+/**
+ * Save this: the names the save needs, typed and checked here first, as one node write; then the units as one write of
+ * the Logic view's route at the revision that answer left. The press rule saves (with as when something follows), the
+ * result rule clears the fields and goes to a screen once the save is accepted. With neither, only the press rule is
+ * written, and a result rule the form wrote before is removed in the same write. A refusal keeps the form open
+ */
+async function applySave() {
+    if (!selected || !saving || saving.path !== selected.path || savingActions) return;
+    const node = selected;
+    const info = node.info;
+    const scope = node.scope || {};
+    const made = saving;
+    if (!saveReady(scope, made)) return;
+    const dataset = savedDataset(scope, made.dataset);
+    const form = made.form ? recordForm(scope, dataset) : null;
+    const needed = namesNeeded(info, scope, made);
+    const names = needed.map((path) => String(nameAt(info, scope, made, path) || '').trim());
+    for (const [k, name] of names.entries()) {
+        if (!NAME.test(name)) { says(T['inspect.nameShape'], true); return; }
+        const takenElsewhere = (scope.takenNames || []).includes(name) && name !== lastKey(needed[k]);
+        if (takenElsewhere || names.indexOf(name) !== k) { says(fill(T['inspect.nameTaken'], { name }), true); return; }
+    }
+    const nameOf = (path) => {
+        const k = needed.indexOf(path);
+        if (k >= 0) return names[k];
+        if (path === info.path) return info.id;
+        const part = partByPath(scope, path);
+        return part ? part.name : lastKey(path);
+    };
+    savingActions = true;
+    try {
+        if (needed.length > 0 && !(await writeNodes(needed.map((path, k) => ({ op: 'set', path: path + '.@id', value: names[k] }))))) return;
+        const button = nameOf(info.path);
+        const press = made.units ? made.units.press : 'rules.' + button + 'Pressed';
+        const result = made.units && made.units.result ? made.units.result : 'rules.' + button + 'Saved';
+        const sources = Object.entries(made.sources).filter(([field, path]) => path && dataset.fields.some((each) => each.name === field && sourced(each)));
+        const value = form ? { form: '#' + nameOf(form.path) } : Object.fromEntries(sources.map(([field, path]) => [field, '#' + nameOf(path) + '.value']));
+        const after = [];
+        if (made.clear && form) after.push({ command: 'reset', target: '#' + nameOf(form.path) });
+        else if (made.clear) for (const path of [...new Set(sources.map((entry) => entry[1]))]) after.push({ command: 'set', target: '#' + nameOf(path) + '.value', value: clearedValue(scope, path) });
+        if (made.then) after.push({ command: 'navigate', target: made.then });
+        const save = { command: 'save-data', into: dataset.path, value, ...(after.length > 0 && { as: lastKey(result), await: 'applied' }) };
+        const units = [{ unit: press, value: { when: { path: '#' + button + '.pressed' }, do: [save] } }];
+        if (after.length > 0) units.push({ unit: result, value: { when: { result: lastKey(result), is: 'accepted' }, do: after } });
+        else if (made.units && made.units.result) units.push({ unit: made.units.result, remove: true });
+        await writeUnits(units);
+    } finally {
+        savingActions = false;
+        while (!savingActions && actionQueue.length > 0) actionQueue.shift()();
+    }
+}
+
+/** Removes a unit line's units (a save's two rules) once the person confirms the rules named; the names stay */
+function removeUnits(n) {
+    const unit = unitLines[n];
+    if (!unit || !selected || savingActions) return;
+    const units = [unit.unit, ...(unit.save && unit.save.result ? [unit.save.result] : [])];
+    if (!window.confirm(fill(T['inspect.rulesRemove'], { units: units.map(lastKey).join(', ') }))) return;
+    void writeUnits(units.map((each) => ({ unit: each, remove: true })));
+}
+
+/** One write of logic units after the page's writes before it; the part is read again, and the form closes, once it is made */
+async function writeUnits(units) {
+    const node = selected;
+    const answer = await shell.write((revision) => sendUnits(units, revision));
+    if (!answer) return false;
+    if (saving && node && saving.path === node.path) saving = null;
+    if (node && selected === node) await reread(true);
+    settle();
+    return true;
+}
+
+async function sendUnits(units, revision) {
+    says(T['inspect.saving']);
+    const response = await fetch(base + '/views/logic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision, units }) });
+    const body = await response.json().catch(() => ({}));
+    if (response.status === 409) {
+        forgetUndo();
+        await reread(true, true);
+        says(T['views.changedElsewhere']);
+        return undefined;
+    }
+    if (!response.ok) {
+        const first = Array.isArray(body.errors) ? body.errors.find((error) => error.severity !== 'warning') || body.errors[0] : undefined;
+        says(first && first.code === 'SUI-LOGIC-PATH' ? T['inspect.refused.rule'] : (first && first.message) || body.message || T['inspect.changeRefused'], true);
+        await reread(false, true);
+        return undefined;
+    }
+    shell.revised(body.appRevision);
+    says(T['inspect.saved']);
+    shell.editorChanged();
+    shell.appChanged();
+    setTimeout(() => { if (editor.state.inspectorStatus === T['inspect.saved']) says(''); }, 1500);
+    return body;
+}
+
+/** A change of the Save a record form, heard by its id; one that changes nothing (a choice reports its value when drawn) is dropped */
+function chooseSave(name, raw) {
+    if (!selected || !saving || saving.path !== selected.path) return;
+    const scope = selected.scope || {};
+    if (name === 'saveInto') {
+        const dataset = pick(saveLists.datasets, raw, 'd');
+        if (!dataset || dataset.path === saving.dataset) return;
+        saving.dataset = dataset.path;
+        saving.sources = {};
+        preselect(saving, scope);
+        redrawFields();
+        return;
+    }
+    if (name === 'saveForm') {
+        if ((raw === true) === saving.form) return;
+        saving.form = raw === true;
+        redrawFields();
+        return;
+    }
+    if (name === 'saveClear') { saving.clear = raw === true; return; }
+    if (name === 'saveThen') { saving.then = raw === UNSET || raw === null || raw === undefined ? null : String(raw); return; }
+    const from = /^saveFrom(\d+)$/.exec(name);
+    const field = from ? saveLists.fields[Number(from[1])] : undefined;
+    if (field === undefined) return;
+    const part = raw === UNSET ? null : pick(saveLists.parts, raw, 'p');
+    const path = part ? part.path : undefined;
+    if (raw !== UNSET && !part) return;
+    if ((saving.sources[field] || undefined) === path) return;
+    if (path) saving.sources[field] = path;
+    else delete saving.sources[field];
+    redrawFields();
 }
 
 /**
@@ -1192,6 +1522,10 @@ function eventSections(info, scope) {
     eventChoices = [];
     const on = info.settings && info.settings.on;
     const names = ((scope && scope.screens) || []).map((screen) => screen.name);
+    unitLines = [];
+    // A save listed runs after the press reaches the server: the actions of the press run at once, before it
+    const saves = ((scope && scope.units) || []).some((unit) => unit.save);
+    const savingHere = Boolean(saving && saving.path === info.path);
     eventNames.forEach((event, e) => {
         if (event !== 'press' && actionsOf(on, event).length === 0 && !isOpened(info, event)) return;
         const choices = choicesFor(info, scope, event);
@@ -1205,6 +1539,7 @@ function eventSections(info, scope) {
         actions.forEach((action, n) => {
             const at = e + '_' + n;
             Object.assign(children, actionFields(actionKind(action, names, choices), action, e, n, named, choices, scope));
+            if (event === 'press' && (saves || savingHere)) children['evN' + at] = { component: 'text', muted: true, _text: T['inspect.beforeSave'] };
             if (n > 0) children['evU' + at] = actionButton(named('inspect.actUpAt', n), 'arrow-up', 'actUp' + at);
             children['evR' + at] = actionButton(named('inspect.actRemoveAt', n), 'trash', 'actRemove' + at);
         });
@@ -1213,8 +1548,16 @@ function eventSections(info, scope) {
             Object.assign(children, draftFields(draft, e, n, named, choices, scope));
             children['evR' + e + '_' + n] = actionButton(named('inspect.actRemoveAt', n), 'trash', 'actRemove' + e + '_' + n);
         }
-        children['evAdd' + e] = { ...actionChoice(T['inspect.actAdd'], addOptions(choices), UNSET, 'actAdd' + e) };
+        // The units the press triggers, then the Save a record form while it is open: always last, with no Move up
+        if (event === 'press') {
+            Object.assign(children, unitLinesOf(info, scope));
+            if (savingHere) Object.assign(children, saveFormFields(info, scope));
+        }
+        const offerSave = event === 'press' && pressable(info) && !saves && !savingHere;
+        children['evAdd' + e] = { ...actionChoice(T['inspect.actAdd'], addOptions(choices, offerSave), UNSET, 'actAdd' + e) };
     });
+    // A part with no press section still lists the units its state triggers
+    if (!eventNames.includes('press')) Object.assign(children, unitLinesOf(info, scope));
     return children;
 }
 
@@ -1284,6 +1627,12 @@ function addAction(e, kind) {
     const at = actionAt(e, 0);
     if (!at) return;
     if (kind === 'undo' || kind === 'redo') { void saveActions(at.event, [...at.actions, { command: kind }], T[kind === 'undo' ? 'inspect.actUndo' : 'inspect.actRedo']); return; }
+    if (kind === 'save') {
+        if (at.event !== 'press' || !pressable(selected.info)) return;
+        saving = newSave(selected.info, selected.scope);
+        writeFields(fieldsOf(selected.info));
+        return;
+    }
     if (!['navigate', 'set', 'toggle', 'show', 'tell'].includes(kind)) return;
     draft = { path: selected.path, event: at.event, kind, ...(kind === 'show' && { how: 'toggle' }) };
     writeFields(fieldsOf(selected.info));
@@ -1843,6 +2192,8 @@ function clearProperties() {
     actionQueue.length = 0;
     openedEvents = { path: null, events: [] };
     draft = null;
+    saving = null;
+    unitLines = [];
     naming = null;
     linking = null;
     editor.set({ crumbs: {}, crumb: '', noSelection: true, heading: T['inspect.pressS'], cannotRemove: true });
@@ -1930,6 +2281,7 @@ async function select(pathOrPaths) {
     const info = read.info;
     if (naming && naming.path !== path) naming = null;
     if (draft && draft.path !== path) draft = null;
+    if (saving && saving.path !== path) saving = null;
     if (linking && linking.path !== path) linking = null;
     if (openedEvents.path !== path) openedEvents = { path: null, events: [] };
     selected = { path, info, scope: read.scope, rect: null, label: info.settings.component + ' · ' + lastKey(path) };
@@ -2190,7 +2542,21 @@ function onPressed(name) {
     const up = /^actUp(\d+)_(\d+)$/.exec(name);
     if (up) { changeActions(() => moveActionUp(up[1], up[2])); return; }
     const gone = /^actRemove(\d+)_(\d+)$/.exec(name);
-    if (gone) changeActions(() => removeAction(gone[1], gone[2]));
+    if (gone) { changeActions(() => removeAction(gone[1], gone[2])); return; }
+    if (name === 'saveApply') { void applySave(); return; }
+    if (name === 'saveCancel') { saving = null; redrawFields(); return; }
+    const edit = /^saveEdit(\d+)$/.exec(name);
+    if (edit) {
+        const unit = unitLines[Number(edit[1])];
+        if (!selected || !unit || !unit.save) return;
+        saving = editSave(selected.info, selected.scope, unit);
+        redrawFields();
+        return;
+    }
+    const opened = /^unitOpen(\d+)$/.exec(name);
+    if (opened) { const unit = unitLines[Number(opened[1])]; if (unit && shell.openUnit) shell.openUnit(unit.unit); return; }
+    const dropped = /^unitRemove(\d+)$/.exec(name);
+    if (dropped) changeActions(() => removeUnits(Number(dropped[1])));
 }
 
 /**
@@ -2206,7 +2572,14 @@ function onRaised(report) {
         if (naming) naming.typed = valueOf(report.value);
         return;
     }
+    const typedName = /^saveName(\d+)$/.exec(report.id);
+    if (typedName) {
+        const path = saveLists.named[Number(typedName[1])];
+        if (saving && path && (report.event === 'change' || report.event === 'input')) saving.names[path] = String(valueOf(report.value) ?? '');
+        return;
+    }
     if (report.event !== 'change') return;
+    if (/^save(Into|Form|Clear|Then|From\d+)$/.test(report.id)) { chooseSave(report.id, valueOf(report.value)); return; }
     const name = report.id;
     const payload = report.value;
     const prop = /^prop(\d+)$/.exec(name);
