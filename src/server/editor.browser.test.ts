@@ -380,8 +380,9 @@ describe.skipIf(!installed)("The editor's inspector in a browser (Chromium throu
         }
         // The corner holds the app's name, its workspace's and the device and screen size pickers: about 546px on Windows, Linux's fonts are wider (CI)
         expect(measured['nameCorner']?.width).toBeLessThan(620);
-        // The share corner holds the view selector too (docs/design/magnetic-show-views.md)
-        expect(measured['shareCorner']?.width).toBeLessThan(440);
+        // The share corner holds the view selector too, five views since Locale (docs/design/magnetic-show-views.md):
+        // about 463px on Linux's fonts (CI)
+        expect(measured['shareCorner']?.width).toBeLessThan(500);
         expect(measured['chatBar']?.width).toBe(640);
     }, 60_000);
 
