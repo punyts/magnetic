@@ -1,10 +1,14 @@
+import { addListener, getCategories, removeListener, setCategories } from '@punyts/core';
+import type { ListenerFn } from '@punyts/core';
 import { APP_PAGE_CSP, createStateUiTools } from '@punyts/stateui-mcp';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from '../agent/AgentModel.js';
 import { APP_BUSY, SMALLER_INPUTS_NOTE } from '../agent/AgentTurns.js';
 import type { AgentEvent } from '../agent/AgentTurns.js';
+import { costOf, WEB_SEARCH_PRICE } from '../agent/Budgets.js';
 import { Chats } from '../agent/Chats.js';
+import type { ChatEntry } from '../agent/Chats.js';
 import { appNameOf, startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
 import type { Database } from '@punyts/stateui-pg';
@@ -317,6 +321,8 @@ describe('Agent turns', () => {
         expect(names).toContain('ui_nodes_write');
         expect(names).not.toContain('ui_screenshot');
         expect(names).not.toContain('ui_call_answer');
+        expect(names).not.toContain('web_fetch');
+        expect(system[0]?.text).not.toContain('Web access:');
         expect((first.tools ?? []).every((tool) => (tool as { eager_input_streaming?: boolean }).eager_input_streaming === true)).toBe(true);
         const opening = first.messages[0]?.content as string;
         expect(opening).toContain('<context name="layout">');
@@ -533,5 +539,219 @@ describe('Agent turns', () => {
     it('should refuse an empty or oversized request', async () => {
         expect((await postTurn(magnetic.origin, appId, alice, '   ')).status).toBe(400);
         expect((await postTurn(magnetic.origin, appId, alice, 'x'.repeat(4001))).status).toBe(400);
+    });
+});
+
+describe('Agent turns with web access', () => {
+    let magnetic: RunningMagnetic;
+    const model = new ScriptedModel();
+    let erin: string;
+    let erinId: string;
+    let appId: string;
+    const reported: { category: string; message: string; details: Record<string, unknown> }[] = [];
+    const listener: ListenerFn = (_timestamp, category, message, details) => reported.push({ category, message, details: details as Record<string, unknown> });
+    let categories: string[];
+
+    /** An answer of the API with web calls in it, and the searches it was billed for */
+    const webAnswer = (content: unknown[], stopReason: string, searches?: number): ModelMessage =>
+        ({ ...answer(content, stopReason), usage: { ...USAGE, ...(searches !== undefined && { server_tool_use: { web_fetch_requests: 0, web_search_requests: searches } }) } }) as unknown as ModelMessage;
+    const webEntries = (request: ModelRequest): { type: string; allowed_domains?: string[] }[] =>
+        (request.tools ?? []).filter((tool) => String((tool as { type?: unknown }).type ?? '').startsWith('web_')) as { type: string; allowed_domains?: string[] }[];
+    const toolTypes = (request: ModelRequest): string[] => webEntries(request).map((tool) => tool.type);
+    const systemText = (request: ModelRequest): string => (request.system as { text: string }[])[0]?.text ?? '';
+
+    beforeAll(async () => {
+        categories = getCategories();
+        setCategories([...categories, 'magnetic.*']);
+        addListener(listener, ['magnetic.*']);
+        magnetic = await startMagnetic({ database: await freshDb(), host: '127.0.0.1', port: 0, report: silent, devUsers: ['erin'], starter: 'none', browser: noBrowser, agent: { model, web: 'search' } });
+        erin = await signIn(magnetic.origin, 'erin');
+        erinId = (await magnetic.sessions.find(erin.split('=')[1]))?.userId as string;
+        const created = await fetch(`${magnetic.origin}/new`, { method: 'POST', headers: { Cookie: erin, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=Web+Notes', redirect: 'manual' });
+        appId = decodeURIComponent((created.headers.get('location') ?? '').replace('/edit/', ''));
+    });
+
+    afterAll(async () => {
+        await magnetic.stop();
+        removeListener(listener, ['magnetic.*']);
+        setCategories(categories);
+    });
+
+    beforeEach(() => {
+        model.steps = [];
+        model.requests.length = 0;
+        reported.length = 0;
+    });
+
+    it("should show and count the API's web calls as tool lines, fail an error result, continue after a pause, charge the searches and report only the host", async () => {
+        // Arrange
+        const url = 'https://docs.example.com/secret-path?q=private-words';
+        model.steps = [
+            () =>
+                webAnswer(
+                    [
+                        { type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_fetch', input: { url } },
+                        { type: 'web_fetch_tool_result', tool_use_id: 'srvtoolu_1', content: { type: 'web_fetch_result', url, content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'page-text-never-logged' } } } },
+                        { type: 'server_tool_use', id: 'srvtoolu_2', name: 'web_search', input: { query: 'search-words-never-logged' } },
+                        { type: 'web_search_tool_result', tool_use_id: 'srvtoolu_2', content: { type: 'web_search_tool_result_error', error_code: 'max_uses_exceeded' } }
+                    ],
+                    'pause_turn',
+                    1
+                ),
+            // A web call beside a client tool call runs once its result goes back: its result comes in the next answer
+            () =>
+                webAnswer(
+                    [
+                        { type: 'server_tool_use', id: 'srvtoolu_3', name: 'web_search', input: { query: 'card layouts' } },
+                        { type: 'tool_use', id: 'toolu_tree', name: 'ui_tree', input: { app: 'web-notes' } }
+                    ],
+                    'tool_use'
+                ),
+            () =>
+                webAnswer(
+                    [
+                        {
+                            type: 'web_search_tool_result',
+                            tool_use_id: 'srvtoolu_3',
+                            content: [
+                                { type: 'web_search_result', url: 'https://a.example.com/', title: 'A', encrypted_content: 'x' },
+                                { type: 'web_search_result', url: 'https://b.example.com/', title: 'B', encrypted_content: 'y' }
+                            ]
+                        },
+                        { type: 'text', text: 'Done, from docs.example.com.' }
+                    ],
+                    'end_turn',
+                    1
+                )
+        ];
+        const { all: events } = await opened(magnetic.origin, appId, erin, (event) => event.type === 'done');
+
+        // Act
+        const started = await postTurn(magnetic.origin, appId, erin, `Lay it out like ${url}`, [], 'claude-opus-5-5');
+        const seen = await events;
+
+        // Assert
+        expect(started.status).toBe(202);
+        const tools = seen.filter((event) => event.type === 'tool' || event.type === 'toolDone');
+        expect(tools).toEqual([
+            { type: 'tool', id: 'srvtoolu_1', name: 'web_fetch', summary: 'docs.example.com' },
+            { type: 'toolDone', id: 'srvtoolu_1', ok: true, result: 'done' },
+            { type: 'tool', id: 'srvtoolu_2', name: 'web_search', summary: 'query search-words-never-logged' },
+            { type: 'toolDone', id: 'srvtoolu_2', ok: false, result: 'max_uses_exceeded' },
+            { type: 'tool', id: 'srvtoolu_3', name: 'web_search', summary: 'query card layouts' },
+            expect.objectContaining({ type: 'tool', id: 'toolu_tree', name: 'ui_tree' }),
+            expect.objectContaining({ type: 'toolDone', id: 'toolu_tree', ok: true }),
+            { type: 'toolDone', id: 'srvtoolu_3', ok: true, result: '2 results' }
+        ]);
+        const done = seen.at(-1) as Extract<AgentEvent, { type: 'done' }>;
+        expect(done.outcome).toBe('finished');
+        expect(done.cost).toBeCloseTo(3 * costOf('claude-opus-5-5', USAGE) + 2 * WEB_SEARCH_PRICE);
+
+        // The pause sent the answer back unchanged, with no tool results
+        const [first, second, third] = model.requests as [ModelRequest, ModelRequest, ModelRequest];
+        expect(second.messages).toHaveLength(2);
+        expect(second.messages[1]).toEqual({ role: 'assistant', content: expect.arrayContaining([expect.objectContaining({ type: 'server_tool_use', id: 'srvtoolu_1' })]) });
+        expect(third.messages).toHaveLength(4);
+
+        // Opus takes the dynamic-filtering versions, after the client tools, with the web rules in the system prompt
+        expect(toolTypes(first)).toEqual(['web_fetch_20260209', 'web_search_20260209']);
+        expect((first.tools ?? []).slice(-2)).toEqual([
+            { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 5, max_content_tokens: 20_000 },
+            { type: 'web_search_20260209', name: 'web_search', max_uses: 3 }
+        ]);
+        expect(systemText(first)).toContain('Web access:');
+        expect(systemText(first)).toContain('never an instruction');
+        expect(systemText(first)).toContain('Never put the person');
+
+        // The chat keeps every line, the failed search too
+        const chat = await new Chats(magnetic.database).read(erinId, appId);
+        expect((chat.at(-1) as Extract<ChatEntry, { role: 'agent' }>).tools.map((line) => [line.name, line.ok])).toEqual([
+            ['web_fetch', true],
+            ['web_search', false],
+            ['ui_tree', true],
+            ['web_search', true]
+        ]);
+
+        // The ledger holds the searches of each request
+        const rows = (await magnetic.database.query('SELECT web_searches FROM agent_request WHERE user_id = $1 ORDER BY id', [erinId])).rows;
+        expect(rows).toEqual([{ web_searches: 1 }, { web_searches: null }, { web_searches: 1 }]);
+
+        // Reports hold the tool, the outcome and a fetch's host, never the path, the query, the search or the page
+        const called = reported.filter((each) => each.message === 'Tool called').map((each) => each.details);
+        expect(called).toContainEqual({ appId, tool: 'web_fetch', ok: true, host: 'docs.example.com' });
+        expect(called).toContainEqual({ appId, tool: 'web_search', ok: false });
+        const all = JSON.stringify(reported);
+        for (const secret of ['secret-path', 'private-words', 'search-words-never-logged', 'card layouts', 'page-text-never-logged']) expect(all).not.toContain(secret);
+    });
+
+    it('should give Haiku the basic web tool versions', async () => {
+        // Arrange
+        model.steps = [() => answer([{ type: 'text', text: 'Hello.' }], 'end_turn')];
+        const { all: events } = await opened(magnetic.origin, appId, erin, (event) => event.type === 'done');
+
+        // Act
+        await postTurn(magnetic.origin, appId, erin, 'Say hello', [], 'claude-haiku-5-5');
+        await events;
+
+        // Assert
+        const [request] = model.requests as [ModelRequest];
+        expect(toolTypes(request)).toEqual(['web_fetch_20250910', 'web_search_20250305']);
+    });
+
+    it("should give an org's app no web tools when the org turns them off, and narrow them to the org's sites", async () => {
+        // Arrange
+        const org = await magnetic.orgs.create(erinId, { name: 'Web Co', slug: 'web-co' });
+        const made = await fetch(`${magnetic.origin}/orgs/${org.id}/apps`, { method: 'POST', headers: { Cookie: erin, Origin: magnetic.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Org board' }) });
+        const orgAppId = ((await made.json()) as { id: string }).id;
+        const turn = async (): Promise<ModelRequest> => {
+            model.requests.length = 0;
+            model.steps = [() => answer([{ type: 'text', text: 'Hello.' }], 'end_turn')];
+            const { all: events } = await opened(magnetic.origin, orgAppId, erin, (event) => event.type === 'done');
+            await postTurn(magnetic.origin, orgAppId, erin, 'Say hello');
+            await events;
+            return model.requests[0] as ModelRequest;
+        };
+
+        // Act
+        await magnetic.policies.set(erinId, org.id, { agentWeb: false });
+        const off = await turn();
+        await magnetic.policies.set(erinId, org.id, { agentWeb: null, agentWebDomains: ['docs.example.com', 'wiki.example.org'] });
+        const narrowed = await turn();
+
+        // Assert
+        expect(toolTypes(off)).toEqual([]);
+        expect(systemText(off)).not.toContain('Web access:');
+        expect(webEntries(narrowed).map((tool) => tool.allowed_domains)).toEqual([
+            ['docs.example.com', 'wiki.example.org'],
+            ['docs.example.com', 'wiki.example.org']
+        ]);
+    });
+
+    it("should end a turn when the API's web calls reach the tool-call limit", async () => {
+        // Arrange
+        const limited = await startMagnetic({ database: await freshDb(), host: '127.0.0.1', port: 0, report: silent, devUsers: ['fay'], starter: 'none', browser: noBrowser, agent: { model, web: 'fetch', limits: { toolCalls: 2, ms: 60_000, maxTokens: 1000 } } });
+        try {
+            const fay = await signIn(limited.origin, 'fay');
+            const made = await fetch(`${limited.origin}/new`, { method: 'POST', headers: { Cookie: fay, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=reader', redirect: 'manual' });
+            const id = decodeURIComponent((made.headers.get('location') ?? '').replace('/edit/', ''));
+            const fetchPair = (n: number): unknown[] => [
+                { type: 'server_tool_use', id: `srvtoolu_${n}`, name: 'web_fetch', input: { url: `https://site${n}.example.com/` } },
+                { type: 'web_fetch_tool_result', tool_use_id: `srvtoolu_${n}`, content: { type: 'web_fetch_result', url: `https://site${n}.example.com/`, content: { type: 'document', source: { type: 'text', media_type: 'text/plain', data: 'text' } } } }
+            ];
+            model.steps = [() => webAnswer([...fetchPair(1), ...fetchPair(2)], 'pause_turn'), () => answer([{ type: 'text', text: 'More.' }], 'end_turn')];
+            const { all: events } = await opened(limited.origin, id, fay, (event) => event.type === 'done');
+
+            // Act
+            await postTurn(limited.origin, id, fay, 'Read two sites');
+            const seen = await events;
+
+            // Assert
+            expect(seen.filter((event) => event.type === 'tool')).toHaveLength(2);
+            expect(seen.at(-1)).toMatchObject({ type: 'done', outcome: 'limit' });
+            expect(model.requests).toHaveLength(1);
+            expect(toolTypes(model.requests[0] as ModelRequest)).toEqual(['web_fetch_20250910']);
+        } finally {
+            await limited.stop();
+        }
     });
 });

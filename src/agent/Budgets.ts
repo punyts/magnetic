@@ -8,6 +8,8 @@ export interface TokenUsage {
     readonly output_tokens: number;
     readonly cache_creation_input_tokens?: number | null;
     readonly cache_read_input_tokens?: number | null;
+    /** The server tools the request ran; web searches are billed apart from tokens */
+    readonly server_tool_use?: { readonly web_search_requests?: number | null } | null;
 }
 
 /** Dollars per million tokens */
@@ -26,7 +28,13 @@ export const MODEL_PRICES: Readonly<Record<string, ModelPrice>> = {
     'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }
 };
 
-/** What one request cost, in dollars. A model without a price is priced as the dearest one, so a budget never runs long */
+/** Dollars per web search (`web_search`), on top of the tokens its results add: $10 per 1,000 */
+export const WEB_SEARCH_PRICE = 0.01;
+
+/**
+ * What one request cost, in dollars: its tokens, and its web searches. A model without a price is priced as the
+ * dearest one, so a budget never runs long. Fetched pages are input tokens and cost nothing more
+ */
 export function costOf(model: string, usage: TokenUsage): number {
     const price = MODEL_PRICES[model] ?? MODEL_PRICES['claude-opus-5-5'] as ModelPrice;
     return (
@@ -34,7 +42,8 @@ export function costOf(model: string, usage: TokenUsage): number {
             usage.output_tokens * price.output +
             (usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +
             (usage.cache_read_input_tokens ?? 0) * price.cacheRead) /
-        1_000_000
+            1_000_000 +
+        (usage.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_PRICE
     );
 }
 
@@ -190,8 +199,8 @@ export class Budgets {
         const usage = detail.usage;
         report('magnetic.budget', 'Budget charged', { userId, ...(detail.model !== undefined && { model: detail.model }) });
         await this.db.query(
-            `INSERT INTO agent_request (user_id, workspace_id, app_id, model, input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, dollars, at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            `INSERT INTO agent_request (user_id, workspace_id, app_id, model, input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, web_searches, dollars, at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
             [
                 userId,
                 detail.workspaceId ?? null,
@@ -201,6 +210,7 @@ export class Budgets {
                 usage?.output_tokens ?? null,
                 usage?.cache_creation_input_tokens ?? null,
                 usage?.cache_read_input_tokens ?? null,
+                usage?.server_tool_use?.web_search_requests ?? null,
                 dollars,
                 this.now()
             ]

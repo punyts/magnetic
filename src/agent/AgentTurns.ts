@@ -6,6 +6,9 @@ import { msSince } from '../server/reporting.js';
 import { costOf } from './Budgets.js';
 import type { Budgets } from './Budgets.js';
 import type { ChatEntry, Chats, ToolLine, TurnOutcome } from './Chats.js';
+import { WEB_INSTRUCTIONS } from './instructions.js';
+import { describeWebResult, hostOf, NO_WEB, WEB_TOOL_NAMES, webErrorOf, webTools } from './webTools.js';
+import type { TurnWeb } from './webTools.js';
 
 /** The facts a person can add to a turn with the toggles above the chat box */
 export const CONTEXT_TOGGLES = ['theme', 'layout', 'data', 'logic', 'screens'] as const;
@@ -221,7 +224,7 @@ export class AgentTurns {
      * Starts a turn on an app. Refused, with a reason for the person, when a turn of the user is already running or
      * the budget is spent. The turn runs on; its end is the `done` event. `finished` resolves when it has ended
      */
-    async start(userId: string, app: TurnApp, text: string, toggles: readonly ContextToggle[], model: string = this.options.modelName, focus: readonly string[] = []): Promise<{ refused: string } | { finished: Promise<void> }> {
+    async start(userId: string, app: TurnApp, text: string, toggles: readonly ContextToggle[], model: string = this.options.modelName, focus: readonly string[] = [], web: TurnWeb = NO_WEB): Promise<{ refused: string } | { finished: Promise<void> }> {
         if (!this.models.includes(model)) return { refused: 'That model is not offered on this server.' };
         const place = placeOf(app, userId);
         const taken = (): { refused: string } | undefined =>
@@ -247,7 +250,7 @@ export class AgentTurns {
             free();
             throw error;
         }
-        const finished = this.run(userId, workspace, app, text, toggles, model, abort.signal, focus)
+        const finished = this.run(userId, workspace, app, text, toggles, model, abort.signal, focus, web)
             .catch((error: unknown) => this.options.report.info('Agent turn could not be recorded', { userId, appId: app.id, error: error instanceof Error ? error.message : String(error) }))
             .finally(() => {
                 workspace.release();
@@ -275,7 +278,7 @@ export class AgentTurns {
         return [modelName, ...models.filter((model) => model !== modelName)];
     }
 
-    private async run(userId: string, workspace: TurnWorkspace, app: TurnApp, text: string, toggles: readonly ContextToggle[], model: string, signal: AbortSignal, focus: readonly string[]): Promise<void> {
+    private async run(userId: string, workspace: TurnWorkspace, app: TurnApp, text: string, toggles: readonly ContextToggle[], model: string, signal: AbortSignal, focus: readonly string[], web: TurnWeb): Promise<void> {
         const { chats, budgets, report } = this.options;
         // Stopped by the person or by the deadline; wired before the first await, so a stop that comes early is not lost
         const turnAbort = new AbortController();
@@ -303,12 +306,41 @@ export class AgentTurns {
         const lines: ToolLine[] = [];
         const said: string[] = [];
         let cost = 0;
+        let toolCalls = 0;
+        const limitMessage = `The turn reached its limit of ${this.limits.toolCalls} tool calls. Ask again to continue.`;
+        // The web calls the API ran in its answers, by id: a call and its result may come in different answers (a
+        // call beside client tool calls runs only after their results go back)
+        const webCalls = new Map<string, { readonly name: string; readonly summary: string; readonly host: string | undefined }>();
+        const webSeen = new Set<string>();
+        const webDone = (id: string, ok: boolean, result: string): void => {
+            const call = webCalls.get(id);
+            if (call === undefined) return;
+            webCalls.delete(id);
+            // The tool, the outcome and a fetch's host only: never the URL's path or query, the search words or the result
+            reportCategory('magnetic.agent', 'Tool called', { appId: app.id, tool: call.name, ok, ...(call.host !== undefined && { host: call.host }) });
+            lines.push({ name: call.name, summary: call.summary, ok, result });
+            this.emit(userId, app.id, { type: 'toolDone', id, ok, result });
+        };
+        /** Shows and counts the web calls of an answer, and ends each whose result it holds; an error result is a failed line */
+        const serverBlocks = (content: readonly Anthropic.Beta.Messages.BetaContentBlock[]): void => {
+            for (const block of content) {
+                if (block.type === 'server_tool_use' && WEB_TOOL_NAMES.has(block.name) && !webSeen.has(block.id)) {
+                    webSeen.add(block.id);
+                    const host = block.name === 'web_fetch' ? hostOf(block.input['url']) : undefined;
+                    const summary = block.name === 'web_fetch' ? (host ?? '') : describeCall(block.input);
+                    toolCalls++;
+                    webCalls.set(block.id, { name: block.name, summary, host });
+                    this.emit(userId, app.id, { type: 'tool', id: block.id, name: block.name, summary });
+                } else if (block.type === 'web_fetch_tool_result' || block.type === 'web_search_tool_result') {
+                    webDone(block.tool_use_id, webErrorOf(block.content) === undefined, describeWebResult(block.content));
+                }
+            }
+        };
 
         try {
             const connections = this.options.connectionFacts === undefined ? undefined : await this.options.connectionFacts(app.workspaceId ?? userId).catch(() => undefined);
             const facts = [...(await this.facts(byName, app.name, toggles)), ...(await this.focusFacts(byName, app.name, focus)), ...(connections === undefined ? [] : [connections])];
             const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: 'user', content: this.firstMessage(history, app.name, facts, text) }];
-            let toolCalls = 0;
             let jsonRetries = 0;
             for (;;) {
                 if (turnAbort.signal.aborted) break;
@@ -317,7 +349,7 @@ export class AgentTurns {
                 const requestStarted = performance.now();
                 try {
                     response = await this.options.model.request(
-                        this.request(model, workspace.system, tools, messages),
+                        this.request(model, workspace.system, tools, messages, web),
                         {
                             text: (delta) => {
                                 spoken += delta;
@@ -344,6 +376,7 @@ export class AgentTurns {
                 cost += spent;
                 await budgets.charge(userId, spent, { workspaceId: app.workspaceId ?? userId, appId: app.id, model: response.model, usage: response.usage });
                 if (spoken !== '') said.push(spoken);
+                serverBlocks(response.content);
                 // A spent budget ends the turn at once, so a hard limit is passed by one request at most
                 const spentOut = (await budgets.check(userId)) ?? (await this.workspaceRefusal(userId, app));
                 if (spentOut !== undefined) {
@@ -358,7 +391,13 @@ export class AgentTurns {
                     break;
                 }
                 if (response.stop_reason === 'pause_turn') {
+                    // The API paused its own loop (web calls run inside the request): the answer goes back unchanged to continue
                     messages.push({ role: 'assistant', content: response.content });
+                    if (toolCalls >= this.limits.toolCalls) {
+                        outcome = 'limit';
+                        message = limitMessage;
+                        break;
+                    }
                     continue;
                 }
                 const uses = response.content.filter((block): block is Anthropic.Beta.Messages.BetaToolUseBlock => block.type === 'tool_use');
@@ -389,7 +428,7 @@ export class AgentTurns {
                 messages.push({ role: 'user', content: results });
                 if (toolCalls >= this.limits.toolCalls) {
                     outcome = 'limit';
-                    message = `The turn reached its limit of ${this.limits.toolCalls} tool calls. Ask again to continue.`;
+                    message = limitMessage;
                     break;
                 }
             }
@@ -407,6 +446,8 @@ export class AgentTurns {
             clearTimeout(timer);
             signal.removeEventListener('abort', stopTurn);
         }
+        // A web call whose result never came, as the turn ended first
+        for (const id of [...webCalls.keys()]) webDone(id, false, 'no result');
         const entry: ChatEntry = { role: 'agent', text: said.join('\n\n'), at: new Date().toISOString(), tools: lines, outcome, ...(message !== undefined && { message }) };
         await chats.append(userId, app.id, entry, app.workspaceId ?? userId);
         this.emit(userId, app.id, { type: 'done', outcome, ...(message !== undefined && { message }), cost });
@@ -415,8 +456,12 @@ export class AgentTurns {
         report.info('Agent turn', { userId, appId: app.id, model, outcome, toolCalls: lines.length, cost: Number(cost.toFixed(4)) });
     }
 
-    /** One request of the loop: the cached system prompt and tools, then the turn's messages */
-    private request(modelName: string, system: string, tools: readonly UiToolDefinition[], messages: Anthropic.Beta.Messages.BetaMessageParam[]): ModelRequest {
+    /**
+     * One request of the loop: the cached system prompt and tools, then the turn's messages. With web access the
+     * system prompt gains the web rules and the tools the API's web tools, after the client tools, so each form (web
+     * on, web off) keeps a cached prefix of its own
+     */
+    private request(modelName: string, system: string, tools: readonly UiToolDefinition[], messages: Anthropic.Beta.Messages.BetaMessageParam[], web: TurnWeb): ModelRequest {
         const { effort } = this.options;
         const fallback = FALLBACK_MODELS.has(modelName);
         return {
@@ -426,8 +471,11 @@ export class AgentTurns {
             ...(fallback && { fallbacks: 'default' as const }),
             thinking: { type: 'adaptive', display: 'updates' },
             output_config: { effort },
-            system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-            tools: tools.map((tool) => ({ name: tool.name, description: tool.description, input_schema: tool.inputSchema as unknown as Anthropic.Beta.Messages.BetaTool.InputSchema, eager_input_streaming: true })),
+            system: [{ type: 'text', text: web.mode === 'off' ? system : `${system}\n\n${WEB_INSTRUCTIONS}`, cache_control: { type: 'ephemeral' } }],
+            tools: [
+                ...tools.map((tool) => ({ name: tool.name, description: tool.description, input_schema: tool.inputSchema as unknown as Anthropic.Beta.Messages.BetaTool.InputSchema, eager_input_streaming: true })),
+                ...webTools(modelName, web)
+            ],
             cache_control: { type: 'ephemeral' },
             messages
         };

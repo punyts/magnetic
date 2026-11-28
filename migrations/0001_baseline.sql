@@ -80,6 +80,7 @@ CREATE TABLE agent_request (
     output_tokens integer,
     cache_creation_input_tokens integer,
     cache_read_input_tokens integer,
+    web_searches integer,
     dollars numeric(14,6) NOT NULL,
     at timestamp with time zone NOT NULL,
     CONSTRAINT agent_request_pkey PRIMARY KEY (id)

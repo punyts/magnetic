@@ -294,14 +294,46 @@ describe('The org settings pages', () => {
         // On until an admin unticks it: the admin's form above left it unticked
         expect(ownerPage).toMatch(/name="connections" value="on" checked>/);
         expect(byAdmin.status).toBe(303);
-        expect(await magnetic.policies.get(orgId)).toEqual({ personalWorkspaces: true, externalLinks: true, autoJoin: false, requireSso: true, grantsInOrg: false, connections: false, agentModels: ['claude-haiku-5-5'], retentionDays: 90 });
+        expect(await magnetic.policies.get(orgId)).toEqual({ personalWorkspaces: true, externalLinks: true, autoJoin: false, requireSso: true, grantsInOrg: false, connections: false, agentWeb: false, agentModels: ['claude-haiku-5-5'], retentionDays: 90 });
         expect(domain.status).toBe(303);
         expect(domainByAdmin.status).toBe(403);
         expect(notThere.status).toBe(409);
         expect(noKey.status).toBe(409);
         expect(after).toContain('_magnetic-challenge.acme.test');
-        await magnetic.policies.set(aliceId, orgId, { requireSso: null, externalLinks: null, agentModels: null, retentionDays: null });
+        await magnetic.policies.set(aliceId, orgId, { requireSso: null, externalLinks: null, connections: null, agentWeb: null, agentModels: null, retentionDays: null });
         await magnetic.database.query("UPDATE org_member SET role = 'member' WHERE org_id = $1 AND user_id = $2", [orgId, bobId]);
+    });
+
+    it("should keep the agent's web tools on by default, and save the org's web switch and its sites from the policy form, refusing a bad host name", async () => {
+        // Arrange
+        const before = await magnetic.policies.get(orgId);
+        const tooMany = Array.from({ length: 51 }, (_, index) => `site${String.fromCharCode(97 + (index % 26))}${index}.example.com`).join('\n');
+
+        // Act
+        const saved = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', connections: 'on', agentWeb: 'on', agentWebDomains: 'Docs.Example.com\nwiki.example.org, docs.example.com', retentionDays: '', monthlyBudget: '' });
+        const shown = await (await page(`/settings/orgs/${orgId}`, alice)).text();
+        const afterSave = await magnetic.policies.get(orgId);
+        const badHost = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', agentWeb: 'on', agentWebDomains: 'https://example.com/path', retentionDays: '', monthlyBudget: '' });
+        const ipHost = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', agentWeb: 'on', agentWebDomains: '10.0.0.1', retentionDays: '', monthlyBudget: '' });
+        const overCap = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', agentWeb: 'on', agentWebDomains: tooMany, retentionDays: '', monthlyBudget: '' });
+        const off = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', connections: 'on', agentWebDomains: '', retentionDays: '', monthlyBudget: '' });
+        const afterOff = await magnetic.policies.get(orgId);
+
+        // Assert
+        expect(before.agentWeb).toBe(true);
+        expect(before.agentWebDomains).toBeUndefined();
+        expect(saved.status).toBe(303);
+        expect(afterSave).toMatchObject({ agentWeb: true, agentWebDomains: ['docs.example.com', 'wiki.example.org'] });
+        expect(shown).toMatch(/name="agentWeb" value="on" checked>/);
+        expect(shown).toContain('docs.example.com\nwiki.example.org</textarea>');
+        expect(badHost.status).toBe(400);
+        expect(await badHost.text()).toContain('List 1 to 50 different host names');
+        expect(ipHost.status).toBe(400);
+        expect(overCap.status).toBe(400);
+        expect(off.status).toBe(303);
+        expect(afterOff.agentWeb).toBe(false);
+        expect(afterOff.agentWebDomains).toBeUndefined();
+        await magnetic.policies.set(aliceId, orgId, { agentWeb: null });
     });
 
     it('should let a member leave the org from its page', async () => {

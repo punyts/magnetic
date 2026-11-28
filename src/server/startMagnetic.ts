@@ -21,6 +21,8 @@ import type { BudgetLimits } from '../agent/Budgets.js';
 import { Chats } from '../agent/Chats.js';
 import { agentSystemPrompt } from '../agent/instructions.js';
 import { AGENT_MODELS, modelChoice } from '../agent/models.js';
+import { NO_WEB } from '../agent/webTools.js';
+import type { AgentWeb, TurnWeb } from '../agent/webTools.js';
 import { HOME_CSS, HOME_JS, homePage } from '../http/home.js';
 import { APPS_CSS, APPS_JS, appsPage } from '../http/apps.js';
 import type { AppTile } from '../http/apps.js';
@@ -204,6 +206,8 @@ export interface MagneticAgentOptions {
     readonly models?: readonly string[];
     /** Default `high` */
     readonly effort?: AgentEffort;
+    /** The Claude API's web tools the agent gets, which an org's `agentWeb` policy may turn off; default `off` */
+    readonly web?: AgentWeb;
     /** Default $1 per user per day and $100 per month for the server */
     readonly budgets?: BudgetLimits;
     readonly limits?: TurnLimits;
@@ -870,6 +874,18 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     async function personalRefusal(userId: string): Promise<string | undefined> {
         for (const policy of (await policies.ofMember(userId)).values()) if (!policy.personalWorkspaces) return NO_PERSONAL_APPS;
         return undefined;
+    }
+
+    /**
+     * The web tools of a turn in an app: the server's `--agent-web`, off when the app's org turns `agentWeb` off, and
+     * narrowed to the org's `agentWebDomains`
+     */
+    async function webFor(orgId: string | undefined): Promise<TurnWeb> {
+        const mode = options.agent?.web ?? 'off';
+        if (mode === 'off' || orgId === undefined) return { mode };
+        const policy = await policies.get(orgId);
+        if (!policy.agentWeb) return NO_WEB;
+        return { mode, ...(policy.agentWebDomains !== undefined && { domains: policy.agentWebDomains }) };
     }
 
     /** The models a person may pick for an app: the server's, narrowed by the org's policy for an app of an org */
@@ -1978,7 +1994,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 sendJson(response, 409, { message: `Your org does not allow this model. Choose one of: ${allowed.join(', ')}.` });
                 return;
             }
-            const started = await turns.start(userId, { id: appId, name: app.name, workspaceId }, text, context, model, focus);
+            const started = await turns.start(userId, { id: appId, name: app.name, workspaceId }, text, context, model, focus, await webFor(place.orgId));
             if ('refused' in started) sendJson(response, 409, { message: started.refused });
             else sendJson(response, 202, { ok: true });
             return;

@@ -160,11 +160,15 @@ export function orgSettingsRoutes(context: OrgSettingsContext): (request: Incomi
         } else if (action === 'policy') {
             const number = (name: string): number | null => (text(form, name).trim() === '' ? null : Number(text(form, name)));
             const models = form.getAll('agentModels');
+            // One host name per line (or comma), compared in lower case; Policies checks each
+            const domains = [...new Set(text(form, 'agentWebDomains').split(/[\s,]+/).map((domain) => domain.trim().toLowerCase()).filter((domain) => domain !== ''))];
             await context.policies.set(user.id, org.id, {
                 personalWorkspaces: form.get('personalWorkspaces') === 'on',
                 externalLinks: form.get('externalLinks') === 'on',
                 grantsInOrg: form.get('grantsInOrg') === 'on',
                 connections: form.get('connections') === 'on',
+                agentWeb: form.get('agentWeb') === 'on',
+                agentWebDomains: domains.length === 0 ? null : domains,
                 autoJoin: form.get('autoJoin') === 'on',
                 // Only an owner's form offers it; an admin's leaves it as it is
                 ...(form.get('sso') === '1' && { requireSso: form.get('requireSso') === 'on' }),

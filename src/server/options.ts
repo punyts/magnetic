@@ -1,4 +1,6 @@
 import { isIP } from 'node:net';
+import { AGENT_WEB_MODES } from '../agent/webTools.js';
+import type { AgentWeb } from '../agent/webTools.js';
 import { parseCategories } from './reporting.js';
 
 export interface CliOptions {
@@ -51,6 +53,8 @@ export interface CliOptions {
     /** The agent's model, such as claude-opus-5-5 */
     model: string;
     effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+    /** The Claude API's web tools the agent gets: none, web_fetch, or web_fetch and web_search (docs/design/magnetic-agent-orchestration.md) */
+    agentWeb: AgentWeb;
     /** The models people may pick in the editor; undefined for the default list */
     models: string[] | undefined;
     /** Dollars per user per UTC day; undefined for no daily limit */
@@ -176,6 +180,9 @@ The agent (the API key comes from ANTHROPIC_API_KEY):
   --models <ids>         The models people may pick, comma-separated (env MAGNETIC_MODELS,
                          default claude-haiku-5-5,claude-sonnet-5-5,claude-opus-5-5)
   --effort <level>       low, medium, high, xhigh or max (env MAGNETIC_EFFORT, default high)
+  --agent-web <mode>     The Claude API's web tools the agent gets: off, fetch (web_fetch) or search
+                         (web_fetch and web_search); an org's policy may turn them off
+                         (env MAGNETIC_AGENT_WEB, default off)
   --daily-budget <usd>   Dollars each user may spend per UTC day, or off (env MAGNETIC_DAILY_BUDGET, default 1)
   --user-allowance <usd> Dollars each user may spend ever, a one-time allowance such as a beta's
                          (env MAGNETIC_USER_ALLOWANCE, default none)
@@ -289,6 +296,12 @@ const parseEffort = (text: string): CliOptions['effort'] => {
     return effort;
 };
 
+const parseAgentWeb = (text: string): AgentWeb => {
+    const mode = AGENT_WEB_MODES.find((name) => name === text);
+    if (mode === undefined) throw new UsageError(`Invalid agent web: ${text} (${AGENT_WEB_MODES.join(', ')})`);
+    return mode;
+};
+
 const parseModel = (text: string): string => {
     if (!/^[a-z0-9][a-z0-9.@:/_-]{0,99}$/i.test(text)) throw new UsageError(`Invalid model: ${text}`);
     return text;
@@ -385,6 +398,7 @@ export function parseOptions(argv: readonly string[], env: Readonly<Record<strin
     let model = env['MAGNETIC_MODEL'] !== undefined ? parseModel(env['MAGNETIC_MODEL']) : 'claude-haiku-5-5';
     let models = env['MAGNETIC_MODELS'] !== undefined ? parseModels(env['MAGNETIC_MODELS']) : undefined;
     let effort = env['MAGNETIC_EFFORT'] !== undefined ? parseEffort(env['MAGNETIC_EFFORT']) : 'high';
+    let agentWeb = env['MAGNETIC_AGENT_WEB'] !== undefined && env['MAGNETIC_AGENT_WEB'] !== '' ? parseAgentWeb(env['MAGNETIC_AGENT_WEB']) : 'off';
     let dailyBudget = env['MAGNETIC_DAILY_BUDGET'] !== undefined ? parseOptionalDollars('daily budget', env['MAGNETIC_DAILY_BUDGET']) : 1;
     let userAllowance = env['MAGNETIC_USER_ALLOWANCE'] !== undefined && env['MAGNETIC_USER_ALLOWANCE'] !== '' ? parseOptionalDollars('user allowance', env['MAGNETIC_USER_ALLOWANCE']) : undefined;
     let allowanceUsers = env['MAGNETIC_ALLOWANCE_USERS'] !== undefined && env['MAGNETIC_ALLOWANCE_USERS'] !== '' ? parseCount('allowance users', env['MAGNETIC_ALLOWANCE_USERS']) : undefined;
@@ -503,6 +517,9 @@ export function parseOptions(argv: readonly string[], env: Readonly<Record<strin
             case '--effort':
                 effort = parseEffort(value());
                 break;
+            case '--agent-web':
+                agentWeb = parseAgentWeb(value());
+                break;
             case '--daily-budget':
                 dailyBudget = parseOptionalDollars('daily budget', value());
                 break;
@@ -596,5 +613,5 @@ export function parseOptions(argv: readonly string[], env: Readonly<Record<strin
     const network = networkHost === undefined ? undefined : { host: networkHost, ...(tlsCert !== undefined && { tlsCert }), ...(tlsKey !== undefined && { tlsKey }) };
     const relay = { ...(region !== undefined && { region }), ...(group !== undefined && { group }), ...(meshUrl !== undefined && { endpoint: meshUrl }) };
     const statenet = meshPort === undefined ? undefined : { meshPort, ...(meshHost !== undefined && { meshHost }), ...(meshUrl !== undefined && { meshUrl }), ...(nodeId !== undefined && { nodeId }), ...(region !== undefined && { region }), ...(group !== undefined && { group }), ...(relays !== undefined && { relays }) };
-    return { command, databaseUrl, migrate, appRole, aggregateRole, embedding, modelCache, dataDir, host, network, port, runtimePort, devUsers: flagUsers ?? envUsers, starter, agentBrowser, seed, runtimeDir, publicOrigin, runtimeOrigin, privacy, linkedIn, secretKey, mail, mockProvider, mockAgent, model, models, effort, dailyBudget, userAllowance, allowanceUsers, betaOrg, betaBudget, internalOrg, internalBudget, admins, stripe, topUps, monthlyBudget, statenet, nodeId, out, relay, report, help };
+    return { command, databaseUrl, migrate, appRole, aggregateRole, embedding, modelCache, dataDir, host, network, port, runtimePort, devUsers: flagUsers ?? envUsers, starter, agentBrowser, seed, runtimeDir, publicOrigin, runtimeOrigin, privacy, linkedIn, secretKey, mail, mockProvider, mockAgent, model, models, effort, agentWeb, dailyBudget, userAllowance, allowanceUsers, betaOrg, betaBudget, internalOrg, internalBudget, admins, stripe, topUps, monthlyBudget, statenet, nodeId, out, relay, report, help };
 }

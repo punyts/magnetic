@@ -23,6 +23,27 @@ describe('Budgets', () => {
         expect(costOf('claude-unknown', { input_tokens: 1_000_000, output_tokens: 0 })).toBeCloseTo(4);
     });
 
+    it('should add $10 for every 1,000 web searches to the price of a request, and keep the count in the ledger', async () => {
+        // Arrange
+        const budgets = new Budgets(test.db, { dailyPerUser: 10, monthly: 100 }, clock);
+        const usage = { input_tokens: 1_000_000, output_tokens: 0, server_tool_use: { web_search_requests: 3 } };
+
+        // Act
+        const dollars = costOf('claude-opus-5-5', usage);
+        const noSearch = costOf('claude-opus-5-5', { ...usage, server_tool_use: null });
+        await budgets.charge(U1, dollars, { model: 'claude-opus-5-5', usage });
+        await budgets.charge(U2, noSearch, { model: 'claude-opus-5-5', usage: { input_tokens: 1, output_tokens: 1 } });
+
+        // Assert
+        expect(dollars).toBeCloseTo(4.03);
+        expect(noSearch).toBeCloseTo(4);
+        const rows = (await test.db.query('SELECT user_id, web_searches FROM agent_request ORDER BY id')).rows;
+        expect(rows).toEqual([
+            { user_id: U1, web_searches: 3 },
+            { user_id: U2, web_searches: null }
+        ]);
+    });
+
     const U1 = '00000000-0000-4000-8000-0000000000a1';
     const U2 = '00000000-0000-4000-8000-0000000000a2';
     const U3 = '00000000-0000-4000-8000-0000000000a3';

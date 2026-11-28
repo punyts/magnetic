@@ -68,6 +68,23 @@ describe('parseOptions', () => {
         expect(parseOptions([], {})).toMatchObject({ model: 'claude-haiku-5-5', models: undefined, effort: 'high', dailyBudget: 1, monthlyBudget: 100 });
     });
 
+    it('should give the agent no web tools by default, and take the web mode from a flag over the environment', () => {
+        // Arrange
+        const env = { MAGNETIC_AGENT_WEB: 'fetch' };
+
+        // Act
+        const byDefault = parseOptions([], {}).agentWeb;
+        const fromEnv = parseOptions([], env).agentWeb;
+        const fromFlag = parseOptions(['--agent-web', 'search'], env).agentWeb;
+
+        // Assert
+        expect(byDefault).toBe('off');
+        expect(fromEnv).toBe('fetch');
+        expect(fromFlag).toBe('search');
+        expect(() => parseOptions(['--agent-web', 'browse'], {})).toThrow('Invalid agent web');
+        expect(() => parseOptions([], { MAGNETIC_AGENT_WEB: 'on' })).toThrow(UsageError);
+    });
+
     it('should take the models people may pick from a flag over the environment', () => {
         expect(parseOptions(['--models', 'claude-haiku-5-5, claude-sonnet-5-5'], { MAGNETIC_MODELS: 'claude-opus-5-5' }).models).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-5']);
         expect(parseOptions([], { MAGNETIC_MODELS: 'claude-opus-5-5' }).models).toEqual(['claude-opus-5-5']);

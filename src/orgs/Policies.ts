@@ -16,6 +16,10 @@ export interface OrgPolicy {
     readonly grantsInOrg: boolean;
     /** Whether the org's apps may call outside APIs through its connections; default on */
     readonly connections: boolean;
+    /** Whether the agent may use the web tools the server offers (web_fetch, web_search) in the org's apps; default on */
+    readonly agentWeb: boolean;
+    /** The only host names (and their subdomains) the agent's web tools reach in the org's apps; absent for any */
+    readonly agentWebDomains?: readonly string[];
     /** The agent models the org's people may pick in its apps; absent for every model the server offers */
     readonly agentModels?: readonly string[];
     /** Days chats in the org's apps, and the state of people no longer in the org, are kept; absent to keep them */
@@ -24,12 +28,22 @@ export interface OrgPolicy {
     readonly monthlyBudget?: number;
 }
 
-export const DEFAULT_POLICY: OrgPolicy = { personalWorkspaces: true, externalLinks: false, autoJoin: false, requireSso: false, grantsInOrg: false, connections: true };
+export const DEFAULT_POLICY: OrgPolicy = { personalWorkspaces: true, externalLinks: false, autoJoin: false, requireSso: false, grantsInOrg: false, connections: true, agentWeb: true };
 
 /** A change of policies: a value to set, or `null` to go back to the default */
 export type PolicyChange = { -readonly [K in keyof OrgPolicy]?: OrgPolicy[K] | null };
 
-const SWITCHES = ['personalWorkspaces', 'externalLinks', 'autoJoin', 'requireSso', 'grantsInOrg', 'connections'] as const;
+const SWITCHES = ['personalWorkspaces', 'externalLinks', 'autoJoin', 'requireSso', 'grantsInOrg', 'connections', 'agentWeb'] as const;
+
+/** The most host names in `agentWebDomains`: the API's domain lists grow every web request */
+export const MAX_WEB_DOMAINS = 50;
+/** A public host name: two or more labels of letters, digits and inner hyphens, the last letters only (no IP address, no single-label name) */
+const HOST_NAME = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+/** Whether a text is a host name the web tools may be narrowed to, such as `docs.example.com` */
+export function isWebDomain(text: string): boolean {
+    return HOST_NAME.test(text) && !text.endsWith('.localhost') && !text.endsWith('.local') && !text.endsWith('.internal');
+}
 
 /** The policies stored for an org, over the defaults; anything unreadable is left at its default */
 function policyOf(stored: unknown): OrgPolicy {
@@ -37,6 +51,7 @@ function policyOf(stored: unknown): OrgPolicy {
     const policy: { -readonly [K in keyof OrgPolicy]: OrgPolicy[K] } = { ...DEFAULT_POLICY };
     for (const name of SWITCHES) if (typeof record[name] === 'boolean') policy[name] = record[name];
     if (Array.isArray(record['agentModels']) && record['agentModels'].every((model) => typeof model === 'string')) policy.agentModels = record['agentModels'];
+    if (Array.isArray(record['agentWebDomains']) && record['agentWebDomains'].length > 0 && record['agentWebDomains'].every((domain) => typeof domain === 'string' && isWebDomain(domain))) policy.agentWebDomains = record['agentWebDomains'];
     if (typeof record['retentionDays'] === 'number') policy.retentionDays = record['retentionDays'];
     if (typeof record['monthlyBudget'] === 'number') policy.monthlyBudget = record['monthlyBudget'];
     return policy;
@@ -46,7 +61,7 @@ function policyOf(stored: unknown): OrgPolicy {
  * Each org's policies (`org_policy`). Admins change them, except `requireSso`, which only owners change as they manage
  * the org's sign-in. Every change is written to the audit log. The policies are enforced where they apply: sign-in
  * (`requireSso`, `autoJoin`), share links (`externalLinks`), making apps (`personalWorkspaces`), calls to outside APIs (`connections`), agent turns
- * (`agentModels`, `monthlyBudget`) and the retention sweep (`retentionDays`)
+ * (`agentModels`, `monthlyBudget`, `agentWeb`, `agentWebDomains`) and the retention sweep (`retentionDays`)
  */
 export class OrgPolicies {
     constructor(
@@ -102,6 +117,9 @@ export class OrgPolicies {
             } else if (name === 'agentModels') {
                 if (value !== null && (!Array.isArray(value) || value.length === 0 || !value.every((model) => typeof model === 'string' && this.models().includes(model))))
                     throw new OrgError(400, `Choose one or more of the models this server offers: ${this.models().join(', ')}.`);
+            } else if (name === 'agentWebDomains') {
+                if (value !== null && (!Array.isArray(value) || value.length === 0 || value.length > MAX_WEB_DOMAINS || !value.every((domain) => typeof domain === 'string' && isWebDomain(domain)) || new Set(value).size !== value.length))
+                    throw new OrgError(400, `List 1 to ${MAX_WEB_DOMAINS} different host names, such as docs.example.com (no scheme, path or IP address), or none for any.`);
             } else if (name === 'retentionDays') {
                 if (value !== null && (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 3650)) throw new OrgError(400, 'Keep data for 1 to 3650 days, or leave it unset to keep it.');
             } else if (name === 'monthlyBudget') {

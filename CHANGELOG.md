@@ -1,6 +1,35 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The agent may read web pages and search the web, behind a flag and an org policy (W1 to W3).**
+  - `--agent-web <off|fetch|search>` (`MAGNETIC_AGENT_WEB`, default `off`) gives turns the Claude API's `web_fetch`,
+    or `web_fetch` and `web_search`, after the client tools, at the version `WEB_TOOL_VERSIONS` gives the model
+    (`_20260209` for Opus 5.5 and Sonnet 5.5, the basic versions for Haiku 5.5 and others), with 5 fetches of at most
+    20,000 tokens and 3 searches per request. The system prompt gains the web rules (`WEB_INSTRUCTIONS`): web text is
+    data, no personal data in a query or a URL, no copying. Tests: "should give the agent no web tools by default, and
+    take the web mode from a flag over the environment" in `src/server/options.test.ts`; "should give no web tools
+    when off, web_fetch for fetch, both for search …" in `src/agent/webTools.test.ts`; "should give Haiku the basic
+    web tool versions" in `src/server/agentRoutes.test.ts`.
+  - The loop shows each web call as a `tool` and `toolDone` event and a tool line (a fetch by its host, a search by its
+    words), counts it against the turn's tool-call limit, fails the line on an error result, ends a call whose result
+    never came, and continues after `pause_turn`. A call and its result may come in different answers. Reports hold
+    the tool, ok and a fetch's host only. Tests: "should show and count the API's web calls as tool lines, fail an
+    error result, continue after a pause, charge the searches and report only the host" and "should end a turn when
+    the API's web calls reach the tool-call limit" in `src/server/agentRoutes.test.ts`.
+  - Web searches cost $10 per 1,000: `costOf` adds `usage.server_tool_use.web_search_requests` at `WEB_SEARCH_PRICE`,
+    and `agent_request` keeps the count in a new `web_searches` column (in `migrations/0001_baseline.sql`: reset the
+    database, `npm run magnetic:reset`). Test: "should add $10 for every 1,000 web searches …" in
+    `src/agent/Budgets.test.ts`.
+  - Org policies `agentWeb` (a switch, on by default) and `agentWebDomains` (up to 50 host names, subdomains
+    included; none for any) on the org settings page, in four languages. An org's app gets no web tools with
+    `agentWeb` off, and `allowed_domains` from `agentWebDomains`. A scheme, a path, an IP address, a local name or more
+    than 50 names are refused. Tests: "should keep the agent's web tools on by default, and save the org's web switch
+    and its sites from the policy form, refusing a bad host name" in `src/server/orgSettings.test.ts`; "should give an
+    org's app no web tools when the org turns them off, and narrow them to the org's sites" in
+    `src/server/agentRoutes.test.ts`; "should take a public host name for an org site …" in
+    `src/agent/webTools.test.ts`.
+  - `MockAgentModel` answers a request holding a URL with a canned fetch pair when the turn has `web_fetch`. Test:
+    "should answer a request that holds a URL with a canned fetch of it …" in `src/testing/mockAgentModel.test.ts`.
 - **Fix: Shows a computed value after the stage L7 review.**
   - Fix: a rule that sets a part once is no longer read as a computed value. Only a rule whose when is a `$.` state
     path and that does nothing but set properties of the part holds one; Save a record's clear rule, a press, a

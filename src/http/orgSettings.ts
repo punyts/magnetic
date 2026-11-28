@@ -245,6 +245,8 @@ ${form(
 ${check('externalLinks', policy.externalLinks, t['orgs.policy.externalLinks'])}
 ${check('grantsInOrg', policy.grantsInOrg, t['orgs.policy.grantsInOrg'])}
 ${check('connections', policy.connections, t['orgs.policy.connections'])}
+${check('agentWeb', policy.agentWeb, t['orgs.policy.agentWeb'])}
+<label>${e(t['orgs.policy.agentWebDomains'])} <textarea name="agentWebDomains" rows="3" spellcheck="false" autocapitalize="off" placeholder="docs.example.com">${e((policy.agentWebDomains ?? []).join('\n'))}</textarea></label>
 ${check('autoJoin', policy.autoJoin, t['orgs.policy.autoJoin'])}${enterprise.scim.on ? `<p class="muted">${e(t['orgs.scimAutoJoin'])}</p>` : ''}
 ${check('requireSso', policy.requireSso, t['orgs.policy.requireSso'], !owner)}
 <fieldset><legend>${e(t['orgs.policy.models'])}</legend>${models}</fieldset>

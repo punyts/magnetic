@@ -1,0 +1,33 @@
+import type { ModelRequest } from '../agent/AgentModel.js';
+import { MockAgentModel } from './mockAgentModel.js';
+
+const silentListener = { text: () => undefined, note: () => undefined };
+
+/** The first request of a turn, as the agent's loop sends it */
+function firstRequest(text: string, tools: string[]): ModelRequest {
+    return {
+        model: 'claude-haiku-5-5',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: `The app being built is "notes".\n\n<request>\n${text}\n</request>` }],
+        tools: tools.map((name) => (name === 'web_fetch' ? { type: 'web_fetch_20250910', name } : { name, input_schema: { type: 'object' } }))
+    } as unknown as ModelRequest;
+}
+
+describe('MockAgentModel', () => {
+    it('should answer a request that holds a URL with a canned fetch of it when the turn has web_fetch, and without one otherwise', async () => {
+        // Arrange
+        const model = new MockAgentModel(0);
+        const text = 'Copy the layout of https://docs.example.com/guide please';
+
+        // Act
+        const withWeb = await model.request(firstRequest(text, ['ui_tree', 'web_fetch']), silentListener, new AbortController().signal);
+        const withoutWeb = await model.request(firstRequest(text, ['ui_tree']), silentListener, new AbortController().signal);
+
+        // Assert
+        const blocks = withWeb.content as unknown as { type: string; id?: string; tool_use_id?: string; name?: string; input?: { url?: string } }[];
+        expect(blocks.map((block) => block.type)).toEqual(['server_tool_use', 'web_fetch_tool_result', 'tool_use']);
+        expect(blocks[0]).toMatchObject({ name: 'web_fetch', input: { url: 'https://docs.example.com/guide' } });
+        expect(blocks[1]?.tool_use_id).toBe(blocks[0]?.id);
+        expect(withoutWeb.content.map((block) => block.type)).toEqual(['tool_use']);
+    });
+});
