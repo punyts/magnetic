@@ -1453,6 +1453,8 @@ function drawLocale() {
     flushTranslations();
     // A language added here is the app's once its first translation is saved
     localeChoice.added = localeChoice.added.filter((code) => !locale.languages.includes(code) && code !== locale.locale);
+    // Show the app in starts at the language the board shows
+    if (localeChoice.preview === '') localeChoice.preview = shell.previewLocale() || '';
     const fields = localeFields(locale, localeChoice, T, languageName);
     localeChoice.newLanguage = fields.newLanguage;
     localeChoice.language = fields.language;
@@ -1630,9 +1632,12 @@ async function saveTranslation(id, language, value) {
     if (!locale.languages.includes(language) && text !== '') locale.languages = [...locale.languages, language].sort();
     if (translationsWaiting.size === 0 && translationsSaving === 0) {
         if (editing()) {
-            // The person is in another field: the counts change now, the rows once they leave it
+            // The person is in another field: the counts and the languages Show the app in offers change now, the rows
+            // once they leave it
             localeChoice.added = localeChoice.added.filter((code) => !locale.languages.includes(code));
-            pageWrite({ languages: localeFields(locale, localeChoice, T, languageName).languages });
+            const fields = localeFields(locale, localeChoice, T, languageName);
+            localeChoice.preview = fields.preview;
+            pageWrite({ languages: fields.languages, previewOptions: fields.previewOptions, preview: fields.preview });
             reloadWaiting = true;
         } else await loadLocale();
     }
@@ -1652,15 +1657,22 @@ async function previewChosen() {
 async function previewBoard() {
     const code = await previewChosen();
     if (!code || !locale) return;
-    shell.showIn({ locale: code, name: languageName(code), base: locale.locale, baseName: languageName(locale.locale) });
+    shell.showIn({ locale: code });
     setView('screens');
 }
 
-/** Open the run page: the app on its own page in a new tab, in the language chosen (?locale=, which the host reads first) */
+/**
+ * Open the run page: the app on its own page in a new tab, in the language chosen (?locale=, which the host reads first).
+ * The tab opens within the press, while the browser still allows a new tab, and goes to the run page once the
+ * translations waiting are saved; a browser that blocks it is said so in the status line
+ */
 async function previewRun() {
+    const tab = window.open('', '_blank');
+    if (!tab) { says(T['views.locale.runBlocked'], true); return; }
+    tab.opener = null;
     const code = await previewChosen();
-    if (!code) return;
-    window.open('/apps/' + encodeURIComponent(appId) + '?locale=' + encodeURIComponent(code), '_blank', 'noopener');
+    if (!code) { tab.close(); return; }
+    tab.location.href = new URL('/apps/' + encodeURIComponent(appId) + '?locale=' + encodeURIComponent(code), location.href).href;
 }
 
 /** A translation refused for a path that is gone or a linked text, said in the person's words with the path */

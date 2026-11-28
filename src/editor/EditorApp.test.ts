@@ -101,7 +101,7 @@ describe("the editor's data", () => {
         expect(JSON.stringify(definition)).toContain(JSON.stringify({ component: 'embeddedApp', app: LOCALE_APP, live: true, fill: true, _label: t['shell.view.locale'] }).slice(1, -1));
     });
 
-    it('should have a line at the top of the board that says the language it shows the app in and goes back to the default, hidden at first, named in every language', () => {
+    it('should have a line in the chat bar that says the language the board shows the app in and goes back to the default, hidden at first, named in every language', () => {
         // Arrange
         const find = (node: unknown, id: string): Record<string, unknown> | undefined => {
             if (typeof node !== 'object' || node === null) return undefined;
@@ -115,8 +115,9 @@ describe("the editor's data", () => {
         };
 
         // Act
-        const definition = EDITOR.definition() as { home: { children: { stage: { children: Record<string, Record<string, unknown>> } } } };
-        const line = definition.home.children.stage.children['shownIn'];
+        const definition = EDITOR.definition() as { home: { children: { stage: { children: Record<string, { children?: Record<string, Record<string, unknown>> }> } } } };
+        const stage = definition.home.children.stage.children;
+        const line = stage['chatBar']?.children?.['shownIn'];
         const back = find(line, 'previewBack');
 
         // Assert
@@ -125,10 +126,12 @@ describe("the editor's data", () => {
         expect(back).toMatchObject({ component: 'button', '<-_title': EDITOR_FIELDS['backToDefault'] });
         expect(EDITOR_HEARING['previewBack.press']).toEqual({ name: 'previewBack' });
         expect(EDITOR_FIELDS['noShownIn']).toBe('$.data.canvas.noShownIn');
+        // In the chat bar, which no side panel reaches, not a float of its own over the board
+        expect(stage['shownIn']).toBeUndefined();
         expect(line?.['hidden']).toBe(true);
-        expect(JSON.stringify(line)).toContain(JSON.stringify({ size: LOCALE_TOUCH_SIZES }));
+        expect((line?.['theme'] as Record<string, unknown> | undefined)?.['size']).toEqual(LOCALE_TOUCH_SIZES);
         expect(['en', 'de', 'fr', 'es'].map((language) => textsOf(language as 'de')['shell.shownIn'])).toEqual(['Shown in {language}', 'Gezeigt auf {language}', 'Affiché en {language}', 'Mostrado en {language}']);
-        expect(['en', 'de', 'fr', 'es'].map((language) => textsOf(language as 'de')['shell.backToDefault'])).toEqual(['Back to {language}', 'Zurück zu {language}', 'Revenir à {language}', 'Volver a {language}']);
+        expect(['en', 'de', 'fr', 'es'].map((language) => textsOf(language as 'de')['shell.backToDefault'])).toEqual(['Back to {language}', 'Zurück auf {language}', 'Revenir en {language}', 'Volver al {language}']);
     });
 
     it("should take each pane's flag to the pane's own hidden by its id", () => {

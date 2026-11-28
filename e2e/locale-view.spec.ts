@@ -158,9 +158,10 @@ test.describe('The Locale view', () => {
         await title.fill('Ordini');
         await title.press('Tab');
 
-        // Assert: Italian is the app's now
+        // Assert: Italian is the app's now, and Show the app in offers it without the view being drawn again
         await expect(localePage.getByText('1 of 6 translated')).toHaveCount(2);
         await expect(localePage.getByText('Saved with its first translation')).toHaveCount(0);
+        await expect(localePage.getByRole('combobox', { name: 'Show the app in' }).locator('option', { hasText: /^Italian$/ })).toHaveCount(1);
 
         // Act: another code, first one that is not a language code
         await localePage.getByRole('combobox', { name: 'Add a language' }).selectOption({ label: 'Another code' });
@@ -181,6 +182,14 @@ test.describe('The Locale view', () => {
         await localePage.getByRole('button', { name: /^Remove .*Portuguese/ }).click();
         await expect(localePage.getByText(/ · pt-BR$/)).toHaveCount(0);
         await expect(localePage.getByText('Italian · it')).toBeVisible();
+
+        // Act: the language saved in this page shown on the board, with no reload of the page
+        await localePage.getByRole('combobox', { name: 'Show the app in' }).selectOption({ label: 'Italian' });
+        await localePage.getByRole('button', { name: 'Show on the board', exact: true }).click();
+
+        // Assert
+        await expect(editor.app.getByText('Ordini', { exact: true })).toBeVisible();
+        await expect(editor.editor.getByText('Shown in Italian', { exact: true })).toBeVisible();
     });
 
     test('removes a language with translations on two screens and the app node after the confirm', async ({ page }) => {
@@ -398,7 +407,7 @@ test.describe('The Locale view', () => {
         await expect(localePage.getByText('English · en')).toBeVisible();
     });
 
-    test('shows the app in another language on the board, with the line at its top and the way back, and opens the run page in it', async ({ page, context }) => {
+    test('shows the app in another language on the board, with the line in the chat bar and the way back, and opens the run page in it', async ({ page, context }) => {
         // Arrange
         const localePage = canvasPage(page, 'Locale');
         const showIn = localePage.getByRole('combobox', { name: 'Show the app in' });
@@ -413,7 +422,7 @@ test.describe('The Locale view', () => {
         await showIn.selectOption({ label: 'German' });
         await localePage.getByRole('button', { name: 'Show on the board', exact: true }).click();
 
-        // Assert: the Screens view, the app's heading in German, and the line at the top of the board, inside the window
+        // Assert: the Screens view, the app's heading in German, and the line in the chat bar, inside the window
         await expect(page.locator('body')).toHaveAttribute('data-view', 'screens');
         await expect(editor.app.getByText('Bestellungen', { exact: true })).toBeVisible();
         const line = editor.editor.getByText('Shown in German', { exact: true });
@@ -425,11 +434,36 @@ test.describe('The Locale view', () => {
         expect(lineBox && backBox).toBeTruthy();
         expect(backBox!.x + backBox!.width).toBeLessThanOrEqual(width);
         if (isPhone(page)) expect(backBox!.height).toBeGreaterThanOrEqual(44);
+        if (!isPhone(page)) {
+            // At a narrow desktop window, with the library and the inspector open, nothing lies over the line
+            await page.setViewportSize({ width: 1024, height: 768 });
+            await editor.openLibrary();
+            await page.evaluate('window.magneticShell.showInspector(true)');
+            await expect(editor.button('Close the inspector')).toBeVisible();
+            await line.hover({ trial: true });
+            await back.click({ trial: true });
+            await page.evaluate('window.magneticShell.showInspector(false)');
+            await editor.closeLibrary();
+            await page.setViewportSize({ width: 1440, height: 900 });
+        }
 
         // Act and Assert: the line goes with the Screens view and comes back with it
         await pickView(editor, page, 'Locale');
         await expect(line).toBeHidden();
         await pickView(editor, page, 'Screens');
+        await expect(line).toBeVisible();
+
+        // Act: a translation saved while the board shows German, so the live app loads the new revision
+        await pickView(editor, page, 'Locale');
+        const add = localePage.getByRole('textbox', { name: 'add in German', exact: true });
+        await add.fill('Bestellung hinzufügen');
+        await add.press('Tab');
+        await expect(localePage.getByText('3 of 6 translated')).toBeVisible();
+        await pickView(editor, page, 'Screens');
+
+        // Assert: the board still in German, with the new translation, under the same line
+        await expect(editor.app.getByRole('button', { name: 'Bestellung hinzufügen', exact: true })).toBeVisible();
+        await expect(editor.app.getByText('Bestellungen', { exact: true })).toBeVisible();
         await expect(line).toBeVisible();
 
         // Act: Back to English
@@ -440,20 +474,105 @@ test.describe('The Locale view', () => {
         await expect(editor.app.getByText('Bestellungen', { exact: true })).toHaveCount(0);
         await expect(line).toBeHidden();
 
-        // Act: Open the run page in German
+        // Act: Open the run page in German pressed straight after typing a translation, whose save is held back
         await pickView(editor, page, 'Locale');
         await expect(showIn).toHaveValue('de');
+        let release = (): void => undefined;
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        await page.route('**/views/locale', async (route) => {
+            if (route.request().method() === 'POST') await held;
+            await route.continue();
+        });
+        await localePage.getByRole('textbox', { name: 'customer in German', exact: true }).fill('Kunde');
         const opened = context.waitForEvent('page');
         await localePage.getByRole('button', { name: 'Open the run page', exact: true }).click();
-        const run = await opened;
 
-        // Assert
+        // Assert: the tab opens within the press, before the save answers, and goes to the run page once it has
+        const run = await opened;
         try {
-            await run.waitForLoadState();
-            expect(new URL(run.url()).search).toBe('?locale=de');
+            release();
+            await run.waitForURL((url) => url.pathname === '/apps/' + appId && url.search === '?locale=de');
             await expect(run.locator('#alone').getByText('Bestellungen', { exact: true })).toBeVisible();
         } finally {
             await run.close();
+            await page.unroute('**/views/locale');
+        }
+
+        // Act: a library language shown on the board, then made the app's default
+        await showIn.selectOption({ label: 'Spanish (built-in texts only)' });
+        await localePage.getByRole('button', { name: 'Show on the board', exact: true }).click();
+        const spanish = editor.editor.getByText('Shown in Spanish', { exact: true });
+        await expect(spanish).toBeVisible();
+        await pickView(editor, page, 'Locale');
+        await localePage.getByRole('combobox', { name: 'The app’s texts are written in' }).selectOption({ label: 'Spanish' });
+        await localePage.getByRole('button', { name: 'Make it the default language', exact: true }).click();
+        await expect(localePage.getByText('Spanish · es')).toBeVisible();
+        await pickView(editor, page, 'Screens');
+
+        // Assert: the board shows the app in its default, so no line says otherwise
+        await expect(spanish).toBeHidden();
+        await expect(editor.editor.getByRole('button', { name: 'Back to English', exact: true })).toBeHidden();
+    });
+
+    test('says the language the board shows when the editor is opened from a run page in another language, and Back leaves the address', async ({ page }) => {
+        test.skip(isPhone(page), 'the chord that zooms out is a desktop key');
+        // Arrange: the run page in German. Zooming out is a page load, and Playwright's Chromium never shows a page reached
+        // by a cross-document view transition, so this test asks for reduced motion, which loads it without one
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto('/apps/' + appId + '?locale=de');
+        await expect(page.locator('#alone').getByText('Bestellungen', { exact: true })).toBeVisible();
+
+        // Act: out to the editor
+        await page.keyboard.press('Control+Shift+Minus');
+
+        // Assert: the board in German, and the line says so
+        await expect(page).toHaveURL((url) => url.pathname === '/edit/' + appId && url.search === '?locale=de');
+        await expect(editor.app.getByText('Bestellungen', { exact: true })).toBeVisible();
+        await expect(editor.editor.getByText('Shown in German', { exact: true })).toBeVisible();
+
+        // Act
+        await editor.editor.getByRole('button', { name: 'Back to English', exact: true }).click();
+
+        // Assert: English, and the address without the language, so a reload shows English too
+        await expect(editor.app.getByText('Orders', { exact: true })).toBeVisible();
+        await expect(page).toHaveURL((url) => url.pathname === '/edit/' + appId && url.search === '');
+        await expect(editor.editor.getByText('Shown in German', { exact: true })).toBeHidden();
+    });
+
+    test("says the language the board shows a person whose Magnetic language is not the app's, and starts Show the app in on it", async ({ browser }) => {
+        // Arrange: carol, who chose no language, in a browser that speaks German, so the editor and its board are in
+        // German, with an app of her own written in English
+        const german = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: test.info().project.use.viewport ?? null, locale: 'de-DE' });
+        try {
+            await signIn(german, 'carol');
+            const appId = await seedLocaleApp({ user: 'carol', app: uniqueName(test.info(), 'sprache') });
+            const page = await german.newPage();
+            const deEditor = new EditorPage(page);
+            // The board by its live app: its region is named in the editor's language
+            const board = page.locator('#editor ui-embedded-app[live]');
+            const pick = async (name: string): Promise<void> => {
+                if (isPhone(page)) await deEditor.editor.getByRole('combobox', { name: 'Ansicht' }).selectOption({ label: name });
+                else await deEditor.editor.getByRole('radio', { name }).click();
+            };
+
+            // Act
+            await page.goto('/edit/' + appId);
+
+            // Assert: the board in German with the line saying so, and Show the app in on German
+            await expect(board.getByRole('heading', { name: 'Bestellungen', exact: true })).toBeVisible();
+            await expect(deEditor.editor.getByText('Gezeigt auf Deutsch', { exact: true })).toBeVisible();
+            await pick('Sprachen');
+            await expect(canvasPage(page, 'Sprachen').getByRole('combobox', { name: 'App zeigen auf' })).toHaveValue('de');
+            await pick('Seiten');
+
+            // Act
+            await deEditor.editor.getByRole('button', { name: 'Zurück auf Englisch', exact: true }).click();
+
+            // Assert
+            await expect(board.getByRole('heading', { name: 'Orders', exact: true })).toBeVisible();
+            await expect(deEditor.editor.getByText('Gezeigt auf Deutsch', { exact: true })).toBeHidden();
+        } finally {
+            await german.close();
         }
     });
 

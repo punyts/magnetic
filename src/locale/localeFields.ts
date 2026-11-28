@@ -16,7 +16,7 @@ export interface LocaleAnswer {
     readonly languages: readonly string[];
     /** The languages the component library ships its own texts in (`de`, `es`, `fr`) */
     readonly library: readonly string[];
-    readonly trees:readonly { readonly tree: string; readonly title: string }[];
+    readonly trees: readonly { readonly tree: string; readonly title: string }[];
     readonly rows: readonly LocaleAnswerRow[];
     readonly linked: number;
     /** Each stale path with how many translations it holds */
@@ -91,8 +91,9 @@ export function languageToAdd(chosen: string, typed: string, locale: string, pat
  * Translate and a Remove button named with the language. The language to translate into is never the default: a
  * choice of a language neither the app nor the person holds falls back to the first. A text with the component's own translation
  * counts as translated. Show the app in offers the default, the app's languages and the library's, a library language
- * the app lacks named as built-in texts only; a language the page holds is not offered until its first translation,
- * since the app cannot show it, and a choice no longer offered falls back to the default. `texts` are the page's texts (`T`), `nameOf` a language's name in the editor's language.
+ * the app lacks named as built-in texts only. A language the page holds is offered by its first translation only as
+ * the runtime can show it before then: a library language as built-in texts only, any other not at all. A choice no
+ * longer offered falls back to the default. `texts` are the page's texts (`T`), `nameOf` a language's name in the editor's language.
  *
  * It runs in the page script too (`LOCALE_FIELDS_JS`), so it uses nothing from outside itself
  */

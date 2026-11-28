@@ -592,26 +592,19 @@ function zoom(t: Texts): Record<string, unknown> {
     }, { 'own:hidden': e('noBoard') });
 }
 
-/**
- * The line at the top of the board while it shows the app in another language than its default (the Locale view's Show
- * on the board): which language, and Back to the default. Centred below the top corners; below 760px below the rail
- * along the top, where it wraps to two lines and Back is a 44px touch target
- */
-function shownInLine(): Record<string, unknown> {
-    return float({ center: 'x', y: BELOW_RAIL, maxWidth: 'calc(100% - 24px)' }, {
-        bar: row({
-            text: bound(e('shownIn'), { textRole: 'label' }),
-            back: { component: 'button', size: 'sm', variant: 'soft', tone: 'accent', '<-_title': e('backToDefault'), '@id': 'previewBack' }
-        }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true }, theme: { size: LOCALE_TOUCH_SIZES } })
-    }, { 'own:hidden': e('noShownIn') });
-}
-
 /** The chat bar at the bottom: what the next request is about, the request, the model and Send */
 function chatBar(t: Texts): Record<string, unknown> {
     // The lines above the bar sit in from its rounded ends, as the old ones did (0.9rem)
     const line = (children: Record<string, unknown>, hidden: string): Record<string, unknown> =>
         row(children, { padding: 'md', theme: { panel: { padding: '0px 14px' } }, ...hiddenBy(hidden) });
     return float({ center: 'x', bottom: '12px', width: fit('640px') }, {
+        // While the board shows the app in another language than its default (the Locale view's Show on the board): which
+        // language, and Back to the default. In the chat bar, which no side panel reaches, rather than over the board,
+        // where the library and the inspector lie over it on a narrow window; on a phone it wraps and Back is 44px tall
+        shownIn: row({
+            text: bound(e('shownIn'), { textRole: 'label' }),
+            back: { component: 'button', size: 'sm', variant: 'soft', tone: 'accent', '<-_title': e('backToDefault'), '@id': 'previewBack' }
+        }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true }, theme: { panel: { padding: '0px 14px' }, size: LOCALE_TOUCH_SIZES }, ...hiddenBy(e('noShownIn')) }),
         status: line({ text: bound(e('status'), { textRole: 'caption', placement: { grow: 1 } }) }, e('noStatus')),
         // Each thing the next request is about is a chip with its own ×; Clear takes them all
         focus: line({
@@ -1091,7 +1084,6 @@ function editorScreen(t: Texts): Record<string, unknown> {
                     rail: rail(t),
                     railTop: rail(t, true),
                     zoom: zoom(t),
-                    shownIn: shownInLine(),
                     hint: blankHint(t),
                     chat: chatPanel(t),
                     chatBar: chatBar(t),

@@ -252,7 +252,7 @@ describe("The Locale view's fields", () => {
         expect(homeDone).toMatchObject({ empty: 'Every text here is translated', hasRows: false });
     });
 
-    it("should offer to show the app in the default, the app's languages and the library's, a library language the app lacks as built-in texts only, but no language the page holds", () => {
+    it("should offer to show the app in the default, the app's languages and the library's, a library language the app lacks as built-in texts only, but no language the page holds that the library lacks", () => {
         // Arrange: German and Japanese translated, Italian added on the page and not yet saved
         const read = answer([row('home', 'title', { de: 'Titel', ja: 'タイトル' })], ['de', 'ja']);
 
@@ -268,6 +268,23 @@ describe("The Locale view's fields", () => {
             fr: { _label: 'French (built-in texts only)' }
         });
         expect(fields.preview).toBe('en');
+    });
+
+    it('should offer a language the page holds that the library ships as built-in texts only, as the runtime shows it before its first translation', () => {
+        // Arrange: German translated, Spanish added on the page and not yet saved
+        const read = answer([row('home', 'title', { de: 'Titel' })], ['de']);
+
+        // Act
+        const fields = localeFields(read, { ...first, added: ['es'], preview: 'es' }, EN, nameOf);
+
+        // Assert
+        expect(fields['previewOptions']).toEqual({
+            en: { _label: 'English' },
+            de: { _label: 'German' },
+            es: { _label: 'es (built-in texts only)' },
+            fr: { _label: 'French (built-in texts only)' }
+        });
+        expect(fields.preview).toBe('es');
     });
 
     it('should keep the language chosen to show the app in while it is offered, else show the default', () => {

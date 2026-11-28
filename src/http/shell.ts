@@ -1177,24 +1177,48 @@ function writeApp(send) {
 // The page holds a revision from the start, so its first write is never sent without one
 if (document.body.classList.contains('editing')) void readRevision();
 
-// The language the board shows the app in (the Locale view's Show on the board): none at first, the editor's language as
-// the page says it. The live app switches through the host (stateuiHost.view), which nothing syncs; the line over the
-// board says it while it is not the app's default, in the Screens view
+// The language the board shows the app in, and the app's default. The live app's language is the live view's own
+// (stateuiHost.view, ?locale=, else the page's data-locale: the person's language), which nothing syncs and nothing
+// saves. It is read from the live view after each load of the app (its snapshot's locale, absent when the runtime
+// refused it), so it follows a load that changed the app's default or removed the language shown. The line in the chat
+// bar says it while it is not the app's default, in the Screens view, with Back to the default
 let previewLocale = null;
-let previewBase = null;
-let shownInText = '';
-function showIn(change) {
-    if (!change || typeof change.locale !== 'string' || typeof change.base !== 'string') return;
-    previewLocale = change.locale === change.base ? null : change.locale;
-    previewBase = { locale: change.base, name: change.baseName || change.base };
-    if (host && host.view) host.view({ locale: change.locale });
-    shownInText = fill(T['shell.shownIn'], { language: change.name || change.locale });
-    ed({ shownIn: shownInText, backToDefault: fill(T['shell.backToDefault'], { language: previewBase.name }) });
+let previewBase = 'en';
+const languageNames = (() => { try { return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }); } catch { return null; } })();
+function languageName(code) { try { return (languageNames && languageNames.of(code)) || code; } catch { return code; } }
+/** previewLocale and previewBase from what the live view shows now, and the line drawn from them */
+function readShownIn() {
+    const shown = host && host.snapshot ? host.snapshot() : undefined;
+    if (!shown) return;
+    const base = shown.document && typeof shown.document.locale === 'string' && shown.document.locale ? shown.document.locale : 'en';
+    previewBase = base;
+    previewLocale = typeof shown.locale === 'string' && shown.locale !== base ? shown.locale : null;
+    drawShownIn();
+}
+function drawShownIn() {
+    if (previewLocale !== null) ed({ shownIn: fill(T['shell.shownIn'], { language: languageName(previewLocale) }), backToDefault: fill(T['shell.backToDefault'], { language: languageName(previewBase) }) });
     showShownIn();
 }
 function showShownIn() { ed({ noShownIn: previewLocale === null || appView }); }
+/**
+ * Shows the board's live app in a language: the shell's choice from now on, so a ?locale= the page was opened with
+ * leaves the address (a reload shows the app's default again)
+ */
+function showIn(change) {
+    if (!change || typeof change.locale !== 'string' || !host || !host.view) return;
+    const query = new URLSearchParams(location.search);
+    if (query.has('locale')) {
+        query.delete('locale');
+        const search = query.toString().replace(/%2C/g, ',');
+        history.replaceState(history.state, '', location.pathname + (search ? '?' + search : '') + location.hash);
+    }
+    host.view({ locale: change.locale });
+    readShownIn();
+}
+// Each load of the live app (the first, and one a change of the app's document needs) says again what it shows
+window.addEventListener('stateui:ready', readShownIn);
 heardListeners.push((name) => {
-    if (name === 'previewBack' && previewBase) showIn({ locale: previewBase.locale, name: previewBase.name, base: previewBase.locale, baseName: previewBase.name });
+    if (name === 'previewBack') showIn({ locale: previewBase });
 });
 
 // What /assets/inspect.js uses of the editor: the tools, the editor and the paths the next turn is about
@@ -1291,12 +1315,12 @@ const magneticShell = {
     escape: () => TOOL_KEYS.escape(),
     showInspector: (open) => ed({ inspectorHidden: !open }),
     /**
-     * Shows the board's live app in a language (the Locale view's Show on the board): { locale, name, base, baseName },
-     * the language and the app's default, each with its name. Held here, not saved and not kept across a reload; while
-     * it is not the default a line over the board says it, with the way back to the default
+     * Shows the board's live app in a language (the Locale view's Show on the board): { locale }. Held by the live view,
+     * not saved and not kept across a reload; while it is not the app's default a line in the chat bar says it, with
+     * the way back to the default
      */
     showIn,
-    /** The language the board shows the app in, when the Locale view chose one that is not the default; else null */
+    /** The language the board shows the app in when it is not the app's default; else null */
     previewLocale: () => previewLocale,
     /** The Statenet, Theme or Logic view is shown (on) or the Screens view (off): the rail and the library go while one is */
     appView(on) {
@@ -1376,8 +1400,7 @@ function showAll() {
     setRunning(running);
     showChat(chatOpen);
     showWidth();
-    if (previewBase) ed({ shownIn: shownInText, backToDefault: fill(T['shell.backToDefault'], { language: previewBase.name }) });
-    showShownIn();
+    drawShownIn();
     showLibraryPanel(libraryOpen === null ? libraryAtFirst() : libraryOpen, false);
     if (editing()) { applyOpen(address.open); watchStage(); }
 }

@@ -1,12 +1,26 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: the line saying the board's language follows what the live view shows, and sits in the chat bar.** The shell
+  reads the language from `stateuiHost.snapshot().locale` after every load of the board's app, so a board opened in a
+  person's language other than the app's, or from a run page at `?locale=`, says "Shown in German", and a change of
+  the default or a removed language no longer leaves a stale line. `magneticShell.showIn` takes `{ locale }` only;
+  it and Back drop `?locale=` from the address. The line moved from the top of the board, where the library and the
+  inspector covered it, into the chat bar. Show the app in starts at the language the board shows, and its choices
+  follow a first translation saved while the person is in another field. Open the run page opens its tab within the
+  press and says when the browser blocks it (`views.locale.runBlocked`). Back reads "Zurück auf", "Revenir en", "Volver
+  al". A board showing another language now stays in it when a translation is saved, which needed a fix in
+  stateui-app (each runtime keeps its own locale step). Tests: `src/editor/EditorApp.test.ts`,
+  `src/locale/localeFields.test.ts` (a held library language offered as built-in texts only), and in
+  `e2e/locale-view.spec.ts` the Show the app in test, the Italian test, "says the language the board shows when the
+  editor is opened from a run page…" and "…a person whose Magnetic language is not the app's…"; the Locale test in
+  `e2e/build-by-hand.spec.ts` waits for the run page's address.
 - **A person shows their app in another language from the Locale view, on the board and on the run page.** The Locale
   page ends with "Show the app in" (`previewLanguage`, heard as `choosePreview`): the default language, the app's
-  languages and the library's languages the app lacks ("Spanish (built-in texts only)"); a language the page still holds
-  is not offered. Show on the board (`previewBoard`) saves every waiting translation, sets the shell's `previewLocale`
-  (`magneticShell.showIn`, the board's `view({ locale })`) and opens the Screens view, where a line at the top of the
-  board says "Shown in German" with "Back to English" (`previewBack`, shown only in the Screens view). Open the run page
+  languages and the library's languages the app lacks ("Spanish (built-in texts only)"); a language the page holds
+  before its first translation is offered only as the runtime can show it. Show on the board (`previewBoard`) saves
+  every waiting translation, shows the board's app in it (`magneticShell.showIn`, the board's `view({ locale })`) and
+  opens the Screens view, where a line in the chat bar says "Shown in German" with "Back to English" (`previewBack`, shown only in the Screens view). Open the run page
   (`previewRun`) opens `/apps/<id>?locale=<code>` in a new tab. Text in en/de/fr/es. Tests:
   `src/locale/localeFields.test.ts` (the choices and the choice kept), `src/locale/LocalePage.test.ts` (the controls,
   their hearing and texts), `src/editor/EditorApp.test.ts` (the line and its own hidden), the Show the app in test in

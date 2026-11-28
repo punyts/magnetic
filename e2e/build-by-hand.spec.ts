@@ -760,8 +760,8 @@ test.describe('An app built by hand', () => {
 
         // Assert: the app on its own page, in German
         try {
-            await run.waitForLoadState();
-            expect(new URL(run.url()).pathname + new URL(run.url()).search).toBe(`/apps/${appId}?locale=de`);
+            // The tab opens blank within the press and goes to the run page once the translations waiting are saved
+            await run.waitForURL((url) => url.pathname === `/apps/${appId}` && url.search === '?locale=de');
             await expect(run.locator('#alone').getByRole('button', { name: 'Buch hinzufügen' })).toBeVisible();
         } finally {
             await run.close();
