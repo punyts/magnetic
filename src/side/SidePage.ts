@@ -186,7 +186,7 @@ export const SIDE_HEARING: Hearing = {
  *   `id`, `label`, `value`), sent with its button (`submit` with the form); a new choice is `choose`.
  * - Code (`code`, `codeLabel`): edited JSON, sent with Save (`save`) and kept as it changes (`code`); Delete (`delete`).
  *   A function's `inputs` and `outputs` schemas.
- * - A dataset's `records`, one record per field of a record (`id`, `key`, `keyShown`, `field`, `value`, `label`,
+ * - A dataset's `records`, one record per field of a record (`id`, `key`, `keyShown` the record's first text field or its key, `field`, `value`, `label`,
  *   `noRemove`, `removeText`): a value changed sends the record (`cell`), Remove its key (`removeRecord`).
  * - A model's `fields` (`id`, `name`, `type`, `removeText`): a type changed sends the record (`fieldType`), Remove its
  *   name (`removeField`).
@@ -204,8 +204,8 @@ export const SIDE: PageSpec = pageSpec({
         '$.data.dataset': {
             ...SIDE_RECORDS['dataset'],
             records: [
-                { id: 'bolt/name', key: 'bolt', keyShown: 'bolt', field: 'name', value: 'Bolt', label: 'bolt name', noRemove: false, removeText: 'Remove bolt' },
-                { id: 'bolt/count', key: 'bolt', keyShown: '', field: 'count', value: '12', label: 'bolt count', noRemove: true, removeText: '' }
+                { id: 'bolt/name', key: 'bolt', keyShown: 'Bolt', field: 'name', value: 'Bolt', label: 'Bolt name', noRemove: false, removeText: 'Remove Bolt' },
+                { id: 'bolt/count', key: 'bolt', keyShown: '', field: 'count', value: '12', label: 'Bolt count', noRemove: true, removeText: '' }
             ],
             noRecords: false
         },

@@ -9,6 +9,7 @@ import { THEME, THEME_APP, THEME_HEARING } from '../theme/ThemePage.js';
 import { SCRIPT_TEXTS } from './text.js';
 import { HEARING_JS, hearingJs } from './raised.js';
 import { COMMANDS_TEXT_JS } from './pressActions.js';
+import { RECORD_LABEL_JS } from '../side/recordLabel.js';
 
 /**
  * `/assets/views.js`: the editor's views (docs/design/magnetic-show-views.md), after `/assets/shell.js`,
@@ -75,7 +76,7 @@ export const VIEWS_LAYERS_CSS = [
 ].join('\n');
 
 export const VIEWS_JS = String.raw`${SCRIPT_TEXTS}(function views() {
-${HEARING_JS}${COMMANDS_TEXT_JS}${LOCALE_FIELDS_JS}const NET_OWN = ${JSON.stringify(STATENET.own)};
+${HEARING_JS}${COMMANDS_TEXT_JS}${LOCALE_FIELDS_JS}${RECORD_LABEL_JS}const NET_OWN = ${JSON.stringify(STATENET.own)};
 const SIDE_OWN = ${JSON.stringify(SIDE.own)};
 const THEME_OWN = ${JSON.stringify(THEME.own)};
 const LOGIC_OWN = ${JSON.stringify(LOGIC.own)};
@@ -1023,16 +1024,20 @@ function datasetEditor(part, id, use) {
     const columns = fields.length > 0 ? fields : [...new Set(keys.flatMap((key) => Object.keys(part.records[key] || {})))];
     let revision = part.revision;
     const reopen = async () => datasetEditor(await getJson('/part?kind=data&name=' + encodeURIComponent(part.name)), id, use);
-    const records = keys.flatMap((key) => columns.map((field, index) => ({
-        id: key + '/' + field,
-        key,
-        keyShown: index === 0 ? key : '',
-        field,
-        value: shown((part.records[key] || {})[field]),
-        label: key + ' ' + field,
-        noRemove: index !== 0,
-        removeText: T['views.removeRecord'] + ' ' + key
-    })));
+    // A record is called by its first text field, not the key the store made for it
+    const records = keys.flatMap((key) => {
+        const called = recordLabel(key, part.records[key], part.fields);
+        return columns.map((field, index) => ({
+            id: key + '/' + field,
+            key,
+            keyShown: index === 0 ? called : '',
+            field,
+            value: shown((part.records[key] || {})[field]),
+            label: called + ' ' + field,
+            noRemove: index !== 0,
+            removeText: T['views.removeRecord'] + ' ' + called
+        }));
+    });
     const types = part.fields || {};
     const record = columns.map((field) => ({ id: 'f-' + field, label: field, value: '', type: types[field] && types[field].type }));
     return sideShow(id, {
@@ -1051,7 +1056,7 @@ function datasetEditor(part, id, use) {
             if (answer) revision = answer.revision;
         },
         removeRecord: async (key) => {
-            if (typeof key !== 'string' || !confirm(fill(T['views.removeRecordAsk'], { key }))) return;
+            if (typeof key !== 'string' || !confirm(fill(T['views.removeRecordAsk'], { key: recordLabel(key, (part.records || {})[key], part.fields) }))) return;
             if (await change('data', { dataset: part.name, revision, operations: [{ op: 'remove', path: key }] }, reopen)) await reopen();
         },
         submit: async (form) => {

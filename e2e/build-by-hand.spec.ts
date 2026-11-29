@@ -457,12 +457,15 @@ test.describe('An app built by hand', () => {
         // Act: a second record, and the first one's title edited in place
         await open(`$.data.${dataset}`);
         await expect(side().getByRole('heading', { name: dataset })).toBeVisible();
-        await expect(side().getByRole('textbox', { name: /^\S+ title$/ })).toHaveValue('Dune');
-        await expect(side().getByRole('textbox', { name: /^\S+ pages$/ })).toHaveValue('612');
+        await expect(side().getByRole('textbox', { name: /^.+ title$/ })).toHaveValue('Dune');
+        await expect(side().getByRole('textbox', { name: /^.+ pages$/ })).toHaveValue('612');
+        // A record is called by its title, not the key the store made for it
+        await expect(side().getByRole('textbox', { name: 'Dune title', exact: true })).toBeVisible();
+        await expect(side().getByRole('button', { name: 'Remove Dune', exact: true })).toBeVisible();
         await side().getByRole('textbox', { name: 'title', exact: true }).fill('Emma');
         await side().getByRole('textbox', { name: 'pages', exact: true }).fill('474');
         await side().getByRole('button', { name: 'Add', exact: true }).click();
-        const titles = side().getByRole('textbox', { name: /^\S+ title$/ });
+        const titles = side().getByRole('textbox', { name: /^.+ title$/ });
         await expect(titles).toHaveCount(2);
         await titles.first().fill('Dune Messiah');
         await titles.first().press('Tab');
@@ -471,8 +474,8 @@ test.describe('An app built by hand', () => {
         // Assert: read again when the card is opened again
         await side().getByRole('button', { name: 'Close' }).click();
         await open(`$.data.${dataset}`);
-        await expect(side().getByRole('textbox', { name: /^\S+ title$/ }).first()).toHaveValue('Dune Messiah');
-        await expect(side().getByRole('textbox', { name: /^\S+ title$/ }).nth(1)).toHaveValue('Emma');
+        await expect(side().getByRole('textbox', { name: /^.+ title$/ }).first()).toHaveValue('Dune Messiah');
+        await expect(side().getByRole('textbox', { name: /^.+ title$/ }).nth(1)).toHaveValue('Emma');
         await side().getByRole('button', { name: 'Close' }).click();
     });
 
@@ -603,7 +606,7 @@ test.describe('An app built by hand', () => {
         await side().getByRole('textbox', { name: 'title', exact: true }).fill('Middlemarch');
         await side().getByRole('textbox', { name: 'pages', exact: true }).fill('880');
         await side().getByRole('button', { name: 'Add', exact: true }).click();
-        await expect(side().getByRole('textbox', { name: /^\S+ title$/ })).toHaveCount(3);
+        await expect(side().getByRole('textbox', { name: /^.+ title$/ })).toHaveCount(3);
         await side().getByRole('button', { name: 'Close' }).click();
 
         // Assert: the rules ran again, and the texts show the new count and the new sum

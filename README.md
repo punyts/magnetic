@@ -323,7 +323,8 @@ workspace, and stops when you sign out of that browser.
       kept per app. A + on each branch
       makes what it holds (an app, a screen, a binding, a theme, a dataset, a model, a module or one of its units) and
       puts it to use in the app. Each card opens an editor at the side, and the canvas moves
-      the card clear of it: records, model fields, running state and connections (for managers); the app's and a
+      the card clear of it: records (each called by its first text field, the key the store made only when it has none:
+      `recordLabel` in `src/side/recordLabel.ts`), model fields, running state and connections (for managers); the app's and a
       component's screens; a theme's default and removal; the way to the Theme or Logic view and back. Removing
       anything asks first. The side panel is a page of Magnetic's too (`magnetic-side`): one panel of sections, each
       shown when the part has it. Its data is a record for each part of the panel (`$.data.part`, `links`, `form`,

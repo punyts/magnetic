@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The dataset panel calls a record by its first text field.** A record's row, its fields' labels, its Remove button
+  and the question before removing it name the record by the model's first `string` field with a value (or, with no
+  model fields, its first text value), and by its generated key only when it has none (`recordLabel`,
+  `src/side/recordLabel.ts`, in the page script as `RECORD_LABEL_JS`). Tests: `src/side/recordLabel.test.ts`,
+  `e2e/build-by-hand.spec.ts` ("Statenet: a model with fields of three types, …").
 - **A taken theme name is refused in the person's words.** `POST views/theme` refuses a new theme or a clone under a
   name a theme of the workspace has, before the revision moves, answering 400 with `reason: 'themeTaken'` and the
   name; the Theme view says it in four languages (new text `views.themeTaken`) instead of the tool's message. Tests:
