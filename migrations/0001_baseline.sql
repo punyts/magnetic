@@ -594,22 +594,6 @@ CREATE TABLE dataset_setting (
 ALTER TABLE dataset_setting ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dataset_setting FORCE ROW LEVEL SECURITY;
 CREATE POLICY workspace_rows ON dataset_setting USING (workspace_id = ANY (app_workspace_ids())) WITH CHECK (workspace_id = ANY (app_workspace_ids()));
--- An owner's locale (docs/design/magnetic-boards.md, Locale in layers): the languages every app of the workspace has,
--- and the texts several of its apps show, each its source words and translations by language (an array of
--- { source, values }). Laid under each app's own translations when an instance starts. A workspace without a row has
--- none. `json`, not `jsonb`: key order matters
-CREATE TABLE owner_locale (
-    workspace_id uuid NOT NULL,
-    languages json NOT NULL,
-    texts json NOT NULL,
-    revision integer NOT NULL,
-    updated_at timestamp with time zone NOT NULL,
-    updated_by uuid,
-    CONSTRAINT owner_locale_pkey PRIMARY KEY (workspace_id)
-);
-ALTER TABLE owner_locale ENABLE ROW LEVEL SECURITY;
-ALTER TABLE owner_locale FORCE ROW LEVEL SECURITY;
-CREATE POLICY workspace_rows ON owner_locale USING (workspace_id = ANY (app_workspace_ids())) WITH CHECK (workspace_id = ANY (app_workspace_ids()));
 CREATE INDEX permission_parent ON permission USING btree (parent);
 CREATE INDEX permission_pattern ON permission USING btree (pattern);
 

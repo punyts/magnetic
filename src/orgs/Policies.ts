@@ -27,8 +27,6 @@ export interface OrgPolicy {
     readonly retentionDays?: number;
     /** Dollars the agent may spend in the org's apps per UTC month; absent for no org limit (each person's own still holds) */
     readonly monthlyBudget?: number;
-    /** The theme a new app of the org takes (magnetic2's org board, S2); absent for none */
-    readonly newAppTheme?: string;
 }
 
 export const DEFAULT_POLICY: OrgPolicy = { personalWorkspaces: true, externalLinks: false, autoJoin: false, requireSso: false, grantsInOrg: false, connections: true, agentWeb: true };
@@ -71,7 +69,6 @@ function policyOf(stored: unknown, orgId: string): OrgPolicy {
     }
     if (typeof record['retentionDays'] === 'number') policy.retentionDays = record['retentionDays'];
     if (typeof record['monthlyBudget'] === 'number') policy.monthlyBudget = record['monthlyBudget'];
-    if (typeof record['newAppTheme'] === 'string') policy.newAppTheme = record['newAppTheme'];
     return policy;
 }
 
@@ -142,8 +139,6 @@ export class OrgPolicies {
                 if (value !== null && (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 3650)) throw new OrgError(400, 'Keep data for 1 to 3650 days, or leave it unset to keep it.');
             } else if (name === 'monthlyBudget') {
                 if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1_000_000)) throw new OrgError(400, 'A monthly budget is 0 to 1,000,000 dollars, or unset for none.');
-            } else if (name === 'newAppTheme') {
-                if (value !== null && (typeof value !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(value))) throw new OrgError(400, 'A theme for new apps is a theme name, or unset for none.');
             } else throw new OrgError(400, `There is no policy ${name}.`);
             out[name] = value;
         }

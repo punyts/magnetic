@@ -14,8 +14,7 @@ import type { OrgSso } from '../orgs/Sso.js';
 import type { OrgSaml } from '../orgs/Saml.js';
 import type { OrgScim } from '../orgs/Scim.js';
 import { MAX_METADATA_BYTES } from '../auth/samlMetadata.js';
-import { AppMakeError, createApp } from '../apps/createApp.js';
-import type { AppStarter } from '../apps/createApp.js';
+import { STARTER_APP_LAYOUT, starterScreen } from '../editor/StarterScreen.js';
 import type { StateChanges } from '../statenet/StateNamespaces.js';
 import type { Workspaces } from '../workspaces/Workspaces.js';
 
@@ -73,6 +72,7 @@ export interface OrgRouteContext {
     /** Closes a person's open views of org apps (all of an org's, or some) */
     readonly closeOrgViews: (userId: string, appIds: readonly string[] | 'all', reason: string) => void;
     /** An app name from what a person typed */
+    readonly appNameOf: (typed: string) => string | undefined;
     readonly policies: OrgPolicies;
     readonly domains: OrgDomains;
     readonly sso: OrgSso;
@@ -106,8 +106,6 @@ const ROUTES = {
     appInstances: new RegExp(`^/orgs/${UUID}/apps/${UUID}/instances$`),
     appInstance: new RegExp(`^/orgs/${UUID}/apps/${UUID}/instances/${UUID}$`),
     move: new RegExp(`^/apps/${UUID}/move$`),
-    /** The person's own instance of an app, removed so the app opens as its definition has it (Your data, S10) */
-    mineReset: new RegExp(`^/apps/${UUID}/mine/reset$`),
     org: new RegExp(`^/orgs/${UUID}$`),
     policy: new RegExp(`^/orgs/${UUID}/policy$`),
     domains: new RegExp(`^/orgs/${UUID}/domains$`),
@@ -141,19 +139,18 @@ export async function closeLostViews(context: Pick<OrgRouteContext, 'access' | '
     }
 }
 
-/** Makes an app in an org's workspace for a builder or above, who then manages it (`createApp`, with a starter when given) */
-export async function createOrgApp(context: Pick<OrgRouteContext, 'orgs' | 'access' | 'workspaces' | 'toolsOf'>, userId: string, orgId: string, workspaceId: string, typed: string, starter: AppStarter = {}): Promise<{ readonly id: string; readonly name: string }> {
+/** Makes an app in an org's workspace for a builder or above, who then manages it; its id */
+export async function createOrgApp(context: Pick<OrgRouteContext, 'orgs' | 'access' | 'workspaces' | 'toolsOf' | 'appNameOf'>, userId: string, orgId: string, workspaceId: string, typed: string): Promise<{ readonly id: string; readonly name: string }> {
     await context.orgs.require(orgId, userId, 'builder');
+    const name = context.appNameOf(typed);
+    if (name === undefined) throw new OrgError(400, 'Give the app a name that starts with a letter.');
     const services = await context.workspaces.get(workspaceId);
-    let made: { readonly id: string; readonly name: string };
-    try {
-        made = await createApp(context.toolsOf(services), typed, starter);
-    } catch (error) {
-        if (error instanceof AppMakeError) throw new OrgError(400, error.message);
-        throw error;
-    }
-    await context.access.recordCreated(userId, workspaceId, made.id);
-    return made;
+    const create = context.toolsOf(services).find((tool) => tool.name === 'ui_app_create');
+    const outcome = create === undefined ? undefined : await create.run({ name, app: { layout: STARTER_APP_LAYOUT }, home: starterScreen(true) } as never);
+    const created = outcome?.body as { id?: unknown; message?: unknown } | undefined;
+    if (outcome === undefined || outcome.isError || typeof created?.id !== 'string') throw new OrgError(400, typeof created?.message === 'string' ? created.message : 'The app could not be made.');
+    await context.access.recordCreated(userId, workspaceId, created.id);
+    return { id: created.id, name };
 }
 
 function field(body: unknown, name: string): unknown {
@@ -392,29 +389,11 @@ export function orgRoutes(context: OrgRouteContext): (request: IncomingMessage, 
             sendJson(response, 200, moved);
             return true;
         }
-        if ((match = ROUTES.mineReset.exec(path)) !== null && method === 'POST') {
-            const appId = match[1] as string;
-            const owner = (await context.db.query<{ owner: string }>('SELECT owner_number::text AS owner FROM app_user WHERE id = $1', [user.id])).rows[0]?.owner;
-            const address = `${owner}/apps/${appId}`;
-            let removed = false;
-            for (const workspaceId of [user.id, ...(await orgs.of(user.id)).map((org) => org.workspaceId)]) {
-                const held = await context.db.transaction(async (tx) => (await tx.query('SELECT 1 FROM namespace_head WHERE address = $1 AND workspace_id = $2', [address, workspaceId])).rows.length > 0, { workspaceIds: [workspaceId] });
-                if (!held) continue;
-                // Its open views close and its running instance stops first, so nothing saves it again
-                context.closeOrgViews(user.id, [appId], 'You started over in this app');
-                await (await context.workspaces.peek(workspaceId))?.releaseInstance(address);
-                await context.state.remove(workspaceId, [address]);
-                removed = true;
-            }
-            if (!removed) throw new OrgError(404, 'You have no instance of this app.');
-            sendJson(response, 200, { ok: true });
-            return true;
-        }
         return false;
     }
 
     return async (request, response, method, path) => {
-        if (!path.startsWith('/orgs') && !ROUTES.accept.test(path) && !ROUTES.move.test(path) && !ROUTES.mineReset.test(path)) return false;
+        if (!path.startsWith('/orgs') && !ROUTES.accept.test(path) && !ROUTES.move.test(path)) return false;
         const who = await context.signedIn(request);
         if (who === undefined) {
             sendJson(response, 401, { message: 'Sign in first.' });

@@ -22,7 +22,6 @@ export interface BillingRouteContext {
     readonly topUps: readonly number[];
     readonly signedIn: (request: IncomingMessage) => Promise<{ readonly user: User } | undefined>;
     readonly readForm: (request: IncomingMessage) => Promise<URLSearchParams>;
-    readonly readJson: (request: IncomingMessage) => Promise<unknown>;
     readonly lookOf: (request: IncomingMessage, userId: string) => Promise<PageLook>;
     /** Sends a page; `formTargets` are the origins its forms may go on to besides this one */
     readonly sendPage: (response: ServerResponse, html: string, status?: number, formTargets?: readonly string[]) => void;
@@ -46,9 +45,8 @@ async function readText(request: IncomingMessage, limit: number): Promise<string
 }
 
 /**
- * `GET|POST /settings/billing`: what a person has of agent use and buttons to add more through Stripe Checkout;
- * `GET /settings/billing/offer` (the amounts offered) and `POST /settings/billing/checkout` (`{ amount }`, answered with
- * the checkout's `{ url }`), the same checkout for a page that sends JSON; and `POST /billing/stripe`, the webhook that adds what was paid and takes off what was refunded
+ * `GET|POST /settings/billing`: what a person has of agent use and buttons to add more through Stripe Checkout; and
+ * `POST /billing/stripe`, the webhook that adds what was paid and takes off what was refunded
  * (docs/design/magnetic-payments.md). Answers true when it handled the request
  */
 export function billingRoutes(context: BillingRouteContext) {
@@ -66,28 +64,6 @@ export function billingRoutes(context: BillingRouteContext) {
             status,
             stripe === undefined ? [] : [stripe.checkoutOrigin]
         );
-    }
-
-    /** A Stripe Checkout for `amount` dollars: its URL, or why there is none */
-    async function checkout(user: User, amount: number): Promise<string> {
-        if (stripe === undefined || !topUps.includes(amount)) return 'bad';
-        const back = `${context.origin()}/settings/billing`;
-        try {
-            const started = await stripe.checkout({
-                userId: user.id,
-                ...(user.email !== undefined && { email: user.email }),
-                dollars: amount,
-                productName: `Magnetic agent use (${usd(amount)})`,
-                success: `${back}?paid={CHECKOUT_SESSION_ID}`,
-                cancel: `${back}?cancelled=1`
-            });
-            context.report('Agent use checkout started', { user: user.id, dollars: amount });
-            return started.url;
-        } catch (error) {
-            if (!(error instanceof PaymentError)) throw error;
-            context.report('Agent use checkout failed', { reason: error.message });
-            return 'failed';
-        }
     }
 
     async function webhook(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -124,29 +100,10 @@ export function billingRoutes(context: BillingRouteContext) {
             await webhook(request, response);
             return true;
         }
-        if (path !== '/settings/billing' && path !== '/settings/billing/offer' && path !== '/settings/billing/checkout') return false;
+        if (path !== '/settings/billing') return false;
         const who = await context.signedIn(request);
-        if (who === undefined && path !== '/settings/billing') {
-            context.sendJson(response, 401, { message: 'Sign in first.' });
-            return true;
-        }
         if (who === undefined) {
             context.redirect(response, `/signin?next=${encodeURIComponent('/settings/billing')}`);
-            return true;
-        }
-        if (path === '/settings/billing/offer') {
-            if (method !== 'GET') return false;
-            context.sendJson(response, 200, { amounts: topUps });
-            return true;
-        }
-        if (path === '/settings/billing/checkout') {
-            if (method !== 'POST') return false;
-            const body = await context.readJson(request);
-            const amount = typeof body === 'object' && body !== null ? Number((body as { amount?: unknown }).amount) : Number.NaN;
-            const url = await checkout(who.user, amount);
-            if (url === 'bad') context.sendJson(response, 400, { message: 'Choose one of the amounts offered.' });
-            else if (url === 'failed') context.sendJson(response, 502, { message: 'The payment could not be started.' });
-            else context.sendJson(response, 200, { url });
             return true;
         }
         if (method === 'GET') {
@@ -161,10 +118,27 @@ export function billingRoutes(context: BillingRouteContext) {
         }
         if (method === 'POST') {
             const amount = Number((await context.readForm(request)).get('amount') ?? '');
-            const url = await checkout(who.user, amount);
-            if (url === 'bad') await show(request, response, who.user, { error: { key: 'billing.badAmount' } }, 400);
-            else if (url === 'failed') await show(request, response, who.user, { error: { key: 'billing.failed' } }, 502);
-            else context.redirect(response, url);
+            if (stripe === undefined || !topUps.includes(amount)) {
+                await show(request, response, who.user, { error: { key: 'billing.badAmount' } }, 400);
+                return true;
+            }
+            const back = `${context.origin()}/settings/billing`;
+            try {
+                const checkout = await stripe.checkout({
+                    userId: who.user.id,
+                    ...(who.user.email !== undefined && { email: who.user.email }),
+                    dollars: amount,
+                    productName: `Magnetic agent use (${usd(amount)})`,
+                    success: `${back}?paid={CHECKOUT_SESSION_ID}`,
+                    cancel: `${back}?cancelled=1`
+                });
+                context.report('Agent use checkout started', { user: who.user.id, dollars: amount });
+                context.redirect(response, checkout.url);
+            } catch (error) {
+                if (!(error instanceof PaymentError)) throw error;
+                context.report('Agent use checkout failed', { reason: error.message });
+                await show(request, response, who.user, { error: { key: 'billing.failed' } }, 502);
+            }
             return true;
         }
         return false;

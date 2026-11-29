@@ -15,10 +15,6 @@ export type Mode = (typeof MODES)[number];
 export interface Preferences {
     readonly mode: Mode;
     readonly language: Language;
-    /** magnetic2's rail hidden beside the board (src/magnetic2/frame); only present when true */
-    readonly railShut?: boolean;
-    /** magnetic2's right panel shut to its strip beside a board (src/magnetic2/board/pages.ts); only present when true */
-    readonly panelShut?: boolean;
 }
 
 export function isLanguage(value: unknown): value is Language {
@@ -51,12 +47,10 @@ export class PreferenceStore {
     constructor(private readonly db: Database) {}
 
     async read(userId: string, acceptLanguage: string | undefined): Promise<Preferences> {
-        const stored = (await this.db.query<{ prefs: { mode?: unknown; language?: unknown; railShut?: unknown; panelShut?: unknown } }>('SELECT prefs FROM user_preference WHERE user_id = $1', [userId])).rows[0]?.prefs;
+        const stored = (await this.db.query<{ prefs: { mode?: unknown; language?: unknown } }>('SELECT prefs FROM user_preference WHERE user_id = $1', [userId])).rows[0]?.prefs;
         return {
             mode: isMode(stored?.mode) ? stored.mode : 'system',
-            language: isLanguage(stored?.language) ? stored.language : languageOf(acceptLanguage),
-            ...(stored?.railShut === true && { railShut: true }),
-            ...(stored?.panelShut === true && { panelShut: true })
+            language: isLanguage(stored?.language) ? stored.language : languageOf(acceptLanguage)
         };
     }
 

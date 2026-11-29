@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { UiToolDefinition } from '@punyts/stateui-mcp';
 import { textsOf } from '../http/text.js';
-import { pageTextsOf, writeLocales } from '../stateui/localize.js';
+import { writeLocales } from '../stateui/localize.js';
 import { run } from '../stateui/run.js';
 import { ensureMagneticTheme, MAGNETIC_THEME, THEME_STAMP } from '../stateui/theme.js';
 import { ownTree, ownWrites } from './own.js';
@@ -26,8 +26,6 @@ export interface PageSpec {
     readonly definition: () => Record<string, unknown>;
     /** Whether the app uses Magnetic's theme */
     readonly themed: boolean;
-    /** A theme of its own in place of Magnetic's (magnetic2's), made in the workspace before the app */
-    readonly theme?: PageTheme;
     /** The ids a published copy must still carry, each on at least one node: the page's script hears those nodes */
     readonly required: readonly string[];
     /** The node keys a published copy must still have, wherever they are */
@@ -39,13 +37,6 @@ export interface PageSpec {
      * each with the places it goes to (`<id>.<property>`): a write to one reaches those nodes by id (src/pages/own.ts)
      */
     readonly own: OwnMap;
-}
-
-/** A theme a page brings: its name, a stamp that changes with its tokens, and how it is made in a workspace */
-export interface PageTheme {
-    readonly name: string;
-    readonly stamp: string;
-    readonly ensure: (tools: readonly UiToolDefinition[]) => Promise<void>;
 }
 
 /** A page as its file writes it: nodes mark their own state with `own:<property>`, and the model still lists those fields */
@@ -74,13 +65,10 @@ export function pageSpec(source: PageSource): PageSpec {
     };
 }
 
-/**
- * Changes when Magnetic ships a new definition of the page: its models, its theme, its words in every language. A
- * current page (no theme of its own) hashes Magnetic's texts only, so a change to magnetic2's texts leaves it as it is
- */
+/** Changes when Magnetic ships a new definition of the page: its models, its theme, its words in every language */
 export function pageStamp(spec: PageSpec): string {
     return createHash('sha256')
-        .update(JSON.stringify({ models: spec.models, theme: spec.theme !== undefined ? spec.theme.stamp : spec.themed ? THEME_STAMP : null, definition: spec.definition(), texts: ['de', 'fr', 'es'].map((language) => (spec.theme !== undefined ? pageTextsOf(language as 'de') : textsOf(language as 'de'))) }))
+        .update(JSON.stringify({ models: spec.models, theme: spec.themed ? THEME_STAMP : null, definition: spec.definition(), texts: ['de', 'fr', 'es'].map((language) => textsOf(language as 'de')) }))
         .digest('hex')
         .slice(0, 16);
 }
@@ -104,11 +92,9 @@ export async function ensureModels(tools: readonly UiToolDefinition[], models: R
  */
 export async function makePage(tools: readonly UiToolDefinition[], spec: PageSpec, name: string = spec.name): Promise<{ id: string; revision: number }> {
     await ensureModels(tools, spec.models);
-    if (spec.theme !== undefined) await spec.theme.ensure(tools);
-    else if (spec.themed) await ensureMagneticTheme(tools);
+    if (spec.themed) await ensureMagneticTheme(tools);
     const made = spec.definition();
-    const themes = spec.theme !== undefined ? [spec.theme.name] : spec.themed ? [MAGNETIC_THEME] : undefined;
-    const created = await run(tools, 'ui_app_create', { name, ...(themes !== undefined && { themes }), ...made });
+    const created = await run(tools, 'ui_app_create', { name, ...(spec.themed && { themes: [MAGNETIC_THEME] }), ...made });
     if (typeof created['id'] !== 'string') throw new Error('ui_app_create gave no id');
     const screens = Object.fromEntries(
         Object.entries((made['screens'] as Record<string, { root?: unknown }> | undefined) ?? { home: { root: made['home'] } }).map(([screen, body]) => [screen, (body as { root?: unknown }).root ?? body])

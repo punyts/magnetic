@@ -240,21 +240,6 @@ export class SitePages implements PageSource {
         );
     }
 
-    /**
-     * What keeps a page from being published as Magnetic's code makes it: its draft (made if there is none) checked by
-     * the agent's `ui_validate` and against the page's contract. Empty when it may be published
-     */
-    async check(spec: PageSpec): Promise<string[]> {
-        await this.draft(spec);
-        return this.inPages(async (services, tools) => {
-            const draft = await this.findDraft(services, spec);
-            if (draft === undefined) return ['There is no draft'];
-            const validation = await run(tools, 'ui_validate', { app: spec.name }).catch((error: unknown) => ({ valid: false, errors: [error instanceof Error ? error.message : String(error)] }));
-            const errors = validation['valid'] === false ? ((validation['errors'] as unknown[] | undefined) ?? ['It does not validate']).map((error) => (typeof error === 'string' ? error : JSON.stringify(error))) : [];
-            return [...errors, ...contractGaps(spec, (await this.assembled(services, draft.id)).document)];
-        });
-    }
-
     /** Puts a page back to Magnetic's: the published version goes, so the code's is served, and the draft is made again */
     async reset(spec: PageSpec): Promise<void> {
         await this.inPages((services, tools) =>

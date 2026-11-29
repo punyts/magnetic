@@ -52,7 +52,7 @@ const magnetic = await startMagnetic({
     runtimePort: port + 1,
     report: { info: quiet },
     // frank and gina spend all their agent use, one for each project of the suite
-    devUsers: ['alice', 'bob', 'carol', 'dan', 'dave', 'erin', 'frank', 'gina'],
+    devUsers: ['alice', 'bob', 'carol', 'dan', 'erin', 'frank', 'gina'],
     // erin runs the server once POST /verify gives her this email (dev users have none)
     admins: ['admin@example.test'],
     starter: 'none',
@@ -118,38 +118,6 @@ async function seedModule({ user, app, module, dataset }) {
         expectedRevision: read.revision,
         uses: { ...uses, data: { ...uses.data, stock: { dataset } }, logic: { ...uses.logic, [module]: {} } }
     });
-}
-
-/**
- * POST /parts: a dev user's shared parts, as the agent would make them: { user, stem } makes the theme `<stem>-harbor`,
- * a model and dataset of orders ("Order 1042", paid), the logic module `<stem>-flow` whose machine moves an order from
- * new to paid to packed (packing writes packedAt), and two apps that use both, "Orders desk" and "Field log", each with a
- * Pack button that starts the packing step. Answers { desk, field, theme, module }
- */
-async function seedParts({ user, stem }) {
-    const id = await devUserId(user);
-    if (id === undefined) throw new Error(`${user} has not signed in`);
-    const run = await toolsOf(id);
-    const [theme, module, model, dataset] = [`${stem}-harbor`, `${stem}-flow`, `${stem}-order`, `${stem}-orders`];
-    await run('ui_theme_create', { name: theme, preset: 'clean' });
-    await run('ui_model_write', { model, operations: [{ op: 'set', field: 'title', type: 'string' }, { op: 'set', field: 'status', type: 'string' }] });
-    await run('ui_data_write', { dataset, model, operations: [{ op: 'set', path: 'o1042', value: { title: 'Order 1042', status: 'paid' } }] });
-    const machine = {
-        state: '$.data.order.status',
-        initial: 'new',
-        transitions: [
-            { from: 'new', when: { path: '$.data.order.paid', is: true }, to: 'paid' },
-            { from: 'paid', when: { path: '$.data.order.packing', is: true }, do: [{ command: 'set', target: '$.data.order.packedAt', value: 'now' }], to: 'packed' }
-        ]
-    };
-    await run('ui_logic_write', { module, needs: { order: { model } }, params: {}, operations: [{ op: 'set', unit: 'machines.status', value: machine }] });
-    const home = { component: 'panel', children: { pack: { component: 'button', _title: 'Pack', on: { press: [{ command: 'set', target: '$.data.order.packing', value: true }] } } } };
-    const made = {};
-    for (const [key, title] of [['desk', 'Orders desk'], ['field', 'Field log']]) {
-        const created = await run('ui_app_create', { name: `${stem}-${key}`, title, themes: [theme], data: { orders: { dataset }, order: { model, scope: 'person' } }, logic: { [module]: {} }, home });
-        made[key] = created.id;
-    }
-    return { ...made, theme, module };
 }
 
 /**
@@ -396,11 +364,6 @@ const control = createServer((request, response) => {
         } else if (request.method === 'POST' && (request.url === '/module' || request.url === '/person-data')) {
             (request.url === '/module' ? seedModule : seedPersonData)(JSON.parse(body)).then(
                 () => response.writeHead(204).end(),
-                (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
-            );
-        } else if (request.method === 'POST' && request.url === '/parts') {
-            seedParts(JSON.parse(body)).then(
-                (made) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(made)),
                 (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
             );
         } else response.writeHead(404).end();

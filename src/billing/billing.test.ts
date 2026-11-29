@@ -121,28 +121,6 @@ describe('Buying agent use after the allowance', () => {
         expect(asked).toHaveLength(1);
     });
 
-    it('should list the amounts and start a checkout from JSON, for a page that cannot post a form', async () => {
-        // Arrange
-        const json = (path: string, body?: unknown): Promise<Response> =>
-            fetch(`${magnetic.origin}${path}`, { method: body === undefined ? 'GET' : 'POST', headers: { cookie: alice.cookie, 'Content-Type': 'application/json' }, ...(body !== undefined && { body: JSON.stringify(body) }) });
-        const before = asked.length;
-
-        // Act
-        const offer = await json('/settings/billing/offer');
-        const started = await json('/settings/billing/checkout', { amount: 25 });
-        const odd = await json('/settings/billing/checkout', { amount: 7 });
-        const stranger = await fetch(`${magnetic.origin}/settings/billing/checkout`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"amount":25}' });
-
-        // Assert
-        expect(await offer.json()).toEqual({ amounts: [10, 25] });
-        expect(started.status).toBe(200);
-        expect(await started.json()).toEqual({ url: `https://checkout.stripe.com/c/pay/cs_test_${before + 1}` });
-        expect((asked[before] as URLSearchParams).get('line_items[0][price_data][unit_amount]')).toBe('2500');
-        expect(odd.status).toBe(400);
-        expect(stranger.status).toBe(401);
-        expect(asked).toHaveLength(before + 1);
-    });
-
     it('should refuse the agent past the allowance, then add a paid checkout once, however often the news comes', async () => {
         // Arrange: alice spent her allowance, more than a day's limit too
         await magnetic.budgets.charge(alice.id, 5.5);

@@ -51,20 +51,4 @@ describe('PreferenceStore', () => {
         expect(after).toEqual({ mode: 'dark', language: 'es' });
         expect(other).toEqual({ mode: 'system', language: 'de' });
     });
-
-    it("should keep magnetic2's rail and right panel shut only while the person leaves them shut", async () => {
-        // Arrange
-        const store = new PreferenceStore(test.db);
-
-        // Act
-        const shut = await store.write(U1, 'en', { railShut: true, panelShut: true });
-        const read = await store.read(U1, 'en');
-        await store.write(U1, 'en', { panelShut: false });
-        const opened = await store.read(U1, 'en');
-
-        // Assert
-        expect(shut).toEqual({ mode: 'system', language: 'en', railShut: true, panelShut: true });
-        expect(read).toEqual({ mode: 'system', language: 'en', railShut: true, panelShut: true });
-        expect(opened).toEqual({ mode: 'system', language: 'en', railShut: true });
-    });
 });

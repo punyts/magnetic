@@ -1,5 +1,4 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { AppMakeError, createApp } from '../apps/createApp.js';
 import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installShowcaseInto, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
 import type { AppLogicLimits, GrantKeys, HttpTenant, InstanceNamespaceStore, NetworkListener, PreviewBrowser, Services, ServicesStorage, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
 import { createAggregate } from '@punyts/statenet';
@@ -82,9 +81,6 @@ import { SIDE } from '../side/SidePage.js';
 import type { PageAppDocument } from '../pages/PageApps.js';
 import type { PageSpec } from '../pages/PageSpec.js';
 import { APP_PAGE_CSS, APP_PAGE_JS, appPage } from '../http/appPage.js';
-import { M2_SPECS } from '../magnetic2/registry.js';
-import { magnetic2Routes } from '../magnetic2/routes.js';
-import { OwnerLocales } from '../magnetic2/locale/ownerLocales.js';
 import { run } from '../stateui/run.js';
 import type { HomeCard } from '../home/HomeApp.js';
 import type { Identity, Profile, User } from '../accounts/Accounts.js';
@@ -228,11 +224,6 @@ export interface MagneticOptions {
      * `localEmbedder()`; without one there is no semantic search and nothing is queued to embed
      */
     readonly embedder?: Embedder;
-    /**
-     * Makes magnetic2's pages after start, one at a time in the background, so the first visit after a reset or a code
-     * change does not wait seconds for each page; the CLI turns it on, tests leave it off
-     */
-    readonly preparePages?: boolean;
     /** How often the embedding worker looks for work; default 2 s */
     readonly embedEveryMs?: number;
     readonly host: string;
@@ -374,8 +365,6 @@ export interface RunningMagnetic {
     readonly owners: OwnerNumbers;
     /** Each person's "Your apps" */
     readonly homes: HomeApps;
-    /** Magnetic's own pages: their code versions, the admins' drafts and what was published */
-    readonly sitePages: SitePages;
     /** This server's node of the statenet, when it runs as one of several (`statenet`) */
     readonly statenet?: StatenetNode;
     /** Closes the server, the workspaces and their browsers. Safe to call twice */
@@ -432,7 +421,16 @@ async function readJsonBody(request: IncomingMessage, limit: number): Promise<un
     }
 }
 
-
+/** An app name from what a person typed: lower case words joined by dashes */
+export function appNameOf(typed: string): string | undefined {
+    const name = typed
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60);
+    return /^[a-z][a-z0-9-]*$/.test(name) ? name : undefined;
+}
 
 /** The fields of a small `application/x-www-form-urlencoded` body */
 async function readForm(request: IncomingMessage, limit = MAX_FORM_BYTES): Promise<URLSearchParams> {
@@ -630,8 +628,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const agentSessions = new AgentSessions();
     /** One headless Chromium for the agent, a context per workspace, closed when idle */
     const sharedChromium = agentBrowser && options.browser === undefined ? new SharedChromium() : undefined;
-    /** Owners' locales, laid under each app's own translations when an instance starts (docs/design/magnetic-boards.md) */
-    const ownerLocales = new OwnerLocales(db, (message, fields) => options.report.info(message, fields));
     const workspaces = new Workspaces(
         {
             open: async (workspaceId) => {
@@ -662,7 +658,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                     report: options.report,
                     origin: () => origin,
                     agentAnswers: false,
-                    ownerLocale: () => ownerLocales.layer(workspaceId),
                     // The host's functions: the http effect, bound to its workspace here and to each running app when it loads
                     functions: [httpCatalog({ connections, workspaceId, limits: callLimits, report: (message, fields) => options.report.info(message, fields), guard: connectionGuard, allowed: () => connectionsAllowed(workspaceId) })],
                     logicLimits: options.logicLimits ?? DEFAULT_LOGIC_LIMITS,
@@ -725,7 +720,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     // The server's orgs, made before the pages: the company org holds Magnetic's own pages (docs/design/magnetic-orgs-and-invites.md)
     const serverOrgs = options.serverOrgs === undefined || options.serverOrgs.length === 0 ? [] : await exclusive('server-orgs', () => ensureServerOrgs({ orgs, policies, report: (message, fields) => options.report.info(message, fields) }, options.serverOrgs ?? []));
     const pagesWorkspaceId = serverOrgs.find((org) => org.pages === true)?.workspaceId ?? PAGES_WORKSPACE_ID;
-    const sitePages = new SitePages(db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, pageApps, [PAGE_APPS.signIn, PAGE_APPS.link, HOME, EDITOR, STATENET, SCREENS, THEME, LOGIC, LOCALE, SIDE, APPS, ...M2_SPECS], exclusive);
+    const sitePages = new SitePages(db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, pageApps, [PAGE_APPS.signIn, PAGE_APPS.link, HOME, EDITOR, STATENET, SCREENS, THEME, LOGIC, LOCALE, SIDE, APPS], exclusive);
     /** Each person's "Your apps", made from Magnetic's version and kept when they change it */
     const homes = new HomeApps(toolsOf, stamps, exclusive, () => sitePages);
     /** Each person's editor, made from Magnetic's version and kept when they change it */
@@ -917,6 +912,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         sendJson,
         origin: () => publicOrigin ?? origin,
         closeOrgViews,
+        appNameOf,
         policies,
         domains,
         sso,
@@ -932,30 +928,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         }
     };
     const handleOrgRoute = orgRoutes(orgContext);
-    // magnetic2, the boards (docs/design/magnetic-boards.md), under /m2 beside the current UI
-    const handleMagnetic2 = magnetic2Routes({
-        db,
-        orgs,
-        access,
-        instances,
-        policies,
-        budgets,
-        grants,
-        workspaces,
-        sitePages,
-        toolsOf,
-        signedIn,
-        lookOf,
-        reach,
-        readJson: (request, limit = MAX_FORM_BYTES) => readJsonBody(request, limit),
-        sendJson,
-        sendAppPage: (request, response, html, status) => sendAppPage(request, response, html, status),
-        sendAsset,
-        redirect: (response, location) => redirect(response, location),
-        runtimeUrl: (request) => `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`,
-        pageBundle,
-        report: (message, fields) => options.report.info(message, fields)
-    });
     const handleScim = scimRoutes({ access, workspaces, closeOrgViews, orgs, scim, directory: scimDirectory, origin: () => publicOrigin ?? origin });
     const handleGrants = grantRoutes({ db, grants: stateGrants, keys, owners, revoked: (revoked) => sharedData?.revoked(revoked), orgs, signedIn, readJson: (request) => readJsonBody(request, MAX_FORM_BYTES), readForm, sendJson, sendPage, redirect: (response, location) => redirect(response, location), lookOf });
     const handleOrgSettings = orgSettingsRoutes({ ...orgContext, lookOf, readForm, sendPage, redirect: (response, location) => redirect(response, location), models: () => turns.models });
@@ -1061,7 +1033,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         topUps: options.payments?.topUps ?? DEFAULT_TOP_UPS,
         signedIn,
         readForm,
-        readJson: (request) => readJsonBody(request, MAX_FORM_BYTES),
         lookOf,
         sendPage: (response, html, status, formTargets) => sendPage(response, html, status, undefined, formTargets),
         sendJson,
@@ -1817,7 +1788,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             if (who === undefined) throw new HttpError(401, 'Sign in first', 'unauthorized');
             const body = await readJsonBody(request, MAX_FORM_BYTES);
             const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
-            const change: { mode?: Preferences['mode']; language?: Preferences['language']; railShut?: boolean; panelShut?: boolean } = {};
+            const change: { mode?: Preferences['mode']; language?: Preferences['language'] } = {};
             if (record['mode'] !== undefined) {
                 if (!isMode(record['mode'])) throw new HttpError(400, 'Unknown mode', 'invalid_request');
                 change.mode = record['mode'];
@@ -1825,14 +1796,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             if (record['language'] !== undefined) {
                 if (!isLanguage(record['language'])) throw new HttpError(400, 'Unknown language', 'invalid_request');
                 change.language = record['language'];
-            }
-            if (record['railShut'] !== undefined) {
-                if (typeof record['railShut'] !== 'boolean') throw new HttpError(400, 'railShut is true or false', 'invalid_request');
-                change.railShut = record['railShut'];
-            }
-            if (record['panelShut'] !== undefined) {
-                if (typeof record['panelShut'] !== 'boolean') throw new HttpError(400, 'panelShut is true or false', 'invalid_request');
-                change.panelShut = record['panelShut'];
             }
             sendJson(response, 200, await preferences.write(who.user.id, request.headers['accept-language'], change));
             return true;
@@ -1865,12 +1828,13 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 return true;
             }
             const services = await workspaces.get(who.user.id);
-            let created: { readonly id: string };
-            try {
-                created = await createApp(toolsOf(services), typed);
-            } catch (error) {
-                if (!(error instanceof AppMakeError)) throw error;
-                if (json) sendJson(response, 400, { message: error.message });
+            const name = appNameOf(typed);
+            const create = toolsOf(services).find((tool) => tool.name === 'ui_app_create');
+            const outcome = name === undefined || create === undefined ? undefined : await create.run({ name, app: { layout: STARTER_APP_LAYOUT }, home: starterScreen(true) });
+            const created = outcome?.body as { id?: unknown; message?: unknown } | undefined;
+            if (outcome === undefined || outcome.isError || typeof created?.id !== 'string') {
+                const why = name === undefined ? 'Give the app a name that starts with a letter.' : typeof created?.message === 'string' ? created.message : 'The app could not be made.';
+                if (json) sendJson(response, 400, { message: why });
                 else redirect(response, '/');
                 return true;
             }
@@ -1892,7 +1856,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             await editRoute(request, response, method, decodeURIComponent(edit[1] as string), edit[2]);
             return true;
         }
-        if (await handleMagnetic2(request, response, method, path)) return true;
         if (await handleScim(request, response, method, path, url.searchParams)) return true;
         const board = /^\/orgs(?:\/(me|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))?$/.exec(path);
         if (board !== null && method === 'GET') {
@@ -2473,18 +2436,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     options.report.info('Magnetic started', { origin, ...(networkOrigin !== undefined && { networkOrigin }), devUsers: devUsers.length, providers: signIn.providers.map((provider) => provider.name) });
 
     let stopped = false;
-    if (options.preparePages === true) {
-        void (async () => {
-            for (const spec of M2_SPECS) {
-                if (stopped) return;
-                try {
-                    await sitePages.served(spec);
-                } catch (error) {
-                    if (!stopped) options.report.info('Preparing a page failed', { page: spec.name, error: error instanceof Error ? error.message : String(error) });
-                }
-            }
-        })();
-    }
     return {
         origin,
         ...(networkOrigin !== undefined && { networkOrigin }),
@@ -2510,7 +2461,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         connections,
         grants,
         homes,
-        sitePages,
         ...(statenet !== undefined && { statenet }),
         owners,
         stop: async () => {

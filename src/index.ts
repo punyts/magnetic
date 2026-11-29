@@ -6,8 +6,7 @@ export { linkedInProvider, OidcSignIn, profileOf, safeNext, SignInError } from '
 export type { OidcProvider, OidcSignInOptions, SignedIn } from './auth/OidcSignIn.js';
 export { Workspaces } from './workspaces/Workspaces.js';
 export type { WorkspaceFactory, WorkspacesOptions } from './workspaces/Workspaces.js';
-export { appNameOf } from './apps/createApp.js';
-export { DEFAULT_AGENT_MODEL, DEFAULT_LOGIC_LIMITS, DEFAULT_SOCKET_MESSAGES_PER_SECOND, startMagnetic } from './server/startMagnetic.js';
+export { appNameOf, DEFAULT_AGENT_MODEL, DEFAULT_LOGIC_LIMITS, DEFAULT_SOCKET_MESSAGES_PER_SECOND, startMagnetic } from './server/startMagnetic.js';
 export type { AgentEffort, MagneticAgentOptions, MagneticOptions, PaymentsOptions, RunningMagnetic } from './server/startMagnetic.js';
 export { Stripe, signatureOf } from './billing/Stripe.js';
 export type { StripeOptions } from './billing/Stripe.js';

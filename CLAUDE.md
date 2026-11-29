@@ -72,11 +72,3 @@ $0.15, so allowances move.
   beta's places: `src/beta/Beta.ts`.
 - Logging: `report.info(message, fields)`; never log secrets, prompts or provider response bodies.
 - `brand/logo.svg` and `src/http/logo.ts` hold the same logo; keep them the same.
-
-## magnetic2 (`src/magnetic2/`)
-The boards UI (`../docs/design/magnetic-boards.md`), served under `/m2` beside the current UI. Pages and endpoints
-are grouped by folder (`person`, `org`, `app`, `parts`, `locale`; the frame in `frame/`), each with an `index.ts`
-that `registry.ts` imports, and nothing else does; `urls.ts` (`M2_PAGES`) names every page, its group and URL, and a
-group's endpoints are `/m2/api/<group>/`. Every page is a `PageSpec` in SitePages, editable from /admin/pages: its
-`required` ids equal its hearing table's, and words chosen by a code are in the document (`board/words.ts`), never
-sent by the server. `client.ts` is the thin script; `pages.test.ts` checks every page and text.

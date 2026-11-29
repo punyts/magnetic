@@ -34,12 +34,6 @@ export interface AppPageOptions {
      * `?page=default`, Magnetic's own
      */
     readonly fallback?: boolean;
-    /** The page script after the host script, in place of `/assets/app-page.js` (magnetic2's `/m2/assets/m2.js`) */
-    readonly script?: string;
-    /** More stylesheets of the page's own origin, after Magnetic's (magnetic2's typefaces, `/m2/assets/fonts.css`) */
-    readonly styles?: readonly string[];
-    /** More JSON blocks the script reads, by element id */
-    readonly blocks?: Readonly<Record<string, unknown>>;
 }
 
 /** JSON in a page, never run: `<` is escaped so nothing in it can close the block */
@@ -63,7 +57,6 @@ export function appPage(options: AppPageOptions): string {
         FAVICON_LINK,
         '<link rel="stylesheet" href="/assets/page.css">',
         '<link rel="stylesheet" href="/assets/app-page.css">',
-        ...(options.styles ?? []).map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`),
         '</head>',
         `<body class="view app-page" data-runtime-url="${escapeHtml(options.runtimeUrl)}" data-surface="page" data-mode="${options.look.mode}" data-locale="${options.look.language}"${options.fallback === true ? ' data-fallback="default"' : ''}>`,
         '<div class="page-app" id="page-app"></div>',
@@ -72,10 +65,9 @@ export function appPage(options: AppPageOptions): string {
         block('page-app-own', options.own),
         block('page-app-hearing', options.hearing),
         block('page-app-actions', options.actions),
-        ...Object.entries(options.blocks ?? {}).map(([id, value]) => block(id, value)),
         `<script src="/assets/page/${escapeHtml(options.pageBundle)}.js"></script>`,
         '<script type="module" src="/assets/host.js"></script>',
-        `<script type="module" src="${escapeHtml(options.script ?? '/assets/app-page.js')}"></script>`,
+        '<script type="module" src="/assets/app-page.js"></script>',
         '</body>',
         '</html>',
         ''
