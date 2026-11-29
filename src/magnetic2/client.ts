@@ -102,6 +102,10 @@ const M2 = (() => {
                 if (served[name] && path === served[name].data + '.list' && Array.isArray(value)) {
                     entry.list = value;
                     value = foldedList(value, entry.folds, CARD_KINDS, ${LIST_SHOWN});
+                } else if (served[name] && path === served[name].data && value && Array.isArray(value.list)) {
+                    // A whole record written at once folds its list as a write of <data>.list would
+                    entry.list = value.list;
+                    value = { ...value, list: foldedList(value.list, entry.folds, CARD_KINDS, ${LIST_SHOWN}) };
                 }
                 entry.hearing.keep(path, value);
                 const writes = ownWrites(served[name].own, [{ path, value }]);
@@ -126,6 +130,14 @@ const M2 = (() => {
             agent: (text) => send(text)
         };
     }
+
+    // A phone (below 760px): a board page's <data>.onPhone, which hides its canvas where the list stands for it
+    const PHONE = window.matchMedia('(max-width: 759.98px)');
+    function writePhone(name) {
+        const page = served[name];
+        if (page && Object.hasOwn(page.own || {}, page.data + '.onPhone')) pages[name].api.write(page.data + '.onPhone', PHONE.matches);
+    }
+    PHONE.addEventListener('change', () => { for (const name of Object.keys(pages)) writePhone(name); });
 
     function ensurePage(name) {
         if (!pages[name]) {
@@ -260,7 +272,12 @@ const M2 = (() => {
         crumbData: () => crumb('data'),
         crumbOrg: () => crumb('org'),
         crumbApp: () => crumb('app'),
+        // A screen's back button on a phone: up to its app
+        back: () => crumb(frameData.crumbLinks && frameData.crumbLinks.app ? 'app' : 'org'),
+        findToggle: () => { frameData.findShut = !(frameData.findShut ?? true); writeFrame(F + '.findShut', frameData.findShut); },
         find: async (text) => {
+            writeFrame(F + '.findShut', true);
+            frameData.findShut = true;
             const words = String(text || '').trim();
             if (words === '' || run(place.page, 'find', words) === true) return;
             const found = await json('/search?q=' + encodeURIComponent(words)).catch(() => undefined);
@@ -335,6 +352,7 @@ const M2 = (() => {
                     event.stopPropagation();
                     if (entry.panel !== panel) return;
                     entry.ready = true;
+                    writePhone(name);
                     panel.write(entry.queued.splice(0));
                     if (place.page === name) run(name, 'route', place);
                 });

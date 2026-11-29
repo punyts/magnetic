@@ -8,7 +8,8 @@ import type { M2TestServer } from '../testing.js';
 import { M2_PAGES } from '../urls.js';
 import { PARTS_GROUP } from './index.js';
 import { logicTree, startersIn, stepLabel, transitionFrom, tryTransition } from './logicData.js';
-import { contrastWarnings, editOperations, themeOperations } from './themeData.js';
+import { contrastWarnings, editOperations, themeOperations, themeWires } from './themeData.js';
+import { ruleRows } from './logicBoard.js';
 import { themeTokensOf } from '../../inspector/viewInfo.js';
 
 type Json = Record<string, unknown>;
@@ -120,6 +121,34 @@ describe('magnetic2 parts: pure pieces', () => {
         // Assert
         expect(moved).toMatchObject({ outcome: 'moved', record: 'orders:o1', from: 'paid', to: 'packed' });
         expect(moved.writes).toContain('$.data.order.packedAt');
+    });
+
+    it('should word a rule whose condition compares a value with a number as over or under that number', () => {
+        // Arrange
+        const rules = {
+            manager: { when: { path: '$.data.order.total', if: 'order.total > 500' }, do: [{ command: 'set', target: '$.data.order.needsManager', value: true }] },
+            late: { when: { path: '$.data.order.status', is: 'paid' }, do: [{ command: 'set', target: '$.data.order.late', value: true }] },
+            freight: { when: { path: '$.data.order.address' }, do: [] }
+        };
+
+        // Act
+        const [manager, late, freight] = ruleRows(rules, {});
+
+        // Assert
+        expect(manager).toMatchObject({ subject: 'total', is: '500', compareNot_over: false, compareNot_is: true, compareNot_under: true });
+        expect(late).toMatchObject({ subject: 'status', is: 'paid', compareNot_is: false, compareNot_over: true });
+        expect(freight).toMatchObject({ noIs: true, compareNot_is: true, compareNot_over: true, compareNot_under: true });
+    });
+
+    it("should place each app card's line at the middle of its card, 208px apart", () => {
+        // Arrange
+        const count = 3;
+
+        // Act
+        const { wires } = themeWires(count);
+
+        // Assert
+        expect(wires.slice(2).map((wire) => (wire['points'] as number[][])[0]?.[1])).toEqual([120, 328, 536]);
     });
 });
 

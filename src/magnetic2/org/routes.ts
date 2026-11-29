@@ -8,7 +8,7 @@ import { OrgError } from '../../orgs/Orgs.js';
 import { PendingRequests } from '../../requests/PendingRequests.js';
 import { principalsOf } from '../../server/dataRoutes.js';
 import { OwnerNumbers } from '../../statenet/OwnerNumbers.js';
-import { choiceFlags, countFlags } from '../board/words.js';
+import { choiceFlags, countFlags, nameWords } from '../board/words.js';
 import type { M2Context, M2RouteHandler } from '../types.js';
 import { m2Url } from '../urls.js';
 import { connectionsOf, dataBoardOf, dayOf, languagesOf, orgBoardOf, partsOf, scopeOf } from './server.js';
@@ -114,9 +114,9 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
                 ownSpace: scope.name === '',
                 notOwnSpace: scope.name !== '',
                 ...choiceFlags('role', scope.role, ORG_PANEL_ROLES),
-                themes: parts.themes.map((name) => ({ id: name, name })),
+                themes: parts.themes.map((name) => ({ id: name, name: nameWords(name) })),
                 defaultTheme: theme,
-                themeShown: theme,
+                themeShown: theme === '' ? '' : nameWords(theme),
                 noTheme: theme !== '',
                 languages: codesOf(languages.languages),
                 editDefaults: scope.org !== undefined && scope.manages,
@@ -148,9 +148,9 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
                 orgName: scope.name,
                 ownSpace: scope.name === '',
                 notOwnSpace: scope.name !== '',
-                useTheme: theme,
+                useTheme: theme === '' ? '' : nameWords(theme),
                 noUseTheme: theme === '',
-                useData: parts.datasets.map((dataset) => dataset.name).join(', '),
+                useData: parts.datasets.map((dataset) => nameWords(dataset.name)).join(', '),
                 noUseData: parts.datasets.length === 0,
                 useLanguages: codesOf(languages.languages),
                 noBuild: !scope.builds,
@@ -232,7 +232,7 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
         const fieldRows = (model: string) =>
             (parts.models.find((each) => each.name === model)?.fields ?? []).map((field) => ({ id: `f_${field.name}`, name: field.name, type: field.type, required: field.required, optional: !field.required }));
         for (const id of Object.keys(details)) Object.assign(details[id] as Json, { noLine: id.startsWith('dataset:'), moreFields: 0, noMoreFields: true });
-        for (const model of parts.models) Object.assign(details[`model:${model.name}`] ?? {}, { fields: fieldRows(model.name), noFields: model.fields.length === 0, model: model.name });
+        for (const model of parts.models) Object.assign(details[`model:${model.name}`] ?? {}, { fields: fieldRows(model.name), noFields: model.fields.length === 0, model: nameWords(model.name) });
         for (const connection of connections) Object.assign(details[`connection:${connection.name}`] ?? {}, { calls: connection.calls.map((call, index) => ({ id: `c${index}`, call })), noCalls: connection.calls.length === 0 });
         for (const dataset of parts.datasets) {
             const detail = details[`dataset:${dataset.name}`];
@@ -254,7 +254,7 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
                 columns = Object.fromEntries((parts.models.find((each) => each.name === dataset.model)?.fields ?? []).slice(0, 6).filter((field) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(field.name)).map((field) => [`c_${field.name}`, { _title: field.name, field: field.name }]));
             }
             Object.assign(detail, {
-                model: dataset.model,
+                model: nameWords(dataset.model),
                 fields: fieldRows(dataset.model).slice(0, FIELDS_SHOWN),
                 noFields: fieldRows(dataset.model).length === 0,
                 moreFields: Math.max(0, fieldRows(dataset.model).length - FIELDS_SHOWN),

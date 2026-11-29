@@ -47,8 +47,9 @@ function starterChip(code: Starter): Json {
         theme: {
             text: { label: { size: '12px', weight: '400', leading: '1.21' } },
             space: { inset: { md: '10px' } },
-            // the chip's box is 3/4 of the control height, and its button inside as tall again: 24.52px inside a 1px edge
-            size: { control: { md: '35.36px' } },
+            // the chip's least height is 3/4 of the control height, and its button inside takes that height again inside the
+            // 1px edge: 24.52px (5px above and below a 14.52px line) and the edge, the artboard's 26.52px chip
+            size: { control: { md: '32.6933px' } },
             color: { neutral: { soft: INK.card } },
             chip: { edge: INK.edge, weight: '400', selected: { fill: '#2e2a4f', color: INK.text, edge: INK.accent, weight: '600' } }
         }

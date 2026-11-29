@@ -1,6 +1,48 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **magnetic2: the person boards match their artboards in data and words.** You (S1) lists orgs by role, then
+  name; an org with no apps reads empty. Your data (S10) shows each instance and the screen's route values ("Order
+  detail #1042"), and its subtitle and note wrap as one sentence (panel `flow`). People (S8) draws an invite's
+  initials from its email. Plan and billing (S11) offers buy tiles ($10/$25/$50) and "Pay $N with Stripe", which
+  starts the existing Stripe Checkout. Sign-in and domains (S12) shows the SAML sign-in address. The shoot's sample
+  has three instances, an order route and a waiting share and invite shown only on S13. Tests:
+  `src/magnetic2/person/*.test.ts`, `src/magnetic2/pages.test.ts`.
+- **Agent use can be bought from a page that sends JSON.** `GET /settings/billing/offer` answers `{ amounts }`;
+  `POST /settings/billing/checkout` with `{ amount }` answers the checkout's `{ url }`, 400 for an amount not offered,
+  502 when Stripe fails and 401 signed out. The form route uses the same checkout. Test: `src/billing/billing.test.ts`
+  ("should list the amounts and start a checkout from JSON, for a page that cannot post a form").
+- **magnetic2: the boards' typefaces, phone layout and display names.** Inter and Space Grotesk (latin) are served
+  from `/m2/assets/fonts/` and declared in `/m2/assets/fonts.css`. On a phone the main area, list and right panel
+  scroll in their own parts and the panel ends above the agent box; the canvas is hidden (`<data>.onPhone`); the top
+  bar has search and a breadcrumb from You, 13px; a screen shows back, its app and Publish. The agent box has a
+  placeholder per level, a 44px send with the arrow and its phone padding; Find is 260px; the avatar draws AV for
+  Avery; caps track 0.06em. Cards show an app's title and a part's name as words. Tests:
+  `src/magnetic2/routes.test.ts` ("should link the theme's typefaces and serve them from Magnetic's own origin"),
+  `src/magnetic2/pages.test.ts`.
+- **magnetic2: the app board draws the app as a frame of screens.** S3 and S15 place each screen card at its own
+  position inside a violet frame (`app/canvas.ts`, `placeCanvas`), with straight flow lines and arrowheads, an "Add a
+  screen" ghost, and the shared parts as teal cards under it (the theme's swatches, a dataset's record count, the
+  locale's languages) joined to the frame by dashed lines, and a note naming the org. Test: `src/magnetic2/app/app.test.ts`.
+- **magnetic2: Theme previews and Logic rules show what they hold.** Each app card on Theme (S5) draws a preview in
+  the theme's colours for the mode shown, in one board drawing over the list. A rule whose condition compares a path
+  with a number reads with it ("When total is over 500"). Tests: `src/magnetic2/parts/parts.test.ts`.
+- **magnetic2: Locale lists what some layer translates.** The owner's board lists the texts some layer translates
+  (all while the owner has no language); Missing only adds the rest, and percentages count every text. A changed
+  component text is one row, "changed by" the owner; Share sits in the Layer box when another app shows the same
+  words; apps show their titles; on a phone the table is a list. Tests: `src/magnetic2/locale/board.test.ts`,
+  `src/magnetic2/locale/locale.test.ts`.
+- **magnetic2: Data and New app show names as words.** Models, links, the panel's heading and connections read as
+  words ("records of Order"), the Connections branch says "1 outside service", and New app's starter chips are 26.5px
+  high. Test: `src/magnetic2/org/org.test.ts`.
+- **Fix: a theme's and a logic module's breadcrumb and page title use its name as words, and the person boards'
+  phone lists fold.** The client folds `<data>.list` also when a page writes its whole record at once, so You and
+  Your data no longer show both chevrons and "more" on every row; list rows with a kind line are 108px, so cards no
+  longer overlap. A card pressed in a board's phone list selects it (the list is `selectable: 'single'`). On a phone
+  the top bar's breadcrumb has no width, so only the phone's is in view; the Locale filters scroll inside their two
+  lines when a long app name needs a third, and its chips use the raised surface in light mode too. Theme's previews
+  let a press through to the card under them (drawing `passThrough`). Tests: `src/magnetic2/board/fold.test.ts`,
+  `e2e/m2-app.spec.ts`, `e2e/m2-frame.spec.ts`, `e2e/m2-locale.spec.ts`, `e2e/m2-parts.spec.ts`.
 - **Fix: picking a node, a screen of the strip or a screen it goes to on the screen board is heard again.** The lists select one record and raise the selected keys, so the hearing takes the first (`from: 'value.0'`). Test: `e2e/m2-app.spec.ts` ("should pick a button on a screen, save its label at the screen's revision, and undo it").
 - **magnetic2: Magnetic as boards, under `/m2` beside the current UI.** A frame (top bar with the breadcrumb, a rail
   that is a drawer on a phone, a panel, the agent box) around boards: You, Your data, People, Plan and billing, Sign-in

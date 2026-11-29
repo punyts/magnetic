@@ -150,7 +150,9 @@ const RULE_ROW: Json = flow('column', 0, {
                 {
                     when: words('m2.parts.logic.when', ROW_MUTED),
                     subject: show('$row.subject', ROW_MUTED),
-                    is: words('m2.parts.logic.is', ROW_MUTED, { '<-hidden': '$row.noIs' }),
+                    is: words('m2.parts.logic.is', ROW_MUTED, { '<-hidden': '$row.compareNot_is' }),
+                    over: words('m2.parts.logic.isOver', ROW_MUTED, { '<-hidden': '$row.compareNot_over' }),
+                    under: words('m2.parts.logic.isUnder', ROW_MUTED, { '<-hidden': '$row.compareNot_under' }),
                     value: show('$row.is', ROW_MUTED, { '<-hidden': '$row.noIs' }),
                     changes: words('m2.parts.logic.changes', ROW_MUTED, { '<-hidden': '$row.hasIs' })
                 },

@@ -68,6 +68,8 @@ export function plainPage(options: PlainPageOptions): { spec: PageSpec; hearing:
                                     panel: { padding: `24px ${wide('16px', '32px')}`, radius: '0px', border: { width: '0px' } },
                                     space: { gap: { md: '0px' } }
                                 },
+                                // It scrolls by itself, so the side panel below it on a phone never covers its parts
+                                scroll: true,
                                 placement: { x: '0px', y: '0px', width: narrow('100%', `calc(100% - ${PANEL_WIDTH})`), bottom: narrow('55%', '0px') },
                                 layout: { type: 'column', gap: 'md' },
                                 children: options.main

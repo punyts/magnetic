@@ -75,6 +75,8 @@ const SHAPE: Record<string, string> = {
     'text.label.leading': '1.3',
     'text.caption.size': '12px',
     'text.caption.leading': '1.4',
+    // Caps: 0.06em of a 12px caption
+    'caps.tracking': '0.72px',
     'text.heading.family': "'Space Grotesk', Inter, system-ui, sans-serif",
     'text.heading.size': '26px',
     'text.heading.weight': '600',

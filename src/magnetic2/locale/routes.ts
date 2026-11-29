@@ -75,7 +75,9 @@ export function localeRoutes(context: M2Context): M2RouteHandler {
         if (part === undefined) return undefined;
         const { document } = await reached.services.instanceViews.message(part, 'attach');
         const info = localeInfo(document as JsonRecord, part.body as unknown as JsonRecord, libraryOf());
-        const title = (document as JsonRecord)['title'];
+        // The app's title is its definition's (the attached document may not carry it), else its name
+        const own = (part.body as unknown as JsonRecord)['title'];
+        const title = typeof own === 'string' && own.trim() !== '' ? own : (document as JsonRecord)['title'];
         const edited = (part as { updatedAt?: unknown }).updatedAt;
         return { id: part.id, name: typeof title === 'string' && title !== '' ? title : part.name, edited: edited instanceof Date ? edited.getTime() : 0, revision: part.revision, canEdit: ['manage', 'edit'].includes(reached.permission), info, services: reached.services, part };
     }

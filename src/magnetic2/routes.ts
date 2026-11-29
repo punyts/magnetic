@@ -5,6 +5,7 @@ import { m2Js } from './client.js';
 import { FRAME, FRAME_HEARING, F } from './frame/FramePage.js';
 import { findPlace, frameOf, signInFor } from './frame/frameData.js';
 import { dataOf } from './board/pages.js';
+import { M2_FONTS_CSS, M2_FONTS_CSS_PATH, sendM2Font } from './fonts.js';
 import { M2_GROUPS, m2PageOf } from './registry.js';
 import type { M2Context, M2Group, M2RouteHandler } from './types.js';
 import { matchM2Path, pageInfo } from './urls.js';
@@ -22,6 +23,7 @@ const scriptOf = (groups: readonly M2Group[]): string => {
  * - `GET /m2…`: a level of the boards (src/magnetic2/urls.ts), as the frame's page in the page shell (`appPage`) with
  *   the frame's data and the place; signed out, to sign-in and back; a place the person may not see is not found;
  * - `GET /m2/assets/m2.js`: the client (src/magnetic2/client.ts) with every page's script;
+ * - `GET /m2/assets/fonts.css` and `/m2/assets/fonts/<face>.woff2`: the theme's typefaces (src/magnetic2/fonts.ts);
  * - `GET /m2/assets/page/<name>.json`: a page as the frame's `embeddedApp` mounts it (what an admin published, or the
  *   code's), with its own-state map, its table and its record path;
  * - `GET /m2/api/route?path=`: the place and the frame's data of an address, for the client's routing;
@@ -41,6 +43,11 @@ export function magnetic2Routes(context: M2Context, groups: readonly M2Group[] =
             context.sendAsset(response, 'text/javascript', scriptOf(groups));
             return true;
         }
+        if (method === 'GET' && path === M2_FONTS_CSS_PATH) {
+            context.sendAsset(response, 'text/css', M2_FONTS_CSS);
+            return true;
+        }
+        if (method === 'GET' && sendM2Font(response, path)) return true;
         const asset = /^\/m2\/assets\/page\/(m2-[a-z-]{1,40})\.json$/.exec(path);
         if (asset !== null && method === 'GET') {
             await signedIn(request);
@@ -112,6 +119,7 @@ export function magnetic2Routes(context: M2Context, groups: readonly M2Group[] =
                 hearing: FRAME_HEARING,
                 actions: {},
                 script: '/m2/assets/m2.js',
+                styles: [M2_FONTS_CSS_PATH],
                 blocks: { 'm2-place': found.where }
             })
         );

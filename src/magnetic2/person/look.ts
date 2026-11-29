@@ -329,3 +329,15 @@ export function panelGroup(children: Json, hidden: string): Json {
 export const PAGE_CARD = (padding: string, gap = 0): BoxLook => ({ fill: '{color.surface.raised}', border: 1, radius: 14, padding, gap });
 /** A plain page title's look: Space Grotesk 22px 600 */
 export const PAGE_TITLE: TextLook = { size: 22, weight: 600, face: 'heading' };
+
+/** A sentence of parts: texts and the panels around them run inline as one paragraph, so it wraps between words, not at a part's edge */
+export function sentence(children: Json, extra: Json = {}): Json {
+    return flowing({ component: 'panel', padding: 'none', theme: FLAT(0), layout: { type: 'row', gap: 'md', wrap: true }, children, ...extra });
+}
+
+/** A panel and every panel inside it set to flow */
+function flowing(node: Json): Json {
+    const children = node['children'] as Record<string, Json> | undefined;
+    const inner = children === undefined ? {} : { children: Object.fromEntries(Object.entries(children).map(([key, child]) => [key, flowing(child)])) };
+    return node['component'] === 'panel' ? { ...node, flow: true, ...inner } : { ...node, ...inner };
+}

@@ -45,10 +45,13 @@ describe("the Locale board's record", () => {
         const all = boardRecord(board, filters({ language: 'de' }), context);
         const missing = boardRecord(board, filters({ language: 'de', missing: true }), context);
         const owners = boardRecord(board, filters({ layer: 'owner' }), context);
-        const oneApp = boardRecord(board, filters({ app: 'a2' }), context);
+        const oneApp = boardRecord(board, filters({ app: 'a2', missing: true }), context);
+        const appPage = boardRecord(board, filters({ app: 'a1' }), { ...context, appOfPage: 'a1' });
 
         // Assert
-        expect((all['rows'] as Json[]).map((each) => each['source'])).toEqual(['Orders', 'Visits', 'Save']);
+        // The owner's board lists the texts some layer translates; Missing only and an app's Locale list the rest too
+        expect((all['rows'] as Json[]).map((each) => each['source'])).toEqual(['Save']);
+        expect((appPage['rows'] as Json[]).map((each) => each['source'])).toEqual(['Orders', 'Save']);
         expect(all['languages']).toEqual([
             { id: 'de', name: '<de>', percent: 33, missing: 2, noRemove: false },
             { id: 'fr', name: '<fr>', percent: 0, missing: 3, noRemove: false }
@@ -61,10 +64,11 @@ describe("the Locale board's record", () => {
         expect(all).toMatchObject({ language: 'de', addOptions: [], revisions: { owner: 4, apps: { [revisionKey('a1')]: 3, [revisionKey('a2')]: 3 } } });
     });
 
-    it("should give an owner's text used by two apps the save bar, and an app's text Save and Share", () => {
+    it("should give an owner's text used by two apps the save bar, and an app's text Save, and Share when another app shows its words", () => {
         // Arrange
         const owner = { languages: ['de'], texts: [{ source: 'Save', values: {} }] };
-        const board = localeBoard(owner, [app('a1', 'Orders', [row('title', 'Orders'), row('save', 'Save')]), app('a2', 'Visits', [row('save', 'Save')])]);
+        const board = localeBoard(owner, [app('a1', 'Orders', [row('title', 'Orders'), row('save', 'Save'), row('intro', 'Every order')]), app('a2', 'Visits', [row('save', 'Save'), row('title', 'Orders')])]);
+        const onlyId = board.texts.find((text) => text.source === 'Every order')?.id ?? '';
         const saveId = board.texts.find((text) => text.source === 'Save')?.id ?? '';
         const ordersId = board.texts.find((text) => text.source === 'Orders')?.id ?? '';
 
@@ -72,12 +76,29 @@ describe("the Locale board's record", () => {
         const shared = boardRecord(board, filters({ selected: saveId }), context)['panel'] as Json;
         const own = boardRecord(board, filters({ selected: ordersId }), context)['panel'] as Json;
         const member = boardRecord(board, filters({ selected: saveId }), { ...context, canEditOwner: false })['panel'] as Json;
+        const only = boardRecord(board, filters({ selected: onlyId }), context)['panel'] as Json;
 
         // Assert
         expect(shared).toMatchObject({ some: true, uses: 2, usesMany: true, layerName: 'Northwind', noSaveHere: true, save: { noSave: false, uses: 2 }, v1: '', miss1: true, has1: false, readonly: false });
         expect(shared['focus']).toEqual(['$.screens.home.root.children.save']);
-        expect(own).toMatchObject({ layerName: 'Orders', noSaveHere: false, noShare: false, save: { noSave: true }, places: [{ app: 'Orders', screen: 'Home', part: 'title' }] });
+        expect(own).toMatchObject({ layerName: 'Orders', noSaveHere: false, noShare: false, noOnly: true, save: { noSave: true }, places: [{ app: 'Orders', screen: 'Home', part: 'title' }] });
+        expect(only).toMatchObject({ noSaveHere: false, noShare: true, noOnly: false });
         expect(member).toMatchObject({ noEdit: true, save: { noSave: true }, readonly: true });
+    });
+});
+
+describe("the Locale board's component texts", () => {
+    it("should show an owner's text that changes a component's text as the component's row, marked changed, and no owner row", () => {
+        // Arrange
+        const owner = { languages: ['de'], texts: [{ source: 'Nothing here', values: { de: 'Hier ist nichts' } }] };
+        const orders = app('a1', 'Orders', [row('list', 'Nothing here', { component: 'table', property: '_empty', library: { de: 'Keine Daten' } })]);
+
+        // Act
+        const board = localeBoard(owner, [orders]);
+
+        // Assert
+        expect(board.texts.map((text) => [text.layer, text.source, text.changed])).toEqual([['component', 'Nothing here', true]]);
+        expect(board.texts[0]?.seen).toEqual({ de: 'Hier ist nichts' });
     });
 });
 

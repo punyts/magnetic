@@ -48,14 +48,28 @@ export function sidePanel(phoneY: string, body: Json): Json {
             padding: 'none',
             elevation: 'flat',
             theme: PANEL_SPACE,
-            placement: { right: '0px', y: narrow(phoneY, '0px'), width: narrow('100%', width), bottom: '0px' },
+            // On a phone it scrolls by itself and ends above the agent box, so the box never covers its parts
+            scroll: true,
+            placement: { right: '0px', y: narrow(phoneY, '0px'), width: narrow('100%', width), bottom: narrow(PHONE_FOOT, '0px') },
             layout: { type: 'column', gap: 'none' },
             children: { body }
         }
     };
 }
-/** The height of the board area: the window less the frame's top bar */
-export const AREA_HEIGHT = 'calc(100vh - 56px)';
+/** The height of the board area: the window less the frame's top bar (93px on a phone, with the breadcrumb's row) */
+export const AREA_HEIGHT = wide('calc(100vh - 93px)', 'calc(100vh - 56px)');
+/** What a phone keeps clear at the foot of a page for the frame's agent box (58px, 24px up) */
+export const PHONE_FOOT = '92px';
+/**
+ * Hides a board's canvas on a phone, where the list stands for it: `<D>.onPhone`, which magnetic2's client writes from
+ * the window's width (src/magnetic2/client.ts), so no card of the tree sits under the list
+ */
+export const phoneHidden = (D: string): Json => ({ 'own:hidden': `${D}.onPhone` });
+/**
+ * The phone list's rows, of one height: tall enough for a card's title and line (68px, artboard Phone: 12px in, 14px
+ * and 13px words), or with its kind above them (108px)
+ */
+export const listRows = (kind: boolean): Json => ({ recordlist: { row: kind ? '108px' : '68px' } });
 
 /** What the board's nodes raise, beside the page's own: the canvas, the tree and the phone's list */
 export const BOARD_HEARING: Hearing = {
@@ -64,7 +78,7 @@ export const BOARD_HEARING: Hearing = {
     'tree.select': { name: 'select' },
     'tree.open': { name: 'open' },
     'tree.layout': { name: 'layout' },
-    'cards.select': { name: 'pick' }
+    'cards.select': { name: 'pick', from: 'value.0' }
 };
 
 /**
@@ -88,6 +102,7 @@ export function phoneList(D: string, card: Json, placement: Json): Json {
     return {
         component: 'list',
         key: 'id',
+        selectable: 'single',
         placement,
         '<-items': `${D}.list`,
         '<-selected': `${D}.selected`,
@@ -122,7 +137,7 @@ export const LIST_CARD = 'listCard';
 
 /** The fields every board page has in its record, beside its own */
 export function boardFields(): ModelOperations {
-    return [field('nodes', 'array', []), field('links', 'array', []), field('list', 'array', []), field('selected', 'string', ''), field('view', 'object', { x: 0, y: 0, zoom: 1 }), field('title', 'string', '')];
+    return [field('onPhone', 'boolean', false), field('nodes', 'array', []), field('links', 'array', []), field('list', 'array', []), field('selected', 'string', ''), field('view', 'object', { x: 0, y: 0, zoom: 1 }), field('title', 'string', '')];
 }
 
 export interface BoardPageOptions {
@@ -203,6 +218,7 @@ export function boardPage(options: BoardPageOptions): BoardPage {
                                 theme: { ...BOARD_GRID, ...PANEL_BORDERS },
                                 _label: options.label ?? m2En('m2.board.canvas'),
                                 placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
+                                ...phoneHidden(D),
                                 '@id': 'canvas',
                                 '<-x': `${D}.view.x`,
                                 '<-y': `${D}.view.y`,
@@ -218,7 +234,7 @@ export function boardPage(options: BoardPageOptions): BoardPage {
                                     '@id': 'tree'
                                 }
                             },
-                            cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: PANEL_BORDERS },
+                            cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(true) } },
                             ...sidePanel('45%', panelColumn(options.panel))
                         }
                     }

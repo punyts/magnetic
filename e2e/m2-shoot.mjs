@@ -5,6 +5,7 @@
 // and saves each screen's page at its artboard's size: S1 ... S16 at 1440x900, Phone and Phone2 at 390x844, as
 // <out-dir>/<screen>.png. Screens default to all of them. --phone also shoots the S screens at 390x844
 // (<screen>-phone.png). --keep leaves the server running (and prints its address and Avery's cookie) until Ctrl+C.
+// Only S13 has the sample's waiting share and invite; payments run through a Stripe that is never called.
 // The schema is dropped when it stops. Needs Node 23.6 or later (it imports the TypeScript sample as it is).
 // M2_SHOOT_DEBUG=1 logs the page's console and loads; M2_SHOOT_RECTS='<selector>' logs the box, padding, font and
 // colours of every element matching it (through shadow roots), to measure a shot against an artboard's source.
@@ -13,7 +14,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { startMagnetic, MockAgentModel } from '../dist/index.js';
 import { magneticTestDatabase } from '../dist/testing/testDb.js';
-import { M2_SAMPLE_BUDGETS, M2_SAMPLE_PROFILES, M2_SAMPLE_USERS, seedM2Sample } from './m2-sample.ts';
+import { M2_SAMPLE_BUDGETS, M2_SAMPLE_PAYMENTS, M2_SAMPLE_PROFILES, M2_SAMPLE_USERS, seedM2Sample, setM2SampleWaiting } from './m2-sample.ts';
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((arg) => arg.startsWith('--')));
@@ -49,7 +50,8 @@ try {
         devUsers: M2_SAMPLE_USERS,
         devProfiles: M2_SAMPLE_PROFILES,
         starter: 'none',
-        agent: { model: new MockAgentModel(), budgets: M2_SAMPLE_BUDGETS }
+        agent: { model: new MockAgentModel(), budgets: M2_SAMPLE_BUDGETS },
+        payments: M2_SAMPLE_PAYMENTS
     });
     const sample = await seedM2Sample(magnetic, test.db);
     const origin = magnetic.origin;
@@ -60,6 +62,8 @@ try {
     mkdirSync(outDir, { recursive: true });
     browser = await chromium.launch();
     const shoot = async (screen, size, file) => {
+        // Only S13 shows what waits for Avery (Kim's share, Harbor Co's invite); every other screen shows her with none
+        await setM2SampleWaiting(test.db, sample, screen === 'S13');
         const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1, ...(size === PHONE && { isMobile: true, hasTouch: true }), colorScheme: 'dark' });
         await context.addCookies([{ name, value, url: origin }]);
         const page = await context.newPage();

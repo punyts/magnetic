@@ -64,3 +64,9 @@ export function coded(base: string, path: string, field: string, words: Readonly
         children: { data: { component: 'text', ...text, '<-_text': path, '<-hidden': `${base}.${field}Coded` }, words: choice(base, field, words, text) }
     };
 }
+
+/** The words of a part's name: harbor is Harbor, order-rules Order rules, orderStatus Order status */
+export function nameWords(name: string): string {
+    const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').trim().toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}

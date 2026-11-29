@@ -12,6 +12,8 @@ import { M2_PAGE_THEME } from '../theme.js';
 import type { M2Page } from '../types.js';
 import { M2_PAGES } from '../urls.js';
 import type { M2PageInfo } from '../urls.js';
+import { flow, INK, say, show } from '../org/look.js';
+import { canvasTemplate } from './canvas.js';
 import { APP_CARD_CODES, APP_CARD_TYPES, appCardTemplate } from './cards.js';
 import { boxRow, boxTheme, block, card, cardRow, CODE_FIELD, fieldRow, fieldTheme, foot, lavenderNote, linked, rowValue, SPACER, top } from './look.js';
 import { PRESS_KINDS, SIZES, TONES } from './server.js';
@@ -20,21 +22,58 @@ import { APP_BOARD_SCRIPT, SCREEN_SCRIPT, SETTINGS_SCRIPT, TURN_SCRIPT } from '.
 type Json = Record<string, unknown>;
 const t = m2En;
 
-/** Swaps the boards' card template for the app's in a compiled board definition: its canvas's tree and its phone list */
-function withAppCards(definition: Json, card: Json, D: string): Json {
+/** The canvas's lines (S3): 2px and round, the flow solid in the strong border, the parts' lines teal in 6px dashes; no ring */
+const CANVAS_TREE: Json = {
+    treediagram: {
+        edge: '{color.border.strong}',
+        link: '{color.info.base}',
+        radius: '10px',
+        line: { width: '2px', dash: '6px 6px', lit: '2px' },
+        outline: { width: '0px', offset: '0px' },
+        root: { width: '0px', height: '0px' },
+        branch: { width: '0px', height: '0px' },
+        leaf: { width: '0px', height: '0px' }
+    }
+};
+
+/**
+ * The canvas's content (S3): the tree with every card at its own place and size and straight lines, and under it the
+ * note that the parts are the org's ("From Northwind. Editing one of these here changes every app that uses it.")
+ */
+function canvasContent(tree: Json, D: string, changed?: string): Json {
+    const note = { size: 12, color: INK.tealChip, leading: '16px' };
+    return {
+        component: 'panel',
+        padding: 'none',
+        theme: { color: { surface: { base: 'transparent' } }, panel: { border: { width: '0px' } } },
+        layout: { type: 'column', gap: 'none' },
+        children: {
+            tree: { ...tree, edgeStyle: 'straight', xField: 'x', yField: 'y', widthField: 'w', heightField: 'h', linksShown: 'always', theme: CANVAS_TREE, card: canvasTemplate(changed) },
+            note: {
+                ...flow('row', 4, { from: say(t('m2.app.canvas.from'), note), org: flow('row', 0, { name: show(`${D}.orgName`, note), stop: say('.', note) }), words: say(t('m2.app.canvas.fromNote'), note) }, { padding: 'md', theme: { panel: { padding: '16px 0px 0px 32px', border: { width: '0px' } } } }),
+                '<-hidden': `${D}.noOrgName`
+            }
+        }
+    };
+}
+
+/** Swaps the boards' card template for the app's in a compiled board definition: its canvas (S3) and its phone list */
+function withAppCards(definition: Json, card: Json, D: string, changed?: string): Json {
     const copy = JSON.parse(JSON.stringify(definition)) as Json;
     const stage = ((copy['home'] as Json)['children'] as Json)['stage'] as Json;
     const children = stage['children'] as Json;
-    ((children['canvas'] as Json)['content'] as Json)['card'] = card;
-    children['cards'] = phoneList(D, card, (children['cards'] as Json)['placement'] as Json);
+    const canvas = children['canvas'] as Json;
+    canvas['content'] = canvasContent(canvas['content'] as Json, D, changed);
+    const list = children['cards'] as Json;
+    children['cards'] = { ...phoneList(D, card, list['placement'] as Json), theme: list['theme'] };
     return copy;
 }
 
 /** A board page of the group, with the app's card template */
 function appBoardPage(info: M2PageInfo, pageTitle: string, panel: Json, fields: ModelOperations, hearing: Hearing, changed?: string): { spec: PageSpec; hearing: Hearing } {
-    const board = boardPage({ info, title: pageTitle, cards: { types: APP_CARD_TYPES, ...(changed !== undefined && { changed }) }, panel, fields, hearing, label: t('m2.app.board.label'), linksAlways: true });
+    const board = boardPage({ info, title: pageTitle, cards: { types: APP_CARD_TYPES, ...(changed !== undefined && { changed }) }, panel, fields: [...fields, field('orgName', 'string', ''), field('noOrgName', 'boolean', true)], hearing, label: t('m2.app.board.label'), linksAlways: true });
     const card = appCardTemplate(changed === undefined ? {} : { changed });
-    const spec: PageSpec = { ...board.spec, definition: () => withAppCards(board.spec.definition(), card, dataOf(info)) };
+    const spec: PageSpec = { ...board.spec, definition: () => withAppCards(board.spec.definition(), card, dataOf(info), changed) };
     return { spec, hearing: board.hearing };
 }
 

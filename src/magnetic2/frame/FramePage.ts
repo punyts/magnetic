@@ -15,6 +15,12 @@ type Json = Record<string, unknown>;
 /** The frame's record */
 export const F = '$.data.frame';
 
+/**
+ * The levels with an agent box, each with its own placeholder (the artboards': "Ask the agent: add a screen" on an app);
+ * the agent box has one composer per level and `F.askNot_<code>` shows the level's (`choiceFlags('ask', …)`)
+ */
+export const ASK_LEVELS = ['you', 'yourData', 'org', 'newApp', 'data', 'app', 'screen', 'turn', 'theme', 'logic', 'locale'] as const;
+
 /** What the frame's script hears (src/magnetic2/client.ts, `FRAME`) */
 export const FRAME_HEARING: Hearing = {
     ...railHearing('rail'),
@@ -27,18 +33,35 @@ export const FRAME_HEARING: Hearing = {
     'crumbOwn.press': { name: 'crumbOrg' },
     'crumbApp.press': { name: 'crumbApp' },
     'crumbParts.press': { name: 'crumbOrg' },
+    ...crumbHearing('p'),
+    'pCrumbYouOrg.press': { name: 'crumbYou' },
     'find.search': { name: 'find' },
+    'phoneFind.press': { name: 'findToggle' },
+    'phoneFindBox.search': { name: 'find' },
+    'back.press': { name: 'back' },
+    'phonePublish.press': { name: 'publish' },
     'newApp.press': { name: 'newApp' },
     'preview.press': { name: 'preview' },
     'publish.press': { name: 'publish' },
     'addLanguage.press': { name: 'addLanguage' },
     'newDataset.press': { name: 'newDataset' },
-    'ask.send': { name: 'send' },
-    'ask.stop': { name: 'stop' },
+    ...Object.fromEntries(ASK_LEVELS.flatMap((code) => [[`ask_${code}.send`, { name: 'send' }], [`ask_${code}.stop`, { name: 'stop' }]])),
     'threadOpen.press': { name: 'threadOpen' },
     'threadClose.press': { name: 'threadClose' },
     'notice.close': { name: 'dismiss' }
 };
+
+/** What the phone's copy of the breadcrumb raises, its ids prefixed */
+function crumbHearing(prefix: string): Hearing {
+    return {
+        [`${prefix}CrumbYou.press`]: { name: 'crumbYou' },
+        [`${prefix}CrumbData.press`]: { name: 'crumbData' },
+        [`${prefix}CrumbOrg.press`]: { name: 'crumbOrg' },
+        [`${prefix}CrumbOwn.press`]: { name: 'crumbOrg' },
+        [`${prefix}CrumbApp.press`]: { name: 'crumbApp' },
+        [`${prefix}CrumbParts.press`]: { name: 'crumbOrg' }
+    };
+}
 
 /** What a rail's entries raise, by the prefix of their ids: the rail beside the board, or its copy in the phone's menu. An org's entries carry its id */
 function railHearing(prefix: string): Hearing {
@@ -106,6 +129,45 @@ const ACTION: Json = { button: { padding: { inline: '16px' }, font: { size: '13p
 /** An outlined action: 14px in, 500 13px, the controls' border and the body's words */
 const ACTION_OUTLINE: Json = { button: { padding: { inline: '14px' }, font: { size: '13px', weight: '500' } }, color: { neutral: { base: '{color.text.base}' } } };
 
+/** A square button of the phone's top bar: 40px, 10px corners, on the raised surface, its icon 18px */
+const PHONE_SQUARE: Json = { color: { neutral: { base: '{color.surface.raised}', on: '{color.text.base}' } }, radius: { md: '10px' }, size: { control: { md: '40px' }, icon: { sm: '18px', md: '18px' } }, button: { padding: { inline: '0px' } } };
+
+/**
+ * The breadcrumb's crumbs: every crumb with its words and separators, the flags (`F.c*`) pick the level's. `prefix` is
+ * '' for the top bar's and `p` for the phone's, which starts with You at an org's levels and is 13px
+ */
+function crumbNodes(prefix: string): Json {
+    const id = (name: string): string => (prefix === '' ? `crumb${name}` : `${prefix}Crumb${name}`);
+    const last: Json = prefix === '' ? LAST : { textRole: 'label', theme: { text: { label: { size: '13px' } } } };
+    const link = (name: string, extra: Json): Json => crumbLink(id(name), prefix === '' ? extra : { ...extra, theme: { color: { neutral: { base: '{color.text.muted}' } }, text: { body: { size: '13px' } } } });
+    return {
+        ...(prefix === '' ? {} : { youOrg: link('YouOrg', { _text: t('m2.frame.crumb.you'), ...hidden('cYouPhone') }), sepYou: { ...SEP, ...hidden('cYouPhone') } }),
+        you: link('You', { _text: t('m2.frame.crumb.you'), ...hidden('cYouLink') }),
+        youLast: { component: 'text', ...last, _text: t('m2.frame.crumb.you'), ...hidden('cYouLast') },
+        sepData: { ...SEP, ...hidden('cSepData') },
+        yourData: link('Data', { _text: t('m2.frame.crumb.yourData'), ...hidden('cDataLink') }),
+        org: link('Org', { '<-_text': `${F}.names.org`, ...hidden('cOrgLink') }),
+        own: link('Own', { _text: t('m2.frame.ownSpace'), ...hidden('cOwnLink') }),
+        orgLast: { component: 'text', ...last, '<-_text': `${F}.names.org`, ...hidden('cOrgLast') },
+        ownLast: { component: 'text', ...last, _text: t('m2.frame.ownSpace'), ...hidden('cOwnLast') },
+        sepApp: { ...SEP, ...hidden('cSepApp') },
+        app: link('App', { '<-_text': `${F}.names.app`, ...hidden('cAppLink') }),
+        appLast: { component: 'text', ...last, '<-_text': `${F}.names.app`, ...hidden('cAppLast') },
+        sepParts: { ...SEP, ...hidden('cSepParts') },
+        parts: link('Parts', { _text: t('m2.frame.crumb.parts'), ...hidden('cParts') }),
+        sepLevel: { ...SEP, ...hidden('cSepLevel') },
+        levelName: { component: 'text', ...last, '<-_text': `${F}.names.level`, ...hidden('cLevelName') },
+        levelWords: {
+            component: 'panel',
+            padding: 'none',
+            layout: { type: 'row', gap: 'none', align: 'center' },
+            ...(prefix === '' ? {} : { placement: { grow: 1 } }),
+            ...hidden('cLevelWords'),
+            children: Object.fromEntries(Object.entries(LEVEL_WORDS).map(([code, words]) => [`level_${code}`, { component: 'text', ...last, _text: words, ...hidden(`levelNot_${code}`) }]))
+        }
+    };
+}
+
 /** The top bar (56px, 24px in): the logo and the wordmark (196px), the breadcrumb, Find (260 by 36) and the level's actions. On a phone the breadcrumb is a second row */
 function topBar(): Json {
     return {
@@ -120,48 +182,75 @@ function topBar(): Json {
                 name: { component: 'text', textRole: 'heading', _text: t('m2.frame.title'), theme: { text: { heading: { size: '17px' } } } }
             }
         },
-        // On a phone (artboard Phone) the top row is the logo and the level's name (20px), then the profile button
+        // On a phone (artboard Phone) the top row is the logo and the level's name (20px), then search and the profile button
         phoneBrand: {
             component: 'panel',
             padding: 'none',
             theme: { space: { gap: { md: '10px' } } },
-            placement: { x: narrow('16px', '-1000px'), y: '14px', width: narrow('calc(100vw - 82px)', '0px'), height: '40px' },
-            layout: { type: 'row', gap: 'md', align: 'center' },
+            placement: { x: narrow('16px', '-1000px'), y: '14px', width: narrow('calc(100vw - 132px)', '0px'), height: '40px' },
+            layout: { type: 'row', gap: 'md', align: 'center', wrap: false },
+            ...hidden('atScreen'),
             children: {
                 logo: { component: 'image', src: LOGO, decorative: true, ratio: '1:1', fit: 'contain', placement: { height: '28px' } },
-                name: { component: 'text', textRole: 'heading', '<-_text': `${F}.title`, theme: { text: { heading: { size: '20px' } } } }
+                name: { component: 'text', textRole: 'heading', '<-_text': `${F}.title`, truncate: 1, theme: { text: { heading: { size: '20px' } } } }
             }
         },
+        // Search on a phone: 40px, 10px corners, on the raised surface; it opens Find over the breadcrumb's row
+        phoneFind: { component: 'button', variant: 'solid', tone: 'neutral', icon: 'search', iconPosition: 'only', _title: t('m2.frame.search'), theme: PHONE_SQUARE, placement: { x: narrow('calc(100vw - 106px)', '-200px'), y: '14px', width: '40px', height: '40px', z: 4 }, '@id': 'phoneFind', ...hidden('atScreen') },
+        phoneFindBox: { component: 'searchBox', _label: t('m2.frame.find'), _placeholder: t('m2.frame.findPlaceholder'), theme: { color: { surface: { base: '{color.surface.overlay}' } } }, placement: { x: narrow('16px', '-2000px'), y: '56px', width: narrow('calc(100vw - 32px)', '0px'), height: '32px', z: 5 }, '@id': 'phoneFindBox', ...hidden('findShut') },
         crumbs: {
             component: 'panel',
             padding: 'none',
             landmark: 'navigation',
             _label: t('m2.frame.where'),
-            placement: { x: wide('16px', '240px'), y: narrow('64px', '0px'), right: wide('16px', '660px'), height: wide('16px', '56px') },
+            placement: { x: wide('-2000px', '240px'), y: '0px', width: wide('0px', 'calc(100vw - 900px)'), height: '56px' },
             layout: { type: 'row', gap: 'md', align: 'center' },
+            children: crumbNodes('')
+        },
+        // The phone's breadcrumb, the second row: 13px, 6px apart, from You at an org's levels too
+        phoneCrumbs: {
+            component: 'panel',
+            padding: 'none',
+            landmark: 'navigation',
+            _label: t('m2.frame.where'),
+            theme: { space: { gap: { md: '6px' } }, text: { body: { size: '13px' } } },
+            placement: { x: narrow('16px', '-2000px'), y: '64px', width: narrow('calc(100vw - 32px)', '0px'), height: '18px' },
+            layout: { type: 'row', gap: 'md', align: 'center', wrap: false },
+            ...hidden('atScreen'),
+            children: crumbNodes('p')
+        },
+        // A screen on a phone (artboard Phone2): back to the app, the org and the app over the screen's name, and Publish
+        screenBar: {
+            component: 'panel',
+            padding: 'none',
+            theme: { space: { gap: { md: '12px' } } },
+            placement: { x: narrow('16px', '-2000px'), y: '12px', width: narrow('calc(100vw - 32px)', '0px'), height: '40px' },
+            layout: { type: 'row', gap: 'md', align: 'center', wrap: false },
+            ...hidden('noScreenBar'),
             children: {
-                you: crumbLink('crumbYou', { _text: t('m2.frame.crumb.you'), ...hidden('cYouLink') }),
-                youLast: { component: 'text', ...LAST, _text: t('m2.frame.crumb.you'), ...hidden('cYouLast') },
-                sepData: { ...SEP, ...hidden('cSepData') },
-                yourData: crumbLink('crumbData', { _text: t('m2.frame.crumb.yourData'), ...hidden('cDataLink') }),
-                org: crumbLink('crumbOrg', { '<-_text': `${F}.names.org`, ...hidden('cOrgLink') }),
-                own: crumbLink('crumbOwn', { _text: t('m2.frame.ownSpace'), ...hidden('cOwnLink') }),
-                orgLast: { component: 'text', ...LAST, '<-_text': `${F}.names.org`, ...hidden('cOrgLast') },
-                ownLast: { component: 'text', ...LAST, _text: t('m2.frame.ownSpace'), ...hidden('cOwnLast') },
-                sepApp: { ...SEP, ...hidden('cSepApp') },
-                app: crumbLink('crumbApp', { '<-_text': `${F}.names.app`, ...hidden('cAppLink') }),
-                appLast: { component: 'text', ...LAST, '<-_text': `${F}.names.app`, ...hidden('cAppLast') },
-                sepParts: { ...SEP, ...hidden('cSepParts') },
-                parts: crumbLink('crumbParts', { _text: t('m2.frame.crumb.parts'), ...hidden('cParts') }),
-                sepLevel: { ...SEP, ...hidden('cSepLevel') },
-                levelName: { component: 'text', ...LAST, '<-_text': `${F}.names.level`, ...hidden('cLevelName') },
-                levelWords: {
+                back: { component: 'button', variant: 'solid', tone: 'neutral', icon: 'chevron-left', iconPosition: 'only', _title: t('m2.frame.back'), theme: PHONE_SQUARE, placement: { height: '40px' }, '@id': 'back' },
+                where: {
                     component: 'panel',
                     padding: 'none',
-                    layout: { type: 'row', gap: 'none', align: 'center' },
-                    ...hidden('cLevelWords'),
-                    children: Object.fromEntries(Object.entries(LEVEL_WORDS).map(([code, words]) => [`level_${code}`, { component: 'text', ...LAST, _text: words, ...hidden(`levelNot_${code}`) }]))
-                }
+                    placement: { grow: 1 },
+                    layout: { type: 'column', gap: 'none' },
+                    children: {
+                        above: {
+                            component: 'panel',
+                            padding: 'none',
+                            theme: { space: { gap: { sm: '4px' } } },
+                            layout: { type: 'row', gap: 'sm', align: 'center', wrap: false },
+                            children: {
+                                org: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${F}.names.org`, ...hidden('cOrgLink') },
+                                own: { component: 'text', textRole: 'caption', muted: true, _text: t('m2.frame.ownSpace'), ...hidden('cOwnLink') },
+                                sep: { component: 'text', textRole: 'caption', muted: true, _text: '›' },
+                                app: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${F}.names.app`, truncate: 1 }
+                            }
+                        },
+                        name: { component: 'text', textRole: 'label', '<-_text': `${F}.names.level`, truncate: 1, theme: { text: { label: { size: '15px' } } } }
+                    }
+                },
+                publish: { component: 'button', variant: 'solid', _title: t('m2.frame.publish'), theme: { radius: { md: '10px' }, size: { control: { md: '40px' } }, button: { padding: { inline: '14px' }, font: { size: '14px', weight: '600' } } }, '@id': 'phonePublish' }
             }
         },
         actions: {
@@ -171,7 +260,7 @@ function topBar(): Json {
             placement: { right: narrow('2000px', '24px'), y: '10px', height: '36px' },
             layout: { type: 'row', gap: 'lg', align: 'center' },
             children: {
-                find: { component: 'searchBox', _label: t('m2.frame.find'), _placeholder: t('m2.frame.findPlaceholder'), theme: { color: { surface: { base: '{color.surface.overlay}' } } }, '@id': 'find' },
+                find: { component: 'searchBox', _label: t('m2.frame.find'), _placeholder: t('m2.frame.findPlaceholder'), theme: { color: { surface: { base: '{color.surface.overlay}' } }, control: { width: { max: '260px' } } }, '@id': 'find' },
                 preview: { component: 'button', variant: 'outline', tone: 'neutral', _title: t('m2.frame.preview'), theme: ACTION_OUTLINE, '@id': 'preview', ...hidden('noPreview') },
                 newApp: { component: 'button', variant: 'solid', _title: t('m2.frame.newApp'), theme: ACTION, '@id': 'newApp', ...hidden('noNewApp') },
                 publish: { component: 'button', variant: 'solid', _title: t('m2.frame.publish'), theme: ACTION, '@id': 'publish', ...hidden('noPublish') },
@@ -220,7 +309,7 @@ function rail(prefix: string, outer: Json): Json {
                         placement: { x: '0px', y: '0px', right: '0px', height: '50px' },
                         '@id': `${prefix}Me`
                     },
-                    avatar: { component: 'avatar', size: 'sm', '<-_name': `${F}.person.name`, '<-src': `${F}.person.picture`, theme: AVATAR, placement: { x: '10px', y: '11px', width: '28px', height: '28px', z: 1 } },
+                    avatar: { component: 'avatar', size: 'sm', '<-_name': `${F}.person.mark`, '<-src': `${F}.person.picture`, theme: AVATAR, placement: { x: '10px', y: '11px', width: '28px', height: '28px', z: 1 } },
                     name: { component: 'text', textRole: 'label', '<-_text': `${F}.person.name`, theme: { text: { label: { weight: '700', leading: '1.31' } } }, placement: { x: '48px', y: '8px', z: 1 } },
                     profile: { component: 'text', textRole: 'caption', muted: true, _text: t('m2.frame.yourProfile'), theme: { text: { caption: { leading: '1.42' } } }, placement: { x: '48px', y: '25px', z: 1 } }
                 }
@@ -230,7 +319,7 @@ function rail(prefix: string, outer: Json): Json {
                 padding: 'md',
                 theme: { panel: { padding: '16px 10px 6px' } },
                 layout: { type: 'column', gap: 'none' },
-                children: { words: { component: 'text', textRole: 'caption', caps: true, _text: t('m2.frame.orgs'), theme: { text: { caption: { size: '11px', leading: '1.28' } }, color: { text: { muted: '{color.border.strong}' } } }, muted: true } }
+                children: { words: { component: 'text', textRole: 'caption', caps: true, _text: t('m2.frame.orgs'), theme: { text: { caption: { size: '11px', leading: '1.28' } }, caps: { tracking: '0.88px' }, color: { text: { muted: '{color.border.strong}' } } }, muted: true } }
             },
             // The open org with its pages, then the others, one 37px row each (a list's rows are one height)
             open: {
@@ -330,8 +419,33 @@ function boardArea(): Json {
     };
 }
 
-/** The agent box's chip: on the boards' lavender, 12px 600, 10px in */
-const CHIP: Json = { color: { neutral: { soft: LAVENDER.fill, base: LAVENDER.on } }, text: { label: { size: '12px', weight: '600' } }, space: { inset: { md: '10px' } } };
+/** The agent box's chip: on the boards' lavender, 12px 600, 10px in (11px, 8px in on a phone) */
+const CHIP: Json = { color: { neutral: { soft: LAVENDER.fill, base: LAVENDER.on } }, text: { label: { size: wide('11px', '12px'), weight: '600' } }, space: { inset: { md: wide('8px', '10px') } } };
+
+/** The agent box's ask at one level: the level's placeholder, and a send button of 40px (44px on a phone) with the 18px arrow */
+function ask(code: (typeof ASK_LEVELS)[number]): Json {
+    return {
+        component: 'composer',
+        attach: false,
+        sendIcon: 'arrow-right',
+        _label: t('m2.frame.askAgent'),
+        _placeholder: t(`m2.frame.ask.${code}`),
+        '<-value': `${F}.ask`,
+        '<-streaming': `${F}.streaming`,
+        '<-disabled': `${F}.askOff`,
+        placement: { grow: 1 },
+        theme: {
+            composer: { border: 'transparent', fill: 'transparent', padding: '0px', radius: '0px' },
+            // The send button keeps the accent while the ask is empty, as the artboards draw it
+            color: { surface: { sunken: '{color.accent.base}' }, text: { disabled: '{color.accent.on}' } },
+            size: { control: { md: narrow('44px', '40px') }, icon: { sm: '18px' } },
+            radius: { full: narrow('12px', '10px') },
+            space: { inset: { sm: '0px' } }
+        },
+        '@id': `ask_${code}`,
+        ...hidden(`askNot_${code}`)
+    };
+}
 
 /**
  * The agent box (56px, 32px in from the board's sides and foot, 14px corners): the chip of what it asks about, then
@@ -343,32 +457,15 @@ function agentBox(): Json {
         padding: 'md',
         bordered: true,
         elevation: 'raised',
-        theme: { panel: { padding: '0px 8px 0px 12px', radius: '14px', border: { width: '{border.width.thin}' } }, elevation: { raised: { shadow: '{elevation.overlay.shadow}' } }, space: { gap: { lg: '10px' } } },
-        placement: { x: wide('12px', '272px'), right: wide('12px', `calc(${PANEL_WIDTH} + 32px)`), bottom: wide('24px', '32px'), height: wide('54px', '56px'), z: 2 },
+        theme: { panel: { padding: `${narrow('6px', '0px')} ${wide('6px', '8px')} ${narrow('6px', '0px')} 12px`, radius: narrow('16px', '14px'), border: { width: '{border.width.thin}' } }, elevation: { raised: { shadow: '{elevation.overlay.shadow}' } }, space: { gap: { lg: '10px' } } },
+        placement: { x: wide('12px', '272px'), right: wide('12px', `calc(${PANEL_WIDTH} + 32px)`), bottom: wide('24px', '32px'), height: narrow('58px', '56px'), z: 2 },
         layout: { type: 'row', gap: 'lg', align: 'center', wrap: false },
         ...hidden('noAgent'),
         children: {
             scope: { component: 'chip', '<-_text': `${F}.scope`, theme: CHIP, ...hidden('noScope') },
             you: { component: 'chip', _text: t('m2.frame.crumb.you'), theme: CHIP, ...hidden('noScopeYou') },
-            ask: {
-                component: 'composer',
-                attach: false,
-                _label: t('m2.frame.askAgent'),
-                _placeholder: t('m2.frame.askPlaceholder'),
-                '<-value': `${F}.ask`,
-                '<-streaming': `${F}.streaming`,
-                '<-disabled': `${F}.askOff`,
-                placement: { grow: 1 },
-                theme: {
-                    composer: { border: 'transparent', fill: 'transparent', padding: '0px', radius: '0px' },
-                    // The send button keeps the accent while the ask is empty, as the artboards draw it
-                    color: { surface: { sunken: '{color.accent.base}' }, text: { disabled: '{color.accent.on}' } },
-                    size: { control: { md: '40px' } },
-                    radius: { full: '10px' },
-                    space: { inset: { sm: '0px' } }
-                },
-                '@id': 'ask'
-            },
+            // One ask per level, each with the level's placeholder from the document; the level's flag shows its own
+            ...Object.fromEntries(ASK_LEVELS.map((code) => [`ask_${code}`, ask(code)])),
             thread: { component: 'button', variant: 'ghost', size: 'sm', _title: t('m2.frame.thread'), '@id': 'threadOpen', ...hidden('noThreadButton') }
         }
     };
@@ -433,7 +530,12 @@ export const FRAME: PageSpec = pageSpec({
     keys: [FRAME_KEYS.board],
     sample: {
         [F]: {
-            person: { name: 'Avery', initials: 'AV', picture: '' },
+            person: { name: 'Avery', initials: 'AV', mark: 'A V', picture: '' },
+            ...Object.fromEntries(ASK_LEVELS.map((code) => [`askNot_${code}`, code !== 'app'])),
+            cYouPhone: false,
+            atScreen: false,
+            noScreenBar: true,
+            findShut: true,
             open: { id: 'o0', name: 'Northwind', people: '6', notAdmin: false, onBoard: true, onPeople: false, onPlan: false, onSignIn: false, roleNot_owner: false, roleNot_admin: true, roleNot_builder: true, roleNot_member: true },
             orgs: [{ id: 'o1', name: 'Beta lab', roleNot_owner: true, roleNot_admin: true, roleNot_builder: false, roleNot_member: true }],
             noOpen: false,
@@ -483,7 +585,12 @@ export const FRAME: PageSpec = pageSpec({
             field('names', 'object', { org: '', app: '', level: '' }),
             ...FRAME_LEVEL_CODES.map((code) => field(`levelNot_${code}`, 'boolean', true)),
             field('words', 'object', {}),
-            field('person', 'object', { name: '', initials: '', picture: '' }),
+            field('person', 'object', { name: '', initials: '', mark: '', picture: '' }),
+            ...ASK_LEVELS.map((code) => field(`askNot_${code}`, 'boolean', true)),
+            field('cYouPhone', 'boolean', true),
+            field('atScreen', 'boolean', false),
+            field('noScreenBar', 'boolean', true),
+            field('findShut', 'boolean', true),
             field('open', 'object', { id: '', name: '', people: '', notAdmin: true, onBoard: false, onPeople: false, onPlan: false, onSignIn: false, ...Object.fromEntries(ORG_ROLES.map((role) => [`roleNot_${role}`, true])) }),
             field('orgs', 'array', []),
             field('noOpen', 'boolean', true),
@@ -535,7 +642,7 @@ export const FRAME: PageSpec = pageSpec({
                         railEdge: edge('vertical', { x: wide('-240px', '239px'), y: '56px', width: '1px', bottom: '0px' }),
                         // Below 760px the rail is off the screen: a menu button opens the same rail in a drawer
                         // On a phone the profile button (40px, the person's initials on lavender) opens the rail in a drawer
-                        railToggle: { component: 'button', variant: 'solid', '<-_title': `${F}.person.initials`, theme: PROFILE_BUTTON, placement: { x: narrow('calc(100vw - 56px)', '-200px'), y: '14px', width: '40px', height: '40px', z: 4 }, '@id': 'railToggle' },
+                        railToggle: { component: 'button', variant: 'solid', '<-_title': `${F}.person.initials`, theme: PROFILE_BUTTON, placement: { x: narrow('calc(100vw - 56px)', '-200px'), y: '14px', width: '40px', height: '40px', z: 4 }, '@id': 'railToggle', ...hidden('atScreen') },
                         menu: { component: 'drawer', side: 'start', _title: t('m2.frame.menu'), '<-open': `${F}.railOpen`, body: rail('menu', {}), '@id': 'menuDrawer' },
                         thread: thread(),
                         agent: agentBox(),

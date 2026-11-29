@@ -1,6 +1,7 @@
 import type { LogicTransition } from '@punyts/stateui-app/core';
 import { choiceFlags } from '../board/words.js';
-import { isRecord, nameWords } from './shared.js';
+import { nameWords } from '../board/words.js';
+import { isRecord } from './shared.js';
 import type { JsonRecord } from './shared.js';
 
 /**
@@ -182,14 +183,23 @@ export interface RuleRow {
     readonly [flag: string]: unknown;
 }
 
+/** How a rule's row says its condition: the value it is, or a number it is over or under */
+export const RULE_COMPARES = ['is', 'over', 'under'] as const;
+/** A condition comparing a path with a number: the path, the comparison and the number */
+const COMPARED = /^\s*([A-Za-z_$][\w.$]*)\s*(>=|<=|>|<)\s*(-?\d+(?:\.\d+)?)\s*$/;
+
 /** The rows of the Rules card: each rule, then each lookup table */
 export function ruleRows(rules: JsonRecord, tables: JsonRecord): RuleRow[] {
-    const empty = { subject: '', is: '', noIs: true, hasIs: false, does: '', title: '', inputsHead: '', inputsLast: '', oneInput: true, outputs: '' };
+    const empty = { subject: '', is: '', noIs: true, hasIs: false, ...choiceFlags('compare', '', RULE_COMPARES), does: '', title: '', inputsHead: '', inputsLast: '', oneInput: true, outputs: '' };
     const rows: RuleRow[] = [];
     for (const [name, rule] of Object.entries(rules)) {
         const when = isRecord(rule) && isRecord(rule['when']) ? rule['when'] : {};
-        const is = when['is'] === undefined ? '' : shown(when['is']);
-        rows.push({ ...empty, id: `rule:${name}`, subject: nameWords(lastStep(when['path'] ?? when['result'] ?? name)).toLowerCase(), is, noIs: is === '', hasIs: is !== '', does: commandWords(isRecord(rule) ? rule['do'] : []).map((each) => each.what).join(', '), ...choiceFlags('kind', 'rule', ['rule', 'table']) });
+        // A condition that compares a value with a number ("order.total > 500") says what the rule waits for better than the path it hears
+        const compared = typeof when['if'] === 'string' ? COMPARED.exec(when['if']) : null;
+        const is = compared !== null ? (compared[3] as string) : when['is'] === undefined ? '' : shown(when['is']);
+        const compare = compared !== null ? (compared[2]?.startsWith('>') ? 'over' : 'under') : 'is';
+        const subject = nameWords(lastStep(compared?.[1] ?? when['path'] ?? when['result'] ?? name)).toLowerCase();
+        rows.push({ ...empty, id: `rule:${name}`, subject, is, noIs: is === '', hasIs: is !== '', ...choiceFlags('compare', is === '' ? '' : compare, RULE_COMPARES), does: commandWords(isRecord(rule) ? rule['do'] : []).map((each) => each.what).join(', '), ...choiceFlags('kind', 'rule', ['rule', 'table']) });
     }
     for (const [name, table] of Object.entries(tables)) {
         const inputs = isRecord(table) && isRecord(table['inputs']) ? Object.keys(table['inputs']).map((each) => nameWords(each).toLowerCase()) : [];

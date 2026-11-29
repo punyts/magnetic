@@ -2,7 +2,7 @@ import { hearingIds } from '../../http/raised.js';
 import type { Hearing } from '../../http/raised.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations } from '../../pages/PageSpec.js';
-import { AREA_HEIGHT, BOARD_GRID, BOARD_HEARING, boardFields, dataOf, FLAT_PANELS, LIST_HEARING, narrow, PANEL_BORDERS, PANEL_WIDTH, phoneList, sidePanel, wide } from '../board/pages.js';
+import { AREA_HEIGHT, BOARD_GRID, BOARD_HEARING, boardFields, dataOf, FLAT_PANELS, LIST_HEARING, listRows, narrow, PANEL_BORDERS, PANEL_WIDTH, phoneHidden, phoneList, sidePanel, wide } from '../board/pages.js';
 import type { BoardPage } from '../board/pages.js';
 import { panelColumn } from '../board/panel.js';
 import { m2En } from '../texts.js';
@@ -107,6 +107,7 @@ export function orgBoardPage(options: OrgBoardOptions): BoardPage {
                                 theme: options.tree.dim === true ? DIM_GRID : BOARD_GRID,
                                 _label: m2En('m2.board.canvas'),
                                 placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
+                                ...phoneHidden(D),
                                 '@id': 'canvas',
                                 '<-x': `${D}.view.x`,
                                 '<-y': `${D}.view.y`,
@@ -129,7 +130,7 @@ export function orgBoardPage(options: OrgBoardOptions): BoardPage {
                                     '@id': 'tree'
                                 }
                             },
-                            cards: { ...phoneList(D, card, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: PANEL_BORDERS },
+                            cards: { ...phoneList(D, card, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(false) } },
                             ...sidePanel('45%', panelColumn(options.panel, { placement: { grow: 1 }, theme: PANEL_FIT }))
                         }
                     }

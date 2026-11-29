@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { HttpError } from '@punyts/stateui-mcp';
+import { OwnerLocales } from '../locale/ownerLocales.js';
 import type { User } from '../../accounts/Accounts.js';
 import { allows } from '../../orgs/AppAccess.js';
 import { OrgError } from '../../orgs/Orgs.js';
@@ -53,7 +54,8 @@ export function appRoutes(context: M2Context): M2RouteHandler {
     async function board(user: User, app: ReachedApp, request: IncomingMessage, marked: boolean): Promise<JsonRecord> {
         const turn = ledger.turns(user.id, app.part.id)[0];
         const marks = new Set(marked && turn !== undefined && turn.state === 'open' ? turn.changes.map((change) => change.card) : []);
-        const tree = await appBoard(app, marks);
+        const owner = await new OwnerLocales(context.db).read(app.workspaceId).catch(() => ({ texts: [] as { source: string; values: Record<string, string> }[] }));
+        const tree = await appBoard(app, marks, new Map(owner.texts.map((text) => [text.source, text.values as Record<string, string>])));
         return {
             revision: app.part.revision,
             board: tree,

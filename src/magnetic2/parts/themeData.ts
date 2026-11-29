@@ -6,7 +6,8 @@ import { boardList } from '../board/layout.js';
 import type { CardRecord } from '../board/cards.js';
 import { choiceFlags } from '../board/words.js';
 import type { M2Context } from '../types.js';
-import { call, copyTarget, freeName, isRecord, mayEdit, nameWords, partUsers, relink, sameUsers, saveRecord, slug } from './shared.js';
+import { call, copyTarget, freeName, isRecord, mayEdit, partUsers, relink, sameUsers, saveRecord, slug } from './shared.js';
+import { nameWords } from '../board/words.js';
 import type { JsonRecord, PartsPlace, PartUser } from './shared.js';
 
 /**
@@ -225,6 +226,8 @@ const CARD_X = 440;
 const CARD_TOP = 32;
 const CARD_STEP = 208;
 const CARD_MIDDLE = 88;
+/** A card's preview below the card's top: its 1px border, 10px padding, the 15.73px head and the 8px gap */
+const PREVIEW_TOP = 34.73;
 
 /**
  * The board's lines (artboard S5): a dashed stub from the specimen to a trunk, the trunk past every app card, a branch
@@ -341,8 +344,9 @@ export function themeRecord(name: string, revision: number, saved: ThemeBody, us
             corners: shown(value('radius.md')).replace(/px$/, ''),
             ...choiceFlags('spacing', spacing, SPACINGS)
         },
-        appCards: cards.map((app) => ({
+        appCards: cards.map((app, index) => ({
             id: app.id,
+            top: CARD_TOP + CARD_STEP * index + PREVIEW_TOP,
             title: app.title,
             modes: modes.join(', '),
             selected: selectedApp?.id === app.id,

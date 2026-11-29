@@ -10,7 +10,8 @@ test.describe("magnetic2's frame", () => {
 
     test('should show the person level in the frame, go up a level by the breadcrumb, and come back with Back', async ({ page }) => {
         // Arrange
-        const crumbs = page.getByRole('navigation', { name: 'Where you are' });
+        // The top bar's breadcrumb on a desktop, the phone's second row on a phone: the one in view
+        const crumbs = page.getByRole('navigation', { name: 'Where you are' }).filter({ visible: true });
         await page.goto('/m2');
         await expect(crumbs).toContainText('You');
         await page.goto('/m2/orgs/me/data');

@@ -44,6 +44,26 @@ describe("magnetic2's frame and routes", () => {
         expect(contractGaps(FRAME, JSON.parse(/<script type="application\/json" id="page-app-document">(.*?)<\/script>/s.exec(page.html)?.[1] ?? '{}').document)).toEqual([]);
     }, 60_000);
 
+    it("should link the theme's typefaces and serve them from Magnetic's own origin under a policy that allows them", async () => {
+        // Act
+        const page = await server.page('/m2', alice);
+        const shell = await server.send('/m2', alice);
+        const css = await (await server.send('/m2/assets/fonts.css', undefined)).text();
+        const font = await server.send('/m2/assets/fonts/inter-latin-400-normal.woff2', undefined);
+        const other = await server.send('/m2/assets/fonts/inter-cyrillic-400-normal.woff2', undefined);
+
+        // Assert
+        expect(page.html).toContain('<link rel="stylesheet" href="/m2/assets/fonts.css">');
+        expect(shell.headers.get('content-security-policy')).toContain("font-src data: 'self'");
+        expect(css.match(/@font-face/g)).toHaveLength(5);
+        expect(css).toContain("font-family: 'Space Grotesk'; font-style: normal; font-weight: 600;");
+        expect(css).not.toMatch(/https?:/);
+        expect(font.status).toBe(200);
+        expect(font.headers.get('content-type')).toBe('font/woff2');
+        expect((await font.arrayBuffer()).byteLength).toBeGreaterThan(10_000);
+        expect(other.status).toBe(404);
+    }, 60_000);
+
     it("should show an org's members its board with their role, its admins its admin pages, and no one else", async () => {
         // Arrange
         const aliceId = await server.idOf(alice);

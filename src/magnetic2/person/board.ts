@@ -4,7 +4,7 @@ import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations, PageSpec } from '../../pages/PageSpec.js';
 import { cardHearing, cardTemplate } from '../board/cards.js';
 import type { CardTemplateOptions } from '../board/cards.js';
-import { AREA_HEIGHT, BOARD_GRID, boardFields, dataOf, FLAT_PANELS, LIST_CARD, LIST_HEARING, narrow, PANEL_BORDERS, PANEL_WIDTH, phoneList, sidePanel, wide } from '../board/pages.js';
+import { AREA_HEIGHT, BOARD_GRID, boardFields, dataOf, FLAT_PANELS, LIST_CARD, LIST_HEARING, listRows, narrow, PANEL_BORDERS, PANEL_WIDTH, phoneHidden, phoneList, sidePanel, wide } from '../board/pages.js';
 import { m2En } from '../texts.js';
 import { M2_PAGE_THEME } from '../theme.js';
 import type { M2PageInfo } from '../urls.js';
@@ -76,6 +76,7 @@ export function personBoard(options: PersonBoardOptions): { spec: PageSpec; hear
                                 theme: BOARD_GRID,
                                 _label: m2En('m2.board.canvas'),
                                 placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
+                                ...phoneHidden(D),
                                 '@id': 'canvas',
                                 '<-x': `${D}.view.x`,
                                 '<-y': `${D}.view.y`,
@@ -91,9 +92,10 @@ export function personBoard(options: PersonBoardOptions): { spec: PageSpec; hear
                                 theme: { color: { surface: { base: 'transparent' } } },
                                 placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
                                 layout: { type: 'adhoc', clip: true },
+                                ...phoneHidden(D),
                                 children: options.board
                             },
-                            cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: PANEL_BORDERS },
+                            cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(true) } },
                             ...sidePanel('45%', panelBody(options.panel))
                         }
                     }

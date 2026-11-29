@@ -82,7 +82,7 @@ describe("magnetic2's Locale group", () => {
 
     it("should save an app's text in its app at the app's revision, and show it in the language picked", async () => {
         // Arrange
-        const before = await board(alice, '&lang=de');
+        const before = await board(alice, '&lang=de&missing=true');
         const orders = before.body.rows.find((row) => row.source === 'Orders') as Row;
 
         // Act
@@ -96,7 +96,7 @@ describe("magnetic2's Locale group", () => {
         const row = after.body.rows.find((each) => each.source === 'Orders') as Row;
         expect(row.value).toBe('Bestellungen');
         expect(row.missing).toBe(false);
-        expect(after.body.panel).toMatchObject({ some: true, source: 'Orders', layerNot_app: false, noSaveHere: false, noShare: false });
+        expect(after.body.panel).toMatchObject({ some: true, source: 'Orders', layerNot_app: false, noSaveHere: false, noShare: true });
     }, 60_000);
 
     it("should share an app's text with every app: the owner's text, the app's own translation removed", async () => {

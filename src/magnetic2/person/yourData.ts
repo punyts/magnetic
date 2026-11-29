@@ -34,6 +34,7 @@ import {
     pick,
     polyline,
     pressable,
+    sentence,
     say,
     show,
     SP,
@@ -85,6 +86,7 @@ const DEFAULTS = {
     draftCount: '0',
     draftKind: '',
     noDrafts: true,
+    noDraftKind: true,
     ...choiceFlags('stateLanguage', '', LANGUAGES),
     noStateLanguage: true,
     ...choiceFlags('stateMode', '', MODES),
@@ -94,9 +96,6 @@ const DEFAULTS = {
     ...codeFlags('asOrgCode', '', NAME_CODES),
     noAsPersona: true,
     saved: '',
-    records: '0',
-    bindings: [],
-    noBindings: true,
     personaApps: []
 };
 
@@ -222,7 +221,7 @@ function panel(): Json {
                 top: top(
                     t('m2.person.instance.kicker'),
                     heading(`${D}.title`),
-                    across({ a: say(t('m2.person.instance.subA'), SUB), org: org(SUB), b: say(t('m2.person.instance.subB'), SUB), c: say(t('m2.person.instance.subC'), SUB) }, 0, { layout: { type: 'row', gap: 'md', align: 'start', wrap: true } }, true)
+                    sentence({ a: say(t('m2.person.instance.subA'), SUB), org: org(SUB), b: say(t('m2.person.instance.subB'), SUB), c: say(t('m2.person.instance.subC'), SUB) })
                 ),
                 holds: block(t('m2.person.instance.holds'), {
                     screen: fact(t('m2.person.instance.screen'), show(`${D}.screen`, VALUE), `${D}.noScreen`),
@@ -230,14 +229,21 @@ function panel(): Json {
                     drafts: fact(t('m2.person.instance.drafts'), across({ count: show(`${D}.draftCount`, VALUE), new: say(`${SP}${t('m2.person.instance.new')}${SP}`, VALUE), kind: show(`${D}.draftKind`, VALUE) }), `${D}.noDrafts`),
                     language: fact(t('m2.person.instance.language'), pick(D, 'stateLanguage', languages, VALUE), `${D}.noStateLanguage`),
                     mode: fact(t('m2.person.instance.mode'), pick(D, 'stateMode', modes, VALUE), `${D}.noStateMode`),
-                    records: fact(t('m2.person.instance.records'), show(`${D}.records`, VALUE), `${D}.noBindings`)
                 }),
                 as: block(
                     t('m2.person.instance.as'),
                     { persona: fact(t('m2.person.instance.persona'), across({ name: show(`${D}.asPersona`, VALUE), at: say(`${SP}${t('m2.person.data.at')}${SP}`, VALUE), org: named(D, 'asOrg', 'asOrgCode', VALUE) })) },
                     `${D}.noAsPersona`
                 ),
-                note: noteBox({ words: across({ a: say(t('m2.person.instance.noteA'), NOTE()), org: org(NOTE()), b: say(t('m2.person.instance.noteB'), NOTE()) }, 0, { layout: { type: 'row', gap: 'md', align: 'start', wrap: true } }, true) }),
+                note: noteBox({
+                    words: sentence({
+                        a: say(t('m2.person.instance.noteA'), NOTE()),
+                        such: sentence({ words: say(t('m2.person.instance.noteSuch'), NOTE()), kind: show(`${D}.draftKind`, NOTE()), end: say(t('m2.person.instance.noteSuchEnd'), NOTE()) }, hide(`${D}.noDraftKind`)),
+                        b: say(t('m2.person.instance.noteB'), NOTE()),
+                        org: org(NOTE()),
+                        c: say(t('m2.person.instance.noteC'), NOTE())
+                    })
+                }),
                 confirm: noteBox(
                     {
                         title: say(t('m2.person.instance.confirmTitle'), { ...NOTE('amber'), weight: 600 }),

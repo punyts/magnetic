@@ -3,17 +3,19 @@ import type { Services, UiPart } from '@punyts/stateui-mcp';
 import type { User } from '../../accounts/Accounts.js';
 import { nodeAt, screensOf, treeOf } from '../../inspector/editInfo.js';
 import type { Shapes } from '../../inspector/editInfo.js';
-import { screenInfoOf } from '../../inspector/viewInfo.js';
+import { screenInfoOf, themeTokensOf } from '../../inspector/viewInfo.js';
 import type { LayoutBox } from '../../inspector/viewInfo.js';
 import { localeInfo, localeLibrary, nodeLocale } from '../../locale/localeInfo.js';
-import type { LocaleLibrary } from '../../locale/localeInfo.js';
+import type { LocaleInfo, LocaleLibrary } from '../../locale/localeInfo.js';
 import { allows, isAppPermission } from '../../orgs/AppAccess.js';
 import type { AppPermission } from '../../orgs/AppAccess.js';
 import { boardList, branchTree } from '../board/layout.js';
 import type { BoardLink, BranchCard } from '../board/layout.js';
-import { choiceFlags } from '../board/words.js';
+import { choiceFlags, nameWords } from '../board/words.js';
 import type { M2Context } from '../types.js';
 import { m2Url } from '../urls.js';
+import { placeCanvas } from './canvas.js';
+import type { CanvasCardInput } from './canvas.js';
 import { APP_CARD_CODES, cardMarks } from './cards.js';
 
 export type JsonRecord = Record<string, unknown>;
@@ -128,7 +130,7 @@ export type Marked = ReadonlySet<string>;
  * parts it uses: its themes, logic modules, locale (its languages) and data sets (record counts). A part more than one
  * app uses is a shared card with its count of apps. Each card's details are what the panel shows when it is selected
  */
-export async function appBoard(app: ReachedApp, marked: Marked = new Set()): Promise<{ nodes: JsonRecord[]; links: BoardLink[]; list: JsonRecord[]; details: Record<string, CardDetails>; empty: CardDetails }> {
+export async function appBoard(app: ReachedApp, marked: Marked = new Set(), owner: OwnerTexts = new Map()): Promise<{ nodes: JsonRecord[]; links: BoardLink[]; list: JsonRecord[]; details: Record<string, CardDetails>; empty: CardDetails }> {
     const body = app.part.body as unknown as JsonRecord;
     const { start, screens } = screensOf(app.document);
     const usage = await usageOf(app.services);
@@ -149,8 +151,9 @@ export async function appBoard(app: ReachedApp, marked: Marked = new Set()): Pro
     if (canEdit) screenCards.push(card({ id: 'add:screen', kind: 'ghost', type: 'add', title: '', ...cardMarks({}) }, details('add', '', '', [], true)));
     const shared = (kind: string, name: string, type: string, href: string, marks: JsonRecord = cardMarks({})): BranchCard => {
         const users = (usage.get(`${kind}:${name}`) ?? []).map((user) => user.title);
-        return card({ id: `${type}:${name}`, kind: users.length > 1 ? 'shared' : 'plain', type, title: name, uses: users.length, ...marks }, details(type, name, href, users));
+        return card({ id: `${type}:${name}`, kind: users.length > 1 ? 'shared' : 'plain', type, title: nameWords(name), uses: users.length, ...marks }, details(type, nameWords(name), href, users));
     };
+    const swatches = Object.fromEntries(await Promise.all(used.themes.map(async (name) => [name, swatchesOf((await app.services.parts.findByName('themes', name).catch(() => undefined))?.body)] as const)));
     const datasets = await Promise.all(used.data.map(async (name) => ({ name, part: await app.services.parts.findByName('data', name).catch(() => undefined) })));
     const parts: BranchCard[] = [
         ...used.themes.map((name) => shared('themes', name, 'theme', m2Url.theme(app.org, name))),
@@ -166,15 +169,60 @@ export async function appBoard(app: ReachedApp, marked: Marked = new Set()): Pro
         ],
         APP_CARD_CODES
     );
-    // branchTree keeps each card's own fields (the marks) beside the flags it adds
-    const nodes = tree.nodes.map((node) => ({ ...node }));
-    // The screens as a flow: a line from each screen to every screen it goes to; a shared part's lines to the screens
+    // The canvas (src/magnetic2/app/canvas.ts): the app's frame, its screens inside it and the parts under it, each placed
+    const canvasPart = (node: BranchCard & JsonRecord, extra: Partial<CanvasCardInput>): CanvasCardInput => ({ id: node.id, look: 'part', title: node.title, changed: node.changed === true, shared: (node.uses ?? 0) > 1, ...extra });
+    const nodes = placeCanvas(
+        { id: rootId, look: 'frame', title: appTitle(app.part), screens: screens.length, changed: marked.has(rootId) },
+        screenCards.map((node) => ({ id: node.id, look: node.kind === 'ghost' ? 'add' : (node as JsonRecord)['notStart'] === false ? 'start' : 'screen', title: node.title, changed: node.changed === true })),
+        parts.map((node) => {
+            const [type, name] = [node.type, node.id.slice(node.id.indexOf(':') + 1)];
+            if (type === 'theme') return canvasPart(node, { part: 'theme', swatches: swatches[name] ?? [] });
+            if (type === 'locale') return canvasPart(node, { part: 'locale', title: '', languages: languageLine(info, languages, owner) });
+            if (type === 'data') return canvasPart(node, { part: 'data', records: Number((node as JsonRecord)['records'] || 0) });
+            return canvasPart(node, { part: type });
+        })
+    );
+    // The screens as a flow: a line from each screen to every screen it goes to, drawn as the tree's edges; and from each
+    // part a line up to the app's frame
     const names = new Set(screens.map((screen) => screen.name));
-    const links: BoardLink[] = screens.flatMap((screen) => {
-        const navigates = screenInfoOf(app.document, screen.name, shapesOf())?.navigates ?? [];
-        return [...new Set(navigates.map((navigate) => navigate.to))].filter((to) => names.has(to) && to !== screen.name).map((to) => ({ from: `screen:${screen.name}`, to: `screen:${to}`, kind: 'flow' }));
-    });
+    const links: BoardLink[] = [
+        ...screens.flatMap((screen) => {
+            const navigates = screenInfoOf(app.document, screen.name, shapesOf())?.navigates ?? [];
+            return [...new Set(navigates.map((navigate) => navigate.to))].filter((to) => names.has(to) && to !== screen.name).map((to) => ({ from: `screen:${screen.name}`, to: `screen:${to}`, kind: 'tree' }));
+        }),
+        ...parts.map((part) => ({ from: part.id, to: rootId, kind: 'shared' }))
+    ];
     return { nodes, links, list: boardList(tree.nodes).map((node) => ({ ...node })), details: all, empty: NO_DETAILS };
+}
+
+/** A theme's three colours for its card: its neutral, accent and warning in light (hex values only) */
+function swatchesOf(body: unknown): string[] {
+    if (!isRecord(body)) return [];
+    try {
+        const { tokens } = themeTokensOf(body as never);
+        return ['color.neutral.base', 'color.accent.base', 'color.warning.base'].map((path) => tokens.find((token) => token.path === path)?.values['light']).map((value) => (typeof value === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(value) ? value : 'transparent'));
+    } catch {
+        return [];
+    }
+}
+
+/** The owner's own translations (its locale), by source text, then language */
+export type OwnerTexts = ReadonlyMap<string, Readonly<Record<string, string>>>;
+
+/**
+ * A locale's line on its card: its languages, each one not fully translated with its share ("en · de · fr 91%"); a
+ * text counts as translated by the app, the owner or the component (as the org's languages count it)
+ */
+function languageLine(info: LocaleInfo, languages: readonly string[], owner: OwnerTexts): string {
+    const rows = info.rows;
+    return languages
+        .map((code) => {
+            if (code === info.locale || rows.length === 0) return code;
+            const done = rows.filter((row) => row.values[code] !== undefined || row.library[code] !== undefined || owner.get(row.base)?.[code] !== undefined).length;
+            const percent = Math.floor((done / rows.length) * 100);
+            return percent >= 100 ? code : `${code} ${percent}%`;
+        })
+        .join(' · ');
 }
 
 /** The app's panel record on its board (S3): who uses it, its address, its counts */
@@ -187,6 +235,7 @@ export async function appRecord(context: M2Context, user: User, app: ReachedApp,
         openToOrg = (await context.access.list(user.id, app.workspaceId, app.part.id).catch(() => ({ openToOrg: false }))).openToOrg;
         instances = (await context.instances.list(user.id, app.orgId as string, app.workspaceId, app.part.id).catch(() => [])).length;
     }
+    const orgName = personal ? '' : ((await context.orgs.of(user.id).catch(() => [])).find((membership) => membership.id === app.orgId)?.name ?? '');
     const links = allows(app.permission, 'edit') ? (await context.grants.forApp(app.workspaceId, app.part.id).catch(() => [])).filter((grant) => grant.revokedAt === undefined).length : 0;
     return {
         title: appTitle(app.part),
@@ -200,6 +249,8 @@ export async function appRecord(context: M2Context, user: User, app: ReachedApp,
         instances: String(instances),
         linkCount: String(links),
         address: `${origin}/apps/${app.part.id}`,
+        orgName,
+        noOrgName: orgName === '',
         noEdit: !allows(app.permission, 'edit')
     };
 }

@@ -1056,6 +1056,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         topUps: options.payments?.topUps ?? DEFAULT_TOP_UPS,
         signedIn,
         readForm,
+        readJson: (request) => readJsonBody(request, MAX_FORM_BYTES),
         lookOf,
         sendPage: (response, html, status, formTargets) => sendPage(response, html, status, undefined, formTargets),
         sendJson,

@@ -8,6 +8,7 @@ import { localeInfo, localeLibrary } from '../../locale/localeInfo.js';
 import type { LocaleLibrary } from '../../locale/localeInfo.js';
 import type { Membership } from '../../orgs/Orgs.js';
 import { boardList } from '../board/layout.js';
+import { nameWords } from '../board/words.js';
 import type { BoardLink } from '../board/layout.js';
 import { OwnerLocales } from '../locale/ownerLocales.js';
 import type { M2Context } from '../types.js';
@@ -51,6 +52,8 @@ export async function scopeOf(context: M2Context, user: User, orgId: string): Pr
 export interface OrgApp {
     readonly id: string;
     readonly name: string;
+    /** Its words: the document's title, else its name */
+    readonly title: string;
     readonly permission: string;
     readonly updatedAt: Date;
     readonly screens: number;
@@ -106,7 +109,7 @@ export async function partsOf(context: M2Context, user: User, scope: OrgScope): 
             .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
             .map(async (app): Promise<OrgApp> => {
                 const body = await bodyOf('apps', app.name);
-                return { id: app.id, name: app.name, permission: visible.get(app.id) as string, updatedAt: app.updatedAt, screens: isRecord(body['screens']) ? Object.keys(body['screens']).length : 0, ...usesOf(body), body };
+                return { id: app.id, name: app.name, title: typeof body['title'] === 'string' && body['title'].trim() !== '' ? body['title'] : app.name, permission: visible.get(app.id) as string, updatedAt: app.updatedAt, screens: isRecord(body['screens']) ? Object.keys(body['screens']).length : 0, ...usesOf(body), body };
             })
     );
     // A part only Magnetic's own page copies use is theirs, not the person's
@@ -366,12 +369,12 @@ export function orgBoardOf(scope: OrgScope, parts: OrgParts, extras: BoardExtras
     placed.push({ card: card('branch:apps', ROOT_ID, 'branch', 'apps', '', [{ count: parts.apps.length, unit: 'app' }], at(COLUMN.branch, apps?.branch ?? 0)), href: '' });
     parts.apps.forEach((app, index) => {
         const line: Piece[] = making ? [{ count: app.screens, unit: 'screen' }] : [{ count: app.screens, unit: 'screen' }, agePiece(app.updatedAt, now)];
-        placed.push({ card: card(appCard(app), 'branch:apps', 'leaf', 'app', app.name, line, at(COLUMN.leaf, (apps?.first ?? 0) + index * LEAF.step)), href: m2Url.app(orgId, app.id) });
+        placed.push({ card: card(appCard(app), 'branch:apps', 'leaf', 'app', app.title, line, at(COLUMN.leaf, (apps?.first ?? 0) + index * LEAF.step)), href: m2Url.app(orgId, app.id) });
     });
     if (making) {
         const y = (apps?.first ?? 0) + parts.apps.length * LEAF.step;
         placed.push({ card: card('new:app', 'branch:apps', 'ghost', 'newApp', '', [{ unit: 'beingMade' }], { ...at(COLUMN.leaf, y), edge: 'lit' }), href: m2Url.newApp(orgId) });
-        const uses = [...usedThemes.slice(0, 1), ...usedLogic.slice(0, 1).map((module) => module.name)].join(', ');
+        const uses = [...usedThemes.slice(0, 1), ...usedLogic.slice(0, 1).map((module) => module.name)].map(nameWords).join(', ');
         placed.push({ card: card('new:note', 'new:app', 'note', 'newApp', '', [{ text: uses }, { text: scope.name }], { ...at(COLUMN.leaf, y + LEAF.height + 12), edge: 'none' }), href: '' });
     }
     // Themes and logic
@@ -382,12 +385,12 @@ export function orgBoardOf(scope: OrgScope, parts: OrgParts, extras: BoardExtras
         const id = `theme:${theme}`;
         const shared = users.length > 1;
         placed.push({
-            card: card(id, 'branch:parts', shared ? 'shared' : 'leaf', 'theme', theme, shared ? [{ unit: 'wTheme' }, { count: users.length, unit: 'sharedBy' }] : [{ unit: 'wTheme' }], {
+            card: card(id, 'branch:parts', shared ? 'shared' : 'leaf', 'theme', nameWords(theme), shared ? [{ unit: 'wTheme' }, { count: users.length, unit: 'sharedBy' }] : [{ unit: 'wTheme' }], {
                 ...at(COLUMN.leaf, (partsAt?.first ?? 0) + leaf++ * LEAF.step),
                 swatches: parts.swatches[theme] ?? []
             }),
             href: m2Url.theme(orgId, theme),
-            usedBy: users.map((app) => app.name)
+            usedBy: users.map((app) => app.title)
         });
         sharedWith(id, users);
     }
@@ -396,9 +399,9 @@ export function orgBoardOf(scope: OrgScope, parts: OrgParts, extras: BoardExtras
         const id = `logic:${module.name}`;
         const counts: Piece[] = [...(module.rules > 0 ? [{ count: module.rules, unit: 'rule' as const }] : []), ...(module.machines > 0 ? [{ count: module.machines, unit: 'machine' as const }] : [])];
         placed.push({
-            card: { ...card(id, 'branch:parts', users.length > 1 ? 'shared' : 'leaf', 'logic', module.name, [{ unit: 'wLogic' }, ...counts], at(COLUMN.leaf, (partsAt?.first ?? 0) + leaf++ * LEAF.step)), separators: ['', 'dot', 'comma'] },
+            card: { ...card(id, 'branch:parts', users.length > 1 ? 'shared' : 'leaf', 'logic', nameWords(module.name), [{ unit: 'wLogic' }, ...counts], at(COLUMN.leaf, (partsAt?.first ?? 0) + leaf++ * LEAF.step)), separators: ['', 'dot', 'comma'] },
             href: m2Url.logic(orgId, module.name),
-            usedBy: users.map((app) => app.name)
+            usedBy: users.map((app) => app.title)
         });
         sharedWith(id, users);
     }
@@ -422,9 +425,9 @@ export function orgBoardOf(scope: OrgScope, parts: OrgParts, extras: BoardExtras
         const id = `dataset:${dataset.name}`;
         const shared = users.length > 1;
         placed.push({
-            card: { ...card(id, 'branch:data', shared ? 'chipShared' : 'chipData', 'dataset', dataset.name, shared ? [{ count: users.length, unit: 'app' }] : [], { wrap: true, ...(index === 0 && at(COLUMN.leaf, dataAt?.first ?? 0)) }), separators: ['dot'] },
+            card: { ...card(id, 'branch:data', shared ? 'chipShared' : 'chipData', 'dataset', nameWords(dataset.name), shared ? [{ count: users.length, unit: 'app' }] : [], { wrap: true, ...(index === 0 && at(COLUMN.leaf, dataAt?.first ?? 0)) }), separators: ['dot'] },
             href: `${m2Url.data(orgId)}?sel=${encodeURIComponent(id)}`,
-            usedBy: users.map((app) => app.name)
+            usedBy: users.map((app) => app.title)
         });
     });
     return boardOf(placed, links);
@@ -454,16 +457,16 @@ export function dataBoardOf(scope: OrgScope, parts: OrgParts, connections: reado
     placed.push({ card: card(ROOT_ID, '', 'root', 'org', scope.name, [{ unit: 'ownsData' }], at(COLUMN.root, ROOT_Y)), href: '' });
     placed.push({ card: card('branch:models', ROOT_ID, 'branch', 'models', '', [{ count: parts.models.length, unit: 'shape' }], at(COLUMN.branch, middleOf(DATA_STARTS[0], modelsEnd))), href: '' });
     parts.models.forEach((model, index) => {
-        placed.push({ card: card(`model:${model.name}`, 'branch:models', 'leaf', 'model', model.name, [{ unit: 'wModel' }, { count: model.fields.length, unit: 'field' }], at(COLUMN.leaf, DATA_STARTS[0] + modelY(index))), href: here(`model:${model.name}`) });
+        placed.push({ card: card(`model:${model.name}`, 'branch:models', 'leaf', 'model', nameWords(model.name), [{ unit: 'wModel' }, { count: model.fields.length, unit: 'field' }], at(COLUMN.leaf, DATA_STARTS[0] + modelY(index))), href: here(`model:${model.name}`) });
     });
     placed.push({ card: card('branch:datasets', ROOT_ID, 'branch', 'datasets', '', [{ count: parts.datasets.length }, { count: records, unit: 'record' }], at(COLUMN.branch, middleOf(datasetsFirst, datasetsEnd))), href: '' });
     parts.datasets.forEach((dataset, index) => {
         const users = parts.apps.filter((app) => app.datasets.includes(dataset.name));
         const id = `dataset:${dataset.name}`;
         placed.push({
-            card: card(id, 'branch:datasets', users.length > 1 ? 'shared' : 'leaf', 'dataset', dataset.name, [{ count: dataset.records }, ...(users.length === 0 ? [] : [{ text: users.map((app) => app.name).join(', ') }])], at(COLUMN.leaf, datasetsFirst + index * LEAF.step)),
+            card: card(id, 'branch:datasets', users.length > 1 ? 'shared' : 'leaf', 'dataset', nameWords(dataset.name), [{ count: dataset.records }, ...(users.length === 0 ? [] : [{ text: users.map((app) => app.title).join(', ') }])], at(COLUMN.leaf, datasetsFirst + index * LEAF.step)),
             href: here(id),
-            usedBy: users.map((app) => app.name)
+            usedBy: users.map((app) => app.title)
         });
         const model = `model:${dataset.model}`;
         const target = parts.models.findIndex((each) => each.name === dataset.model);
@@ -471,11 +474,11 @@ export function dataBoardOf(scope: OrgScope, parts: OrgParts, connections: reado
         links.push({ from: id, to: model, kind: 'records' });
         // The link's words ('records of Order'), where its label goes: 8px beyond its trunk (24px past the leaves), 20px above the trunk's middle; no edge to it
         const middle = (datasetsFirst + index * LEAF.step + DATA_STARTS[0] + modelY(target)) / 2 + LEAF.height / 2;
-        placed.push({ card: { ...card(`label:${id}`, id, 'label', 'model', '', [{ unit: 'recordsOf' }, { text: dataset.model }], { ...at(COLUMN.leaf + DATA_LEAF + 24 + 8, Math.round(middle - 20)), edge: 'none' }), separators: ['', 'space'] }, href: '' });
+        placed.push({ card: { ...card(`label:${id}`, id, 'label', 'model', '', [{ unit: 'recordsOf' }, { text: nameWords(dataset.model) }], { ...at(COLUMN.leaf + DATA_LEAF + 24 + 8, Math.round(middle - 20)), edge: 'none' }), separators: ['', 'space'] }, href: '' });
     });
     placed.push({ card: card('branch:connections', ROOT_ID, 'branch', 'connections', '', [{ count: connections.length, unit: 'service' }], at(COLUMN.branch, middleOf(connectionsFirst, connectionsFirst + Math.max(connections.length * LEAF.step - 16, 0)))), href: '' });
     connections.forEach((connection, index) => {
-        placed.push({ card: card(`connection:${connection.name}`, 'branch:connections', 'leaf', 'connection', connection.name, [{ unit: 'wConnection' }, { count: connection.endpoints, unit: 'call' }], at(COLUMN.leaf, connectionsFirst + index * LEAF.step)), href: here(`connection:${connection.name}`) });
+        placed.push({ card: card(`connection:${connection.name}`, 'branch:connections', 'leaf', 'connection', nameWords(connection.name), [{ unit: 'wConnection' }, { count: connection.endpoints, unit: 'call' }], at(COLUMN.leaf, connectionsFirst + index * LEAF.step)), href: here(`connection:${connection.name}`) });
     });
     return boardOf(placed, links);
 }

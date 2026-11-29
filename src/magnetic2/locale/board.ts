@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { OwnerLocale } from '@punyts/stateui-app/core';
 import type { LocaleInfo, LocaleRow } from '../../locale/localeInfo.js';
-import { choiceFlags, codeFlags, countFlags } from '../board/words.js';
+import { choiceFlags, codeFlags, countFlags, nameWords } from '../board/words.js';
 import { saveBarRecord } from '../board/saveBar.js';
 
 /**
@@ -149,8 +149,11 @@ export function localeBoard(owner: OwnerLocale, apps: readonly BoardApp[]): Loca
         }
     }
     const appsOf = (places: readonly TextPlace[]): { id: string; name: string }[] => [...new Map(places.map((place) => [place.appId, { id: place.appId, name: place.appName }])).values()];
+    // An owner's text that only changes a component's text is that component's row, marked changed
+    const changedOnly = new Set([...componentRows.values()].map((row) => row.source));
     for (const text of owner.texts) {
         const places = ownerPlaces.get(text.source) ?? [];
+        if (changedOnly.has(text.source) && places.every((place) => Object.keys(nonEmpty(place.library)).length > 0)) continue;
         const library = layered(...places.map((place) => place.library));
         texts.push({ id: idOf('owner', text.source), layer: 'owner', source: text.source, component: places[0]?.component ?? '', part: places[0]?.part ?? '', property: places[0] === undefined ? '' : propertyOf(places[0].path), own: nonEmpty(text.values), seen: layered(text.values, library), under: library, places, apps: appsOf(places), changed: false });
     }
@@ -272,6 +275,7 @@ export function noPanel(): Record<string, unknown> {
         save: saveBarRecord(0, []),
         noSaveHere: true,
         noShare: true,
+        noOnly: true,
         noEdit: true,
         readonly: true,
         changed: false,
@@ -288,6 +292,9 @@ function panelOf(text: BoardText | undefined, board: LocaleBoard, context: Board
     const canEdit = text.layer === 'app' ? app?.canEdit === true : context.canEditOwner;
     const uses = text.apps.length;
     const shared = text.layer !== 'app' && uses >= 2;
+    // Share with every app: an app's text whose words another app of the owner shows too
+    const sameWords = new Set(board.texts.filter((each) => each.layer === 'app' && each.source === text.source).flatMap((each) => each.apps.map((one) => one.id)));
+    const noShare = text.layer !== 'app' || !context.canEditOwner || app?.canEdit !== true || sameWords.size < 2;
     const editableApps = text.apps.filter((each) => board.apps.find((one) => one.id === each.id)?.canEdit === true);
     const first = text.places[0];
     const field = (code: string | undefined, n: number): Record<string, unknown> => ({
@@ -298,9 +305,9 @@ function panelOf(text: BoardText | undefined, board: LocaleBoard, context: Board
         ...noPanel(),
         none: false,
         some: true,
-        title: text.part === '' ? text.source : text.part,
+        title: text.layer === 'component' ? nameWords(text.component) : text.part === '' ? text.source : text.part,
         source: text.source,
-        component: text.component,
+        component: nameWords(text.component),
         ...codeFlags('kind', kindOf(text.component, text.property, text.part), TEXT_KINDS),
         where: first === undefined ? '' : [first.appName, first.screen].filter((each) => each !== '').join(' › '),
         app: first?.appName ?? '',
@@ -315,7 +322,8 @@ function panelOf(text: BoardText | undefined, board: LocaleBoard, context: Board
         layerName: text.layer === 'app' ? (app?.name ?? '') : text.layer === 'owner' ? context.ownerName : text.component,
         save: { ...saveBarRecord(shared && canEdit ? uses : 0, editableApps), noSave: !(shared && canEdit) },
         noSaveHere: !canEdit || shared,
-        noShare: text.layer !== 'app' || !context.canEditOwner || app?.canEdit !== true,
+        noShare,
+        noOnly: text.layer !== 'app' || !noShare,
         noEdit: !canEdit,
         readonly: !canEdit,
         changed: text.changed,
@@ -337,7 +345,11 @@ export function boardRecord(board: LocaleBoard, filters: BoardFilters, context: 
     // The two language columns: the language picked first, then the next of the owner's
     const codes = picked === '' ? [] : [picked, ...board.languages.filter((code) => code !== picked)].slice(0, 2);
     const missingAny = (text: BoardText): boolean => board.languages.some((code) => missingIn(text, code));
-    const rows = shown.filter((text) => !filters.missing || missingAny(text));
+    // The owner's board lists the texts in its locale, those some layer translates (every text while it has no language);
+    // Missing only adds the ones no layer translates yet, and the percentages count every text. An app's Locale lists
+    // every text of the app
+    const listsAll = context.appOfPage !== '' || board.languages.length === 0;
+    const rows = shown.filter((text) => (filters.missing ? missingAny(text) : listsAll || Object.keys(text.seen).length > 0));
     const languages: ShownLanguage[] = board.languages.map((code) => {
         const missing = shown.filter((text) => missingIn(text, code)).length;
         return { id: code, name: context.nameOf(code), percent: shown.length === 0 ? 100 : Math.floor(((shown.length - missing) * 100) / shown.length), missing, noRemove: !context.canEditOwner };
@@ -364,10 +376,11 @@ export function boardRecord(board: LocaleBoard, filters: BoardFilters, context: 
             return {
                 id: text.id,
                 source: text.source,
-                component: text.component,
+                // A component the page has no kind for shows as words: datePicker is Date picker
+                component: nameWords(text.component),
                 part: text.part === '' ? text.source : text.part,
                 ...codeFlags('kind', kindOf(text.component, text.property, text.part), TEXT_KINDS),
-                where: text.layer === 'app' ? [first?.appName, first?.screen].filter((each) => each !== undefined && each !== '').join(' · ') : text.layer === 'component' ? text.property.replace(/^_/, '') : '',
+                where: text.layer === 'app' ? [first?.appName, first?.screen].filter((each) => each !== undefined && each !== '').join(' · ') : text.layer === 'component' ? nameWords(text.property.replace(/^_/, '')).toLowerCase() : '',
                 ...choiceFlags('where', whereKind, WHERE_KINDS),
                 value: codes[0] === undefined ? '' : (text.seen[codes[0]] ?? ''),
                 missing,
@@ -395,6 +408,8 @@ export function boardRecord(board: LocaleBoard, filters: BoardFilters, context: 
         missingCount: shown.filter(missingAny).length,
         app: filters.app,
         allApps: filters.app === '',
+        // Every app is a reset: S7 never lights it
+        everyLit: false,
         chipApp: chipApp?.id ?? '',
         chipName: chipApp?.name ?? '',
         chipOn: chipApp !== undefined && filters.app === chipApp.id,

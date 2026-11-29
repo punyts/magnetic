@@ -36,6 +36,7 @@ import {
     polyline,
     pressable,
     say,
+    sentence,
     show,
     SP,
     SPACER,
@@ -331,12 +332,12 @@ function panel(): Json {
                 top: top(
                     t('m2.person.use.month'),
                     across({ spent: show(`${D}.spent`, TITLE, { element: 'h2' }), of: say(`${SP}${t('m2.person.use.of')}${SP}`, TITLE, hide(`${D}.noLimit`)), limit: show(`${D}.limitText`, TITLE, hide(`${D}.noLimit`)) }),
-                    across({ resets: say(`${t('m2.person.use.resets')}${SP}`, SUB), date: show(`${D}.resetDate`, SUB), pace: across({ about: say(`${DOT}${t('m2.person.use.about')}${SP}`, SUB), projected: show(`${D}.projected`, SUB), at: say(`${SP}${t('m2.person.use.atPace')}`, SUB) }, 0, hide(`${D}.noPace`)) }, 0, {}, true)
+                    sentence({ resets: say(`${t('m2.person.use.resets')} `, SUB), date: show(`${D}.resetDate`, SUB), pace: sentence({ about: say(`${SP}· ${t('m2.person.use.about')} `, SUB), projected: show(`${D}.projected`, SUB), at: say(`${SP}${t('m2.person.use.atPace')}`, SUB) }, hide(`${D}.noPace`)) })
                 ),
                 byOrg: block(t('m2.person.use.byOrg'), { list: boxRows(`${D}.byOrg`, spendName()) }),
                 byApp: block(t('m2.person.use.byApp'), { list: boxRows(`${D}.byApp`, spendName()) }),
                 pass: noteBox(
-                    { words: across({ a: say(`${t('m2.person.use.passA')}${SP}`, NOTE('amber')), limit: show(`${D}.limitText`, NOTE('amber')), b: say(`${SP}${t('m2.person.use.passB')}${SP}`, NOTE('amber')), date: show(`${D}.passDate`, NOTE('amber')), c: say(`.${SP}${t('m2.person.use.passC')}`, NOTE('amber')) }, 0, {}, true) },
+                    { words: sentence({ a: say(`${t('m2.person.use.passA')} `, NOTE('amber')), limit: show(`${D}.limitText`, NOTE('amber')), b: say(`${SP}${t('m2.person.use.passB')} `, NOTE('amber')), date: show(`${D}.passDate`, NOTE('amber')), c: say(`. ${t('m2.person.use.passC')}`, NOTE('amber')) }) },
                     'amber',
                     `${D}.noPassNote`
                 ),

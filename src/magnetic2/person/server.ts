@@ -97,7 +97,8 @@ export function personRoutes(context: M2Context): M2RouteHandler {
 
     async function you(user: User, language: Language, query: Readonly<Record<string, string>>): Promise<Json> {
         const sel = query['sel'] ?? '';
-        const memberships = await orgs.of(user.id);
+        // The orgs as the rail lists them: by role, owner first, then by name
+        const memberships = (await orgs.of(user.id)).sort((a, b) => ORG_ROLES.indexOf(a.role) - ORG_ROLES.indexOf(b.role) || a.name.localeCompare(b.name));
         const orgApps = new Map<string, AppRow[]>(await Promise.all(memberships.map(async (org) => [org.id, await visibleOf(user.id, org.workspaceId)] as const)));
         const ownApps = await appsOf(user.id);
         const titleOfApp = new Map<string, string>([...ownApps, ...[...orgApps.values()].flat()].map((app) => [app.id, app.title]));
@@ -360,11 +361,6 @@ export function personRoutes(context: M2Context): M2RouteHandler {
                 if (found !== undefined) found.apps.push(use);
                 else personas.push({ id, model, title: titleOf(model), orgId: use.orgId, org: use.org, apps: [use] });
             }
-        const recordsOf = (state: Json): Array<{ id: string; name: string; amount: string; records: number }> =>
-            Object.entries(isRecord(state['data']) ? state['data'] : {}).map(([binding, value]) => {
-                const records = Array.isArray(value) ? value.length : isRecord(value) ? Object.keys(value).length : 0;
-                return { id: binding, name: binding, amount: String(records), records };
-            });
 
         const branches: Branch[] = [
             ...instances.map((instance) => ({
@@ -395,7 +391,6 @@ export function personRoutes(context: M2Context): M2RouteHandler {
         // The persona the person is in this app: the one at its org that holds their records here
         const asPersona = instance === undefined ? undefined : personas.find((each) => each.orgId === instance.orgId && each.apps.some((use) => use.appId === instance.appId));
         const index = instance === undefined ? 0 : Math.max(instances.indexOf(instance), 0);
-        const bindings = recordsOf(state);
         const placeOrg = instance?.org ?? persona?.org;
         return {
             ...tree,
@@ -413,7 +408,7 @@ export function personRoutes(context: M2Context): M2RouteHandler {
             dataOn: instance === undefined && persona === undefined,
             dataOff: instance !== undefined || persona !== undefined,
             instances: instances.map((each) => {
-                const when = Object.keys(each.state).length === 0 ? 'empty' : whenCode(each.updatedAt, now);
+                const when = blank(each.state) ? 'empty' : whenCode(each.updatedAt, now);
                 return { id: `instance:${each.appId}`, title: each.app, on: each === instance, off: each !== instance, when: when === 'date' ? date(language, each.updatedAt) : '', ...codeFlags('whenCode', when === 'date' ? '' : when, WHEN_CODES) };
             }),
             personas: personas.map((each) => ({ id: each.id, title: each.title, org: each.org, ...codeFlags('orgCode', each.org === '' ? 'ownApps' : '', NAME_CODES), apps: String(each.apps.length), ...countFlags('apps', each.apps.length), on: each === persona, off: each !== persona })),
@@ -426,7 +421,7 @@ export function personRoutes(context: M2Context): M2RouteHandler {
             orgId: instance?.orgId ?? '',
             orgName: placeOrg ?? '',
             ...codeFlags('orgNameCode', placeOrg === '' ? 'ownApps' : '', NAME_CODES),
-            screen: typeof route['screen'] === 'string' ? titleOf(route['screen']) : '',
+            screen: typeof route['screen'] === 'string' ? [titleOf(route['screen']), ...Object.values(isRecord(route['params']) ? route['params'] : {}).filter((value) => typeof value === 'string' || typeof value === 'number').map(String)].join(' ') : '',
             noScreen: typeof route['screen'] !== 'string',
             filterField: String(filters[0]?.[0] ?? ''),
             filterValue: String(filters[0]?.[1] ?? ''),
@@ -434,6 +429,7 @@ export function personRoutes(context: M2Context): M2RouteHandler {
             draftCount: String(drafts.length),
             draftKind: draftKinds.length === 1 ? (draftKinds[0] ?? '') : '',
             noDrafts: drafts.length === 0,
+            noDraftKind: draftKinds.length !== 1 || draftKinds[0] === '',
             ...choiceFlags('stateLanguage', stateLanguage, LANGUAGES),
             noStateLanguage: !LANGUAGES.includes(stateLanguage),
             ...choiceFlags('stateMode', stateMode, MODES),
@@ -443,9 +439,6 @@ export function personRoutes(context: M2Context): M2RouteHandler {
             ...codeFlags('asOrgCode', asPersona !== undefined && asPersona.org === '' ? 'ownApps' : '', NAME_CODES),
             noAsPersona: asPersona === undefined,
             saved: instance === undefined ? '' : date(language, instance.updatedAt),
-            records: String(bindings.reduce((sum, each) => sum + each.records, 0)),
-            bindings: bindings.map(({ id: binding, name, amount }) => ({ id: binding, name, amount })),
-            noBindings: bindings.length === 0,
             personaApps: (persona?.apps ?? []).map((use) => ({ id: use.appId, name: use.app, amount: String(use.records) }))
         };
     }
@@ -489,7 +482,7 @@ export function personRoutes(context: M2Context): M2RouteHandler {
             });
         }
         for (const invite of invites)
-            rows.push({ id: `invite:${invite.id}`, name: invite.email, initials: initialsOf(invite.email), notYou: true, email: date(language, invite.expires_at), ...choiceFlags('role', '', ORG_ROLES), apps: '', ...codeFlags('appsCode', '', NAME_CODES), amount: '', member: false, invited: true });
+            rows.push({ id: `invite:${invite.id}`, name: invite.email, initials: initialsOf((invite.email.split('@')[0] ?? '').replace(/[._-]+/g, ' ')), notYou: true, email: date(language, invite.expires_at), ...choiceFlags('role', '', ORG_ROLES), apps: '', ...codeFlags('appsCode', '', NAME_CODES), amount: '', member: false, invited: true });
         const toned = rows.map((row, index) => ({ ...row, ...choiceFlags('tone', TONE_CODES[index % TONE_CODES.length] as string, TONE_CODES) }));
         const spent = await budgets.workspaceSpent(org.workspaceId);
         const budget = (await policies.get(orgId)).monthlyBudget;
@@ -668,6 +661,13 @@ function initialsOf(name: string): string {
 function whenCode(at: Date, now: Date): string {
     const days = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate())) / 86_400_000);
     return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 7 ? 'thisWeek' : days < 14 ? 'lastWeek' : 'date';
+}
+
+/** Whether a value holds nothing: no text, number or flag anywhere inside it */
+function blank(value: unknown): boolean {
+    if (Array.isArray(value)) return value.every(blank);
+    if (isRecord(value)) return Object.values(value).every(blank);
+    return value === undefined || value === null || value === '';
 }
 
 /** The person's personas: their own records' bindings, by model, with the apps (and orgs) that hold them */

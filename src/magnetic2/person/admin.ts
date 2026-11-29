@@ -21,6 +21,7 @@ import {
     footButton,
     hide,
     KICKER,
+    LAVENDER,
     LINK,
     MONO,
     NOTE,
@@ -34,6 +35,7 @@ import {
     say,
     show,
     SP,
+    sentence,
     SPACER,
     SUB,
     TITLE,
@@ -41,6 +43,7 @@ import {
     VALUE
 } from './look.js';
 import type { BoxLook, TextLook } from './look.js';
+import { narrow } from '../board/pages.js';
 import { plainPage, t } from './ui.js';
 
 type Json = Record<string, unknown>;
@@ -397,6 +400,8 @@ page.on('remove', (sel) => {
 
 const PLAN = M2_PAGES.plan;
 const L = '$.data.plan';
+/** The buy panel's three amount tiles */
+const TILES = ['A', 'B', 'C'] as const;
 
 const PLAN_DEFAULTS = {
     title: '',
@@ -414,10 +419,32 @@ const PLAN_DEFAULTS = {
     noYours: true,
     noBuy: true,
     noLimitPanel: false,
-    noBuyPanel: true
+    noBuyPanel: true,
+    ...tileFields()
 };
 
+/** The buy panel's amount tiles: up to three, from the server's offer, one picked */
+function tileFields(): Record<string, unknown> {
+    return { payAmount: '', noPay: true, ...Object.fromEntries(TILES.flatMap((tile) => [[`tile${tile}`, ''], [`noTile${tile}`, true], [`tile${tile}On`, false], [`tile${tile}Off`, true]])) };
+}
+
 const BIG: TextLook = { size: 28, weight: 600, face: 'heading' };
+/** The pay button's words: white 14px 600 */
+const PAY: TextLook = { size: 14, weight: 600, leading: '20px', color: '#ffffff' };
+/** An amount tile, plain or picked (the lavender fill and a 1.5px accent border) */
+const TILE: BoxLook = { fill: '#1b1c22', border: 1, edge: '#30333d', radius: 10, padding: '14px 0px' };
+const TILE_ON: BoxLook = { fill: LAVENDER.fill, border: 1.5, edge: '{color.accent.base}', radius: 10, padding: '13.5px 0px' };
+
+/** One amount tile: a pressable box whose words are the amount, picked or not */
+function tile(name: (typeof TILES)[number]): Json {
+    const words = (): Json => ({ words: { ...show(`${L}.tile${name}`, { weight: 600, align: 'center' }), placement: { grow: 1 } } });
+    return pressable(
+        `tile${name}`,
+        10,
+        down({ plain: box(TILE, 'row', words(), hide(`${L}.tile${name}On`)), picked: box(TILE_ON, 'row', words(), hide(`${L}.tile${name}Off`)) }),
+        hide(`${L}.noTile${name}`)
+    );
+}
 
 const plan = plainPage({
     info: PLAN,
@@ -496,10 +523,23 @@ const plan = plainPage({
         buy: panelGroup(
             {
                 top: top(t('m2.person.plan.buyKicker'), say(t('m2.person.plan.moreUse'), TITLE, { element: 'h2' }), say(t('m2.person.plan.paymentsAbout'), SUB)),
-                yours: block(t('m2.person.plan.payments'), { yours: fact(t('m2.person.plan.yours'), show(`${L}.yoursText`, VALUE)) }, `${L}.noYours`),
+                tiles: across(Object.fromEntries(TILES.map((name) => [`tile${name}`, tile(name)])), 8, { layout: { type: 'grid', cols: 3, gap: 'md' } }),
                 note: noteBox({ words: say(t('m2.person.plan.stripeNote'), NOTE()) }),
+                yours: block(t('m2.person.plan.payments'), { yours: fact(t('m2.person.plan.yours'), show(`${L}.yoursText`, VALUE)) }, `${L}.noYours`),
                 spacer: SPACER,
-                foot: foot({ payStripe: footButton('payStripe', t('m2.person.plan.pay'), true), closeBuy: footButton('closeBuy', t('m2.person.close'), false) })
+                foot: foot({
+                    payStripe: pressable(
+                        'payStripe',
+                        10,
+                        box({ fill: '{color.accent.base}', radius: 10, padding: '12px 16px' }, 'row', {
+                            before: SPACER,
+                            words: sentence({ a: say(t('m2.person.plan.payA'), PAY), amount: show(`${L}.payAmount`, PAY), b: say(t('m2.person.plan.payB'), PAY) }),
+                            after: SPACER
+                        }, { layout: { type: 'row', align: 'center' } }),
+                        { placement: { grow: 1 }, ...hide(`${L}.noPay`) }
+                    ),
+                    closeBuy: footButton('closeBuy', t('m2.person.close'), false)
+                })
             },
             `${L}.noBuyPanel`
         )
@@ -511,6 +551,9 @@ const plan = plainPage({
         'clearBudget.press': { name: 'clearBudget' },
         'openBuy.press': { name: 'openBuy' },
         'payStripe.press': { name: 'pay' },
+        'tileA.press': { name: 'tileA' },
+        'tileB.press': { name: 'tileB' },
+        'tileC.press': { name: 'tileC' },
         'closeBuy.press': { name: 'closeBuy' }
     },
     sample: { ...PLAN_DEFAULTS, hasPayments: false }
@@ -519,24 +562,51 @@ const plan = plainPage({
 /**
  * Plan and billing (S11), for an org's admins: the agent's use in the org this month against its monthly limit (the
  * agent stops in the org's apps when it is reached), use by person, the admin's own payments, and the limit set
- * through `POST /orgs/<id>/policy`. Buying agent use goes to the Stripe flow of `/settings/billing`
+ * through `POST /orgs/<id>/policy`. Buying agent use picks one of the amounts `/settings/billing/offer` lists and goes to
+ * the Stripe Checkout that `POST /settings/billing/checkout` starts
  */
 export const PLAN_PAGE: M2Page = {
     spec: plan.spec,
     hearing: plan.hearing,
     script: m2PageScript(
         PLAN.name,
-        String.raw`${ORG_OF}async function load() {
-    const query = page.place.query || {};
-    page.write(page.data, await page.get('/m2/api/person/orgs/' + encodeURIComponent(orgId()) + '/plan?' + new URLSearchParams({ panel: query.panel || '' })));
+        String.raw`${ORG_OF}let amounts;
+let picked;
+function tiles() {
+    const shown = (amounts || []).slice(0, 3);
+    const tiles = { payAmount: picked === undefined ? '' : '$' + picked, noPay: picked === undefined };
+    ['A', 'B', 'C'].forEach((name, index) => {
+        const amount = shown[index];
+        tiles['tile' + name] = amount === undefined ? '' : '$' + amount;
+        tiles['noTile' + name] = amount === undefined;
+        tiles['tile' + name + 'On'] = amount !== undefined && amount === picked;
+        tiles['tile' + name + 'Off'] = amount === undefined || amount !== picked;
+    });
+    return tiles;
 }
+async function load() {
+    const query = page.place.query || {};
+    const record = await page.get('/m2/api/person/orgs/' + encodeURIComponent(orgId()) + '/plan?' + new URLSearchParams({ panel: query.panel || '' }));
+    if (amounts === undefined && record.noBuy === false) {
+        amounts = (await page.get('/settings/billing/offer').catch(() => ({ amounts: [] }))).amounts.slice(0, 3);
+        picked = amounts.includes(25) ? 25 : amounts[Math.floor((amounts.length - 1) / 2)];
+    }
+    page.write(page.data, { ...record, ...tiles() });
+}
+const pick = (index) => { if (amounts && amounts[index] !== undefined) { picked = amounts[index]; for (const [key, value] of Object.entries(tiles())) page.write(page.data + '.' + key, value); } };
+page.on('tileA', () => pick(0));
+page.on('tileB', () => pick(1));
+page.on('tileC', () => pick(2));
 const policy = (monthlyBudget) => page.post('/orgs/' + encodeURIComponent(orgId()) + '/policy', { monthlyBudget }).then(load, () => undefined);
 page.on('route', () => { load().catch(() => undefined); });
 page.on('saveBudget', (dollars) => { const amount = Number(dollars); if (Number.isFinite(amount) && amount >= 0) policy(amount); });
 page.on('clearBudget', () => policy(null));
 page.on('openBuy', () => page.query('panel', 'buy'));
 page.on('closeBuy', () => page.query('panel', ''));
-page.on('pay', () => page.go('/settings/billing'));
+page.on('pay', () => {
+    if (picked === undefined) return;
+    page.post('/settings/billing/checkout', { amount: picked }).then((answer) => location.assign(answer.url), () => undefined);
+});
 `
     )
 };
@@ -568,6 +638,7 @@ const SIGN_IN_DEFAULTS = {
     samlError: '',
     noSamlError: true,
     samlEntityId: '',
+    samlSignInAddress: '',
     metadataUrl: '',
     emailAttribute: '',
     samlEnabled: false,
@@ -606,7 +677,7 @@ const signIn = plainPage({
                 'domainRow'
             ),
             add: pressable('addRow', 0, box({ fill: 'transparent', radius: 0, padding: '0px' }, 'column', { rule: RULE, words: box({ fill: 'transparent', radius: 0, padding: '12px 16px' }, 'row', { words: say(t('m2.person.signInPage.addRow'), { ...CELL, color: LINK }) }) }))
-        }, { placement: { height: '188px' } }),
+        }, { placement: { height: narrow('216px', '188px') } }),
         gap2: space(16),
         cards: across(
             {
@@ -676,6 +747,7 @@ const signIn = plainPage({
         saml: panelGroup(
             {
                 top: top(t('m2.person.signInPage.sso'), say(t('m2.person.signInPage.setUp'), TITLE, { element: 'h2' })),
+                address: readOnly(t('m2.person.signInPage.signInAddress'), `${S}.samlSignInAddress`),
                 entity: readOnly(t('m2.person.signInPage.entityShort'), `${S}.samlEntityId`),
                 url: textField('metadataUrl', t('m2.person.signInPage.metadataAddress'), `${S}.metadataUrl`, { inputType: 'url', _placeholder: 'https://idp.example/metadata' }),
                 email: textField('emailAttribute', t('m2.person.signInPage.emailAttribute'), `${S}.emailAttribute`),
@@ -725,7 +797,8 @@ async function load() {
     const query = page.place.query || {};
     page.write(page.data, await page.get('/m2/api/person/orgs/' + encodeURIComponent(orgId()) + '/sign-in?' + new URLSearchParams({ sel: query.sel || '', panel: query.panel || '' })));
     const saml = await page.get(base() + '/saml').catch(() => undefined);
-    if (saml && typeof saml.entityId === 'string') page.write(page.data + '.samlEntityId', saml.entityId);
+    // The address the provider sends people back to is the entity ID itself (/auth/saml/<org>)
+    if (saml && typeof saml.entityId === 'string') { page.write(page.data + '.samlEntityId', saml.entityId); page.write(page.data + '.samlSignInAddress', saml.entityId); }
 }
 page.on('route', () => { load().catch(() => undefined); });
 page.on('pick', (key) => page.select(String(one(key) || '')));

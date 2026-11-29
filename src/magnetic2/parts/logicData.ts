@@ -9,7 +9,8 @@ import { choiceFlags, countFlags } from '../board/words.js';
 import type { M2Context } from '../types.js';
 import { m2Url } from '../urls.js';
 import { commandWords, machineBoard, ruleRows } from './logicBoard.js';
-import { call, copyTarget, freeName, isRecord, mayEdit, nameWords, partUsers, relink, sameUsers, saveRecord, slug } from './shared.js';
+import { call, copyTarget, freeName, isRecord, mayEdit, partUsers, relink, sameUsers, saveRecord, slug } from './shared.js';
+import { nameWords } from '../board/words.js';
 import type { JsonRecord, PartsPlace, PartUser } from './shared.js';
 
 /**

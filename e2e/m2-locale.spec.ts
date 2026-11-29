@@ -7,20 +7,23 @@ const expect = fixtureExpect.configure({ timeout: 30_000 });
 const personOf = (project: string): string => (project === 'phone' ? 'dave' : 'carol');
 
 test.describe("magnetic2's Locale board", () => {
-    test('should list every text of the apps by layer, and save a missing translation from the panel', async ({ context, page }, info) => {
+    test('should list the translated texts of the apps by layer, every missing one under Missing only, and save a missing translation from the panel', async ({ context, page }, info) => {
         // Arrange
         const person = personOf(info.project.name);
         await signIn(context, person);
         const app = uniqueName(info, 'shop');
         await seedLocaleApp({ user: person, app });
         await page.goto('/m2/orgs/me/locale');
-        await expect(page.getByText('Add order').filter({ visible: true }).first()).toBeVisible();
+        // The owner's board lists the texts some layer translates: the heading Orders (German), not Add order
+        await expect(page.getByText('Bestellungen').filter({ visible: true }).first()).toBeVisible();
+        await expect(page.getByText('Add order').filter({ visible: true })).toHaveCount(0);
         await expect(page.getByText('All layers', { exact: true })).toBeVisible();
 
         // Act
         await page.getByText('Missing only').click();
         await expect(page).toHaveURL(/missing=true/);
-        await page.getByText('Add order').filter({ visible: true }).first().click();
+        // The row, not its words: on a phone the row shows the text's kind, and its columns lie past its end
+        await page.getByRole('option').filter({ hasText: 'Add order' }).first().click();
 
         // Assert
         await expect(page).toHaveURL(/sel=text%3At|sel=text:t/);
@@ -39,7 +42,7 @@ test.describe("magnetic2's Locale board", () => {
         await signIn(context, person);
         await seedLocaleApp({ user: person, app: uniqueName(info, 'add') });
         await page.goto('/m2/orgs/me/locale');
-        await expect(page.getByText('Add order').filter({ visible: true }).first()).toBeVisible();
+        await expect(page.getByText('Bestellungen').filter({ visible: true }).first()).toBeVisible();
 
         // Act
         await page.getByRole('button', { name: 'Add a language' }).click();

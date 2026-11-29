@@ -42,6 +42,9 @@ export const M2_SAMPLE_USERS = Object.keys(M2_SAMPLE_PROFILES);
 /** The agent budgets the artboards show: $450 each, and buying more on */
 export const M2_SAMPLE_BUDGETS = { perUserTotal: 450, monthly: 100_000, canBuy: true } as const;
 
+/** Payments through a Stripe that is never called (no checkout is started), so the Buy buttons and S11's amounts show */
+export const M2_SAMPLE_PAYMENTS = { stripe: { secretKey: 'sk_test_m2_sample', webhookSecret: 'whsec_m2_sample', api: 'http://127.0.0.1:9' }, topUps: [10, 25, 50] } as const;
+
 /** The artboards' words for parts whose names are slugs */
 export const M2_SAMPLE_WORDS: Readonly<Record<string, string>> = {
     'orders-desk': 'Orders desk',
@@ -71,6 +74,8 @@ export interface M2Sample {
     readonly betaLab: { readonly id: string; readonly workspaceId: string };
     readonly harborCo: { readonly id: string; readonly workspaceId: string };
     readonly inviteId: string;
+    /** What waits for Avery (S13): Kim's share she opened and Harbor Co's invite; `setM2SampleWaiting` turns them off and on */
+    readonly waiting: { readonly grantId: string; readonly inviteId: string; readonly inviteExpires: Date };
     readonly apps: { readonly ordersDesk: string; readonly fieldLog: string; readonly lumenSite: string; readonly labNotes: string; readonly stockCount: string };
     readonly theme: string;
     readonly logic: string;
@@ -122,7 +127,7 @@ async function seed(magnetic: RunningMagnetic, db: Database, now: Date): Promise
     await member(northwind.id, users.dana, 'builder', days(90));
     await member(northwind.id, users.sam, 'member', days(30));
     await member(betaLab.id, users.avery, 'builder', days(60));
-    await magnetic.orgs.invite(users.avery, northwind.id, { email: 'lee@northwind.example', role: 'member' });
+    await magnetic.orgs.invite(users.avery, northwind.id, { email: 'lee.tran@northwind.example', role: 'member' });
     const invite = await magnetic.orgs.invite(users.hana, harborCo.id, { email: M2_SAMPLE_PROFILES.avery.email, role: 'builder' });
     await magnetic.policies.set(users.avery, northwind.id, { monthlyBudget: 500 });
     await magnetic.domains.add(users.avery, northwind.id, 'northwind.example');
@@ -171,17 +176,18 @@ async function seed(magnetic: RunningMagnetic, db: Database, now: Date): Promise
     const labRun = toolsOf(createStateUiTools(await magnetic.workspaces.get(betaLab.workspaceId)));
     const labNotes = await simpleApp(labRun, 'lab-notes', 'Lab notes', undefined, {}, {}, [['home', 'Lab notes']]);
     await magnetic.access.recordCreated(users.rio, betaLab.workspaceId, labNotes);
+    // Avery edits it, so Beta lab shows one app (S1)
+    await magnetic.access.set(users.rio, betaLab.workspaceId, labNotes, { kind: 'user', id: users.avery }, 'edit');
     const kimRun = toolsOf(createStateUiTools(await magnetic.workspaces.get(users.kim)));
     const stockCount = await simpleApp(kimRun, 'stock-count', 'Stock count', undefined, {}, {}, [['home', 'Stock count']]);
     const grant = await magnetic.grants.create(users.kim, { id: stockCount, name: 'stock-count' }, 'use', users.kim);
     await magnetic.grants.join(grant.id, users.avery);
-    await db.query('UPDATE permission SET made_at = $2 WHERE id::text = $1', [grant.id, days(1)]).catch(() => undefined);
+    await db.query('UPDATE permission SET created_at = $2 WHERE id::text = $1', [grant.id, days(1)]).catch(() => undefined);
 
-    // Avery's instances of Northwind's apps (S10) and her persona records
-    await instance(db, users.avery, northwind.workspaceId, ordersDesk, { route: { screen: 'order-detail' }, filters: { status: 'open' }, drafts: { d1: { kind: 'order' } }, language: 'de', mode: 'dark', data: { clerk: { me: { name: 'Avery', role: 'Clerk' } } } }, hours(1));
+    // Avery's instances of Northwind's apps (S10: three) and her persona records
+    await instance(db, users.avery, northwind.workspaceId, ordersDesk, { route: { screen: 'order-detail', params: { order: '#1042' } }, filters: { status: 'open' }, drafts: { d1: { kind: 'order' } }, language: 'de', mode: 'dark', data: { clerk: { me: { name: 'Avery', role: 'Clerk' } } } }, hours(1));
     await instance(db, users.avery, northwind.workspaceId, fieldLog, { route: { screen: 'home' }, data: { clerk: { me: { name: 'Avery', role: 'Clerk' } } } }, days(7));
     await instance(db, users.avery, northwind.workspaceId, lumenSite, {}, days(10));
-    await instance(db, users.avery, betaLab.workspaceId, labNotes, { data: { tester: { me: { name: 'Avery', role: 'Tester' } } } }, days(4));
 
     // Agent use this month and the $50 Avery bought
     await spend(db, now, users, { northwind: northwind.workspaceId, betaLab: betaLab.workspaceId }, { ordersDesk, fieldLog, lumenSite, labNotes });
@@ -209,7 +215,17 @@ async function seed(magnetic: RunningMagnetic, db: Database, now: Date): Promise
         Phone: `${org}`,
         Phone2: `${app}/screens/home?node=stats.open`
     };
-    return { users, northwind, betaLab, harborCo, inviteId: invite.id, apps: { ordersDesk, fieldLog, lumenSite, labNotes, stockCount }, theme, logic, urls };
+    const inviteExpires = (await db.query<{ expires_at: Date }>('SELECT expires_at FROM org_invite WHERE id::text = $1', [invite.id])).rows[0]?.expires_at ?? days(-7);
+    return { users, northwind, betaLab, harborCo, inviteId: invite.id, waiting: { grantId: grant.id, inviteId: invite.id, inviteExpires }, apps: { ordersDesk, fieldLog, lumenSite, labNotes, stockCount }, theme, logic, urls };
+}
+
+/**
+ * Turns what waits for Avery on or off: Kim's share she opened (its `opened` permission revoked or not) and Harbor Co's
+ * invite (expired or not). S13 shows them; S1 and the other screens show Avery with nothing waiting
+ */
+export async function setM2SampleWaiting(db: Database, sample: M2Sample, on: boolean): Promise<void> {
+    await db.query(`UPDATE permission SET revoked_at = ${on ? 'NULL' : 'now()'} WHERE parent::text = $1 AND kind = 'opened'`, [sample.waiting.grantId]);
+    await db.query('UPDATE org_invite SET expires_at = $2 WHERE id::text = $1', [sample.waiting.inviteId, on ? sample.waiting.inviteExpires : new Date(Date.now() - 86_400_000)]);
 }
 
 /** Runs a workspace's tools: answers a tool's body, or throws its error */
@@ -237,14 +253,19 @@ async function harbor(run: Run): Promise<string> {
         'color.text.base': '#1b2733',
         'color.text.muted': '#5b6673',
         'color.border.base': '#e3ded2',
+        'color.border.strong': '#c9d3df',
+        'density.factor': '1',
         'text.heading.family': "'Space Grotesk', sans-serif",
         'text.title.family': "'Space Grotesk', sans-serif",
         'text.body.family': 'Inter, sans-serif',
         'radius.md': '10px'
     };
-    const dark: Record<string, string> = { 'color.surface.base': '#14202c', 'color.surface.raised': '#1b2a3a', 'color.text.base': '#eef2f6', 'color.accent.base': '#4cc2b5' };
+    // S5's dark preview (Lumen site): surface, header, cards, their edges and the third bar
+    const dark: Record<string, string> = { 'color.neutral.base': '#0a1828', 'color.surface.base': '#0f2238', 'color.surface.raised': '#183453', 'color.border.base': '#24486e', 'color.border.strong': '#4a6a8e', 'color.text.base': '#eef2f6', 'color.accent.base': '#4cc2b5' };
     const operations = [
         ...Object.entries(light).map(([path, value]) => ({ op: 'set', path, value })),
+        // The preset's own light mode sets accent, surface and text, and a mode's own value wins over the base
+        ...Object.entries(light).filter(([path]) => /^color\.(accent|surface|text)\./.test(path)).map(([path, value]) => ({ op: 'set', path, value, overlay: 'light' })),
         ...Object.entries(dark).map(([path, value]) => ({ op: 'set', path, value, overlay: 'dark' }))
     ];
     await writeTheme(run, name, read['revision'], operations);
@@ -309,7 +330,7 @@ async function orderRules(run: Run): Promise<string> {
         initial: 'new',
         transitions: [
             { from: 'new', when: on('pay'), to: 'paid' },
-            { from: 'paid', when: { ...on('pack'), if: 'order.items.length > 0' }, do: [{ command: 'set', target: '$.data.order.packedAt', value: 'now' }], to: 'packed' },
+            { from: 'paid', when: { ...on('pack'), if: 'order.items.length > 0 && !order.held' }, do: [{ command: 'set', target: '$.data.order.packedAt', value: 'now' }], to: 'packed' },
             { from: 'packed', when: on('ship'), to: 'shipped' },
             { from: 'new', when: on('cancel'), to: 'cancelled' },
             { from: 'paid', when: on('cancel'), to: 'cancelled' }
@@ -317,9 +338,8 @@ async function orderRules(run: Run): Promise<string> {
     };
     const rules: Record<string, unknown> = {
         late: { when: { path: '$.data.order.status', is: 'paid' }, do: [{ command: 'set', target: '$.data.order.late', value: true }] },
-        manager: { when: { path: '$.data.order.total' }, do: [{ command: 'set', target: '$.data.order.needsManager', value: true }] },
-        freight: { when: { path: '$.data.order.address' }, do: [{ command: 'set', target: '$.data.order.rate', value: 'freight' }] },
-        weekly: { when: { path: '$.data.order.status' }, do: [{ command: 'set', target: '$.data.order.counted', value: true }] }
+        manager: { when: { path: '$.data.order.total', if: 'order.total > 500' }, do: [{ command: 'set', target: '$.data.order.needsManager', value: true }] },
+        freight: { when: { path: '$.data.order.address' }, do: [{ command: 'set', target: '$.data.order.rate', value: 'freight' }] }
     };
     const table = {
         inputs: { region: { path: '$.data.order.region', values: ['north', 'south', '*'] }, weight: { path: '$.data.order.weight', breaks: [5, 20] } },

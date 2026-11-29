@@ -75,6 +75,7 @@ const MODEL: ModelOperations = [
     field('missingCount', 'number', 0),
     field('app', 'string', ''),
     field('allApps', 'boolean', true),
+    field('everyLit', 'boolean', false),
     field('chipApp', 'string', ''),
     field('chipName', 'string', ''),
     field('chipOn', 'boolean', false),
@@ -156,7 +157,6 @@ const column = (children: Json, gap: string, extra: Json = {}): Json => ({ compo
 
 /** The artboard's colours that are not the theme's: a chip's edges, the lavender and teal tags, a missing text's amber edge */
 const C = {
-    chipFill: '#1f2128',
     teal: '#7fd6cc',
     tealEdge: '#3b7f78',
     lavender: '#2e2a4f',
@@ -179,7 +179,7 @@ function chip(id: string, extra: Json, look: Json = {}): Json {
         '@id': id,
         ...extra,
         theme: {
-            color: { neutral: { soft: C.chipFill, base: '{color.text.base}' }, ...((look['color'] as Json | undefined) ?? {}) },
+            color: { neutral: { soft: '{color.surface.raised}', base: '{color.text.base}' }, ...((look['color'] as Json | undefined) ?? {}) },
             chip: { weight: '400', selected: { fill: C.lavender, color: '{color.text.base}', edge: '{color.accent.base}', weight: '600' }, ...((look['chip'] as Json | undefined) ?? {}) },
             text: { label: { leading: '1.2083' } },
             size: { control: { sm: '35.34px' } },
@@ -205,19 +205,29 @@ function filters(): Json {
                 ...hiddenBy(`${D}.noChip`),
                 children: { line: { component: 'divider', orientation: 'vertical' } }
             },
-            everyApp: chip('everyApp', { _text: t('m2.locale.everyApp'), '<-selected': `${D}.allApps`, ...hiddenBy(`${D}.noChip`) }),
+            everyApp: chip('everyApp', { _text: t('m2.locale.everyApp'), '<-selected': `${D}.everyLit`, ...hiddenBy(`${D}.noChip`) }),
             chipApp: chip('chipApp', { '<-_text': `${D}.chipName`, '<-selected': `${D}.chipOn`, ...hiddenBy(`${D}.noChip`) }),
             spacer: SPACER,
             missing: chip('missing', { tone: 'warning', _text: t('m2.locale.missing'), '<-count': `${D}.missingCount`, '<-selected': `${D}.missing` }, { chip: { edge: C.amberEdge } })
         },
         '8px',
-        { placement: { x: wide('16px', '32px'), y: '20px', width: wide('calc(100% - 32px)', 'calc(100% - 64px)'), height: '36px' }, layout: { type: 'row', gap: 'sm', align: 'center', wrap: false } }
+        // On a phone the chips wrap to a second line, and a third (a long app name) scrolls inside the two
+        { scroll: true, placement: { x: wide('16px', '32px'), y: narrow('14px', '20px'), width: wide('calc(100% - 32px)', 'calc(100% - 64px)'), height: narrow('70px', '36px') }, layout: { type: 'row', gap: 'sm', align: 'center', wrap: true } }
     );
 }
 
 /** The x of a column of the table, past the first: 14px in, 12px apart, the columns 1.1fr 1fr 1fr 1fr */
 const COLUMN_X = ['14px', 'calc(26px + (100% - 64px) * 0.26829)', 'calc(38px + (100% - 64px) * 0.51220)', 'calc(50px + (100% - 64px) * 0.75610)'] as const;
 const COLUMN_WIDTH = 'calc((100% - 64px) * 0.24390)';
+/**
+ * On a phone the table is the list form (artboard Phone): a row is its kind over where it shows, 14px and 13px, 68px
+ * tall, with the missing tag and a chevron at the end. The desktop's columns move past the row's end (it clips), and
+ * the phone's parts sit past it on a desktop
+ */
+/** A row's height: 55px, 68px on a phone (the row's own box has no height, its parts are placed, so the bar takes this) */
+const ROW_HEIGHT = narrow('68px', '55px');
+const deskOnly = (x: string): string => narrow('200%', x);
+const phoneOnly = (x: string): string => wide(x, '200%');
 
 /** A layer tag (S7): 10.5px 600, 6px in, 4px corners */
 function tag(extra: Json, look: Json = {}): Json {
@@ -245,7 +255,7 @@ function missingPill(hidden: string, extra: Json = {}): Json {
 function tableRow(): Json {
     const at = (x: string, y: string, node: Json, width?: string): Json => ({ ...node, placement: { x, y, ...(width !== undefined && { width }) } });
     const cell = (n: number, value: string, missing: string, present: string): Json =>
-        at(COLUMN_X[n] as string, '11px', {
+        at(deskOnly(COLUMN_X[n] as string), '11px', {
             component: 'panel',
             padding: 'none',
             layout: { type: 'row', gap: 'none', align: 'start' },
@@ -256,12 +266,12 @@ function tableRow(): Json {
         padding: 'none',
         layout: { type: 'adhoc' },
         children: {
-            bar: { component: 'panel', padding: 'none', elevation: 'raised', '<-hidden': '$row.notSelected', theme: { color: { surface: { raised: '{color.accent.base}' } }, elevation: { raised: { shadow: 'none' } }, panel: { radius: '0px' } }, placement: { x: '0px', y: '0px', width: '3px', bottom: '0px' } },
+            bar: { component: 'panel', padding: 'none', elevation: 'raised', '<-hidden': '$row.notSelected', theme: { color: { surface: { raised: '{color.accent.base}' } }, elevation: { raised: { shadow: 'none' } }, panel: { radius: '0px' } }, placement: { x: '0px', y: '0px', width: '3px', height: ROW_HEIGHT } },
             rule: { component: 'divider', placement: { x: '0px', y: '0px', width: '100%', height: '1px' } },
-            kind: at('14px', '11px', coded('$row', '$row.component', 'kind', KIND_WORDS, { textRole: 'label', theme: { text: { label: { leading: '1.3077' } } } })),
+            kind: at('14px', narrow('12px', '11px'), coded('$row', '$row.component', 'kind', KIND_WORDS, { textRole: 'label', theme: { text: { label: { size: narrow('14px', '13px'), leading: '1.3077' } } } })),
             meta: at(
                 '14px',
-                '30px',
+                narrow('32px', '30px'),
                 line(
                     {
                         app: tag({ tone: 'accent', _text: t('m2.locale.tag.app'), '<-hidden': '$row.layerNot_app' }, { color: { accent: { soft: C.lavender, base: C.lavenderText } } }),
@@ -283,19 +293,21 @@ function tableRow(): Json {
                         apps: line({ count: text('$row.uses'), words: countWord('$row', 'uses', t('m2.board.app'), t('m2.board.apps')) }, '4px', { '<-hidden': '$row.whereNot_apps' })
                     },
                     '6px',
-                    { theme: { space: { gap: { sm: '6px' } }, text: { body: { size: '11.5px', leading: '1.3043' } }, color: { text: { base: '{color.text.muted}' } } } }
+                    { theme: { space: { gap: { sm: '6px' } }, text: { body: { size: narrow('13px', '11.5px'), leading: '1.3043' } }, color: { text: { base: '{color.text.muted}' } } } }
                 )
             ),
-            source: at(COLUMN_X[1], '11px', text('$row.source'), COLUMN_WIDTH),
+            source: at(deskOnly(COLUMN_X[1]), '11px', text('$row.source'), COLUMN_WIDTH),
             lang1: cell(2, '$row.v1', '$row.miss1', '$row.has1'),
-            lang2: cell(3, '$row.v2', '$row.miss2', '$row.has2')
+            lang2: cell(3, '$row.v2', '$row.miss2', '$row.has2'),
+            phoneMissing: at(phoneOnly('calc(100% - 100px)'), '22px', missingPill('$row.has1')),
+            chevron: at(phoneOnly('calc(100% - 26px)'), '23px', words('›', { muted: true }))
         }
     };
 }
 
 /** A column's heading: words, then " · " and a second part */
 function headCell(n: number, children: Json): Json {
-    return { ...line(children), placement: { x: COLUMN_X[n], y: '12px', width: COLUMN_WIDTH } };
+    return { ...line(children), placement: { x: deskOnly(COLUMN_X[n] as string), y: '12px', width: COLUMN_WIDTH } };
 }
 
 /** The table (S7): a card 14px round with the column headings, then a row a text (55px), the selected one violet */
@@ -307,7 +319,7 @@ function table(): Json {
         bordered: true,
         elevation: 'raised',
         theme: { ...PANEL_BORDERS, panel: { radius: '14px', border: { width: '{border.width.thin}' } }, elevation: { raised: { shadow: 'none' } }, color: { surface: { base: 'transparent' } } },
-        placement: { x: wide('16px', '32px'), y: '68px', width: wide('calc(100% - 32px)', 'calc(100% - 64px)'), bottom: wide('0px', '112px') },
+        placement: { x: wide('16px', '32px'), y: narrow('94px', '68px'), width: wide('calc(100% - 32px)', 'calc(100% - 64px)'), bottom: wide('0px', '112px') },
         layout: { type: 'adhoc', clip: true },
         children: {
             head: {
@@ -315,11 +327,13 @@ function table(): Json {
                 padding: 'none',
                 theme: { text: { caption: { leading: '1.2083' } } },
                 placement: { x: '0px', y: '0px', width: '100%', height: '38.5px' },
-                layout: { type: 'adhoc' },
+                layout: { type: 'adhoc', clip: true },
                 children: {
                     text: { ...words(t('m2.locale.column.text'), { textRole: 'caption', caps: true, muted: true }), placement: { x: COLUMN_X[0], y: '12px' } },
                     source: headCell(1, { name: text(`${D}.sourceName`, { textRole: 'caption', caps: true, muted: true }), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), source: words(t('m2.locale.source'), { textRole: 'caption', caps: true, muted: true }) }),
                     lang1: { ...headCell(2, { name: text(`${D}.lang1.name`, { textRole: 'caption', caps: true, muted: true }), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), percent: { ...percent('lang1'), theme: { space: { gap: { sm: '0px' } } } } }), ...hiddenBy(`${D}.noLang1`) },
+                    // On a phone the first language's heading sits over the missing tags
+                    phoneLang: { ...line({ name: text(`${D}.lang1.name`, { textRole: 'caption', caps: true, muted: true }), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), percent: percent('lang1') }), placement: { x: phoneOnly('calc(100% - 132px)'), y: '12px', width: '118px' }, ...hiddenBy(`${D}.noLang1`) },
                     lang2: { ...headCell(3, { name: text(`${D}.lang2.name`, { textRole: 'caption', caps: true, muted: true }), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), percent: { ...percent('lang2'), theme: { space: { gap: { sm: '0px' } } } } }), ...hiddenBy(`${D}.noLang2`) }
                 }
             },
@@ -328,7 +342,7 @@ function table(): Json {
                 key: 'id',
                 selectable: 'single',
                 placement: { x: '0px', y: '38.5px', width: '100%', bottom: '0px' },
-                theme: { recordlist: { row: '55px' }, space: { inset: { md: '0px' } }, color: { surface: { sunken: '{color.accent.soft}' } }, text: { body: { size: '13px', leading: '1.3077' } } },
+                theme: { recordlist: { row: ROW_HEIGHT }, space: { inset: { md: '0px' } }, color: { surface: { sunken: '{color.accent.soft}' } }, text: { body: { size: '13px', leading: '1.3077' } } },
                 '<-items': `${D}.rows`,
                 '<-selected': `${D}.selected`,
                 _empty: t('m2.locale.noRows'),
@@ -474,7 +488,8 @@ function panel(): Json {
                             }),
                             line(
                                 {
-                                    only: words(t('m2.locale.onlyApp'), caption({ '<-hidden': `${P}.layerNot_app` })),
+                                    only: words(t('m2.locale.onlyApp'), caption({ '<-hidden': `${P}.noOnly` })),
+                                    share: { component: 'button', variant: 'link', size: 'sm', _title: t('m2.locale.share'), '@id': 'share', ...hiddenBy(`${P}.noShare`) },
                                     uses: line({ count: text(`${P}.uses`, caption()), words: countWord(P, 'uses', t('m2.board.app'), t('m2.board.apps'), caption()) }, '4px', { '<-hidden': `${P}.layerNot_owner` })
                                 },
                                 '0px'
@@ -496,8 +511,7 @@ function panel(): Json {
                 actions: foot(
                     { component: 'button', variant: 'solid', _title: t('m2.locale.save'), '@id': 'saveHere', ...hiddenBy(`${P}.noSaveHere`) },
                     { component: 'button', _title: t('m2.locale.ask'), '@id': 'askAgent', ...hiddenBy(`${P}.noAsk`) }
-                ),
-                share: { component: 'button', variant: 'link', _title: t('m2.locale.share'), '@id': 'share', ...hiddenBy(`${P}.noShare`) }
+                )
             }
         }
     }, { placement: { grow: 1 } });

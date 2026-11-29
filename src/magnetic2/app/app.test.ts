@@ -67,18 +67,25 @@ describe("magnetic2's app group", () => {
         expect(APP_GROUP.pages.map((page) => page.spec.name)).toEqual([M2_PAGES.app.name, M2_PAGES.screen.name, M2_PAGES.appSettings.name, M2_PAGES.turn.name]);
     }, 180_000);
 
-    it("should answer the app's board with its screens, the start screen marked, a card to add one and its locale", async () => {
+    it("should answer the app's board as its frame of screens, the start screen marked, a card to add one, the flow and its locale under it", async () => {
         // Act
         const { status, body } = await get(`/m2/api/app/${appId}/board`);
         const other = await get(`/m2/api/app/${appId}/board`, bob);
 
         // Assert
         expect(status).toBe(200);
-        const nodes = (body['board'] as { nodes: Json[] }).nodes;
-        expect(nodes.map((node) => node['id'])).toEqual(expect.arrayContaining([`app:${appId}`, 'branch:screens', 'screen:home', 'screen:settings', 'add:screen', 'branch:parts', 'locale:app']));
-        expect(nodes.find((node) => node['id'] === 'screen:home')).toMatchObject({ notStart: false, kind: 'plain' });
-        expect(nodes.find((node) => node['id'] === 'screen:settings')).toMatchObject({ notStart: true });
-        expect(nodes.find((node) => node['id'] === 'add:screen')).toMatchObject({ kind: 'ghost' });
+        const board = body['board'] as { nodes: Json[]; list: Json[]; links: Json[] };
+        const at = (id: string): Json | undefined => board.nodes.find((node) => node['id'] === id);
+        expect(board.nodes.map((node) => node['id'])).toEqual([`app:${appId}`, 'screen:home', 'screen:settings', 'add:screen', 'locale:app']);
+        expect(at(`app:${appId}`)).toMatchObject({ lookNot_frame: false, x: 32, y: 32, w: 752, h: 288, screens: '2' });
+        expect(at('screen:home')).toMatchObject({ lookNot_start: false, x: 64, y: 96, w: 160, h: 112 });
+        expect(at('screen:settings')).toMatchObject({ lookNot_screen: false, x: 288, y: 96 });
+        expect(at('add:screen')).toMatchObject({ lookNot_add: false, x: 512 });
+        expect(at('locale:app')).toMatchObject({ lookNot_part: false, isLocale: true, x: 32, y: 32 + 288 + 72, w: 176, h: 64 });
+        expect(board.links).toEqual(expect.arrayContaining([{ from: 'screen:home', to: 'screen:settings', kind: 'tree' }, { from: 'locale:app', to: `app:${appId}`, kind: 'shared' }]));
+        // The phone's list keeps the branches
+        expect(board.list.map((node) => node['id'])).toEqual(expect.arrayContaining(['branch:screens', 'branch:parts']));
+        expect(board.list.find((node) => node['id'] === 'screen:home')).toMatchObject({ notStart: false, kind: 'plain' });
         expect(body['record']).toMatchObject({ title: 'orders', screenCount: '2', screensMany: true, notPersonal: false, noEdit: false });
         expect((body['board'] as { details: Record<string, { href: string }> }).details['screen:home']?.href).toBe(`/m2/orgs/me/apps/${appId}/screens/home`);
         expect(other.status).toBe(404);

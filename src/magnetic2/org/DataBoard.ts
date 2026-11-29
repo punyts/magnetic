@@ -145,7 +145,7 @@ const page = orgBoardPage({
     cards: {
         looks: {
             root: { units: [['ownsData']] },
-            branch: { units: [['shape'], ['record']], types: ['models', 'datasets', 'connections'] },
+            branch: { units: [['shape', 'service'], ['record']], types: ['models', 'datasets', 'connections'] },
             leaf: { units: [['wModel', 'wConnection'], ['field', 'call']] },
             shared: { units: [[]] },
             label: { units: [['recordsOf']] }

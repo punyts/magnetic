@@ -3,10 +3,10 @@ import type { User } from '../../accounts/Accounts.js';
 import { ORG_ROLES } from '../../orgs/Orgs.js';
 import type { Membership } from '../../orgs/Orgs.js';
 import type { Preferences } from '../../prefs/Preferences.js';
-import { choiceFlags } from '../board/words.js';
+import { choiceFlags, nameWords } from '../board/words.js';
 import { m2TextsOf } from '../texts.js';
 import type { M2Context } from '../types.js';
-import { FRAME_LEVEL_CODES } from './FramePage.js';
+import { ASK_LEVELS, FRAME_LEVEL_CODES } from './FramePage.js';
 import { M2_QUERY, M2_QUERY_VALUE_MAX, matchM2Path, m2Url } from '../urls.js';
 import type { M2PageInfo, M2PageKey, M2Params } from '../urls.js';
 
@@ -151,8 +151,8 @@ export function crumbsOf(key: M2PageKey, params: M2Params, org: Membership | und
         screen: screenTitle || (params.screen ?? ''),
         appSettings: w('settings'),
         turn: w('turn'),
-        theme: params.theme ?? '',
-        logic: params.logic ?? '',
+        theme: nameWords(params.theme ?? ''),
+        logic: nameWords(params.logic ?? ''),
         data: w('data'),
         locale: w('locale')
     };
@@ -178,7 +178,7 @@ export function crumbFlags(key: M2PageKey, params: M2Params, org: Membership | u
     const orgLast = !atPerson && !hasApp && !parts && !hasLevel;
     const appLast = hasApp && !hasLevel;
     return {
-        names: { org: org?.name ?? '', app: hasApp ? (appName ?? '') : '', level: key === 'screen' ? screenTitle || (params.screen ?? '') : key === 'theme' ? (params.theme ?? '') : key === 'logic' ? (params.logic ?? '') : '' },
+        names: { org: org?.name ?? '', app: hasApp ? (appName ?? '') : '', level: key === 'screen' ? screenTitle || (params.screen ?? '') : key === 'theme' ? nameWords(params.theme ?? '') : key === 'logic' ? nameWords(params.logic ?? '') : '' },
         ...choiceFlags('level', levelWords ? key : '', FRAME_LEVEL_CODES),
         cYouLink: key !== 'yourData',
         cYouLast: key !== 'you',
@@ -281,6 +281,12 @@ function railOf(rail: { open: Record<string, unknown> | undefined; orgs: Record<
 /** The levels without an agent box (S8, S11, S12, S16) */
 const NO_AGENT: readonly M2PageKey[] = ['people', 'plan', 'signIn', 'appSettings'];
 
+/** Which ask the agent box shows: the level's own, else the app's, the org's or the person's */
+function askLevel(key: M2PageKey, hasApp: boolean, atPerson: boolean): string {
+    if ((ASK_LEVELS as readonly string[]).includes(key)) return key;
+    return hasApp ? 'app' : atPerson ? 'you' : 'org';
+}
+
 /** The initials of a name: its first two words' first letters, or a one-word name's first two letters */
 export function initialsOf(name: string): string {
     const words = name.trim().split(/\s+/).filter((word) => word !== '');
@@ -312,7 +318,13 @@ export async function frameOf(context: M2Context, user: User, found: Extract<M2F
         ),
         ...crumbFlags(where.key, where.params, org, appName, where.screenTitle),
         words: { you: words['m2.frame.agent.you'], agent: words['m2.frame.agent.name'], done: words['m2.frame.agent.done'] },
-        person: { name: user.name, initials: initialsOf(user.name), picture: user.picture ?? '' },
+        // `mark` is the initials as words, so the rail's avatar draws both letters of a one-word name
+        person: { name: user.name, initials: initialsOf(user.name), mark: Array.from(initialsOf(user.name)).join(' '), picture: user.picture ?? '' },
+        ...choiceFlags('ask', askLevel(where.key, hasApp, atPerson), ASK_LEVELS),
+        cYouPhone: atPerson,
+        atScreen: where.key === 'screen',
+        noScreenBar: where.key !== 'screen',
+        findShut: true,
         ...railOf(await railOrgs(context, memberships, where)),
         atPerson,
         meter: meter ?? { value: 0, max: 0, spent: '', limit: '', resets: '' },

@@ -80,7 +80,7 @@ const SPECIMEN: Json = box(
 const PREVIEW_W = 314;
 const PREVIEW_H = 130.27;
 
-/** An app's screen in miniature in the theme's colours: its surface, a header, three cards with a bar each */
+/** An app's screen in miniature in the theme's colours (artboard S5): its surface, a header, three cards with a bar each */
 function preview(): Json {
     const cardW = (PREVIEW_W - 20 - 16) / 3;
     const cardH = PREVIEW_H - 22 - 20;
@@ -93,12 +93,33 @@ function preview(): Json {
             ];
         })
     );
-    return drawing(PREVIEW_W, PREVIEW_H, m2En('m2.parts.theme.preview'), {
-        surface: { component: 'rect', x: 0, y: 0, width: PREVIEW_W, height: PREVIEW_H, radius: 8, '<-fill': '$row.preview.surface' },
-        header: { component: 'path', d: `M0 22 V8 A8 8 0 0 1 8 0 H${PREVIEW_W - 8} A8 8 0 0 1 ${PREVIEW_W} 8 V22 Z`, '<-fill': '$row.preview.header' },
-        ...cards
-    });
+    return {
+        component: 'drawGroup',
+        x: 0,
+        '<-y': '$row.top',
+        children: {
+            surface: { component: 'rect', x: 0, y: 0, width: PREVIEW_W, height: PREVIEW_H, radius: 8, '<-fill': '$row.preview.surface' },
+            header: { component: 'path', d: `M0 22 V8 A8 8 0 0 1 8 0 H${PREVIEW_W - 8} A8 8 0 0 1 ${PREVIEW_W} 8 V22 Z`, '<-fill': '$row.preview.header' },
+            ...cards
+        }
+    };
 }
+
+/** Where the previews sit on the board: inside each app card, past its 1px border, 10px padding and head */
+const PREVIEW_X = 452;
+
+/**
+ * The previews of the app cards, one drawing over the cards' preview places with a copy for each card (`top` is the
+ * card's preview's top in the board's pixels). A drawing inside a list row does not get its `$row` links, so the
+ * previews are drawn here, over the list, the way the lines are, and let a press through to the card under them
+ */
+const PREVIEWS: Json = drawing(
+    PREVIEW_W,
+    844,
+    m2En('m2.parts.theme.preview'),
+    { previews: { component: 'drawRepeat', '<-records': `${D}.appCards`, row: preview() } },
+    { viewBox: { x: 0, y: 0, width: PREVIEW_W, height: 844 }, passThrough: true, placement: { x: wide('-9999px', `${PREVIEW_X}px`), y: '0px', width: `${PREVIEW_W}px` } }
+);
 
 /** The apps that use the theme, a card each with its preview, 208px apart from the board's top */
 const APPS: Json = {
@@ -113,7 +134,7 @@ const APPS: Json = {
             { fill: CARD_FILL, border: EDGE, radius: 12, padding: '10px', selected: '#221f3a', selectedBorder: VIOLET },
             flow('column', 8, {
                 head: flow('row', 0, { title: show('$row.title', { size: 13, weight: 700 }), gap: SPACER, modes: show('$row.modes', { size: 12, color: MUTED }) }),
-                preview: preview()
+                preview: { component: 'panel', padding: 'none', layout: { type: 'column', gap: 'none' }, placement: { height: `${PREVIEW_H}px` }, children: {} }
             }),
             { interactive: true, '<-selected': '$row.selected', '@id': 'appCard', placement: { height: '176px' } }
         )
@@ -412,7 +433,7 @@ export function themePage(): M2Page {
     const board = partsBoardPage({
         info: INFO,
         title: `Magnetic 2: ${m2En('m2.parts.theme.title')}`,
-        board: { wires: WIRES, toggle: TOGGLE, specimen: SPECIMEN, apps: APPS },
+        board: { wires: WIRES, toggle: TOGGLE, specimen: SPECIMEN, apps: APPS, previews: PREVIEWS },
         panel: PANEL,
         phoneY: '276px',
         hearing: HEARING,
