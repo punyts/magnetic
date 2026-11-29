@@ -1334,7 +1334,8 @@ async function loadTheme(name) {
         }
         return row;
     });
-    themeRows = new Map(tokens.map((row) => [row.id, row]));
+    // Copies: the page writes a field typed into the record it was given, which would leave nothing to compare with
+    themeRows = new Map(tokens.map((row) => [row.id, { ...row }]));
     pageWrite({ ...fields, specimens, tokens, notShared: !locked, sharedText: locked ? fill(T['views.sharedTheme'], { apps: theme.usedBy.join(', ') }) : '' });
 }
 

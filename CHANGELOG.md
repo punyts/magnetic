@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: a token value typed in the Theme view is saved.** The page writes a field's value into the record it was
+  given, and `themeRows` held those same records, so the record that came back matched what it was compared with and
+  nothing was written. `loadTheme` in `src/http/views.ts` keeps copies. Test: `e2e/views.spec.ts` ("the Theme view
+  makes a theme and edits a token's value in one mode", which failed at both sizes).
 - **Fix: a token set for all modes in the Theme view shows in every mode the theme writes.** Since the runtime lays a
   mode's own value over the base, a base value written for all modes was hidden wherever the theme's own light or dark
   set the token (every preset does for the accent), so the app did not change and no contrast notice came.
