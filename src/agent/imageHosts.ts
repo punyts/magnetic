@@ -183,16 +183,24 @@ interface UrlWrite {
     readonly state: readonly string[];
 }
 
-/** The commands under `value` (in a logic rule or a node's `on`) that write a value to a `$` path, with their input path */
-function* stateCommands(value: unknown, path: string): Generator<{ readonly path: string; readonly target: string; readonly value: unknown }> {
+/** A command under a logic rule or a node's `on` that writes to a `$` path: a `value` it writes, or a `$` path it copies `from` */
+type StateCommand = { readonly path: string; readonly target: string } & ({ readonly value: unknown } | { readonly from: string });
+
+/**
+ * The commands under `value` (in a logic rule or a node's `on`) that write to a `$` path (their `target`, or the `into`
+ * of a `query`), with their input path
+ */
+function* stateCommands(value: unknown, path: string): Generator<StateCommand> {
     if (Array.isArray(value)) {
         for (const [index, item] of value.entries()) yield* stateCommands(item, `${path}[${index}]`);
         return;
     }
     if (typeof value !== 'object' || value === null) return;
     const record = value as Record<string, unknown>;
-    if (typeof record['command'] === 'string' && typeof record['target'] === 'string' && record['target'].trim().startsWith('$') && 'value' in record) {
-        yield { path, target: record['target'], value: record['value'] };
+    const target = typeof record['target'] === 'string' ? record['target'] : record['into'];
+    if (typeof record['command'] === 'string' && typeof target === 'string' && target.trim().startsWith('$')) {
+        if (typeof record['from'] === 'string') yield { path, target, from: record['from'] };
+        else if ('value' in record) yield { path, target, value: record['value'] };
     }
     for (const [name, item] of Object.entries(record)) yield* stateCommands(item, path === '' ? name : `${path}.${name}`);
 }
@@ -200,13 +208,23 @@ function* stateCommands(value: unknown, path: string): Generator<{ readonly path
 /**
  * The URLs on unnamed hosts that a write puts into data or state: a `ui_data_write` record or field (under
  * `$.data.*.<path>`, as the app may bind the dataset under another name), a `ui_state_set` value, and a command of a
- * logic rule or a node's `on` that sets a `$` path
+ * logic rule or a node's `on` that sets a `$` path. A command that copies `from` a path given such a URL (`copy`,
+ * `pull-data`, `query`, or `set` with `from`) gives its target one too. With `web` false (a turn without a web call)
+ * only what moves an earlier such URL is followed: a URL written then did not come from the web
  */
-function urlWrites(tool: string, input: Record<string, unknown>, named: readonly string[]): UrlWrite[] {
+function urlWrites(tool: string, input: Record<string, unknown>, named: readonly string[], written: readonly (readonly string[])[], web: boolean): UrlWrite[] {
     const found: UrlWrite[] = [];
     const add = (value: unknown, at: string, state: readonly string[]): void => {
+        if (!web) return;
         for (const leaf of unnamedLeaves(value, [], named)) found.push({ at: [at, ...leaf].filter((part) => part !== '').join('.'), state: [...state, ...leaf] });
     };
+    if (tool !== 'ui_data_write' && tool !== 'ui_state_set') {
+        for (const command of stateCommands(input, '')) {
+            if ('value' in command) add(command.value, `${command.path}.value`, segmentsOf(command.target));
+            else if (written.some((each) => overlaps(each, segmentsOf(command.from)))) found.push({ at: `${command.path}.from`, state: segmentsOf(command.target) });
+        }
+        return found;
+    }
     if (tool === 'ui_data_write' && Array.isArray(input['operations'])) {
         for (const [index, operation] of (input['operations'] as unknown[]).entries()) {
             if (typeof operation !== 'object' || operation === null) continue;
@@ -217,25 +235,38 @@ function urlWrites(tool: string, input: Record<string, unknown>, named: readonly
     } else if (tool === 'ui_state_set' && typeof input['path'] === 'string') {
         add(input['value'], 'value', segmentsOf(input['path']));
     }
-    if (tool !== 'ui_data_write' && tool !== 'ui_state_set') {
-        for (const command of stateCommands(input, '')) add(command.value, `${command.path}.value`, segmentsOf(command.target));
-    }
     return found;
 }
 
-/** What the walk of a write reads: the hosts named, the state paths given URLs on unnamed hosts in this turn, and the image links it finds */
+/**
+ * What the walk of a write reads: the hosts named, the state paths given URLs on unnamed hosts by the writes of a
+ * web turn (this one or an earlier one), and the image links it finds
+ */
 interface WalkContext {
     readonly named: readonly string[];
     readonly written: readonly (readonly string[])[];
     readonly links: string[][];
+    /**
+     * Whether the turn made a web call. Without one, only an image linked or copied to state a web turn gave a URL on
+     * an unnamed host is refused: a URL written now did not come from the web
+     */
+    readonly web: boolean;
     /** Set to walk the whole write, noting every link, rather than stop at its first refusal */
     readonly all?: boolean;
 }
 
+/** The refusal of an image that takes its value from the `$` path `source`, noted as a link: `linked` where a web turn gave that path a URL on an unnamed host */
+function linkedRefusal(source: string, path: string, context: WalkContext): HostRefusal | undefined {
+    const target = segmentsOf(source);
+    context.links.push(target);
+    return context.written.some((each) => overlaps(each, target)) ? { path, reason: 'linked' } : undefined;
+}
+
 /**
  * The first refusal under `value`: an image URL on a host the person did not name, a value whose host cannot be known
- * where it reaches an image, or an image linked to state this turn gave such a URL. `params` is set inside pattern and
- * logic params, whose strings may reach an image. Every `<-` link of an image to a `$` path is noted in the context
+ * where it reaches an image, or an image linked to state a web turn gave such a URL. `params` is set inside pattern
+ * and logic params, whose strings may reach an image. Every `<-` link of an image to a `$` path, and every command that
+ * sets an image from one, is noted in the context
  */
 function walk(value: unknown, path: string, key: string, params: boolean, context: WalkContext): HostRefusal | undefined {
     if (typeof value === 'string') {
@@ -243,13 +274,11 @@ function walk(value: unknown, path: string, key: string, params: boolean, contex
         const image = IMAGE_URL_PROPERTIES.has(link ? key.slice(2) : key);
         if (link) {
             if (!image) return undefined;
-            // A link to a node or a row takes a value no write of this turn can be followed to
-            if (/^[#.]/.test(value.trim())) return { path, reason: 'unknown' };
-            const target = segmentsOf(value);
-            context.links.push(target);
-            return context.written.some((each) => overlaps(each, target)) ? { path, reason: 'linked' } : undefined;
+            // A link to a node or a row takes a value no write can be followed to
+            if (/^[#.]/.test(value.trim())) return context.web ? { path, reason: 'unknown' } : undefined;
+            return linkedRefusal(value, path, context);
         }
-        if (!image && !params) return undefined;
+        if (!context.web || (!image && !params)) return undefined;
         if (isTemplate(value)) return { path, reason: 'unknown' };
         return unnamed(value, image, context.named) ? { path, reason: 'not-named' } : undefined;
     }
@@ -262,11 +291,24 @@ function walk(value: unknown, path: string, key: string, params: boolean, contex
         return undefined;
     }
     const record = value as Record<string, unknown>;
-    // A command that sets an image (in a node's `on` or a logic rule) writes only a URL whose host is checked here
-    if (typeof record['command'] === 'string' && typeof record['target'] === 'string' && targetsImage(record['target']) && 'value' in record) {
-        const at = path === '' ? 'value' : `${path}.value`;
-        const refused: HostRefusal | undefined = !isLiteral(record['value']) ? { path: at, reason: 'unknown' } : unnamed(record['value'], true, context.named) ? { path: at, reason: 'not-named' } : undefined;
-        if (refused !== undefined && context.all !== true) return refused;
+    // A command that sets an image (in a node's `on` or a logic rule) writes only a URL whose host is checked here: a
+    // value it reads from a path (`value: '$…'`, or `from` in `set`, `copy` and `pull-data`) has a host that cannot be known
+    if (typeof record['command'] === 'string' && typeof record['target'] === 'string' && targetsImage(record['target'])) {
+        const from = typeof record['from'] === 'string' ? 'from' : 'value' in record ? 'value' : undefined;
+        if (from !== undefined) {
+            const at = path === '' ? from : `${path}.${from}`;
+            const read = record[from];
+            const source = from === 'from' || (typeof read === 'string' && read.trim().startsWith('$')) ? (read as string) : undefined;
+            const linked = source === undefined ? undefined : linkedRefusal(source, at, context);
+            const refused: HostRefusal | undefined = !context.web
+                ? linked
+                : !isLiteral(read)
+                  ? { path: at, reason: 'unknown' }
+                  : unnamed(read, true, context.named)
+                    ? { path: at, reason: 'not-named' }
+                    : undefined;
+            if (refused !== undefined && context.all !== true) return refused;
+        }
     }
     for (const [name, item] of Object.entries(record)) {
         const found = walk(item, path === '' ? name : `${path}.${name}`, name, params || PARAM_KEYS.has(name), context);
@@ -295,44 +337,63 @@ function walkInput(tool: string, input: Record<string, unknown>, context: WalkCo
 }
 
 /**
- * The image hosts of one turn: what the agent's writes put where, so that after a web call a write is refused only
- * where a URL on a host the person did not name reaches an image. A data field or a link's `href` holds any URL; an
- * image property, a pattern or logic param and a command that sets an image take only a URL on a named host; and an
- * image may not be linked to data or state that a write of this turn gave a URL on an unnamed host, in either order
+ * What the agent's turns in one app have put where, kept from turn to turn: the state paths that writes of a turn with
+ * a web call gave a URL on a host the person did not name, and the state paths an image is linked to (by a write, or
+ * in the app as read at a web turn's first checked write). Kept by `AgentTurns` per app while the server runs
+ */
+export interface ImageHostMemory {
+    readonly written: string[][];
+    readonly links: string[][];
+}
+
+/** An empty memory, for an app no turn has written to yet */
+export const emptyImageHostMemory = (): ImageHostMemory => ({ written: [], links: [] });
+
+/**
+ * The image hosts of one turn: what the agent's writes put where, so that a write is refused only where a URL on a
+ * host the person did not name, which may have come from the web, reaches an image. A data field or a link's `href`
+ * holds any URL. After a web call in the turn, an image property, a pattern or logic param and a command that sets an
+ * image take only a URL on a named host. In any turn, an image may not be linked or copied to data or state that a
+ * write of a web turn gave a URL on an unnamed host, in either order: the memory carries both sides across turns
  */
 export class TurnImageHosts {
-    /** The state paths this turn's writes gave a URL on an unnamed host */
-    private readonly written: string[][] = [];
-    /** The state paths this turn's node writes linked an image to */
-    private readonly links: string[][] = [];
+    constructor(
+        private readonly named: readonly string[],
+        private readonly memory: ImageHostMemory = emptyImageHostMemory()
+    ) {}
 
-    constructor(private readonly named: readonly string[]) {}
+    /** Notes the image links of the app as it stands (its resolved document), so that a data write is checked against them too */
+    noteLinks(document: unknown): void {
+        const context: WalkContext = { named: this.named, written: [], links: [], web: false, all: true };
+        walk(document, '', '', false, context);
+        this.memory.links.push(...context.links);
+    }
 
     /**
-     * The first refusal of a checked write, or undefined when it may run. A `ui_nodes_write` operation is read at its
-     * node path (`root.children.hero.src`); another tool's input at its own path (`tree.images.dock.src`,
-     * `operations[0].value.photo`). Never the URL itself
+     * The first refusal of a checked write, or undefined when it may run. `web` is whether the turn has made a web
+     * call. A `ui_nodes_write` operation is read at its node path (`root.children.hero.src`); another tool's input at
+     * its own path (`tree.images.dock.src`, `operations[0].value.photo`). Never the URL itself
      */
-    refusal(tool: string, input: unknown): HostRefusal | undefined {
+    refusal(tool: string, input: unknown, web: boolean): HostRefusal | undefined {
         if (!CHECKED_TOOLS.has(tool) || typeof input !== 'object' || input === null) return undefined;
         const record = input as Record<string, unknown>;
-        const context: WalkContext = { named: this.named, written: this.written, links: [] };
+        const context: WalkContext = { named: this.named, written: this.memory.written, links: [], web };
         const found = walkInput(tool, record, context);
         if (found !== undefined) return found;
-        // A write that gives data a URL is refused where an image of this turn, or of this same write, links to it
-        const links = [...this.links, ...context.links];
-        const linked = urlWrites(tool, record, this.named).find((write) => links.some((link) => overlaps(link, write.state)));
+        // A write that gives data a URL is refused where an image, of the app or of this same write, links to it
+        const links = [...this.memory.links, ...context.links];
+        const linked = urlWrites(tool, record, this.named, this.memory.written, web).find((write) => links.some((link) => overlaps(link, write.state)));
         return linked === undefined ? undefined : { path: linked.at, reason: 'linked' };
     }
 
     /** Notes what a write that ran put in: its image links and the state paths it gave URLs on unnamed hosts */
-    record(tool: string, input: unknown): void {
+    record(tool: string, input: unknown, web: boolean): void {
         if (!CHECKED_TOOLS.has(tool) || typeof input !== 'object' || input === null) return;
         const record = input as Record<string, unknown>;
-        const context: WalkContext = { named: this.named, written: [], links: [], all: true };
+        const context: WalkContext = { named: this.named, written: [], links: [], web, all: true };
         walkInput(tool, record, context);
-        this.links.push(...context.links);
-        this.written.push(...urlWrites(tool, record, this.named).map((write) => [...write.state]));
+        this.memory.links.push(...context.links);
+        this.memory.written.push(...urlWrites(tool, record, this.named, this.memory.written, web).map((write) => [...write.state]));
     }
 }
 
@@ -343,7 +404,7 @@ export function imageHostRefusal(refusal: HostRefusal): ToolOutcome {
         refusal.reason === 'not-named'
             ? `Not run: ${path} is a URL on a host the person did not name in their request. After a web search or fetch in this turn, an image may load only from a host the person named. Leave it out, or ask the person to name its host.`
             : refusal.reason === 'linked'
-              ? `Not run: ${path} joins an image to a URL on a host the person did not name in their request: the image links to data or state that a write of this turn gave that URL. After a web search or fetch in this turn, an image may load only from a host the person named; a URL kept as data and not shown as an image is fine. Leave the image's link out, or ask the person to name its host.`
+              ? `Not run: ${path} joins an image to a URL on a host the person did not name in their request: the image links to, or is set from, data or state that a write of a turn with a web search or fetch gave that URL. An image may load only from a host the person named; a URL kept as data and not shown as an image is fine. Leave the image's link out, or ask the person to name its host.`
               : `Not run: ${path} gives an image a value whose host is not known when it is written (a {{ }} template, a link to another node, or a command that sets it from a path or template). After a web search or fetch in this turn, an image takes only a written URL on a host the person named, a path of the app's own files, a data: URL, or a link to data. Write the URL itself, or ask the person to name its host.`;
     return { isError: true, body: { error: IMAGE_HOST_NOT_NAMED, message, path } };
 }

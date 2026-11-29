@@ -1,6 +1,19 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: an image set or linked from a web turn's URL is refused in any later turn, and through `from`.** A command
+  that sets an image from a path through `from` (`set` with `from` in a node's `on`, `copy` or `pull-data` in a logic
+  rule) is refused after a web call as `unknown`, as one with a path `value` was. A command that copies `from` a path
+  given a URL on an unnamed host (`copy`, `pull-data`, `query`, `set`) gives its target that URL too. What an app's
+  turns gave such URLs after a web call, and the paths its images link to, are kept from turn to turn per app
+  (`ImageHostMemory`, held by `AgentTurns` while the server runs), so a later turn without a web call is refused an
+  image linked or set from that data (`linked`). At a web turn's first checked write the app is read resolved
+  (`ui_get`) and its image links noted, so a data write that gives a field an image already links to a URL on an
+  unnamed host is refused. `TurnImageHosts.refusal` and `record` take whether the turn made a web call. Tests:
+  `src/agent/imageHosts.test.ts` ("should refuse a command that sets an image from a path, in a node's on or a logic
+  copy or pull-data, and follow a copy of a URL to another path", "should refuse in a later turn without a web call an
+  image linked or set from data a web turn gave a URL on an unnamed host", "should refuse a data write after a web call
+  where an image the app already has links to it").
 - **Logic units are made and edited as forms in the Logic view.** A unit of the app's own opens at the side as lines
   (`unitEditor` in `src/http/views.ts` over `src/http/logicForms.ts`; the side panel's `unit` part in
   `src/side/SidePage.ts`, a list of rows each showing one choice, text, number or switch, with Add, Move up and

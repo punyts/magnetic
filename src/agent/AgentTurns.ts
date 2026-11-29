@@ -7,7 +7,8 @@ import { msSince } from '../server/reporting.js';
 import { costOf } from './Budgets.js';
 import type { Budgets, TokenUsage } from './Budgets.js';
 import type { ChatEntry, Chats, ToolLine, TurnOutcome } from './Chats.js';
-import { TurnImageHosts, imageHostRefusal, namedHosts } from './imageHosts.js';
+import { CHECKED_TOOLS, TurnImageHosts, emptyImageHostMemory, imageHostRefusal, namedHosts } from './imageHosts.js';
+import type { ImageHostMemory } from './imageHosts.js';
 import { WEB_INSTRUCTIONS } from './instructions.js';
 import { describeWebResult, hostOf, NO_WEB, WEB_TOOL_NAMES, webErrorOf, webTools } from './webTools.js';
 import type { TurnWeb } from './webTools.js';
@@ -233,6 +234,8 @@ export class AgentTurns {
     /** The user whose turn works on each app now, by `<workspaceId>:<appId>` */
     private readonly busy = new Map<string, string>();
     private readonly finishing = new Set<Promise<void>>();
+    /** What each app's turns gave URLs on unnamed hosts after a web call, and linked images to, kept from turn to turn (docs/design/magnetic-agent-orchestration.md, decision 6) */
+    private readonly imageMemory = new Map<string, ImageHostMemory>();
     private readonly listeners = new Map<string, Set<(event: AgentEvent) => void>>();
     private readonly limits: TurnLimits;
 
@@ -384,8 +387,13 @@ export class AgentTurns {
         const webCalls = new Map<string, { readonly name: string; readonly summary: string; readonly host: string | undefined }>();
         const webSeen = new Set<string>();
         // The hosts the person named in this turn's request: after a web call, the only hosts an image may load from;
-        // the turn's writes are noted so that an image linked to data given a URL on another host is refused too
-        const imageHosts = new TurnImageHosts(namedHosts(text));
+        // the writes are noted, in this turn and the app's later ones, so that an image linked to data a web turn gave a
+        // URL on another host is refused too
+        let memory = this.imageMemory.get(app.id);
+        if (memory === undefined) this.imageMemory.set(app.id, (memory = emptyImageHostMemory()));
+        const imageHosts = new TurnImageHosts(namedHosts(text), memory);
+        // The app's own image links are read once, at the first checked write after a web call
+        let appLinksRead = false;
         const webDone = (id: string, ok: boolean, result: string): void => {
             const call = webCalls.get(id);
             if (call === undefined) return;
@@ -550,10 +558,17 @@ export class AgentTurns {
                     const toolStarted = performance.now();
                     // After a web call in this turn, a write whose image loads from a host the person did not name, or
                     // whose image's host cannot be known, is refused (docs/design/magnetic-agent-orchestration.md,
-                    // decision 6); reported by the tool's name only
-                    const refusedAt = webSeen.size > 0 ? imageHosts.refusal(use.name, use.input) : undefined;
+                    // decision 6); in any turn, one whose image links to data a web turn gave such a URL. Reported by
+                    // the tool's name only
+                    const web = webSeen.size > 0;
+                    if (web && !appLinksRead && CHECKED_TOOLS.has(use.name)) {
+                        appLinksRead = true;
+                        const read = await runTool(byName.get('ui_get'), 'ui_get', { kind: 'apps', name: app.name, resolved: true });
+                        if (!read.isError) imageHosts.noteLinks((read.body as { value?: unknown }).value);
+                    }
+                    const refusedAt = imageHosts.refusal(use.name, use.input, web);
                     const result = refusedAt !== undefined ? imageHostRefusal(refusedAt) : await runTool(byName.get(use.name), use.name, use.input);
-                    if (refusedAt === undefined && !result.isError) imageHosts.record(use.name, use.input);
+                    if (refusedAt === undefined && !result.isError) imageHosts.record(use.name, use.input, web);
                     if (refusedAt !== undefined) reportCategory('magnetic.agent', 'Tool refused', { tool: use.name });
                     else reportCategory('magnetic.agent', 'Tool called', { appId: app.id, tool: use.name, ok: !result.isError, ms: msSince(toolStarted) });
                     const line: ToolLine = { name: use.name, summary, ok: !result.isError, result: describeOutcome(result) };

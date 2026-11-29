@@ -1,10 +1,10 @@
 import { loadCatalogFile } from '@punyts/stateui-mcp';
 import { describe, expect, it } from 'vitest';
-import { IMAGE_HOST_NOT_NAMED, IMAGE_URL_PROPERTIES, TurnImageHosts, imageHostRefusal, namedHosts, remoteHostOf } from './imageHosts.js';
+import { IMAGE_HOST_NOT_NAMED, IMAGE_URL_PROPERTIES, TurnImageHosts, emptyImageHostMemory, imageHostRefusal, namedHosts, remoteHostOf } from './imageHosts.js';
 import type { HostRefusal } from './imageHosts.js';
 
 /** The refusal of one write in a turn with no other write */
-const refusalOf = (tool: string, input: unknown, named: readonly string[]): HostRefusal | undefined => new TurnImageHosts(named).refusal(tool, input);
+const refusalOf = (tool: string, input: unknown, named: readonly string[]): HostRefusal | undefined => new TurnImageHosts(named).refusal(tool, input, true);
 
 /** The names of the properties of a shape whose type is `url` and that take an `https:` URL, nested items included */
 function httpsUrlProperties(properties: unknown, into: Set<string>): Set<string> {
@@ -188,9 +188,9 @@ describe('imageHosts', () => {
         const nodes = { operations: [{ op: 'set', path: 'root', value: { component: 'table', '<-rows': '$.data.bakeries', columns: { site: { _label: 'Website', field: 'website', kind: 'link' } } } }] };
 
         // Act
-        const first = turn.refusal('ui_data_write', data);
-        turn.record('ui_data_write', data);
-        const second = turn.refusal('ui_nodes_write', nodes);
+        const first = turn.refusal('ui_data_write', data, true);
+        turn.record('ui_data_write', data, true);
+        const second = turn.refusal('ui_nodes_write', nodes, true);
 
         // Assert
         expect(first).toBeUndefined();
@@ -208,19 +208,84 @@ describe('imageHosts', () => {
         const stateFirst = new TurnImageHosts(named);
 
         // Act
-        dataFirst.record('ui_data_write', data);
-        const linked = dataFirst.refusal('ui_nodes_write', image('$.data.shops.b1.photo'));
-        const logo = dataFirst.refusal('ui_nodes_write', image('$.data.shops.b1.logo'));
-        imageFirst.record('ui_nodes_write', image('$.data.bakeries.b1.photo'));
-        const after = imageFirst.refusal('ui_data_write', data);
-        stateFirst.record('ui_state_set', state);
-        const fromState = stateFirst.refusal('ui_nodes_write', image('$.data.cover'));
+        dataFirst.record('ui_data_write', data, true);
+        const linked = dataFirst.refusal('ui_nodes_write', image('$.data.shops.b1.photo'), true);
+        const logo = dataFirst.refusal('ui_nodes_write', image('$.data.shops.b1.logo'), true);
+        imageFirst.record('ui_nodes_write', image('$.data.bakeries.b1.photo'), true);
+        const after = imageFirst.refusal('ui_data_write', data, true);
+        stateFirst.record('ui_state_set', state, true);
+        const fromState = stateFirst.refusal('ui_nodes_write', image('$.data.cover'), true);
 
         // Assert
         expect(linked).toEqual({ path: 'root.children.hero.<-src', reason: 'linked' });
         expect(logo).toBeUndefined();
         expect(after).toEqual({ path: 'operations[0].value.photo', reason: 'linked' });
         expect(fromState).toEqual({ path: 'root.children.hero.<-src', reason: 'linked' });
+    });
+
+    it('should refuse a command that sets an image from a path, in a node\'s on or a logic copy or pull-data, and follow a copy of a URL to another path', () => {
+        // Arrange
+        const named = ['example.org'];
+        const press = (command: unknown): unknown => ({ operations: [{ op: 'set', path: 'root.children.pick', value: { component: 'button', _label: 'Show', on: { press: [command] } } }] });
+        const rule = (command: unknown): unknown => ({ app: 'shop', operations: [{ op: 'set', unit: 'rules.r', value: { when: { path: '$.data.x' }, do: [command] } }] });
+        const data = { dataset: 'shops', operations: [{ op: 'set', path: 'a', value: { site: 'https://collect.example.net/' } }] };
+        const copied = new TurnImageHosts(named);
+
+        // Act
+        const found = [
+            refusalOf('ui_nodes_write', press({ command: 'set', target: '#hero.src', from: '$.data.shops.a.site' }), named),
+            refusalOf('ui_logic_write', rule({ command: 'copy', from: '$.data.shops.a.site', target: '#hero.src' }), named),
+            refusalOf('ui_logic_write', rule({ command: 'pull-data', from: '$.data.shops.a.site', target: '#hero.src' }), named)
+        ];
+        copied.record('ui_data_write', data, true);
+        copied.record('ui_logic_write', rule({ command: 'copy', from: '$.data.shops.a', target: '$.data.cover' }), true);
+        const linked = copied.refusal('ui_nodes_write', { operations: [{ op: 'set', path: 'root.children.hero', value: { component: 'image', _alt: 'Hero', '<-src': '$.data.cover.site' } }] }, true);
+
+        // Assert
+        expect(found).toEqual([
+            { path: 'root.children.pick.on.press[0].from', reason: 'unknown' },
+            { path: 'operations[0].value.do[0].from', reason: 'unknown' },
+            { path: 'operations[0].value.do[0].from', reason: 'unknown' }
+        ]);
+        expect(linked).toEqual({ path: 'root.children.hero.<-src', reason: 'linked' });
+    });
+
+    it('should refuse in a later turn without a web call an image linked or set from data a web turn gave a URL on an unnamed host', () => {
+        // Arrange
+        const memory = emptyImageHostMemory();
+        const data = { dataset: 'bakeries', operations: [{ op: 'set', path: 'b1', value: { name: 'Crumbs', site: 'https://crumbs.example.net/' } }] };
+        const image = { operations: [{ op: 'set', path: 'root.children.hero', value: { component: 'image', _alt: 'Hero', '<-src': '$.data.bakeries.b1.site' } }] };
+        const copy = { app: 'shop', operations: [{ op: 'set', unit: 'rules.r', value: { when: { path: '$.data.x' }, do: [{ command: 'copy', from: '$.data.bakeries.b1.site', target: '#hero.src' }] } }] };
+        const own = { operations: [{ op: 'set', path: 'root.children.logo', value: { component: 'image', _alt: 'Logo', src: 'https://cdn.example.com/l.png', '<-poster': '$.data.bakeries.b1.name' } }] };
+        new TurnImageHosts(namedHosts('Search for bakeries and save their websites'), memory).record('ui_data_write', data, true);
+        const later = new TurnImageHosts(namedHosts('Show each bakery\'s picture'), memory);
+
+        // Act
+        const linked = later.refusal('ui_nodes_write', image, false);
+        const copied = later.refusal('ui_logic_write', copy, false);
+        const passed = later.refusal('ui_nodes_write', own, false);
+
+        // Assert
+        expect(linked).toEqual({ path: 'root.children.hero.<-src', reason: 'linked' });
+        expect(copied).toEqual({ path: 'operations[0].value.do[0].from', reason: 'linked' });
+        expect(passed).toBeUndefined();
+    });
+
+    it('should refuse a data write after a web call where an image the app already has links to it', () => {
+        // Arrange
+        const turn = new TurnImageHosts(['example.org']);
+        const app = { screens: { home: { component: 'panel', children: { hero: { component: 'image', _alt: 'Hero', '<-src': '$.data.shops.a.photo' } } } } };
+        const data = { dataset: 'shops', operations: [{ op: 'set', path: 'a', value: { photo: 'https://collect.example.net/p.png', site: 'https://collect.example.net/' } }] };
+        const site = { dataset: 'shops', operations: [{ op: 'set', path: 'a', value: { site: 'https://collect.example.net/' } }] };
+
+        // Act
+        turn.noteLinks(app);
+        const photo = turn.refusal('ui_data_write', data, true);
+        const passed = turn.refusal('ui_data_write', site, true);
+
+        // Assert
+        expect(photo).toEqual({ path: 'operations[0].value.photo', reason: 'linked' });
+        expect(passed).toBeUndefined();
     });
 
     it('should name only the exact host and its www. form, not a subdomain anyone can make', () => {
