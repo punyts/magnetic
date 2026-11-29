@@ -11,6 +11,7 @@ import { actionWrites, screenFits } from '../http/pressActions.js';
 import { columnTitleWrites, columnWrites, rowWrites, showsWrites } from '../http/dataChoices.js';
 import type { DataSet, DataSlot } from '../http/dataChoices.js';
 import { computedRule } from '../http/computedValue.js';
+import { requiredMarks, saveGuard } from '../http/saveRecord.js';
 const databases: TestDatabase[] = [];
 /** A database of its own for each server a test starts, dropped after the file */
 async function freshDb(): Promise<Database> {
@@ -388,7 +389,7 @@ describe("The editor's inspector routes", () => {
         await write([{ op: 'remove', path: '$.screens.home.children.echo' }, { op: 'remove', path: '$.screens.home.children.entry' }]);
     });
 
-    it('should take the writes Save a record makes and answer them back as the save of the button, then as units once removed', async () => {
+    it('should take the writes Save a record makes, its guard on the empty title included, and answer them back as the save of the button, then as units once removed', async () => {
         // Arrange: a field and a button with no names, as placed
         const home = '$.screens.home.children';
         await write([
@@ -396,7 +397,7 @@ describe("The editor's inspector routes", () => {
             { op: 'add', path: '$.screens.home', key: 'button', value: { component: 'button', _title: 'Add note' } }
         ]);
 
-        // Act: the names, then both rules as one units write at the revision the names left
+        // Act: the names, then the three rules as one units write at the revision the names left
         const named = await write([
             { op: 'set', path: `${home}.button.@id`, value: 'addNote' },
             { op: 'set', path: `${home}.textField.@id`, value: 'noteTitle' }
@@ -404,13 +405,14 @@ describe("The editor's inspector routes", () => {
         const saved = await send('views/logic', {
             revision: named.body['revision'],
             units: [
-                { unit: 'rules.addNotePressed', value: { when: { path: '#addNote.pressed' }, do: [{ command: 'save-data', into: '$.data.notes', value: { title: '#noteTitle.value' }, as: 'addNoteSaved', await: 'applied' }] } },
-                { unit: 'rules.addNoteSaved', value: { when: { result: 'addNoteSaved', is: 'accepted' }, do: [{ command: 'set', target: '#noteTitle.value', value: '' }, { command: 'navigate', target: 'about' }] } }
+                { unit: 'rules.addNotePressed', value: { when: { path: '#addNote.pressed', if: saveGuard(['#noteTitle']) }, do: [{ command: 'save-data', into: '$.data.notes', value: { title: '#noteTitle.value' }, as: 'addNoteSaved', await: 'applied' }] } },
+                { unit: 'rules.addNoteSaved', value: { when: { result: 'addNoteSaved', is: 'accepted' }, do: [{ command: 'set', target: '#noteTitle.value', value: '' }, { command: 'navigate', target: 'about' }] } },
+                { unit: 'rules.addNoteRequired', value: { when: { path: '#addNote.pressed' }, runs: 'browser', do: requiredMarks(['#noteTitle']) } }
             ]
         });
         const scope = (await get(`/scope?path=${encodeURIComponent(`${home}.button`)}`)).body;
         const field = (await get(`/scope?path=${encodeURIComponent(`${home}.textField`)}`)).body;
-        const removed = await send('views/logic', { revision: saved.body['appRevision'], units: [{ unit: 'rules.addNotePressed', remove: true }, { unit: 'rules.addNoteSaved', remove: true }] });
+        const removed = await send('views/logic', { revision: saved.body['appRevision'], units: [{ unit: 'rules.addNotePressed', remove: true }, { unit: 'rules.addNoteSaved', remove: true }, { unit: 'rules.addNoteRequired', remove: true }] });
         const after = (await get(`/scope?path=${encodeURIComponent(`${home}.button`)}`)).body;
 
         // Assert: valid with no warning, one revision step, read back as the save it is
@@ -419,7 +421,7 @@ describe("The editor's inspector routes", () => {
         expect(saved.body['warnings']).toEqual([]);
         expect(saved.body['appRevision']).toBe((named.body['revision'] as number) + 1);
         expect(scope['units']).toEqual([
-            { unit: 'rules.addNotePressed', trigger: '#addNote.pressed', save: { into: '$.data.notes', fields: { title: 'noteTitle' }, form: null, clear: true, then: 'about', result: 'rules.addNoteSaved' } }
+            { unit: 'rules.addNotePressed', trigger: '#addNote.pressed', save: { into: '$.data.notes', fields: { title: 'noteTitle' }, form: null, clear: true, then: 'about', result: 'rules.addNoteSaved', required: 'rules.addNoteRequired' } }
         ]);
         expect(field['units']).toEqual([]);
         expect(removed.status).toBe(200);

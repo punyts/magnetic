@@ -53,7 +53,7 @@ export interface SaveMade {
     dataset: string | null;
     sources: Record<string, string>;
     form: boolean;
-    units: { readonly press: string; readonly result: string | null } | null;
+    units: { readonly press: string; readonly result: string | null; readonly required: string | null } | null;
 }
 
 /** A save read back (`/scope` `units[].save`), as much of it as `staleSave` reads */
@@ -170,15 +170,16 @@ export function freeUnit(taken: readonly string[], stem: string): string {
 
 /**
  * The units a save writes, as `<group>.<name>`: the ones it rewrites when it was read back, else
- * `rules.<button>Pressed` and `rules.<button>Saved`, each with a number added when the app's logic already has a unit of
- * that name (`/scope` `unitNames`), so no unit of the app is replaced
+ * `rules.<button>Pressed`, `rules.<button>Saved` and `rules.<button>Required`, each with a number added when the app's
+ * logic already has a unit of that name (`/scope` `unitNames`), so no unit of the app is replaced
  */
-export function saveUnits(scope: SaveScope | null | undefined, made: SaveMade, button: string): { press: string; result: string } {
-    const own = made.units ? [made.units.press, made.units.result] : [];
+export function saveUnits(scope: SaveScope | null | undefined, made: SaveMade, button: string): { press: string; result: string; required: string } {
+    const own = made.units ? [made.units.press, made.units.result, made.units.required] : [];
     const taken = ((scope && scope.unitNames) || []).filter((name) => !own.includes(name));
     const press = made.units ? made.units.press : freeUnit(taken, 'rules.' + button + 'Pressed');
     const result = made.units && made.units.result ? made.units.result : freeUnit([...taken, press], 'rules.' + button + 'Saved');
-    return { press, result };
+    const required = made.units && made.units.required ? made.units.required : freeUnit([...taken, press, result], 'rules.' + button + 'Required');
+    return { press, result, required };
 }
 
 /**
@@ -194,5 +195,68 @@ export function staleSave(save: SaveReadBack, scope: SaveScope | null | undefine
     return Object.keys(save.fields).some((name) => !names.includes(name));
 }
 
+/** Whether a save refuses an empty source for a field: a required field that holds text or a number */
+export function guardedField(field: SaveField | undefined): boolean {
+    return Boolean(field && field.required && ['string', 'url', 'number', 'integer'].includes(field.type));
+}
+
+/**
+ * The model fields whose empty source refuses the save, by name: guardedField's, of those the form's children or the
+ * chosen sources give
+ */
+export function guardedFields(scope: SaveScope | null | undefined, made: SaveMade): string[] {
+    const dataset = savedDataset(scope, made.dataset);
+    if (!dataset) return [];
+    const parent = scope && scope.parent;
+    const given = made.form && recordForm(scope, dataset) && parent ? parent.fields : chosenSources(scope, made).map((entry) => entry[0]);
+    return dataset.fields.filter((field) => guardedField(field) && given.includes(field.name)).map((field) => field.name);
+}
+
+/**
+ * The parts a save must not save empty, as node references (`#title`, or `#entry.children.title` for a form's child):
+ * the source of each required field of the model that holds text or a number. An emptied field holds "", which the
+ * model would take as a text, so the press rule's guard refuses the save while one is empty. `nameOf` gives a part's
+ * name by its path, the one the save writes. A form child whose key a reference cannot spell is not guarded
+ */
+export function guardedParts(scope: SaveScope | null | undefined, made: SaveMade, nameOf: (path: string) => string): string[] {
+    const dataset = savedDataset(scope, made.dataset);
+    if (!dataset) return [];
+    const form = made.form ? recordForm(scope, dataset) : null;
+    const found: string[] = [];
+    if (form) {
+        const parent = scope && scope.parent;
+        for (const key of parent ? parent.fields : []) {
+            if (guardedField(dataset.fields.find((field) => field.name === key)) && /^[A-Za-z_$][\w$]*$/.test(key)) found.push('#' + nameOf(form.path) + '.children.' + key);
+        }
+    } else {
+        for (const [name, path] of chosenSources(scope, made)) {
+            const reference = '#' + nameOf(path);
+            if (guardedField(dataset.fields.find((field) => field.name === name)) && !found.includes(reference)) found.push(reference);
+        }
+    }
+    return found;
+}
+
+/** The `if` of a press rule that saves only when none of the guarded parts is empty */
+export function saveGuard(parts: readonly string[]): string {
+    return parts.map((part) => '!empty(' + part + '.value)').join(' && ');
+}
+
+/** The commands of the browser rule that marks each guarded part required while it is empty, and clears the mark once it is not */
+export function requiredMarks(parts: readonly string[]): { command: string; target: string; value: string }[] {
+    return parts.map((part) => ({ command: 'set', target: part + '.error', value: '{{ empty(' + part + ".value) ? 'required' : '' }}" }));
+}
+
+/** The guarded parts a press rule's `if` names when it is the guard saveGuard writes; null for any other text */
+export function guardParts(text: string): string[] | null {
+    const parts: string[] = [];
+    for (const term of text.split(' && ')) {
+        const found = /^!empty\((#[A-Za-z_][\w-]*(?:\.children\.[A-Za-z_$][\w$]*)?)\.value\)$/.exec(term);
+        if (!found || parts.includes(found[1] as string)) return null;
+        parts.push(found[1] as string);
+    }
+    return parts;
+}
+
 /** The functions of this file in the inspector script, each by its own name */
-export const SAVE_RECORD_JS = `${[partByPath, savedDataset, sourceParts, leftOut, partFits, recordForm, preselect, chosenSources, saveReady, freeUnit, saveUnits, staleSave].map((each) => each.toString()).join('\n')}\n`;
+export const SAVE_RECORD_JS = `${[partByPath, savedDataset, sourceParts, leftOut, partFits, recordForm, preselect, chosenSources, saveReady, freeUnit, saveUnits, staleSave, guardedField, guardedFields, guardedParts, saveGuard, requiredMarks, guardParts].map((each) => each.toString()).join('\n')}\n`;

@@ -1528,7 +1528,7 @@ function editSave(info, scope, unit) {
         const part = ((scope && scope.parts) || []).find((each) => each.name === name);
         if (part) sources[field] = part.path;
     }
-    return { path: info.path, dataset: save.into, sources, form: save.form !== null, clear: save.clear, then: save.then, names: {}, units: { press: unit.unit, result: save.result } };
+    return { path: info.path, dataset: save.into, sources, form: save.form !== null, clear: save.clear, then: save.then, names: {}, units: { press: unit.unit, result: save.result, required: save.required } };
 }
 
 /** The parts the save names that have no name yet: the button, then the form or each source chosen */
@@ -1599,6 +1599,8 @@ function saveFormFields(info, scope) {
             });
         }
     }
+    const guarded = guardedFields(scope, made);
+    if (guarded.length > 0) fields.svGuard = { component: 'text', muted: true, _text: fill(T['inspect.saveGuard'], { fields: guarded.join(', ') }) };
     fields.svClear = { component: 'switchField', size: 'sm', _label: T['inspect.saveClear'], checked: made.clear, '@id': 'saveClear' };
     const then = made.then && ((scope && scope.screens) || []).some((screen) => screen.name === made.then) ? made.then : UNSET;
     fields.svThen = { component: 'selectField', size: 'sm', _label: T['inspect.saveThen'], options: screenOptions(scope, T['inspect.stayHere'], []), value: then, '@id': 'saveThen' };
@@ -1647,7 +1649,9 @@ function clearedValue(scope, path) {
  * Save this: the names the save needs, typed and checked here first, as one node write; then the units as one write of
  * the Logic view's route at the revision that answer left. The press rule saves (with as when something follows), the
  * result rule clears the fields and goes to a screen once the save is accepted. With neither, only the press rule is
- * written, and a result rule the form wrote before is removed in the same write. A refusal keeps the form open
+ * written, and a result rule the form wrote before is removed in the same write. While the source of a required text or
+ * number field is empty the press rule's guard refuses the save, and a browser rule marks that field required; with
+ * nothing to guard, neither is written and a required rule written before is removed. A refusal keeps the form open
  */
 async function applySave() {
     if (!selected || !saving || saving.path !== selected.path || savingActions) return;
@@ -1676,7 +1680,8 @@ async function applySave() {
     try {
         if (needed.length > 0 && !(await writeNodes(needed.map((path, k) => ({ op: 'set', path: path + '.@id', value: names[k] }))))) return;
         const button = nameOf(info.path);
-        const { press, result } = saveUnits(scope, made, button);
+        const { press, result, required } = saveUnits(scope, made, button);
+        const guarded = guardedParts(scope, made, nameOf);
         const sources = chosenSources(scope, made);
         const value = form ? { form: '#' + nameOf(form.path) } : Object.fromEntries(sources.map(([field, path]) => [field, '#' + nameOf(path) + '.value']));
         const after = [];
@@ -1684,9 +1689,12 @@ async function applySave() {
         else if (made.clear) for (const path of [...new Set(sources.map((entry) => entry[1]))]) after.push({ command: 'set', target: '#' + nameOf(path) + '.value', value: clearedValue(scope, path) });
         if (made.then) after.push({ command: 'navigate', target: made.then });
         const save = { command: 'save-data', into: dataset.path, value, ...(after.length > 0 && { as: lastKey(result), await: 'applied' }) };
-        const units = [{ unit: press, value: { when: { path: '#' + button + '.pressed' }, do: [save] } }];
+        const when = { path: '#' + button + '.pressed', ...(guarded.length > 0 && { if: saveGuard(guarded) }) };
+        const units = [{ unit: press, value: { when, do: [save] } }];
         if (after.length > 0) units.push({ unit: result, value: { when: { result: lastKey(result), is: 'accepted' }, do: after } });
         else if (made.units && made.units.result) units.push({ unit: made.units.result, remove: true });
+        if (guarded.length > 0) units.push({ unit: required, value: { when: { path: '#' + button + '.pressed' }, runs: 'browser', do: requiredMarks(guarded) } });
+        else if (made.units && made.units.required) units.push({ unit: made.units.required, remove: true });
         await writeUnits(units);
     } finally {
         savingActions = false;
@@ -1698,7 +1706,7 @@ async function applySave() {
 function removeUnits(n) {
     const unit = unitLines[n];
     if (!unit || !selected || savingActions) return;
-    const units = [unit.unit, ...(unit.save && unit.save.result ? [unit.save.result] : [])];
+    const units = [unit.unit, ...(unit.save && unit.save.result ? [unit.save.result] : []), ...(unit.save && unit.save.required ? [unit.save.required] : [])];
     if (!window.confirm(fill(T['inspect.rulesRemove'], { units: units.map(lastKey).join(', ') }))) return;
     void writeUnits(units.map((each) => ({ unit: each, remove: true })));
 }

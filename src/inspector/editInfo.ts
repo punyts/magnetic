@@ -3,6 +3,7 @@ import { logicRunOrder } from '@punyts/stateui-mcp';
 import type { LogicDocument } from '@punyts/stateui-mcp';
 import { computedOf, expressionFieldMiss, expressionPaths } from '../http/computedValue.js';
 import type { ComputedChoice } from '../http/computedValue.js';
+import { guardParts, requiredMarks } from '../http/saveRecord.js';
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonRecord = Record<string, unknown>;
@@ -854,7 +855,8 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
 /**
  * A Save a record pair read back: the binding path it saves into, each model field's source by the name of its part
  * (or the form whose fields make the record), whether the fields are cleared after, the screen gone to after, and the
- * rule on the accepted result that does those (null when there is none)
+ * rule on the accepted result that does those (null when there is none), and the browser rule that marks an empty
+ * required field (null when the press rule guards nothing)
  */
 export interface ScopeSave {
     readonly into: string;
@@ -863,6 +865,7 @@ export interface ScopeSave {
     readonly clear: boolean;
     readonly then: string | null;
     readonly result: string | null;
+    readonly required: string | null;
 }
 
 /** A logic unit triggered by the node's own state (`#<name>.<property>`), with the save it is when it is the pair Save a record writes */
@@ -887,9 +890,29 @@ function keysAre(value: JsonRecord, ...keys: string[]): boolean {
  * The save a press rule is when it has the shape Save a record writes: its only command a `save-data` into a binding
  * of `$.data` of a value whose fields each read a part's `value` (or `{ form: '#entry' }`), and, when it names a
  * result, a rule on that result being accepted that clears exactly those fields (resets the form), then goes to a
- * screen, or does one of the two. Null for any other shape: the editor shows it as a unit it does not rewrite
+ * screen, or does one of the two. A press rule with an `if` is one only when the `if` is the guard Save a record writes over
+ * its own sources, and a browser rule on the same press marks exactly those parts required. Null for any other shape:
+ * the editor shows it as a unit it does not rewrite
  */
 function saveOf(rule: JsonRecord, rules: JsonRecord, screens: readonly string[]): ScopeSave | null {
+    const read = saveRead(rule, rules, screens);
+    if (read === null) return null;
+    const when = rule['when'] as JsonRecord;
+    if (when['if'] === undefined) return { ...read, required: null };
+    const parts = typeof when['if'] === 'string' ? guardParts(when['if']) : null;
+    const sources = read.form === null ? Object.values(read.fields).map((part) => `#${part}`) : [];
+    const owned = (part: string): boolean => (read.form === null ? sources.includes(part) : part.startsWith(`#${read.form}.children.`));
+    if (parts === null || !parts.every(owned)) return null;
+    const marks = JSON.stringify(requiredMarks(parts));
+    const found = Object.entries(rules).filter(([, other]) => {
+        if (!isRecord(other) || !keysAre(other, 'when', 'runs', 'do') || other['runs'] !== 'browser') return false;
+        const on = other['when'];
+        return isRecord(on) && keysAre(on, 'path') && on['path'] === when['path'] && JSON.stringify(other['do']) === marks;
+    });
+    return found.length === 1 ? { ...read, required: `rules.${(found[0] as [string, unknown])[0]}` } : null;
+}
+
+function saveRead(rule: JsonRecord, rules: JsonRecord, screens: readonly string[]): Omit<ScopeSave, 'required'> | null {
     const steps = rule['do'];
     if (!keysAre(rule, 'when', 'do') || !Array.isArray(steps) || steps.length !== 1 || !isRecord(steps[0])) return null;
     const save = steps[0];
@@ -961,9 +984,12 @@ function unitsOfNode(document: JsonRecord, name: string): ScopeUnit[] {
     for (const [unit, rule] of Object.entries(rules)) {
         const when = isRecord(rule) ? rule['when'] : undefined;
         if (!isRecord(when) || !mine(when['path'])) continue;
-        const pressed = keysAre(when, 'path') && when['path'] === `#${name}.pressed`;
+        const pressed = (keysAre(when, 'path') || keysAre(when, 'path', 'if')) && when['path'] === `#${name}.pressed`;
         found.push({ unit: `rules.${unit}`, trigger: when['path'], save: pressed ? saveOf(rule as JsonRecord, rules, screens) : null });
     }
+    // A save's rule that marks empty required fields is part of the save, not a line of its own
+    const marking = found.map((each) => each.save?.required).filter((each): each is string => typeof each === 'string');
+    found.splice(0, found.length, ...found.filter((each) => !marking.includes(each.unit)));
     for (const [unit, machine] of Object.entries(machines)) {
         const transitions = isRecord(machine) && Array.isArray(machine['transitions']) ? machine['transitions'] : [];
         const trigger = transitions.map((transition) => (isRecord(transition) && isRecord(transition['when']) ? transition['when']['path'] : undefined)).find(mine);

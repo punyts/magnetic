@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { INSPECT_JS } from './inspect.js';
-import { chosenSources, freeUnit, leftOut, partFits, preselect, recordForm, SAVE_RECORD_JS, saveReady, saveUnits, staleSave } from './saveRecord.js';
+import { chosenSources, freeUnit, guardedParts, guardParts, leftOut, partFits, preselect, recordForm, requiredMarks, SAVE_RECORD_JS, saveGuard, saveReady, saveUnits, staleSave } from './saveRecord.js';
 import type { SaveDataset, SaveMade, SavePart, SaveScope } from './saveRecord.js';
 
 const HOME = '$.screens.home.root';
@@ -139,16 +139,52 @@ describe('Save a record', () => {
 
         // Act
         const fresh = saveUnits(scope, made(), 'addBook');
-        const rewritten = saveUnits(scope, made({}, { press: 'rules.addBookPressed', result: 'rules.addBookSaved' }), 'addBook');
-        const resultAdded = saveUnits({ ...scope, unitNames: ['rules.addBookPressed', 'rules.addBookSaved'] }, made({}, { press: 'rules.addBookPressed', result: null }), 'addBook');
+        const rewritten = saveUnits(scope, made({}, { press: 'rules.addBookPressed', result: 'rules.addBookSaved', required: null }), 'addBook');
+        const resultAdded = saveUnits({ ...scope, unitNames: ['rules.addBookPressed', 'rules.addBookSaved'] }, made({}, { press: 'rules.addBookPressed', result: null, required: 'rules.addBookRequired' }), 'addBook');
         const free = saveUnits({ datasets: [BOOKS], unitNames: [] }, made(), 'addBook');
 
         // Assert
-        expect(fresh).toEqual({ press: 'rules.addBookPressed2', result: 'rules.addBookSaved3' });
-        expect(rewritten).toEqual({ press: 'rules.addBookPressed', result: 'rules.addBookSaved' });
-        expect(resultAdded).toEqual({ press: 'rules.addBookPressed', result: 'rules.addBookSaved2' });
-        expect(free).toEqual({ press: 'rules.addBookPressed', result: 'rules.addBookSaved' });
+        expect(fresh).toEqual({ press: 'rules.addBookPressed2', result: 'rules.addBookSaved3', required: 'rules.addBookRequired' });
+        expect(rewritten).toEqual({ press: 'rules.addBookPressed', result: 'rules.addBookSaved', required: 'rules.addBookRequired' });
+        expect(resultAdded).toEqual({ press: 'rules.addBookPressed', result: 'rules.addBookSaved2', required: 'rules.addBookRequired' });
+        expect(free).toEqual({ press: 'rules.addBookPressed', result: 'rules.addBookSaved', required: 'rules.addBookRequired' });
         expect(freeUnit(['a', 'a2'], 'a')).toBe('a3');
+    });
+
+    it('should guard the source of each required text or number field, and read the guard back', () => {
+        // Arrange: a required title and a required pages from parts, an optional note, and a form whose children are the record
+        const dataset: SaveDataset = {
+            ...BOOKS,
+            fields: [
+                { name: 'title', type: 'string', required: true },
+                { name: 'pages', type: 'number', required: true },
+                { name: 'note', type: 'string', required: false },
+                { name: 'read', type: 'boolean', required: true }
+            ]
+        };
+        const parts = [TEXT('title', 'Title'), NUMBER('pages', 'Pages'), TEXT('note', 'Note')];
+        const scope: SaveScope = { datasets: [dataset], parts };
+        const entry = `${HOME}.children.entry`;
+        const formScope: SaveScope = {
+            datasets: [{ ...BOOKS, fields: [{ name: 'title', type: 'string', required: true }, { name: 'pages', type: 'number', required: true }] }],
+            parts: [TEXT('title', 'Title', `${entry}.children.title`), NUMBER('pages', 'Pages', `${entry}.children.pages`), { name: 'entry', path: entry, component: 'form', unique: true }],
+            parent: { path: entry, component: 'form', fields: ['title', 'pages'] }
+        };
+        const names = (path: string): string => path.slice(path.lastIndexOf('.') + 1);
+
+        // Act
+        const guarded = guardedParts(scope, made({ title: `${HOME}.children.title`, pages: `${HOME}.children.pages`, note: `${HOME}.children.note` }), names);
+        const formGuarded = guardedParts(formScope, made({}, null, true), names);
+
+        // Assert
+        expect(guarded).toEqual(['#title', '#pages']);
+        expect(formGuarded).toEqual(['#entry.children.title', '#entry.children.pages']);
+        expect(saveGuard(guarded)).toBe('!empty(#title.value) && !empty(#pages.value)');
+        expect(requiredMarks(['#title'])).toEqual([{ command: 'set', target: '#title.error', value: "{{ empty(#title.value) ? 'required' : '' }}" }]);
+        expect(guardParts(saveGuard(guarded))).toEqual(['#title', '#pages']);
+        expect(guardParts(saveGuard(formGuarded))).toEqual(['#entry.children.title', '#entry.children.pages']);
+        expect(guardParts("#title.value != ''")).toBeNull();
+        expect(guardParts('!empty(#title.value) && !empty(#title.value)')).toBeNull();
     });
 
     it('should say a save read back is stale when its model lost a field it names or its dataset is gone', () => {
@@ -170,7 +206,7 @@ describe('Save a record', () => {
         const scope: SaveScope = { datasets: [BOOKS], parts: [TEXT('title', 'Title')], unitNames: ['rules.addBookPressed'] };
 
         // Act and Assert
-        expect(JSON.parse(JSON.stringify(page.saveUnits(scope, made(), 'addBook')))).toEqual({ press: 'rules.addBookPressed2', result: 'rules.addBookSaved' });
+        expect(JSON.parse(JSON.stringify(page.saveUnits(scope, made(), 'addBook')))).toEqual({ press: 'rules.addBookPressed2', result: 'rules.addBookSaved', required: 'rules.addBookRequired' });
         expect(page.saveReady(scope, made({ title: `${HOME}.children.title` }))).toBe(true);
         expect(INSPECT_JS).toContain(SAVE_RECORD_JS);
     });

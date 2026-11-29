@@ -496,8 +496,11 @@ workspace, and stops when you sign out of that browser.
     the names, then the units through `POST views/logic`: a server rule on `#name.pressed` that runs `save-data`
     with `await: 'applied'`, and a rule on its accepted result that clears and goes on. A new save's rules are
     `<name>Pressed` and `<name>Saved`, with a number added when the app already has a unit of that name (`/scope`
-    `unitNames`), so no rule of the app is replaced. A required text is not checked for being empty: the model takes
-    "". Below the actions, each logic unit the press runs is a line: a save read back as a sentence that opens the
+    `unitNames`), so no rule of the app is replaced. The source of a required text or number field must not be empty:
+    the press rule's `if` is `!empty(#title.value)` for each, so the server saves nothing while one is empty, and a
+    browser rule `<name>Required` on the same press sets each such field's `error` to `required`, so the field shows
+    its own "This field is required" in the app's language until it is filled; the form says which fields it guards.
+    Below the actions, each logic unit the press runs is a line: a save read back as a sentence that opens the
     form again, with a note when it names a field or a dataset the app no longer has, any other "Runs
     addBookPressed" with the way to the Logic view, each with Remove, which asks first; the press section says its
     actions run at once, before the save. Undo,

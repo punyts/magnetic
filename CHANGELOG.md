@@ -1,6 +1,17 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Save a record refuses an empty required field.** The press rule Save a record writes now guards the source of
+  each required text or number field (`"if": "!empty(#title.value) && …"`), so neither the app server nor the browser
+  saves "" into the record, and a third rule, `<name>Required`, runs in the browser on the same press and sets each
+  guarded field's `error` to `required`: the field shows its own required message in the app's language (de, fr,
+  es from the component) until it is filled. The form says it ("Nothing is saved while title is empty …", new text
+  `inspect.saveGuard`); a save is read back with its guard and its `required` rule (`ScopeSave.required`), which
+  Remove and a rewrite include (`guardedField`, `guardedFields`, `guardedParts`, `saveGuard`, `requiredMarks`,
+  `guardParts` in `src/http/saveRecord.ts`). Needs stateui-app's node references in expressions. Tests:
+  `src/http/saveRecord.test.ts` ("should guard the source of each required text or number field …"),
+  `src/inspector/editInfo.test.ts`, `src/server/inspectRoutes.test.ts` ("should take the writes Save a record makes,
+  its guard on the empty title included, …"); stateui-app `src/core/logic/saveRecord.test.ts`.
 - **The Logic view shows a failing unit's failure on its card.** `GET views/logic` reads the test run's logic trace
   and gives each unit whose last run failed its `failed` reason (`unitFailures` in `src/inspector/viewInfo.ts`: a
   later fire or guard refusal clears it); the card says it in a danger caption (new text `views.unitFailed`), not only
