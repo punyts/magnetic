@@ -1,17 +1,29 @@
 import type { UiToolDefinition } from '@punyts/stateui-mcp';
 import { textsOf } from '../http/text.js';
+import { m2TextsOf } from '../magnetic2/texts.js';
 import { LANGUAGES } from '../prefs/Preferences.js';
+import type { Language } from '../prefs/Preferences.js';
 import { run } from './run.js';
 
+/**
+ * Every text Magnetic's pages are written in, in a language: Magnetic's own (src/http/text.ts), then magnetic2's
+ * (src/magnetic2/texts.ts) where Magnetic's has no text of the same words, so a word both have keeps Magnetic's
+ * translation and the current pages are unchanged
+ */
+export function pageTextsOf(language: Language): Readonly<Record<string, string>> {
+    return { ...m2TextsOf(language), ...(textsOf(language) as Record<string, string>) };
+}
+
 /** Each English text of Magnetic, by its words, to look a content value up */
-const KEY_OF = new Map<string, string>(Object.entries(textsOf('en')).map(([key, text]) => [text, key]));
+const KEY_OF = new Map<string, string>(Object.entries(pageTextsOf('en')).map(([key, text]) => [text, key]));
+for (const [key, text] of Object.entries(textsOf('en'))) KEY_OF.set(text, key);
 
 /**
  * The translations of one tree in one language: every content value (a `_` key) whose English words are one of
  * Magnetic's texts, at its path from `root`. Words that are not Magnetic's (an app name, data) are left out
  */
 export function localeOperations(tree: unknown, language: (typeof LANGUAGES)[number], at = 'root'): { op: 'set'; path: string; value: string }[] {
-    const texts = textsOf(language) as Record<string, string>;
+    const texts = pageTextsOf(language);
     const operations: { op: 'set'; path: string; value: string }[] = [];
     const visit = (value: unknown, path: string): void => {
         if (typeof value !== 'object' || value === null || Array.isArray(value)) return;

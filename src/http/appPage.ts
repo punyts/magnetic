@@ -34,6 +34,10 @@ export interface AppPageOptions {
      * `?page=default`, Magnetic's own
      */
     readonly fallback?: boolean;
+    /** The page script after the host script, in place of `/assets/app-page.js` (magnetic2's `/m2/assets/m2.js`) */
+    readonly script?: string;
+    /** More JSON blocks the script reads, by element id */
+    readonly blocks?: Readonly<Record<string, unknown>>;
 }
 
 /** JSON in a page, never run: `<` is escaped so nothing in it can close the block */
@@ -65,9 +69,10 @@ export function appPage(options: AppPageOptions): string {
         block('page-app-own', options.own),
         block('page-app-hearing', options.hearing),
         block('page-app-actions', options.actions),
+        ...Object.entries(options.blocks ?? {}).map(([id, value]) => block(id, value)),
         `<script src="/assets/page/${escapeHtml(options.pageBundle)}.js"></script>`,
         '<script type="module" src="/assets/host.js"></script>',
-        '<script type="module" src="/assets/app-page.js"></script>',
+        `<script type="module" src="${escapeHtml(options.script ?? '/assets/app-page.js')}"></script>`,
         '</body>',
         '</html>',
         ''

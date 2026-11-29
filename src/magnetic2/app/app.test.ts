@@ -1,0 +1,188 @@
+import { createStateUiTools } from '@punyts/stateui-mcp';
+import type { UiToolDefinition } from '@punyts/stateui-mcp';
+import { hearingIds } from '../../http/raised.js';
+import { contractGaps } from '../../pages/PageSpec.js';
+import { m2TestServer } from '../testing.js';
+import type { M2TestServer } from '../testing.js';
+import { M2_PAGES } from '../urls.js';
+import { APP_GROUP } from './index.js';
+
+type Json = Record<string, unknown>;
+
+async function tool(tools: readonly UiToolDefinition[], name: string, args: Json): Promise<Json> {
+    const outcome = await tools.find((candidate) => candidate.name === name)?.run(args as never);
+    if (outcome === undefined || outcome.isError) throw new Error(`${name} failed: ${JSON.stringify(outcome?.body)}`);
+    return outcome.body as Json;
+}
+
+describe("magnetic2's app group", () => {
+    let server: M2TestServer;
+    let alice: string;
+    let bob: string;
+    let tools: readonly UiToolDefinition[];
+    let appId: string;
+
+    const revision = async (): Promise<number> => ((await tool(tools, 'ui_get', { kind: 'apps', name: 'orders' })) as { revision: number }).revision;
+    const get = async (path: string, cookie = alice): Promise<{ status: number; body: Json }> => {
+        const response = await server.send(path, cookie);
+        return { status: response.status, body: (await response.json()) as Json };
+    };
+    const post = async (path: string, body: unknown, cookie = alice): Promise<{ status: number; body: Json }> => {
+        const response = await server.send(path, cookie, 'POST', body);
+        return { status: response.status, body: (await response.json()) as Json };
+    };
+
+    beforeAll(async () => {
+        server = await m2TestServer(['alice', 'bob']);
+        [alice, bob] = [await server.signIn('alice'), await server.signIn('bob')];
+        const workspace = await server.magnetic.workspaces.get(await server.idOf(alice));
+        tools = createStateUiTools(workspace);
+        await tool(tools, 'ui_app_create', { name: 'orders', home: { component: 'panel', children: { title: { component: 'text', _text: 'Orders' } } } });
+        await tool(tools, 'ui_screen_create', { app: 'orders', name: 'settings', expectedRevision: await revision(), root: { component: 'panel', children: { heading: { component: 'text', _text: 'Settings' } } } });
+        await tool(tools, 'ui_nodes_write', {
+            app: 'orders',
+            screen: 'home',
+            expectedRevision: await revision(),
+            operations: [{ op: 'set', path: '$.screens.home.children.go', value: { component: 'button', _title: 'Open settings', on: { press: { command: 'navigate', target: 'settings' } } } }]
+        });
+        appId = ((await workspace.parts.findByName('apps', 'orders')) as { id: string }).id;
+    }, 60_000);
+
+    afterAll(async () => {
+        await server.stop();
+    });
+
+    it('should define every page of the group as a StateUI document that validates, keeps its contract and is listed for /admin/pages', async () => {
+        // Act
+        const gaps = await Promise.all(APP_GROUP.pages.map((page) => server.check(page.spec)));
+        const listed = await server.listed();
+
+        // Assert
+        expect(gaps).toEqual(APP_GROUP.pages.map(() => []));
+        for (const page of APP_GROUP.pages) {
+            expect(contractGaps(page.spec, page.spec.definition())).toEqual([]);
+            expect(page.spec.required).toEqual(hearingIds(page.hearing));
+            expect(listed).toContain(page.spec.name);
+        }
+        expect(APP_GROUP.pages.map((page) => page.spec.name)).toEqual([M2_PAGES.app.name, M2_PAGES.screen.name, M2_PAGES.appSettings.name, M2_PAGES.turn.name]);
+    }, 180_000);
+
+    it("should answer the app's board with its screens, the start screen marked, a card to add one and its locale", async () => {
+        // Act
+        const { status, body } = await get(`/m2/api/app/${appId}/board`);
+        const other = await get(`/m2/api/app/${appId}/board`, bob);
+
+        // Assert
+        expect(status).toBe(200);
+        const nodes = (body['board'] as { nodes: Json[] }).nodes;
+        expect(nodes.map((node) => node['id'])).toEqual(expect.arrayContaining([`app:${appId}`, 'branch:screens', 'screen:home', 'screen:settings', 'add:screen', 'branch:parts', 'locale:app']));
+        expect(nodes.find((node) => node['id'] === 'screen:home')).toMatchObject({ notStart: false, kind: 'plain' });
+        expect(nodes.find((node) => node['id'] === 'screen:settings')).toMatchObject({ notStart: true });
+        expect(nodes.find((node) => node['id'] === 'add:screen')).toMatchObject({ kind: 'ghost' });
+        expect(body['record']).toMatchObject({ title: 'orders', screenCount: '2', screensMany: true, notPersonal: false, noEdit: false });
+        expect((body['board'] as { details: Record<string, { href: string }> }).details['screen:home']?.href).toBe(`/m2/orgs/me/apps/${appId}/screens/home`);
+        expect(other.status).toBe(404);
+    }, 60_000);
+
+    it('should answer a screen with its strip, where it goes and the selected node with its label and press action', async () => {
+        // Act
+        const { status, body } = await get(`/m2/api/app/${appId}/screen?name=home&node=${encodeURIComponent('$.screens.home.children.go')}&device=phone&mode=dark`);
+
+        // Assert
+        expect(status).toBe(200);
+        const record = body['record'] as Json;
+        expect(Object.keys(record['strip'] as Json)).toEqual(['s_home', 's_settings']);
+        expect(record['goes']).toEqual([{ id: 'settings', title: 'Settings' }]);
+        expect(record).toMatchObject({ device: 'phone', mode: 'dark', width: 375, noNode: false, label: 'Open settings', noRemove: false, node: { key: 'go', component: 'button', pressTarget: 'Settings', pressNot_navigate: false } });
+        expect(body['labelProp']).toBe('_title');
+        expect((record['nodes'] as Json[]).map((node) => node['label'])).toEqual(['home', 'title', 'go']);
+    }, 60_000);
+
+    it("should save a node's label through the editor's checked write at the screen's revision, and refuse a stale one", async () => {
+        // Arrange
+        const { body } = await get(`/m2/api/app/${appId}/screen?name=home`);
+        const at = body['revision'] as number;
+        const operations = [{ op: 'set', path: '$.screens.home.children.go._title', value: 'Settings' }];
+
+        // Act
+        const saved = await post(`/edit/${appId}/nodes`, { operations, revision: at });
+        const stale = await post(`/edit/${appId}/nodes`, { operations, revision: at });
+        const after = await get(`/m2/api/app/${appId}/screen?name=home&node=${encodeURIComponent('$.screens.home.children.go')}`);
+
+        // Assert
+        expect(saved.status).toBe(200);
+        expect(stale.status).toBe(409);
+        expect((after.body['record'] as Json)['label']).toBe('Settings');
+    }, 60_000);
+
+    it('should answer the preview of a screen with that screen first', async () => {
+        // Act
+        const { status, body } = await get(`/m2/api/app/${appId}/preview?screen=settings&mode=dark&lang=en`);
+        const missing = await get(`/m2/api/app/${appId}/preview?screen=nowhere`);
+
+        // Assert
+        expect(status).toBe(200);
+        expect((body['document'] as Json)['start']).toBe('settings');
+        expect(missing.status).toBe(404);
+    }, 60_000);
+
+    it('should answer the settings and rename the app at its revision, refusing a stale revision and a share by email of a personal app', async () => {
+        // Arrange
+        const { body } = await get(`/m2/api/app/${appId}/settings`);
+        const at = body['revision'] as number;
+
+        // Act
+        const renamed = await post(`/m2/api/app/${appId}/rename`, { title: 'Orders desk', revision: at });
+        const stale = await post(`/m2/api/app/${appId}/rename`, { title: 'Orders', revision: at });
+        const member = await post(`/m2/api/app/${appId}/member`, { email: 'someone@example.com' });
+        const after = await get(`/m2/api/app/${appId}/settings`);
+
+        // Assert
+        expect(body['record']).toMatchObject({ name: 'orders', personal: true, noOrgAccess: true, noManage: false, languages: [{ id: 'l_en' }] });
+        expect(renamed.status).toBe(200);
+        expect(stale.status).toBe(409);
+        expect(member.status).toBe(400);
+        expect((after.body['record'] as Json)['title']).toBe('Orders desk');
+    }, 60_000);
+
+    it("should list a turn's changes as the app's, and undo them through the checked writes", async () => {
+        // Arrange
+        const begun = await post(`/m2/api/app/${appId}/turn/begin`, {});
+        await tool(tools, 'ui_screen_create', { app: 'orders', name: 'reports', expectedRevision: await revision(), root: { component: 'text', _text: 'Reports' } });
+
+        // Act
+        const ended = await post(`/m2/api/app/${appId}/turn/end`, { cost: 0.12 });
+        const marked = await get(`/m2/api/app/${appId}/board?turn=1`);
+        const turnId = (ended.body['record'] as Json)['turnId'] as string;
+        const undone = await post(`/m2/api/app/${appId}/turn/undo`, { turn: turnId });
+        const again = await post(`/m2/api/app/${appId}/turn/keep`, { turn: turnId });
+        const screens = await get(`/m2/api/app/${appId}/screen?name=reports`);
+
+        // Assert
+        expect(begun.status).toBe(200);
+        expect(ended.body['record']).toMatchObject({ hasTurn: true, changeCount: '1', cost: 0.12, noShared: true, own: [{ id: 'screen:reports', name: 'reports', typeNot_screen: false, changeNot_added: false }] });
+        expect(((marked.body['board'] as { nodes: Json[] }).nodes.find((node) => node['id'] === 'screen:reports') as Json)['changed']).toBe(true);
+        expect(undone.status).toBe(200);
+        expect(undone.body['record']).toMatchObject({ turnClosed: true, stateNot_undone: false });
+        expect(again.status).toBe(409);
+        expect(screens.status).toBe(404);
+    }, 60_000);
+
+    it('should refuse to delete the app without its name typed, and delete it with the name', async () => {
+        // Arrange
+        const at = (await get(`/m2/api/app/${appId}/settings`)).body['revision'] as number;
+
+        // Act
+        const unnamed = await post(`/m2/api/app/${appId}/delete`, { confirm: 'something', revision: at });
+        const byBob = await post(`/m2/api/app/${appId}/delete`, { confirm: 'Orders desk', revision: at }, bob);
+        const deleted = await post(`/m2/api/app/${appId}/delete`, { confirm: 'Orders desk', revision: at });
+        const board = await get(`/m2/api/app/${appId}/board`);
+
+        // Assert
+        expect(unnamed.status).toBe(400);
+        expect(byBob.status).toBe(404);
+        expect(deleted.status).toBe(200);
+        expect(deleted.body).toEqual({ deleted: true, next: '/m2/orgs/me' });
+        expect(board.status).toBe(404);
+    }, 60_000);
+});

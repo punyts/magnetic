@@ -108,6 +108,16 @@ export async function seedModule(seed: { user: string; app: string; module: stri
 }
 
 /**
+ * Makes a dev user shared parts (POST /parts on the e2e server): a theme and a logic module with an order machine, used
+ * by two apps, "Orders desk" and "Field log". Answers the apps' ids and the parts' names
+ */
+export async function seedParts(seed: { user: string; stem: string }): Promise<{ desk: string; field: string; theme: string; module: string }> {
+    const response = await fetch(`${CONTROL}/parts`, { method: 'POST', body: JSON.stringify(seed) });
+    expect(response.status, response.status === 200 ? '' : await response.text()).toBe(200);
+    return (await response.json()) as { desk: string; field: string; theme: string; module: string };
+}
+
+/**
  * Gives a dev user's app a person binding, as the agent would make it: a model of the fields ({ name: type }), bound as
  * $.data.<binding>, where each person keeps their own records
  */

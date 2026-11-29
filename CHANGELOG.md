@@ -1,6 +1,23 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **magnetic2: Magnetic as boards, under `/m2` beside the current UI.** A frame (top bar with the breadcrumb, a rail
+  that is a drawer on a phone, a panel, the agent box) around boards: You, Your data, People, Plan and billing, Sign-in
+  and domains; the org board, New app and Data; the app board, the screen, the agent turn with Keep and Undo, App
+  settings; Theme and Logic with "Save to N apps" and Copy for one app; Locale in layers. Every page is a PageSpec in
+  SitePages that /admin/pages edits; the server sends codes and counts, and each page's document holds its words in
+  four languages. One registry (`src/magnetic2/registry.ts`) lists the groups. Tests: `src/magnetic2/**/*.test.ts`,
+  `e2e/m2-*.spec.ts` (docs/design/magnetic-boards.md, As built).
+- **An owner's locale: languages and shared texts laid under each app's own translations.** The table `owner_locale`
+  (edited into the baseline: reset the database) holds an owner's languages and texts; an instance starts with them
+  under the app's translations, and Locale saves a text here, to all apps (refused with 409 when the number of apps
+  changed), as a copy for one app, or shares an app text. Breaking. Tests: `src/magnetic2/locale/locale.test.ts`.
+- **One app creation for `/new`, an org's apps and magnetic2's New app.** `src/apps/createApp.ts` (`createApp`,
+  `appNameOf`, `AppMakeError`) replaces the three copies; an org's `newAppTheme` policy names the theme a new app
+  takes. Tests: `src/server/agentRoutes.test.ts`, `src/magnetic2/org/org.test.ts`.
+- **A page's stamp counts magnetic2's texts only for magnetic2's pages.** `pageStamp` reads `pageTextsOf` for a page
+  with a theme and `textsOf` otherwise, so a change to an `m2.*` text no longer remakes the current pages. Test:
+  `src/magnetic2/pages.test.ts`.
 - **The by-hand Logic step scrolls every list of the side panel to reach a form line.** `formControl` asked for the
   side panel's one `ui-list`, and the panel holds four (the form's lines, links, fields, a record), so the step stopped
   on a strict-mode error. Test: `e2e/build-by-hand.spec.ts` ("Logic: a text shows the count of the records…").
