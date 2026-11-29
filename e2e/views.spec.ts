@@ -295,9 +295,13 @@ test.describe("The editor's views", () => {
         await seedDataset({ user: 'alice', email: 'alice-views@example.test', dataset: seeded, records: { bolt: { name: 'Bolt' } } });
         await pickView(editor, page, 'Statenet');
         const side = sidePanel(page);
-        const writes: string[] = [];
-        page.on('request', (request) => {
-            if (request.method() === 'POST' && request.url().endsWith('/data')) writes.push(request.postData() ?? '');
+        // Each write's fields and whether its answer took it, from the answer: the line's Saved shows only for a moment
+        const writes: Array<{ fields: string; ok: boolean }> = [];
+        page.on('response', (response) => {
+            const request = response.request();
+            if (request.method() !== 'POST' || !request.url().endsWith('/data')) return;
+            const body = JSON.parse(request.postData() ?? '{}') as { operations: Array<{ field: string }> };
+            writes.push({ fields: body.operations.map((operation) => operation.field).join(), ok: response.ok() });
         });
         const card = node(page, `$.models.${seeded}-item`);
         await expect(card).toBeVisible();
@@ -311,11 +315,9 @@ test.describe("The editor's views", () => {
             await side.getByRole('button', { name: 'Add the field' }).click();
             await expect(side.getByRole('combobox', { name: field, exact: true })).toHaveValue(type);
         }
-        await expect(graph(page)).toContainText('Saved');
-        await page.waitForTimeout(500);
 
-        // Assert: one write for each field, and nothing refused
-        expect(writes.map((body) => (JSON.parse(body) as { operations: Array<{ field: string }> }).operations.map((operation) => operation.field).join())).toEqual(['weight', 'fragile']);
+        // Assert: one write for each field, each saved, and nothing refused
+        await expect.poll(() => writes).toEqual([{ fields: 'weight', ok: true }, { fields: 'fragile', ok: true }]);
         await expect(graph(page).getByRole('alert')).toHaveCount(0);
         await expect(graph(page)).not.toContainText('revision');
 
@@ -323,8 +325,7 @@ test.describe("The editor's views", () => {
         await side.getByRole('combobox', { name: 'weight', exact: true }).selectOption('string');
 
         // Assert: written once, at the revision the editor holds
-        await expect.poll(() => writes.length).toBe(3);
-        await expect(graph(page)).toContainText('Saved');
+        await expect.poll(() => writes.slice(2)).toEqual([{ fields: 'weight', ok: true }]);
         await expect(graph(page).getByRole('alert')).toHaveCount(0);
     });
 
