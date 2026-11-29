@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: an inspector translation refused for a conflict shows what the app holds.** Text kept across a redraw
+  (`typedFields`) drew the refused text over the part read again, so the French field still showed "Commandes" after
+  its save got a conflict. `sendLocale` in `src/http/inspect.ts` now drops the typed text on a conflict or a refusal
+  of the person's own write, as `sendNodes` does; text typed while another revision redraws the fields is still kept.
+  Test: `e2e/locale-view.spec.ts` ("shows an inspector translation a conflict refused as the app holds it…"), with
+  `e2e/inspector.spec.ts` still passing.
 - **The Locale view's e2e counts the texts left at their components' defaults.** The seeded app lists 20 texts, not 6:
   each screen's panel's Toggle section and the text field's password and error texts, which the components translate
   into German and French, so German shows "16 of 20 translated" and French "15 of 20" (21 and 25 with the toast

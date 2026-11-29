@@ -78,7 +78,7 @@ import { localeRefusal } from '../locale/localeFields.js';
  * - Text typed into any field of the inspector that the person has not left is drawn as typed when the fields are
  *   drawn again (a later revision read, a write's answer), so the text and caret stay and the other fields show the
  *   new revision; once the field is left and the saves are written, the fields are drawn from the part
- *   (`typedFields.ts`). A conflict on the field's own write shows the app's value at once.
+ *   (`typedFields.ts`). A conflict on the field's own write, or a refusal of its translation, shows the app's value at once.
  * - The library (a panel of the editor beside the rail): drag a component onto the app, or press it and then click
  *   where it goes. Its Layout category starts with the layouts (row, column, grid, adhoc), each dropped as an empty
  *   bordered panel with that layout that takes all of its container (grow 1 in a row or a column, the whole area of an
@@ -2414,8 +2414,10 @@ async function sendLocale(code, writes, revision, drop, step) {
         return false;
     }
     if (response.status === 409) {
+        // The person's own write was not made: the fields show what the app holds, not the text typed (typedFields)
         forgetUndo();
         if (drop) drop();
+        typedFields = { path: null, values: {} };
         await reread(true, true);
         says(T['views.changedElsewhere']);
         return false;
@@ -2426,6 +2428,7 @@ async function sendLocale(code, writes, revision, drop, step) {
         const first = errors.find((error) => error && error.severity !== 'warning');
         says(refused ? fill(T[refused.key], { path: refused.path || writes[0].path, name: languageName(code) }) : (first && first.message) || body.message || T['inspect.changeRefused'], true);
         if (drop) drop();
+        typedFields = { path: null, values: {} };
         await reread(true, true);
         return false;
     }
