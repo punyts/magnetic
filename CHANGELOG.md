@@ -1,6 +1,18 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: the views say Saved or Not saved after a write whose answer the connection lost.** A change of the app from
+  the Logic, Theme, Locale and Statenet views and the tree's + screen (`sendChange` and `addScreen` in
+  `src/http/views.ts`) lets the fetch's `TypeError` reach the shell's `write`, which notes the lost write and asks the
+  server once it is back; the view's line says "The connection dropped while this was saved…" instead of "The change
+  was refused.", then Saved or Not saved through the shell's new `onLostWrite(listener)`. A change that does not write
+  the app says the server could not be reached. Covered by the typecheck and `src/http/lostWrite.test.ts`; no new test.
+- **Fix: a logic form saved after its unit changed elsewhere says so, and its Undo goes back to the latest unit.** When
+  the Logic view reads the logic again (after the agent, another window, or the inspector's Undo or Redo of a unit) and
+  the unit open at the side differs from what the form was opened on, its lines (or JSON) stay as typed and the side
+  panel says "This unit changed somewhere else while it was open. Save writes the form over that change." Save's
+  Undo step takes its way back from the page's latest read of the unit, the revision the write goes at, not from the
+  unit as first opened (`unitReread`, `heldNow` in `src/http/views.ts`). Covered by the typecheck; no new test.
 - **Fix: an image set or linked from a web turn's URL is refused in any later turn, and through `from`.** A command
   that sets an image from a path through `from` (`set` with `from` in a node's `on`, `copy` or `pull-data` in a logic
   rule) is refused after a web call as `unknown`, as one with a path `value` was. A command that copies `from` a path

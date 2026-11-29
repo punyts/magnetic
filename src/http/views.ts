@@ -185,8 +185,28 @@ function writesApp(what, body) {
  */
 function change(what, body, reread, step) {
     if (!writesApp(what, body)) return sendChange(what, body, reread, false, step);
-    return shell.write((revision) => sendChange(what, { ...body, revision }, reread, true, step));
+    // A write whose answer was lost goes on to the shell (magneticShell.write), which asks the server once it is back
+    return shell.write((revision) => sendChange(what, { ...body, revision }, reread, true, step)).catch(() => undefined);
 }
+
+/**
+ * Said when the connection dropped while a change was sent: of the app, the shell then says Saved or Not saved once
+ * the server can be read (onLostWrite), and this line says it too; else the server could not be reached. A write of the
+ * app lets the fetch's TypeError reach the shell
+ */
+let lostSaid = false;
+function connectionLost(error, ofApp) {
+    if (!(error instanceof TypeError)) { says(T['views.refused'], true); return; }
+    if (!ofApp) { says(T['views.unreachable'], true); return; }
+    lostSaid = true;
+    says(T['views.lost'], true);
+    throw error;
+}
+shell.onLostWrite((saved) => {
+    if (!lostSaid) return;
+    lostSaid = false;
+    says(T[saved ? 'views.saved' : 'views.notSaved'], !saved);
+});
 
 /** The errors of the last change refused, which a view may say in its own words */
 let lastRefusal = [];
@@ -218,7 +238,7 @@ async function sendChange(what, body, reread, ofApp, step) {
         says(T['views.saved']);
         setTimeout(() => { if (said === T['views.saved']) says(''); }, 1500);
         return answer;
-    } catch { says(T['views.refused'], true); return undefined; }
+    } catch (error) { connectionLost(error, ofApp); return undefined; }
 }
 /** A typed value as JSON when it reads as JSON (a number, true, an object), else as the text typed */
 function typed(text) { try { return JSON.parse(text); } catch { return text; } }
@@ -754,7 +774,7 @@ async function added() { closeSide(); shell.editorChanged(); await loadGraph(); 
  * before it and at the revision the page holds then (magneticShell.write). The answer, or undefined after saying why not
  */
 function addScreen(name) {
-    return shell.write(async (revision) => {
+    const sent = shell.write(async (revision) => {
         says(T['views.saving']);
         try {
             const response = await fetch('/edit/' + encodeURIComponent(appId) + '/screens', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ action: 'add', name, revision }) });
@@ -764,8 +784,9 @@ function addScreen(name) {
             shell.revised(answer.revision);
             says(T['views.saved']);
             return answer;
-        } catch { says(T['views.refused'], true); return undefined; }
+        } catch (error) { connectionLost(error, true); return undefined; }
     });
+    return sent.catch(() => undefined);
 }
 function namesOf(kind) { return graph.nodes.filter((node) => node.kind === kind && node.parent && node.parent.split('.').length === 2).map(nameOf); }
 
@@ -1750,7 +1771,24 @@ async function loadLogic() {
     shell.revised(answer.revision, true);
     if (view !== 'logic' || !(await enterPage('logic')) || view !== 'logic') return;
     drawLogic();
+    unitReread();
     openPendingUnit();
+}
+
+/**
+ * After a read of the logic: when the unit open at the side changed elsewhere (the agent, another window, an Undo),
+ * its lines stay as typed and the note says so; its Undo step now goes back to what the read holds
+ */
+function unitReread() {
+    const open = unitOpen;
+    if (!open || !logic) return;
+    const now = logic.units.find((each) => unitId(each) === open.id);
+    const value = now ? now.value : undefined;
+    if (JSON.stringify(value) === JSON.stringify(open.held)) return;
+    open.held = value;
+    // The JSON as typed stays too
+    if (open.mode === 'json') open.code = sideCode;
+    drawUnit(T['views.logic.unitChanged']);
 }
 
 /** Opens the unit shell.openUnit asked for, once, when the logic read holds it */
@@ -2022,7 +2060,12 @@ async function saveUnit() {
     if (!open || open.mode !== 'form') return;
     const refused = expressionRefusal(open.form);
     if (refused) { drawUnit(refused); return; }
-    if (!(await writeUnit(open.id, unitValue(open.form), open.held)) && unitOpen === open) drawUnit(refusalAtLine(open.form, open.id));
+    if (!(await writeUnit(open.id, unitValue(open.form), heldNow(open))) && unitOpen === open) drawUnit(refusalAtLine(open.form, open.id));
+}
+/** The open unit's value as the page's last logic read holds it (undefined when the app has no such unit), the Undo step's way back */
+function heldNow(open) {
+    const unit = logic && logic.units.find((each) => unitId(each) === open.id);
+    return logic ? (unit ? unit.value : undefined) : open.held;
 }
 /** Save of the JSON: the unit as typed */
 async function saveUnitJson(text) {
@@ -2031,7 +2074,7 @@ async function saveUnitJson(text) {
     const value = codeValue(text);
     if (value === undefined) return;
     open.code = typeof text === 'string' ? text : sideCode;
-    if (!(await writeUnit(open.id, value, open.held)) && unitOpen === open) drawUnit(refusalAtLine(open.form, open.id));
+    if (!(await writeUnit(open.id, value, heldNow(open))) && unitOpen === open) drawUnit(refusalAtLine(open.form, open.id));
 }
 /** Edit as JSON: the JSON the form would write now */
 function unitToJson() {

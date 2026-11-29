@@ -1191,6 +1191,8 @@ function writeApp(send) {
 }
 // The revision the first write whose answer was lost was sent at, until the server's revision says whether it was made
 let lostWrite = null;
+// Those who hear whether a write whose answer was lost was made (onLostWrite): views.js says it in its view's line
+const lostWriteListeners = [];
 /**
  * Asks the server for the app's revision. With a write whose answer was lost, the inspector's line then says Saved when
  * the revision moved past the one it was sent at, else Not saved; while the server cannot be read the write stays lost
@@ -1208,6 +1210,7 @@ async function checkLostWrite() {
     lostWrite = null;
     revised(now, true);
     ed({ inspectorStatus: T[saved ? 'inspect.saved' : 'inspect.notSaved'] });
+    for (const listener of lostWriteListeners) listener(saved);
 }
 // On reconnect (the live view's sync status, body[data-sync], back to online, or the browser back online) the page asks
 // the server for the latest revision, and says whether a write whose answer was lost was made
@@ -1358,6 +1361,11 @@ const magneticShell = {
     onRevision: (listener) => revisionListeners.push(listener),
     write: writeApp,
     written: () => appWrites,
+    /**
+     * Hears whether a write whose answer was lost (its fetch refused with a TypeError inside write) was made, once the
+     * server can be read again: listener(saved)
+     */
+    onLostWrite: (listener) => lostWriteListeners.push(listener),
     onEscape: (listener) => escapeListeners.push(listener),
     /** Lets go of the first thing Escape lets go of; true when there was one */
     escape: () => TOOL_KEYS.escape(),
