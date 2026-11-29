@@ -228,6 +228,33 @@ describe("The editor's inspector routes", () => {
         expect(copy['children']).toEqual(['title', 'list']);
     });
 
+    it("should give a copied screen's named parts free names, with the links of the copy following them", async () => {
+        // Arrange: the title is named and the list hides while the title does
+        await write([
+            { op: 'set', path: '$.screens.home.children.title.@id', value: 'heading' },
+            { op: 'set', path: '$.screens.home.children.list.<-hidden', value: '#heading.hidden' }
+        ]);
+
+        // Act
+        const copied = await screens({ action: 'copy', name: 'home', to: 'home-copy' });
+        const title = (await get(`/node?path=${encodeURIComponent('$.screens.home-copy.children.title')}`)).body;
+        const list = (await get(`/node?path=${encodeURIComponent('$.screens.home-copy.children.list')}`)).body;
+        const original = (await get(`/node?path=${encodeURIComponent('$.screens.home.children.title')}`)).body;
+
+        // Assert
+        expect(copied.status).toBe(200);
+        expect(title['settings']).toMatchObject({ '@id': 'heading2' });
+        expect(list['settings']).toMatchObject({ '<-hidden': '#heading2.hidden' });
+        expect(original['settings']).toMatchObject({ '@id': 'heading' });
+
+        // Afterwards: the app as it was, for the tests after this one
+        await screens({ action: 'delete', name: 'home-copy' });
+        await write([
+            { op: 'remove', path: '$.screens.home.children.list.<-hidden' },
+            { op: 'remove', path: '$.screens.home.children.title.@id' }
+        ]);
+    });
+
     it('should reorder the screens and retitle one, and refuse an order that leaves one out', async () => {
         // Arrange
         await screens({ action: 'add', name: 'about' });

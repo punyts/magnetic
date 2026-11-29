@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Copying a screen gives its named parts free names; every route that writes nodes checks names.** A copy's
+  `@id`s are renamed by Rename's rule (the name without its number, then the first number free in the app), and the
+  links and `on` targets of the copy that name them follow (`copiedTree` in `src/inspector/editInfo.ts`); logic keeps
+  naming the original's parts. `POST /screens` add and copy now refuse a name another node has with
+  `SUI-NODE-ID-TWICE`, as `POST /nodes` does (`refusedClashes`). Tests: `src/inspector/editInfo.test.ts` ("should give
+  a copied screen's names free names …"), `src/server/inspectRoutes.test.ts` ("should give a copied screen's named
+  parts free names …").
 - **Text typed in the inspector survives a revision.** When the page reads a later revision (another window, the agent)
   or a write answers while a field of the inspector is focused (a property, a name, Set a value, the Save form, an
   action, the Data section), the redraw keeps the person's text and caret in that field, by its `@id`, and shows the

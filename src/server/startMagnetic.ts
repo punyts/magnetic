@@ -62,7 +62,7 @@ import type { ServerOrg } from '../orgs/ServerOrgs.js';
 import { Stripe } from '../billing/Stripe.js';
 import type { StripeOptions } from '../billing/Stripe.js';
 import { orgTextsOf } from '../http/orgText.js';
-import { bindingsOf, childPlacements, isUnsafeOperation, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
+import { bindingsOf, childPlacements, copiedTree, isUnsafeOperation, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
 import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { COMPONENT_CATEGORIES, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
@@ -2237,18 +2237,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             // A name is one node's in the whole app: the validator looks at one tree, logic finds a name on any screen
             if (operations.some((operation) => isRecord(operation) && typeof operation['path'] === 'string' && (operation['path'].endsWith('.@id') || JSON.stringify(operation['value'] ?? null).includes('"@id"')))) {
                 const { document } = await services.instanceViews.message(app, 'attach');
-                const clashes = nameClashes(document as Record<string, unknown>, operations);
-                if (clashes.length > 0) {
-                    const errors = clashes.map((clash) => ({
-                        code: 'SUI-NODE-ID-TWICE',
-                        severity: 'error',
-                        message: `The name "${clash.name}" at ${clash.path} is the name of another node of the app too, at ${clash.other}`,
-                        path: clash.path,
-                        statePath: clash.path
-                    }));
-                    sendJson(response, 400, { message: (errors[0] as { message: string }).message, errors });
-                    return;
-                }
+                if (refusedClashes(response, document as Record<string, unknown>, operations)) return;
             }
             const write = tools.find((tool) => tool.name === 'ui_nodes_write');
             if (write === undefined) throw new HttpError(500, 'No node write tool', 'internal');
@@ -2291,12 +2280,16 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 if (action === 'add') {
                     // An app made before the starter has an app node without a layout, which refuses a screen's grow
                     const appNode = (document as Record<string, unknown>)['app'];
-                    await call('ui_screen_create', { app: app.name, name, root: starterScreen(isRecord(appNode) && isRecord(appNode['layout'])) });
-                }
-                else if (action === 'copy') {
+                    const root = starterScreen(isRecord(appNode) && isRecord(appNode['layout']));
+                    if (refusedClashes(response, document as Record<string, unknown>, [{ op: 'add', path: '$.screens', key: name, value: { root } }])) return;
+                    await call('ui_screen_create', { app: app.name, name, root });
+                } else if (action === 'copy') {
                     const from = screens[name];
                     if (!isRecord(from)) throw new HttpError(404, 'No such screen.', 'not_found');
-                    await call('ui_screen_create', { app: app.name, name: to, ...(isRecord(from['params']) && { params: from['params'] }), root: from['root'] });
+                    // The copy's named parts get free names, as Rename gives, and its links and on targets follow them
+                    const root = copiedTree(document as Record<string, unknown>, from['root']);
+                    if (refusedClashes(response, document as Record<string, unknown>, [{ op: 'add', path: '$.screens', key: to, value: { root } }])) return;
+                    await call('ui_screen_create', { app: app.name, name: to, ...(isRecord(from['params']) && { params: from['params'] }), root });
                 } else if (action === 'rename') await call('ui_rename', { kind: 'screens', app: app.name, name, to });
                 else if (action === 'delete') await call('ui_delete', { kind: 'screens', app: app.name, name });
                 else if (action === 'home') await call('ui_app_configure', { name: app.name, start: name });
@@ -2333,6 +2326,24 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             return;
         }
         throw new HttpError(405, 'Not allowed', 'method_not_allowed');
+    }
+
+    /**
+     * Answers 400 with SUI-NODE-ID-TWICE and true when the node operations give a name another node of the app has: every
+     * route that writes nodes checks it, as the validator looks at one tree and logic finds a name on any screen
+     */
+    function refusedClashes(response: ServerResponse, document: Record<string, unknown>, operations: readonly unknown[]): boolean {
+        const clashes = nameClashes(document, operations);
+        if (clashes.length === 0) return false;
+        const errors = clashes.map((clash) => ({
+            code: 'SUI-NODE-ID-TWICE',
+            severity: 'error',
+            message: `The name "${clash.name}" at ${clash.path} is the name of another node of the app too, at ${clash.other}`,
+            path: clash.path,
+            statePath: clash.path
+        }));
+        sendJson(response, 400, { message: errors[0]!.message, errors });
+        return true;
     }
 
     function pathTokenKeys(): GrantKeys {

@@ -542,7 +542,9 @@ workspace, and stops when you sign out of that browser.
       operations, at the revision the change was made at (400 without one, 409 when the app is at another). A path
       may end in a link key (`….<-value`) or in `@id`; either in the middle of a path is refused. A name it writes
       is one node's in the whole app: another node that has it, as its `@id` or else its key, on any screen, is 400
-      with `SUI-NODE-ID-TWICE`. `__proto__` as a step, a key or a name is 400.
+      with `SUI-NODE-ID-TWICE`. `__proto__` as a step, a key or a name is 400. `POST /edit/<appId>/screens` checks
+      the names of the screen it adds the same way; a copied screen's `@id`s get free names first (Rename's rule) and
+      the copy's links and `on` targets follow them.
     - **One revision for the page.** The page holds the app's revision (`magneticShell.revision`), read when it
       loads. The inspector, the Screens panel and the views make every write of the app through
       `magneticShell.write`: one at a time, each with the revision the one before left, and each takes the one its

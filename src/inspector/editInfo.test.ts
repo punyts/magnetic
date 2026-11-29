@@ -1,4 +1,4 @@
-import { bindingsOf, isUnsafeOperation, linkWrites, nameClashes, nameFrom, nodeAt, scopeOf, slotsOf, treeOf } from './editInfo.js';
+import { bindingsOf, copiedTree, isUnsafeOperation, linkWrites, nameClashes, nameFrom, nodeAt, scopeOf, slotsOf, treeOf } from './editInfo.js';
 
 /** The shapes of the components the app places, as the catalog holds them */
 const SHAPES = {
@@ -404,6 +404,25 @@ describe('What the inspector writes and what a node may name', () => {
         expect(carried).toEqual([{ name: 'banner', path: `${HOME}.plain`, other: '$.app.children.banner' }]);
         expect(nested).toEqual([{ name: 'shown', path: '$.screens.about.children.list', other: `${HOME}.heading` }]);
         expect(free).toEqual([]);
+    });
+
+    it("should give a copied screen's names free names and have its links and on targets follow them", () => {
+        // Arrange
+        const root = DOCUMENT.screens.home.root;
+
+        // Act
+        const copy = copiedTree(DOCUMENT, root) as typeof root;
+        const clashes = nameClashes(DOCUMENT, [{ op: 'add', path: '$.screens', key: 'copy', value: { root: copy } }]);
+
+        // Assert
+        expect(copy.children.entry['@id']).toBe('entry2');
+        expect(copy.children.entry.actions['@id']).toBe('addBook2');
+        expect(copy.children.entry.actions.on).toEqual({ press: { command: 'submit', target: '$parent' } });
+        expect(copy.children.heading).toMatchObject({ '@id': 'shown2', '<-hidden': '#entry2.hidden' });
+        expect(copy.children.reset.on.press).toEqual([{ command: 'reset', target: '#entry2' }, { command: 'set', target: '#shown2.hidden', value: true }]);
+        expect(copy.children.list).toEqual(root.children.list);
+        expect(root.children.entry['@id']).toBe('entry');
+        expect(clashes).toEqual([]);
     });
 
     it('should answer nothing for a path that is no node, and never anything of $.server', () => {

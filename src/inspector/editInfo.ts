@@ -369,6 +369,57 @@ export function nameClashes(document: JsonRecord, operations: readonly unknown[]
     return clashes;
 }
 
+/**
+ * A screen's tree to place as a copy: each `@id` in it becomes a free name by the rule a name the editor writes follows
+ * (the name without its number, then a number after it while another node of the app or of the copy has it), and the
+ * links and `on` targets of the copy that name a renamed node follow it. Logic keeps naming the original's nodes
+ */
+export function copiedTree(document: JsonRecord, root: unknown): unknown {
+    const taken = new Set<string>();
+    for (const placed of appNodes(document)) for (const name of [placed.key, nameOf(placed)]) taken.add(name);
+    const renamed = new Map<string, string>();
+    for (const id of idsIn(root)) {
+        if (renamed.has(id)) continue;
+        const stem = id.replace(/[0-9]+$/, '') || id;
+        let name = stem;
+        for (let index = 2; taken.has(name); index += 1) name = `${stem}${index}`;
+        taken.add(name);
+        renamed.set(id, name);
+    }
+    const follow = (text: unknown): unknown => {
+        const name = leadingName(text);
+        const to = name === undefined ? undefined : renamed.get(name);
+        return to === undefined ? text : `#${to}${(text as string).slice(name!.length + 1)}`;
+    };
+    const copy = (value: unknown): unknown => {
+        if (Array.isArray(value)) return value.map(copy);
+        if (!isRecord(value)) return value;
+        const isNode = typeof value['component'] === 'string';
+        const out: JsonRecord = {};
+        for (const [key, inner] of Object.entries(value)) {
+            if (isNode && key === '@id' && typeof inner === 'string') out[key] = renamed.get(inner) ?? inner;
+            else if (isNode && key.startsWith('<-')) out[key] = follow(inner);
+            else if (isNode && key === 'on') out[key] = copyOn(inner, follow);
+            else if (isNode && SETTING_KEYS.has(key)) out[key] = structuredClone(inner);
+            else out[key] = copy(inner);
+        }
+        return out;
+    };
+    return copy(root);
+}
+
+/** A node's `on` with the target and the from of each command passed through `follow` */
+function copyOn(on: unknown, follow: (text: unknown) => unknown): unknown {
+    if (!isRecord(on)) return structuredClone(on);
+    const command = (each: unknown): unknown => {
+        if (!isRecord(each)) return structuredClone(each);
+        const out: JsonRecord = structuredClone(each);
+        for (const key of ON_REFERENCE_KEYS) if (key in out) out[key] = follow(out[key]);
+        return out;
+    };
+    return Object.fromEntries(Object.entries(on).map(([event, entry]) => [event, Array.isArray(entry) ? entry.map(command) : command(entry)]));
+}
+
 /** What a person sees of a part: its label, its title or its text */
 function labelOf(node: JsonRecord): string {
     for (const key of ['_label', '_title', '_text']) {
