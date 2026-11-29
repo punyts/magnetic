@@ -228,6 +228,11 @@ export interface MagneticOptions {
      * `localEmbedder()`; without one there is no semantic search and nothing is queued to embed
      */
     readonly embedder?: Embedder;
+    /**
+     * Makes magnetic2's pages after start, one at a time in the background, so the first visit after a reset or a code
+     * change does not wait seconds for each page; the CLI turns it on, tests leave it off
+     */
+    readonly preparePages?: boolean;
     /** How often the embedding worker looks for work; default 2 s */
     readonly embedEveryMs?: number;
     readonly host: string;
@@ -2460,6 +2465,18 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     options.report.info('Magnetic started', { origin, ...(networkOrigin !== undefined && { networkOrigin }), devUsers: devUsers.length, providers: signIn.providers.map((provider) => provider.name) });
 
     let stopped = false;
+    if (options.preparePages === true) {
+        void (async () => {
+            for (const spec of M2_SPECS) {
+                if (stopped) return;
+                try {
+                    await sitePages.served(spec);
+                } catch (error) {
+                    if (!stopped) options.report.info('Preparing a page failed', { page: spec.name, error: error instanceof Error ? error.message : String(error) });
+                }
+            }
+        })();
+    }
     return {
         origin,
         ...(networkOrigin !== undefined && { networkOrigin }),

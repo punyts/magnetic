@@ -240,6 +240,7 @@ async function main(): Promise<void> {
     ];
     const network = options.network === undefined ? undefined : await networkOf(options.network, options.dataDir);
     const server = await startMagnetic({
+        preparePages: true,
         database,
         ...(embedder !== undefined && { embedder }),
         host: options.host,
