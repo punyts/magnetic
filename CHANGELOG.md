@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The by-hand Logic step scrolls every list of the side panel to reach a form line.** `formControl` asked for the
+  side panel's one `ui-list`, and the panel holds four (the form's lines, links, fields, a record), so the step stopped
+  on a strict-mode error. Test: `e2e/build-by-hand.spec.ts` ("Logic: a text shows the count of the records…").
 - **Fix: a token value typed in the Theme view is saved.** The page writes a field's value into the record it was
   given, and `themeRows` held those same records, so the record that came back matched what it was compared with and
   nothing was written. `loadTheme` in `src/http/views.ts` keeps copies. Test: `e2e/views.spec.ts` ("the Theme view

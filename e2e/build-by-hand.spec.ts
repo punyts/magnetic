@@ -73,19 +73,19 @@ test.describe('An app built by hand', () => {
     }
 
     /**
-     * A control of the side panel's logic form: its list draws only the lines in view, so the list is scrolled down a
-     * screen at a time until the line is drawn
+     * A control of the side panel's logic form: its list draws only the lines in view, so the lists of the side panel
+     * (the form's lines among them) are scrolled down a screen at a time until the line is drawn
      */
     async function formControl(control: Locator): Promise<Locator> {
         for (let step = 0; step < 20 && (await control.count()) === 0; step += 1) {
-            await side().locator('ui-list').evaluate((list) => {
+            await side().locator('ui-list').evaluateAll((lists) => {
                 const walk = (root: Element | ShadowRoot): void => {
                     for (const each of Array.from(root.querySelectorAll('*'))) {
                         if (each.scrollHeight > each.clientHeight + 1 && getComputedStyle(each).overflowY !== 'visible' && getComputedStyle(each).overflowY !== 'hidden') each.scrollTop += each.clientHeight;
                         if (each.shadowRoot) walk(each.shadowRoot);
                     }
                 };
-                walk(list.shadowRoot ?? list);
+                for (const list of lists) walk(list.shadowRoot ?? list);
             });
             await page.waitForTimeout(50);
         }
