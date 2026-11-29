@@ -59,8 +59,7 @@ describe("magnetic2's person pages", () => {
         // Assert
         expect(board.status).toBe(200);
         expect((board.body['nodes'] as Json[]).map((node) => node['id'])).toEqual(expect.arrayContaining(['person', 'group:orgs', `org:${orgId}`, 'org:me', 'group:data', 'data:all', 'group:signIn']));
-        expect(board.body).toMatchObject({ noUse: false, noProfile: true, spentMonth: 0, mode: 'system', language: 'en' });
-        expect(board.body['days']).toHaveLength(14);
+        expect(board.body).toMatchObject({ noUse: false, noProfile: true, mode: 'system', language: 'en', barY0: 100, barY13: 100 });
         expect(profile.body).toMatchObject({ noUse: true, noProfile: false, selected: 'person', title: 'alice' });
         expect(org.body).toMatchObject({ noOrg: false, title: 'Acme', orgId, noAdmin: false, roleNot_owner: false });
     }, 60_000);
@@ -111,10 +110,10 @@ describe("magnetic2's person pages", () => {
 
         // Assert
         expect(people.status).toBe(200);
-        expect(people.body).toMatchObject({ title: 'Acme', memberCount: '2', membersMany: true, noMember: false, panelTitle: 'bob', memberRole: 'member' });
+        expect(people.body).toMatchObject({ title: 'Acme', peopleCount: '2', peopleMany: true, noMember: false, panelTitle: 'bob', memberRole: 'member', inviteRoleIs_builder: true });
         expect((people.body['rows'] as Json[]).map((row) => row['name'])).toEqual(expect.arrayContaining(['alice', 'bob']));
-        expect(plan.body).toMatchObject({ title: 'Acme', spent: 0, noBudget: true, noLimitPanel: false });
-        expect(signIn.body).toMatchObject({ title: 'Acme', noDomains: true, noAddPanel: false, isOwner: true, scimOff: true, noScimOn: false });
+        expect(plan.body).toMatchObject({ title: 'Acme', spentText: '$0', noBudget: true, noLimitPanel: false, budgetBar: 0 });
+        expect(signIn.body).toMatchObject({ title: 'Acme', noDomains: true, noAddPanel: false, noOwner: false, samlStateNot_none: false, scimStateNot_disabled: false, noScimOn: false });
         expect(forBob.status).toBe(403);
     }, 60_000);
 
@@ -125,7 +124,7 @@ describe("magnetic2's person pages", () => {
 
         // Assert
         expect(set.status).toBe(200);
-        expect(plan.body).toMatchObject({ budget: 40, left: 40, noBudget: false, budgetValue: 40 });
+        expect(plan.body).toMatchObject({ limitText: '$40', leftText: '$40', noBudget: false, budgetValue: 40 });
     }, 60_000);
 
     it('should turn SCIM on for an owner, answer its token once, and refuse an unknown action', async () => {
@@ -141,7 +140,7 @@ describe("magnetic2's person pages", () => {
         // Assert
         expect(on.status).toBe(200);
         expect(typeof on.body['token']).toBe('string');
-        expect(status.body).toMatchObject({ scimOn: true, noScimChange: false, scimToken: '' });
+        expect(status.body).toMatchObject({ scimStateNot_enabled: false, noScimChange: false, scimToken: '' });
         expect(wrong.status).toBe(400);
         expect(off.status).toBe(200);
     }, 60_000);

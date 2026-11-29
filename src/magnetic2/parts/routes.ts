@@ -54,7 +54,7 @@ export function partsRoutes(context: M2Context): M2RouteHandler {
             else if (method === 'POST' && action === undefined) {
                 const asked = await body();
                 const saved = await saveTheme(context, place, name, asked);
-                answer = { ...saved, record: await readTheme(place, name, { show: asked['show'], edit: asked['edit'], sel: asked['sel'] }) };
+                answer = { ...saved, record: await readTheme(place, name, { show: asked['show'], edit: asked['edit'], sel: asked['sel'], row: asked['row'] }) };
             } else if (method === 'POST' && action === 'copy') answer = await copyTheme(context, place, name, await body());
         } else {
             if (method === 'GET' && action === undefined) answer = { record: await readLogic(context, place, name, query()) };

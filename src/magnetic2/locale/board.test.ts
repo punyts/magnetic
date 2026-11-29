@@ -53,7 +53,9 @@ describe("the Locale board's record", () => {
             { id: 'de', name: '<de>', percent: 33, missing: 2, noRemove: false },
             { id: 'fr', name: '<fr>', percent: 0, missing: 3, noRemove: false }
         ]);
-        expect((missing['rows'] as Json[]).map((each) => each['source'])).toEqual(['Orders', 'Visits']);
+        // Missing only keeps a text missing in any language: Save has German but no French
+        expect((missing['rows'] as Json[]).map((each) => each['source'])).toEqual(['Orders', 'Visits', 'Save']);
+        expect(all).toMatchObject({ missingCount: 3, lang1: { id: 'de', name: '<de>', percent: 33 }, lang2: { id: 'fr', name: '<fr>', percent: 0 } });
         expect((owners['rows'] as Json[]).map((each) => each['source'])).toEqual(['Save']);
         expect((oneApp['rows'] as Json[]).map((each) => each['source'])).toEqual(['Visits']);
         expect(all).toMatchObject({ language: 'de', addOptions: [], revisions: { owner: 4, apps: { [revisionKey('a1')]: 3, [revisionKey('a2')]: 3 } } });
@@ -72,10 +74,10 @@ describe("the Locale board's record", () => {
         const member = boardRecord(board, filters({ selected: saveId }), { ...context, canEditOwner: false })['panel'] as Json;
 
         // Assert
-        expect(shared).toMatchObject({ some: true, uses: 2, usesMany: true, layerName: 'Northwind', noSaveHere: true, save: { noSave: false, uses: 2 }, fields: [{ id: 'de', name: '<de>', value: '', missing: true, readonly: false }] });
+        expect(shared).toMatchObject({ some: true, uses: 2, usesMany: true, layerName: 'Northwind', noSaveHere: true, save: { noSave: false, uses: 2 }, v1: '', miss1: true, has1: false, readonly: false });
         expect(shared['focus']).toEqual(['$.screens.home.root.children.save']);
         expect(own).toMatchObject({ layerName: 'Orders', noSaveHere: false, noShare: false, save: { noSave: true }, places: [{ app: 'Orders', screen: 'Home', part: 'title' }] });
-        expect(member).toMatchObject({ noEdit: true, save: { noSave: true }, fields: [{ readonly: true }] });
+        expect(member).toMatchObject({ noEdit: true, save: { noSave: true }, readonly: true });
     });
 });
 

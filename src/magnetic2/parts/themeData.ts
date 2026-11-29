@@ -6,7 +6,7 @@ import { boardList } from '../board/layout.js';
 import type { CardRecord } from '../board/cards.js';
 import { choiceFlags } from '../board/words.js';
 import type { M2Context } from '../types.js';
-import { call, copyTarget, freeName, isRecord, mayEdit, partUsers, relink, sameUsers, saveRecord, slug } from './shared.js';
+import { call, copyTarget, freeName, isRecord, mayEdit, nameWords, partUsers, relink, sameUsers, saveRecord, slug } from './shared.js';
 import type { JsonRecord, PartsPlace, PartUser } from './shared.js';
 
 /**
@@ -156,6 +156,8 @@ export function themeOperations(body: ThemeBody, edits: readonly ThemeEdit[]): {
 
 /** A token's plain value as text, '' for none */
 const shown = (value: unknown): string => (value === undefined || value === null ? '' : typeof value === 'string' ? value : JSON.stringify(value));
+/** The first family of a font stack, without quotes */
+const firstFamily = (value: unknown): string => shown(value).split(',')[0]?.replace(/["']/g, '').trim() ?? '';
 /** A colour for a drawing: the value when it is a plain colour, else a grey */
 const paint = (value: unknown): string => (typeof value === 'string' && /^(#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\))$/.test(value.trim()) ? value.trim() : '#8a8c99');
 
@@ -182,12 +184,67 @@ function shownModes(body: ThemeBody): string[] {
     return [...SHOW_MODES, ...own];
 }
 
-/** What the board is asked for: the mode shown, the mode changed, the selection and the edits not yet saved */
+/** What the board is asked for: the mode shown, the mode changed, the row being changed, the selection and the edits not yet saved */
 export interface ThemeAsk {
     readonly show: string;
     readonly edit: string;
     readonly sel: string;
     readonly edits: readonly ThemeEdit[];
+    /** The panel's row being changed (`THEME_ROWS`), '' for none */
+    readonly row?: string;
+}
+
+/** The panel's rows (artboard S5): five colours, then the type and the corners, each a token */
+export const THEME_ROWS = [
+    { code: 'base', token: 'color.neutral.base', color: true },
+    { code: 'accent', token: 'color.accent.base', color: true },
+    { code: 'notice', token: 'color.warning.base', color: true },
+    { code: 'surface', token: 'color.surface.base', color: true },
+    { code: 'text', token: 'color.text.base', color: true },
+    { code: 'headings', token: 'text.heading.family', color: false },
+    { code: 'body', token: 'text.body.family', color: false },
+    { code: 'corners', token: 'radius.md', color: false }
+] as const;
+export const THEME_ROW_CODES: readonly string[] = THEME_ROWS.map((row) => row.code);
+
+/** The words a contrast warning names the text by, as codes */
+export const WARNING_TEXTS = ['text', 'muted', 'inverse'] as const;
+/** The words a contrast warning names the surface by, as codes: the panel's rows' words and the other tones */
+export const WARNING_SURFACES = ['base', 'accent', 'notice', 'surface', 'text', 'danger', 'success', 'info'] as const;
+/** How dense a theme is, by its density factor */
+export const SPACINGS = ['compact', 'normal', 'roomy'] as const;
+
+const SURFACE_CODES: Readonly<Record<string, string>> = { 'neutral.base': 'base', 'accent.base': 'accent', 'warning.base': 'notice', 'surface.base': 'surface', 'text.base': 'text', 'danger.base': 'danger', 'success.base': 'success', 'info.base': 'info' };
+/** A text token's code among `WARNING_TEXTS` */
+const textCode = (path: string): string => (path === 'text.muted' ? 'muted' : path === 'text.inverse' ? 'inverse' : 'text');
+
+/** The board's geometry (artboard S5, in the board's own pixels): the specimen at the left, the app cards at the right */
+const SPECIMEN_MIDDLE = 392;
+const STUB = [312, 360] as const;
+const CARD_X = 440;
+const CARD_TOP = 32;
+const CARD_STEP = 208;
+const CARD_MIDDLE = 88;
+
+/**
+ * The board's lines (artboard S5): a dashed stub from the specimen to a trunk, the trunk past every app card, a branch
+ * to each card and its arrowhead, as polylines and polygons in the board's pixels
+ */
+export function themeWires(count: number): { wires: JsonRecord[]; arrows: JsonRecord[] } {
+    if (count === 0) return { wires: [], arrows: [] };
+    const middles = Array.from({ length: count }, (_, index) => CARD_TOP + CARD_STEP * index + CARD_MIDDLE);
+    const [x0, x1] = STUB;
+    const top = Math.min(SPECIMEN_MIDDLE, ...middles);
+    const bottom = Math.max(SPECIMEN_MIDDLE, ...middles);
+    const tip = CARD_X + 3;
+    return {
+        wires: [
+            { id: 'stub', points: [[x0, SPECIMEN_MIDDLE], [x1, SPECIMEN_MIDDLE]] },
+            { id: 'trunk', points: [[x1, top], [x1, bottom]] },
+            ...middles.map((y, index) => ({ id: `b${index + 1}`, points: [[x1, y], [CARD_X - 1, y]] }))
+        ],
+        arrows: middles.map((y, index) => ({ id: `a${index + 1}`, points: [[tip - 8, y - 4], [tip, y], [tip - 8, y + 4]] }))
+    };
 }
 
 /**
@@ -256,7 +313,72 @@ export function themeRecord(name: string, revision: number, saved: ThemeBody, us
     const colors = tokens.filter((token) => token.path.startsWith('color.') && !HIDDEN_COLOR.test(token.path));
     const warnings = contrastWarnings(tokens, modes);
     const pending = ask.edits.length;
+    const value = (path: string): unknown => valueOf(path, show);
+    const editing = THEME_ROWS.find((row) => row.code === ask.row);
+    const editToken = editing === undefined ? undefined : tokens.find((token) => token.path === editing.token);
+    const rows = Object.fromEntries(
+        THEME_ROWS.map((row) => {
+            const raw = value(row.token);
+            const words = row.code === 'headings' || row.code === 'body' ? firstFamily(raw) : row.code === 'corners' ? shown(raw).replace(/px$/, '') : shown(raw);
+            return [row.code, { value: words, paint: paint(raw), editing: editing?.code === row.code }];
+        })
+    );
+    const density = Number(value('density.factor'));
+    const spacing = !Number.isFinite(density) || density === 1 ? 'normal' : density < 1 ? 'compact' : 'roomy';
+    const cards = [...users].sort((a, b) => b.screens - a.screens || a.title.localeCompare(b.title));
+    const selectedApp = cards.find((app) => selected === `app:${app.id}`);
+    const warning = warnings[0];
+    const board = {
+        words: nameWords(name),
+        showLight: show === 'light',
+        showDark: show === 'dark',
+        spec: {
+            c1: paint(value('color.neutral.base')),
+            c2: paint(value('color.accent.base')),
+            c3: paint(value('color.warning.base')),
+            c4: paint(value('color.surface.base')),
+            fonts: [value('text.heading.family'), value('text.body.family')].map(firstFamily).join(' · '),
+            corners: shown(value('radius.md')).replace(/px$/, ''),
+            ...choiceFlags('spacing', spacing, SPACINGS)
+        },
+        appCards: cards.map((app) => ({
+            id: app.id,
+            title: app.title,
+            modes: modes.join(', '),
+            selected: selectedApp?.id === app.id,
+            preview: {
+                surface: paint(value('color.surface.base')),
+                header: paint(value('color.neutral.base')),
+                raised: paint(value('color.surface.raised')),
+                border: paint(value('color.border.base')),
+                bar1: paint(value('color.accent.base')),
+                bar2: paint(value('color.warning.base')),
+                bar3: paint(value('color.border.strong'))
+            }
+        })),
+        ...themeWires(cards.length),
+        rows,
+        row: editing?.code ?? '',
+        noRow: editing === undefined,
+        rowNotColor: editing === undefined || !editing.color,
+        rowNotText: editing === undefined || editing.color,
+        ...choiceFlags('row', editing?.code ?? '', THEME_ROW_CODES),
+        editToken: editing?.token ?? '',
+        editValue: editToken === undefined ? '' : rowOf(editToken).value,
+        warning: {
+            ratio: warning?.ratio ?? '',
+            ...choiceFlags('mode', warning?.mode ?? '', SHOW_MODES),
+            ...choiceFlags('text', warning === undefined ? '' : textCode(warning.text), WARNING_TEXTS),
+            ...choiceFlags('surface', warning === undefined ? '' : (SURFACE_CODES[warning.surface] ?? ''), WARNING_SURFACES)
+        },
+        noWarning: warning === undefined,
+        copyFor: selectedApp?.id ?? cards[0]?.id ?? '',
+        usesCount: String(uses),
+        noSaveAll: !canEdit || uses < 2,
+        noCopy: !canEdit || uses === 0
+    };
     return {
+        ...board,
         name,
         revision,
         title: name,
@@ -302,7 +424,7 @@ export async function readTheme(place: PartsPlace, name: string, ask: JsonRecord
     const theme = await themeOf(place, name);
     const users = await partUsers(place.services, 'themes', name);
     const edits = editsOf(ask['edits'], themeTokensOf(theme.body).tokens);
-    return themeRecord(name, theme.revision, theme.body, users, place.canEdit, { show: text(ask['show'], 'light'), edit: text(ask['edit'], 'all'), sel: text(ask['sel'], ''), edits });
+    return themeRecord(name, theme.revision, theme.body, users, place.canEdit, { show: text(ask['show'], 'light'), edit: text(ask['edit'], 'all'), sel: text(ask['sel'], ''), row: text(ask['row'], ''), edits });
 }
 
 /**

@@ -8,7 +8,8 @@ import type { CardRecord } from '../board/cards.js';
 import { choiceFlags, countFlags } from '../board/words.js';
 import type { M2Context } from '../types.js';
 import { m2Url } from '../urls.js';
-import { call, copyTarget, freeName, isRecord, mayEdit, partUsers, relink, sameUsers, saveRecord, slug } from './shared.js';
+import { commandWords, machineBoard, ruleRows } from './logicBoard.js';
+import { call, copyTarget, freeName, isRecord, mayEdit, nameWords, partUsers, relink, sameUsers, saveRecord, slug } from './shared.js';
 import type { JsonRecord, PartsPlace, PartUser } from './shared.js';
 
 /**
@@ -154,6 +155,9 @@ export interface StartedFrom {
     readonly app: string;
     readonly screen: string;
     readonly node: string;
+    /** The node's key in words and its component: Pack button */
+    readonly what: string;
+    readonly kind: string;
     readonly href: string;
 }
 
@@ -179,19 +183,19 @@ const nodeWords = (node: JsonRecord, key: string): string => [node['_title'], no
  * The nodes of an assembled app document that start a trigger: the node a `#name` reference names, the nodes under a
  * `$.screens` path, and the nodes whose `on` writes a path the trigger matches
  */
-export function startersIn(document: JsonRecord, trigger: string): { screen: string; screenTitle: string; node: string; path: string }[] {
+export function startersIn(document: JsonRecord, trigger: string): { screen: string; screenTitle: string; node: string; key: string; component: string; path: string }[] {
     if (trigger === '') return [];
     const screens = isRecord(document['screens']) ? document['screens'] : {};
     const reference = trigger.startsWith('#') ? trigger.slice(1).split('.')[0] : undefined;
     const pattern = reference === undefined ? patternOf(trigger) : undefined;
-    const found: { screen: string; screenTitle: string; node: string; path: string }[] = [];
+    const found: { screen: string; screenTitle: string; node: string; key: string; component: string; path: string }[] = [];
     for (const [screenName, screen] of Object.entries(screens)) {
         if (!isRecord(screen)) continue;
         const screenTitle = typeof screen['title'] === 'string' ? screen['title'] : screenName;
         const visit = (node: unknown, key: string, path: string): void => {
             if (!isRecord(node) || found.length >= 20) return;
             const matches = reference !== undefined ? key === reference || node['key'] === reference : pattern!.test(path) || onTargets(node['on']).some((target) => pattern!.test(target));
-            if (matches && typeof node['component'] === 'string') found.push({ screen: screenName, screenTitle, node: nodeWords(node, key), path });
+            if (matches && typeof node['component'] === 'string') found.push({ screen: screenName, screenTitle, node: nodeWords(node, key), key, component: node['component'] as string, path });
             if (isRecord(node['children'])) for (const [child, value] of Object.entries(node['children'])) visit(value, child, `${path}.children.${child}`);
         };
         visit(screen['root'], 'root', `$.screens.${screenName}.root`);
@@ -207,7 +211,7 @@ async function startedFrom(context: M2Context, place: PartsPlace, users: readonl
         if (part === undefined) continue;
         const { document } = await place.services.instanceViews.message(part, 'attach');
         for (const starter of startersIn(document as unknown as JsonRecord, trigger)) {
-            rows.push({ id: `s${rows.length}`, appId: app.id, app: app.title, screen: starter.screenTitle, node: starter.node, href: m2Url.screen(place.orgId, app.id, starter.screen) });
+            rows.push({ id: `s${rows.length}`, appId: app.id, app: app.title, screen: starter.screenTitle, node: starter.node, what: nameWords(starter.key), kind: starter.component, href: m2Url.screen(place.orgId, app.id, starter.screen) });
         }
     }
     void context;
@@ -479,8 +483,18 @@ export async function logicRecord(context: M2Context, place: PartsPlace, name: s
     }
     const unit = unitOfSel(selected);
     if (unit !== undefined && selKind !== 'step' && selKind !== 'state') code = JSON.stringify(unitsOf(body, unit.kind)[unit.name] ?? {}, null, 2);
+    const machineNames = Object.keys(unitsOf(body, 'machines'));
+    const drawn = machineNames.includes(machineName) ? machineName : (machineNames[0] ?? '');
+    const board = machineBoard(drawn, unitsOf(body, 'machines')[drawn], stepLabel, selected);
+    const rows = ruleRows(unitsOf(body, 'rules'), unitsOf(body, 'tables'));
+    const ruleCount = Object.keys(unitsOf(body, 'rules')).length;
+    const tableCount = Object.keys(unitsOf(body, 'tables')).length;
+    const step = selKind === 'step' ? (transitions[Number(third)] as LogicTransition | undefined) : undefined;
+    const need = isRecord(body['needs']) ? Object.values(body['needs']).find(isRecord) : undefined;
+    const model = need !== undefined && typeof need['model'] === 'string' ? need['model'] : '';
     const needs = isRecord(body['needs']) ? Object.entries(body['needs']).map(([binding, need]) => ({ id: binding, text: `${binding} · ${isRecord(need) ? text(need['model']) : ''}` })) : [];
     const tried = ask.tried ?? NOT_TRIED;
+    const triedName = tryRecords.find((each) => each.id === tried.record)?.name ?? tried.record;
     const editable = place.canEdit && (selKind === 'step' || unit !== undefined) && selKind !== 'state';
     return {
         name,
@@ -497,6 +511,29 @@ export async function logicRecord(context: M2Context, place: PartsPlace, name: s
         noEdit: !place.canEdit,
         ...choiceFlags('sel', selKind, LOGIC_SELECTIONS),
         heading,
+        words: nameWords(name),
+        headingWords: step !== undefined ? '' : selected === `module:${name}` ? nameWords(name) : nameWords(heading),
+        fromWords: nameWords(step?.from ?? ''),
+        toWords: nameWords(step?.to ?? ''),
+        triggerWord: step !== undefined ? stepLabel(step) : '',
+        notStep: step === undefined,
+        notOther: selKind === 'module' || selKind === 'step',
+        machineWords: board.machineWords,
+        startsWords: board.startsWords,
+        noMachine: drawn === '',
+        pills: board.pills,
+        arrows: board.arrows,
+        ruleRows: rows,
+        noRules: rows.length === 0,
+        rules: ruleCount,
+        ...countFlags('rules', ruleCount),
+        tables: tableCount,
+        ...countFlags('tables', tableCount),
+        noTables: tableCount === 0,
+        thenRows: commandWords(step?.do ?? []),
+        noThen: (step?.do ?? []).length === 0,
+        modelWords: nameWords(model).toLowerCase(),
+        ...choiceFlags('article', /^[aeiou]/i.test(model) ? 'an' : 'a', ['a', 'an']),
         form,
         states: stateOptions,
         does,
@@ -514,7 +551,7 @@ export async function logicRecord(context: M2Context, place: PartsPlace, name: s
         tryRecord: tryRecords.some((each) => each.id === ask.record) ? ask.record : (tryRecords[0]?.id ?? ''),
         noTry: tryRecords.length === 0,
         hasTry: tryRecords.length > 0,
-        tried: { ...tried, ...choiceFlags('outcome', tried.outcome, TRY_OUTCOMES) },
+        tried: { ...tried, name: triedName, fromWords: nameWords(tried.from), toWords: nameWords(tried.to), ...choiceFlags('outcome', tried.outcome, TRY_OUTCOMES) },
         notTried: tried.outcome === 'none',
         noSingle: !editable || uses >= 2,
         noSaveAll: !editable,

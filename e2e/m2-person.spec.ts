@@ -71,10 +71,10 @@ test.describe("magnetic2's person pages", () => {
         const orgId = await makeOrg(page, 'signin');
         await verifyDomain(orgId, `signin-${Date.now().toString(36)}.test`);
         await page.goto(`/m2/orgs/${orgId}/sign-in`);
-        await expect(page.getByText('Verified').filter({ visible: true }).first()).toBeVisible();
+        await expect(page.getByText('verified', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
         // Act
-        await page.getByRole('button', { name: 'Turn on SCIM' }).click();
+        await page.getByRole('button', { name: 'Make a SCIM token' }).click();
 
         // Assert
         await expect(page.getByText('Copy it now: it is shown once.')).toBeVisible();

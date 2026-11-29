@@ -1,30 +1,143 @@
 import { ORG_ROLES } from '../../orgs/Orgs.js';
-import { hiddenBy } from '../../pages/own.js';
-import { action, actions, kicker, row, section, title, words } from '../board/panel.js';
-import { choice, choiceFlags, coded, countFlags, countWord } from '../board/words.js';
+import { choiceFlags, countFlags } from '../board/words.js';
 import { m2PageScript } from '../client.js';
 import type { M2Page } from '../types.js';
 import { M2_PAGES } from '../urls.js';
+import { AVATAR_TONES, NAME_WORDS, PEOPLE_METER, PERSON_BAR, PLAN_METER, SAML_STATES, SCIM_STATES } from './cards.js';
 import { fieldsOf } from './fields.js';
-import { amounts, block, group, hint, line, money, plainPage, say, t, value } from './ui.js';
-import { ROLE_WORDS } from './you.js';
-import { NAME_WORDS } from './cards.js';
+import {
+    AMBER,
+    across,
+    at,
+    block,
+    box,
+    chip,
+    counted,
+    DOT,
+    down,
+    fact,
+    FLAT,
+    foot,
+    footButton,
+    hide,
+    KICKER,
+    LINK,
+    MONO,
+    NOTE,
+    noteBox,
+    PAGE_CARD,
+    PAGE_TITLE,
+    panelGroup,
+    pick,
+    pressable,
+    roundel,
+    say,
+    show,
+    SP,
+    SPACER,
+    SUB,
+    TITLE,
+    top,
+    VALUE
+} from './look.js';
+import type { BoxLook, TextLook } from './look.js';
+import { plainPage, t } from './ui.js';
 
 type Json = Record<string, unknown>;
 
-/** A badge of fixed words, hidden by a field */
-const badge = (words: string, tone: string, hidden: string): Json => ({ component: 'badge', tone, _text: words, ...(hidden.startsWith('$row.') ? { '<-hidden': hidden } : hiddenBy(hidden)) });
+/** A meter's track and a person's use bar */
+const TRACK = '#2a2c36';
+const USE_BAR = '#6b5fc0';
+/** The colour of a verified domain */
+const VERIFIED = '#7fd6cc';
+/** The mono words of an address the panel shows */
+const ADDRESS = '#c9c2ff';
 
-/** A text field the page keeps as it is typed */
-const textField = (id: string, label: string, path: string, extra: Json = {}): Json => ({ component: 'textField', _label: label, '<-value': path, '@id': id, ...extra });
-
-/** The options of a role field: each role by the frame's words */
-const roleOptions = (): Json => Object.fromEntries(Object.entries(ROLE_WORDS()).map(([role, word]) => [role, { _label: word }]));
+/** The role words of a table and the invite's chips: Owner, Admin, Editor, Viewer */
+const ROLE_NAMES = (): Record<string, string> => Object.fromEntries(ORG_ROLES.map((role) => [role, t(`m2.person.people.role.${role}`)]));
 
 /** An org's id from the address of an admin page */
 const ORG_OF = String.raw`const orgId = () => page.place.params.orgId;
 const one = (value) => (Array.isArray(value) ? value[0] : value);
 `;
+
+/** Empty px between a column's parts */
+const space = (px: number): Json => ({ component: 'panel', padding: 'none', theme: FLAT(0), placement: { height: `${px}px` } });
+
+/** The page's title row, 40 px: Space Grotesk 22 px at the start, muted 13 px words at the end */
+function titleRow(title: Json, end: Json = {}): Json {
+    return across({ title: { ...title, placement: { grow: 1 } }, ...end }, 0, { placement: { height: '40px' } });
+}
+
+/** A row of cells placed at x, y in px, `height` px tall (an adhoc panel; its padding gives it the height) */
+function cells(height: number, children: Json): Json {
+    return { component: 'panel', padding: 'md', theme: { panel: { padding: `0px 0px ${height}px 0px`, border: { width: '0px' } } }, layout: { type: 'adhoc' }, children };
+}
+
+/** A 1px rule across a card, in the border colour */
+const RULE: Json = box({ fill: '{color.border.base}', radius: 0, padding: '0px' }, 'row', {}, { placement: { height: '1px' } });
+
+/** A 6px meter `width` px wide: the track and the value's bar, its length the record's `path` (px of `width`) */
+function meter(path: string, width: number, color: string, extra: Json = {}): Json {
+    return {
+        component: 'drawing',
+        _title: t('m2.person.people.useKicker'),
+        viewBox: { x: 0, y: 0, width, height: 6 },
+        fit: 'stretch',
+        theme: { drawing: { height: '6px', background: 'transparent' } },
+        children: {
+            track: { component: 'rect', x: 0, y: 0, width, height: 6, radius: 3, fill: TRACK, strokeWidth: 0 },
+            value: { component: 'rect', x: 0, y: 0, '<-width': path, height: 6, radius: 3, fill: color, strokeWidth: 0 }
+        },
+        ...extra
+    };
+}
+
+/** A card of a plain page: the raised fill, 1px border, 14px corners, a column of parts */
+const card = (padding: string, gap: number, children: Json, extra: Json = {}): Json => box(PAGE_CARD(padding, gap), 'column', children, extra);
+
+/** A list of a card's rows, each `height` px with its rule above */
+function rows(path: string, height: number, content: Json, id?: string): Json {
+    const body = box({ fill: 'transparent', radius: 0, padding: '0px' }, 'column', { rule: RULE, content: { ...content, placement: { grow: 1 } } });
+    return {
+        component: 'list',
+        key: 'id',
+        fit: true,
+        '<-items': path,
+        _empty: '',
+        theme: { recordlist: { row: `${height}px` } },
+        row: id === undefined ? body : pressable(id, 0, body)
+    };
+}
+
+/** A text field with the artboards' label above it: muted 12px words, 6px apart */
+function textField(id: string, label: string, path: string, extra: Json = {}): Json {
+    return { component: 'textField', _label: label, '<-value': path, '@id': id, ...extra };
+}
+
+/** A small pill button: solid on the accent, or a ghost in a 1px outline; 12px words, 5px by 10px in */
+function pill(id: string, words: string, solid: boolean, hidden?: string): Json {
+    const button: Json = {
+        component: 'button',
+        _title: words,
+        variant: solid ? 'solid' : 'ghost',
+        tone: solid ? 'accent' : 'neutral',
+        theme: {
+            size: { control: { md: solid ? '25px' : '23px' } },
+            radius: { md: '999px' },
+            button: { font: { size: '12px', weight: solid ? '600' : '400' }, padding: { inline: solid ? '10px' : '9px' } },
+            ...(!solid && { color: { neutral: { base: '{color.text.base}' } } })
+        },
+        '@id': id
+    };
+    if (solid) return { ...button, ...hide(hidden) };
+    return box({ fill: '{color.surface.raised}', border: 1, edge: '{color.border.base}', radius: 999, padding: '0px' }, 'row', { button }, hide(hidden));
+}
+
+/** A labelled box of read-only mono words (an address to copy) */
+function readOnly(label: string, path: string): Json {
+    return down({ label: say(label, { size: 12, muted: true }), value: box({ fill: '{color.surface.overlay}', border: 1, radius: 8, padding: '10px 12px' }, 'row', { words: show(path, { size: 12.5, face: 'mono', color: ADDRESS }) }) }, 6);
+}
 
 // People (S8)
 
@@ -36,14 +149,15 @@ const PEOPLE_DEFAULTS = {
     orgId: '',
     selected: '',
     rows: [],
-    memberCount: '0',
-    ...countFlags('members', 0),
-    inviteCount: '0',
-    ...countFlags('invites', 0),
-    noInvites: true,
-    spent: 0,
-    budget: 0,
+    peopleCount: '0',
+    ...countFlags('people', 0),
+    ownerCount: '0',
+    ...countFlags('owners', 0),
+    spentText: '',
+    limitText: '',
     noBudget: true,
+    hasBudget: false,
+    useBar: 0,
     noInvite: false,
     noInvited: true,
     noMember: true,
@@ -57,129 +171,193 @@ const PEOPLE_DEFAULTS = {
     pendingExpires: '',
     ...choiceFlags('pendingRole', 'member', ORG_ROLES),
     inviteEmail: '',
-    inviteRole: 'member',
+    inviteRole: 'builder',
+    ...choiceFlags('inviteRole', 'builder', ORG_ROLES),
+    ...Object.fromEntries(ORG_ROLES.map((role) => [`inviteRoleIs_${role}`, role === 'builder'])),
     inviteLink: '',
     noLink: true
 };
+
+/** A person's avatar in the table: 30 px, initials at 12 px 600 on the row's tone */
+function toneAvatar(): Json {
+    return Object.fromEntries(
+        AVATAR_TONES.map((fill, index) => [
+            `tone${index}`,
+            roundel(show('$row.initials', { size: 12, weight: 600, leading: '30px', align: 'center' }), 30, fill, { ...at(16, 12, 30, 30), ...hide(`$row.toneNot_t${index}`) })
+        ])
+    );
+}
+
+/** The table's columns, x and width: 2fr 1fr 1.6fr 0.8fr of 718 px, 12 px apart, 16 px in */
+const COLUMNS = [[16, 253], [281, 126], [419, 202], [633, 101]] as const;
+const col = (index: number, y: number, height: number): Json => at(COLUMNS[index]?.[0] ?? 0, y, COLUMNS[index]?.[1] ?? 0, height);
+const CELL: TextLook = { size: 13 };
 
 const people = plainPage({
     info: PEOPLE,
     title: `Magnetic 2: ${t('m2.person.people.title')}`,
     main: {
-        head: group({
-            kicker: kicker(t('m2.person.people.title')),
-            title: title(`${P}.title`),
-            counts: line({
-                members: value(`${P}.memberCount`, { muted: true }),
-                membersWord: countWord(P, 'members', t('m2.person.people.member'), t('m2.person.people.members'), { muted: true }),
-                invites: line({ count: value(`${P}.inviteCount`, { muted: true }), word: countWord(P, 'invites', t('m2.person.people.invite'), t('m2.person.people.invites'), { muted: true }) }, `${P}.noInvites`)
+        head: titleRow(across({ words: say(t('m2.person.people.heading'), PAGE_TITLE), org: show(`${P}.title`, PAGE_TITLE) }), {
+            counts: across({
+                people: show(`${P}.peopleCount`, SUB),
+                sp: say(SP, SUB),
+                peopleUnit: counted(P, 'people', t('m2.person.people.person.one'), t('m2.person.people.person.many'), SUB),
+                dot: say(DOT, SUB),
+                owners: show(`${P}.ownerCount`, SUB),
+                sp2: say(SP, SUB),
+                ownerUnit: counted(P, 'owners', t('m2.person.people.owner.one'), t('m2.person.people.owner.many'), SUB)
             })
         }),
-        use: block(t('m2.person.people.use'), {
-            spent: money(t('m2.person.use.month'), `${P}.spent`),
-            meter: { component: 'meter', _label: t('m2.person.plan.limit'), format: 'currency', currency: 'USD', '<-value': `${P}.spent`, '<-max': `${P}.budget`, ...hiddenBy(`${P}.noBudget`) }
-        }),
-        members: {
-            component: 'list',
-            key: 'id',
-            '<-items': `${P}.rows`,
-            '<-selected': `${P}.selected`,
-            _empty: t('m2.person.people.empty'),
-            '@id': 'members',
-            row: {
-                component: 'panel',
-                padding: 'sm',
-                layout: { type: 'row', gap: 'md', align: 'center', wrap: true },
-                children: {
-                    who: {
-                        component: 'panel',
-                        padding: 'none',
-                        placement: { grow: 1 },
-                        layout: { type: 'column', gap: 'none' },
-                        children: { name: { component: 'text', textRole: 'label', '<-_text': '$row.name' }, email: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.email' } }
+        gap1: space(12),
+        table: card(
+            '0px',
+            0,
+            {
+                head: cells(39, {
+                    person: say(t('m2.person.people.col.person'), KICKER, col(0, 12, 15)),
+                    role: say(t('m2.person.people.col.role'), KICKER, col(1, 12, 15)),
+                    apps: say(t('m2.person.people.col.apps'), KICKER, col(2, 12, 15)),
+                    use: say(t('m2.person.people.col.use'), { ...KICKER, align: 'end' }, col(3, 12, 15))
+                }),
+                list: rows(
+                    `${P}.rows`,
+                    55,
+                    cells(54, {
+                        ...toneAvatar(),
+                        person: across({ name: show('$row.name', { size: 13, weight: 600 }), you: say(`${SP}${t('m2.person.people.you')}`, { size: 13, weight: 600 }, hide('$row.notYou')) }, 0, at(56, 19, 213, 16)),
+                        role: down({ role: pick('$row', 'role', ROLE_NAMES(), CELL), invited: say(t('m2.person.people.invited'), CELL, hide('$row.member')) }, 0, col(1, 19, 16)),
+                        apps: across({ names: show('$row.apps', { ...CELL, muted: true }, hide('$row.appsCodeCoded')), words: pick('$row', 'appsCode', NAME_WORDS(), { ...CELL, muted: true }) }, 0, col(2, 19, 16)),
+                        use: down({ amount: show('$row.amount', { ...CELL, align: 'end' }, hide('$row.invited')), none: say(t('m2.person.people.none'), { ...CELL, align: 'end' }, hide('$row.member')) }, 0, col(3, 19, 16))
+                    }),
+                    'memberRow'
+                )
+            },
+            { placement: { height: '404px' } }
+        ),
+        gap2: space(24),
+        plan: card(
+            '18px',
+            0,
+            {
+                halves: across(
+                    {
+                        limit: down(
+                            {
+                                kicker: say(t('m2.person.people.limitKicker'), KICKER),
+                                value: show(`${P}.limitText`, PAGE_TITLE, hide(`${P}.noBudget`)),
+                                none: say(t('m2.person.people.noLimit'), PAGE_TITLE, hide(`${P}.hasBudget`)),
+                                where: say(t('m2.person.people.limitWhere'), SUB)
+                            },
+                            6,
+                            { placement: { grow: 1 } }
+                        ),
+                        use: down(
+                            {
+                                kicker: say(t('m2.person.people.useKicker'), KICKER),
+                                amount: across({ spent: show(`${P}.spentText`, { ...PAGE_TITLE, leading: '28px' }), of: say(`${SP}${t('m2.person.use.of')}${SP}`, { size: 14, muted: true }, hide(`${P}.noBudget`)), limit: show(`${P}.limitText`, { size: 14, muted: true }, hide(`${P}.noBudget`)) }, 0, { layout: { type: 'row', gap: 'md', align: 'end' } }),
+                                meter: meter(`${P}.useBar`, PEOPLE_METER, AMBER.line, hide(`${P}.noBudget`)),
+                                shared: say(t('m2.person.people.shared'), { size: 12, muted: true })
+                            },
+                            8,
+                            { placement: { grow: 1 } }
+                        )
                     },
-                    role: choice('$row', 'role', ROLE_WORDS(), { muted: true }),
-                    invited: badge(t('m2.person.people.invited'), 'warning', '$row.member'),
-                    apps: coded('$row', '$row.apps', 'appsCode', NAME_WORDS(), { textRole: 'caption' }),
-                    amount: { component: 'text', textRole: 'label', '<-_text': '$row.amount' }
-                }
-            }
-        }
+                    24,
+                    { layout: { type: 'row', gap: 'md', align: 'start' } }
+                )
+            },
+            { placement: { height: '176px' } }
+        )
     },
     side: {
-        invite: group(
+        invite: panelGroup(
             {
-                kicker: kicker(t('m2.person.people.inviteKicker')),
-                email: textField('inviteEmail', t('m2.person.people.email'), `${P}.inviteEmail`, { inputType: 'email' }),
-                role: { component: 'selectField', _label: t('m2.person.org.role'), options: roleOptions(), '<-value': `${P}.inviteRole`, '@id': 'inviteRole' },
-                actions: actions({ sendInvite: action('sendInvite', t('m2.person.people.send')) }),
-                about: hint(t('m2.person.people.inviteAbout'))
+                top: top(t('m2.person.people.inviteTop'), say(t('m2.person.people.addPerson'), TITLE, { element: 'h2' })),
+                email: textField('inviteEmail', t('m2.person.people.email'), `${P}.inviteEmail`, { inputType: 'email', _placeholder: 'name@company.com' }),
+                role: block(t('m2.person.people.roleHeading'), {
+                    chips: across(
+                        Object.fromEntries(
+                            ORG_ROLES.map((role) => [
+                                role,
+                                pressable(
+                                    `invite_${role}`,
+                                    999,
+                                    down({
+                                        plain: chip(say(ROLE_NAMES()[role] ?? role, { size: 12 }), false, hide(`${P}.inviteRoleIs_${role}`)),
+                                        picked: chip(say(ROLE_NAMES()[role] ?? role, { size: 12, weight: 600 }), true, hide(`${P}.inviteRoleNot_${role}`))
+                                    })
+                                )
+                            ])
+                        ),
+                        6
+                    )
+                }),
+                note: noteBox({ words: say(t('m2.person.people.inviteNote'), NOTE()) }),
+                spacer: SPACER,
+                foot: foot({ sendInvite: footButton('sendInvite', t('m2.person.people.send'), true) })
             },
-            `${P}.noInvite`,
-            'md'
+            `${P}.noInvite`
         ),
-        invited: group(
+        invited: panelGroup(
             {
-                kicker: kicker(t('m2.person.people.inviteKicker')),
-                sent: words(t('m2.person.people.sent')),
-                link: block(t('m2.person.people.linkTitle'), { about: hint(t('m2.person.people.linkAbout')), link: value(`${P}.inviteLink`) }, `${P}.noLink`),
-                actions: actions({ another: action('another', t('m2.person.people.another'), 'soft') })
+                top: top(t('m2.person.people.inviteTop'), say(t('m2.person.people.sent'), TITLE, { element: 'h2' })),
+                link: block(t('m2.person.people.linkTitle'), { about: say(t('m2.person.people.linkAbout'), SUB), link: box({ fill: '{color.surface.overlay}', border: 1, radius: 8, padding: '10px 12px' }, 'row', { words: show(`${P}.inviteLink`, { size: 12.5, face: 'mono', color: ADDRESS }) }) }, `${P}.noLink`),
+                spacer: SPACER,
+                foot: foot({ another: footButton('another', t('m2.person.people.another'), false) })
             },
-            `${P}.noInvited`,
-            'md'
+            `${P}.noInvited`
         ),
-        member: group(
+        member: panelGroup(
             {
-                kicker: kicker(t('m2.person.people.memberKicker')),
-                title: title(`${P}.panelTitle`),
-                email: row(t('m2.person.people.email'), `${P}.memberEmail`),
-                joined: row(t('m2.person.people.joined'), `${P}.memberJoined`),
-                role: { component: 'selectField', _label: t('m2.person.org.role'), options: roleOptions(), '<-value': `${P}.memberRole`, '@id': 'memberRole' },
-                scim: hint(t('m2.person.people.scim'), `${P}.noScim`),
-                actions: actions({ saveRole: action('saveRole', t('m2.person.people.saveRole')), removeMember: action('removeMember', t('m2.person.people.remove'), 'outline', `${P}.isScim`), closeMember: action('closeMember', t('m2.person.close'), 'ghost') })
+                top: top(t('m2.person.people.memberKicker'), show(`${P}.panelTitle`, TITLE, { element: 'h2' }), show(`${P}.memberEmail`, SUB)),
+                joined: block(t('m2.person.people.memberKicker'), { joined: fact(t('m2.person.people.joined'), show(`${P}.memberJoined`, VALUE)) }),
+                role: { component: 'selectField', _label: t('m2.person.org.role'), options: Object.fromEntries(Object.entries(ROLE_NAMES()).map(([role, word]) => [role, { _label: word }])), '<-value': `${P}.memberRole`, '@id': 'memberRole' },
+                scim: noteBox({ words: say(t('m2.person.people.scim'), NOTE()) }, 'accent', `${P}.noScim`),
+                spacer: SPACER,
+                foot: foot({ saveRole: footButton('saveRole', t('m2.person.people.saveRole'), true), removeMember: footButton('removeMember', t('m2.person.people.remove'), false, `${P}.isScim`) })
             },
-            `${P}.noMember`,
-            'md'
+            `${P}.noMember`
         ),
-        pending: group(
+        pending: panelGroup(
             {
-                kicker: kicker(t('m2.person.invite.kicker')),
-                title: title(`${P}.panelTitle`),
-                role: line({ label: say(t('m2.person.org.role'), { muted: true }), value: choice(P, 'pendingRole', ROLE_WORDS()) }),
-                expires: row(t('m2.person.invite.expires'), `${P}.pendingExpires`),
-                actions: actions({ closePending: action('closePending', t('m2.person.close'), 'ghost') })
+                top: top(t('m2.person.invite.kicker'), show(`${P}.panelTitle`, TITLE, { element: 'h2' })),
+                facts: block(t('m2.person.invite.kicker'), {
+                    role: fact(t('m2.person.org.role'), pick(P, 'pendingRole', ROLE_NAMES(), VALUE)),
+                    expires: fact(t('m2.person.invite.expires'), show(`${P}.pendingExpires`, VALUE))
+                }),
+                spacer: SPACER,
+                foot: foot({ closePending: footButton('closePending', t('m2.person.close'), false) })
             },
-            `${P}.noPending`,
-            'md'
+            `${P}.noPending`
         )
     },
     fields: fieldsOf(PEOPLE_DEFAULTS),
     hearing: {
-        'members.select': { name: 'pick' },
+        'memberRow.press': { name: 'pick', from: 'row.id' },
         'inviteEmail.change': { keep: `${P}.inviteEmail` },
-        'inviteRole.change': { keep: `${P}.inviteRole` },
+        ...Object.fromEntries(ORG_ROLES.map((role) => [`invite_${role}.press`, { name: 'role', send: role }])),
         'sendInvite.press': { name: 'invite', from: P },
         'another.press': { name: 'close' },
         'memberRole.change': { keep: `${P}.memberRole` },
         'saveRole.press': { name: 'saveRole', from: P },
         'removeMember.press': { name: 'remove', from: `${P}.selected` },
-        'closeMember.press': { name: 'close' },
         'closePending.press': { name: 'close' }
     },
     sample: PEOPLE_DEFAULTS
 });
 
 /**
- * People (S8), a plain page from the rail for an org's admins: its members and open invites with their role, the apps
- * they reach and their agent use this month; the panel invites someone (`POST /orgs/<id>/invites`), changes a member's
- * role or removes them (`/orgs/<id>/members/<user>`)
+ * People (S8), a plain page from the rail for an org's admins: a table of its members and open invites with their
+ * role, the apps they reach and their agent use this month, and a card of the org's monthly limit and its use; the
+ * panel invites someone (`POST /orgs/<id>/invites`), changes a member's role or removes them (`/orgs/<id>/members/<user>`)
  */
 export const PEOPLE_PAGE: M2Page = {
     spec: people.spec,
     hearing: people.hearing,
     script: m2PageScript(
         PEOPLE.name,
-        String.raw`${ORG_OF}async function load() {
+        String.raw`${ORG_OF}const ROLES = ${JSON.stringify(ORG_ROLES)};
+async function load() {
     const query = page.place.query || {};
     page.write(page.data, await page.get('/m2/api/person/orgs/' + encodeURIComponent(orgId()) + '/people?' + new URLSearchParams({ sel: query.sel || '', panel: query.panel || '' })));
 }
@@ -187,6 +365,13 @@ const member = (sel) => String(sel || '').replace(/^member:/, '');
 page.on('route', () => { load().catch(() => undefined); });
 page.on('pick', (key) => page.select(String(one(key) || '')));
 page.on('close', () => { page.select(''); });
+page.on('role', (role) => {
+    page.write(page.data + '.inviteRole', role);
+    for (const each of ROLES) {
+        page.write(page.data + '.inviteRoleIs_' + each, each === role);
+        page.write(page.data + '.inviteRoleNot_' + each, each !== role);
+    }
+});
 page.on('invite', async (form) => {
     const answer = await page.post('/orgs/' + encodeURIComponent(orgId()) + '/invites', { email: String(form.inviteEmail || ''), role: form.inviteRole || 'member', groups: [] }).catch(() => undefined);
     if (!answer) return;
@@ -216,80 +401,110 @@ const L = '$.data.plan';
 const PLAN_DEFAULTS = {
     title: '',
     orgId: '',
-    spent: 0,
-    budget: 0,
-    left: 0,
+    spentText: '',
+    limitText: '',
+    leftText: '',
     noBudget: true,
     hasBudget: false,
-    over: false,
-    notOver: true,
+    budgetBar: 0,
     budgetValue: 0,
     byPerson: [],
     payments: [],
-    yours: 0,
+    yoursText: '',
     noYours: true,
     noBuy: true,
     noLimitPanel: false,
     noBuyPanel: true
 };
 
+const BIG: TextLook = { size: 28, weight: 600, face: 'heading' };
+
 const plan = plainPage({
     info: PLAN,
     title: `Magnetic 2: ${t('m2.person.plan.title')}`,
     main: {
-        head: group({ kicker: kicker(t('m2.person.plan.title')), title: title(`${L}.title`) }),
-        use: block(t('m2.person.people.use'), {
-            amounts: line({ spent: money(t('m2.person.use.month'), `${L}.spent`), budget: money(t('m2.person.plan.limit'), `${L}.budget`, `${L}.noBudget`), left: money(t('m2.person.use.left'), `${L}.left`, `${L}.noBudget`) }),
-            meter: { component: 'meter', _label: t('m2.person.plan.limit'), format: 'currency', currency: 'USD', '<-value': `${L}.spent`, '<-max': `${L}.budget`, ...hiddenBy(`${L}.noBudget`) },
-            noLimit: hint(t('m2.person.plan.noLimit'), `${L}.hasBudget`),
-            stops: hint(t('m2.person.plan.stops'), `${L}.noBudget`),
-            over: { component: 'alert', tone: 'warning', _text: t('m2.person.plan.over'), ...hiddenBy(`${L}.notOver`) }
-        }),
-        byPerson: block(t('m2.person.plan.byPerson'), { list: amounts(`${L}.byPerson`, t('m2.person.use.none'), NAME_WORDS()) }),
-        payments: block(t('m2.person.plan.payments'), {
-            about: hint(t('m2.person.plan.paymentsAbout')),
-            list: {
-                component: 'list',
-                key: 'id',
-                '<-items': `${L}.payments`,
-                _empty: t('m2.person.plan.noPayments'),
-                row: {
-                    component: 'panel',
-                    padding: 'none',
-                    layout: { type: 'row', gap: 'sm', align: 'center' },
-                    children: {
-                        date: { component: 'text', '<-_text': '$row.name', placement: { grow: 1 } },
-                        kind: choice('$row', 'kind', { payment: t('m2.person.plan.payment'), refund: t('m2.person.plan.refund'), gift: t('m2.person.plan.gift') }, { muted: true }),
-                        amount: { component: 'text', textRole: 'label', '<-_text': '$row.amount' }
-                    }
-                }
+        head: titleRow(say(t('m2.person.plan.title'), PAGE_TITLE), { org: show(`${L}.title`, SUB) }),
+        gap1: space(12),
+        cards: across(
+            {
+                budget: card(
+                    '18px',
+                    8,
+                    {
+                        kicker: say(t('m2.person.plan.budgetKicker'), KICKER),
+                        amount: across({ spent: show(`${L}.spentText`, BIG), of: say(`${SP}${t('m2.person.use.of')}${SP}`, { size: 15, muted: true }, hide(`${L}.noBudget`)), limit: show(`${L}.limitText`, { size: 15, muted: true }, hide(`${L}.noBudget`)) }, 0, { layout: { type: 'row', gap: 'md', align: 'end' } }),
+                        meter: meter(`${L}.budgetBar`, PLAN_METER, AMBER.line, hide(`${L}.noBudget`)),
+                        left: across({ left: show(`${L}.leftText`, { size: 12, muted: true }), word: say(`${SP}${t('m2.person.plan.leftWord')}`, { size: 12, muted: true }) }, 0, hide(`${L}.noBudget`)),
+                        noLimit: say(t('m2.person.plan.noLimit'), { size: 12, muted: true }, hide(`${L}.hasBudget`))
+                    },
+                    { placement: { height: '168px' } }
+                ),
+                limits: card(
+                    '18px',
+                    8,
+                    {
+                        kicker: say(t('m2.person.plan.limitsKicker'), KICKER),
+                        limit: fact(t('m2.person.plan.limit'), across({ value: show(`${L}.limitText`, VALUE, hide(`${L}.noBudget`)), month: say(`${SP}${t('m2.person.plan.aMonth')}`, VALUE, hide(`${L}.noBudget`)), none: say(t('m2.person.plan.none'), VALUE, hide(`${L}.hasBudget`)) })),
+                        runsOut: fact(t('m2.person.plan.runsOut'), say(t('m2.person.plan.agentStops'), VALUE))
+                    },
+                    { placement: { height: '168px' } }
+                )
             },
-            actions: actions({ openBuy: action('openBuy', t('m2.person.use.buy'), 'soft', `${L}.noBuy`) })
-        })
+            16,
+            { layout: { type: 'grid', cols: 2, gap: 'md', collapseBelow: 'md' } }
+        ),
+        gap2: space(16),
+        byPerson: card('0px', 0, {
+            head: box({ fill: 'transparent', radius: 0, padding: '12px 16px' }, 'row', { words: say(t('m2.person.plan.useByPerson'), { weight: 600 }) }),
+            list: rows(
+                `${L}.byPerson`,
+                37,
+                cells(36, {
+                    name: across({ name: show('$row.name', CELL, hide('$row.nameCodeCoded')), words: pick('$row', 'nameCode', NAME_WORDS(), CELL) }, 0, at(16, 10, 160, 16)),
+                    bar: { ...meter('$row.bar', PERSON_BAR, USE_BAR), ...at(188, 15, PERSON_BAR, 6) },
+                    amount: show('$row.amount', { ...CELL, align: 'end' }, at(674, 10, 60, 16))
+                })
+            )
+        }, { placement: { height: '260px' } }),
+        gap3: space(16),
+        payments: card('0px', 0, {
+            head: box({ fill: 'transparent', radius: 0, padding: '12px 16px' }, 'row', { words: say(t('m2.person.plan.paymentsShort'), { weight: 600 }) }),
+            list: rows(
+                `${L}.payments`,
+                37,
+                cells(36, {
+                    date: show('$row.name', { ...CELL, muted: true }, at(16, 10, 100, 16)),
+                    kind: { ...pick('$row', 'kind', { payment: t('m2.person.plan.payment'), refund: t('m2.person.plan.refund'), gift: t('m2.person.plan.gift') }, CELL), ...at(128, 10, 400, 16) },
+                    amount: show('$row.amount', { ...CELL, align: 'end' }, at(634, 10, 100, 16))
+                })
+            ),
+            empty: box({ fill: 'transparent', radius: 0, padding: '10px 16px' }, 'row', { words: say(t('m2.person.plan.noPayments'), { ...CELL, muted: true }) }, hide(`${L}.hasPayments`))
+        }, { placement: { height: '196px' } })
     },
     side: {
-        limit: group(
+        limit: panelGroup(
             {
-                kicker: kicker(t('m2.person.plan.limit')),
+                top: top(t('m2.person.plan.limitKicker'), say(t('m2.person.plan.limit'), TITLE, { element: 'h2' })),
                 field: { component: 'numberField', _label: t('m2.person.plan.limitField'), format: 'currency', currency: 'USD', min: 0, step: 10, '<-value': `${L}.budgetValue`, '@id': 'budgetValue' },
-                about: hint(t('m2.person.plan.stops')),
-                actions: actions({ saveBudget: action('saveBudget', t('m2.person.plan.save')), clearBudget: action('clearBudget', t('m2.person.plan.clear'), 'ghost') })
+                note: noteBox({ words: say(t('m2.person.plan.stops'), NOTE()) }),
+                spacer: SPACER,
+                foot: foot({ saveBudget: footButton('saveBudget', t('m2.person.plan.save'), true), clearBudget: footButton('clearBudget', t('m2.person.plan.clear'), false) }),
+                buy: foot({ openBuy: footButton('openBuy', t('m2.person.use.buy'), false) }, `${L}.noBuy`)
             },
-            `${L}.noLimitPanel`,
-            'md'
+            `${L}.noLimitPanel`
         ),
-        buy: group(
+        buy: panelGroup(
             {
-                kicker: kicker(t('m2.person.use.buy')),
-                yours: money(t('m2.person.plan.yours'), `${L}.yours`, `${L}.noYours`),
-                about: words(t('m2.person.plan.buyAbout'), { muted: true }),
-                actions: actions({ payStripe: action('payStripe', t('m2.person.plan.pay')), closeBuy: action('closeBuy', t('m2.person.close'), 'ghost') })
+                top: top(t('m2.person.plan.buyKicker'), say(t('m2.person.plan.moreUse'), TITLE, { element: 'h2' }), say(t('m2.person.plan.paymentsAbout'), SUB)),
+                yours: block(t('m2.person.plan.payments'), { yours: fact(t('m2.person.plan.yours'), show(`${L}.yoursText`, VALUE)) }, `${L}.noYours`),
+                note: noteBox({ words: say(t('m2.person.plan.stripeNote'), NOTE()) }),
+                spacer: SPACER,
+                foot: foot({ payStripe: footButton('payStripe', t('m2.person.plan.pay'), true), closeBuy: footButton('closeBuy', t('m2.person.close'), false) })
             },
-            `${L}.noBuyPanel`,
-            'md'
+            `${L}.noBuyPanel`
         )
     },
-    fields: fieldsOf(PLAN_DEFAULTS),
+    fields: fieldsOf({ ...PLAN_DEFAULTS, hasPayments: false }),
     hearing: {
         'budgetValue.change': { keep: `${L}.budgetValue` },
         'saveBudget.press': { name: 'saveBudget', from: `${L}.budgetValue` },
@@ -298,7 +513,7 @@ const plan = plainPage({
         'payStripe.press': { name: 'pay' },
         'closeBuy.press': { name: 'closeBuy' }
     },
-    sample: PLAN_DEFAULTS
+    sample: { ...PLAN_DEFAULTS, hasPayments: false }
 });
 
 /**
@@ -340,18 +555,16 @@ const SIGN_IN_DEFAULTS = {
     noAddPanel: false,
     noDomainPanel: true,
     noSamlPanel: true,
+    samlPicked: false,
+    samlUnpicked: true,
     domain: '',
     recordName: '',
     recordValue: '',
     domainVerified: false,
     domainWaiting: false,
     newDomain: '',
-    samlOn: false,
-    samlOff: true,
-    noSaml: true,
-    hasSaml: false,
-    samlIdp: '',
-    samlRead: '',
+    ...choiceFlags('samlState', 'none', SAML_STATES),
+    ...choiceFlags('scimState', 'disabled', SCIM_STATES),
     samlError: '',
     noSamlError: true,
     samlEntityId: '',
@@ -359,108 +572,132 @@ const SIGN_IN_DEFAULTS = {
     emailAttribute: '',
     samlEnabled: false,
     noOwner: true,
-    isOwner: false,
-    scimOn: false,
-    scimOff: true,
-    scimUsers: '0',
-    scimHeld: '0',
-    scimGroups: '0',
-    scimUsed: '',
+    verifiedDomains: '',
+    noVerified: true,
     scimToken: '',
     noToken: true,
     noScimOn: true,
     noScimChange: true
 };
 
+/** A sign-in card (SAML, SCIM): 368x220, 18 px in, its parts 10 px apart, and its buttons at the foot */
+function signInCard(kicker: string, name: string, words: Json, buttons: Json, look: BoxLook, extra: Json = {}): Json {
+    return box(look, 'column', { kicker: say(kicker, KICKER), name: say(name, { size: 18, weight: 600 }), words, spacer: SPACER, buttons: across(buttons, 8) }, { placement: { height: '220px' }, ...extra });
+}
+
+const STATUS: TextLook = { size: 13, leading: '19px', muted: true };
+
 const signIn = plainPage({
     info: SIGN_IN,
     title: `Magnetic 2: ${t('m2.person.signInPage.title')}`,
     main: {
-        head: group({ kicker: kicker(t('m2.person.signInPage.title')), title: title(`${S}.title`) }),
-        domains: block(t('m2.person.signInPage.domains'), {
-            about: hint(t('m2.person.signInPage.domainsAbout')),
-            list: {
-                component: 'list',
-                key: 'id',
-                '<-items': `${S}.domains`,
-                '<-selected': `${S}.selected`,
-                _empty: t('m2.person.signInPage.noDomains'),
-                '@id': 'domains',
-                row: {
-                    component: 'panel',
-                    padding: 'sm',
-                    layout: { type: 'row', gap: 'sm', align: 'center' },
-                    children: {
-                        name: { component: 'text', textRole: 'label', '<-_text': '$row.name', placement: { grow: 1 } },
-                        verified: badge(t('m2.person.signInPage.verified'), 'success', '$row.waiting'),
-                        waiting: badge(t('m2.person.signInPage.waiting'), 'warning', '$row.verified')
-                    }
-                }
-            }
-        }),
-        saml: block(t('m2.person.signInPage.saml'), {
-            status: line({ on: badge(t('m2.person.signInPage.on'), 'success', `${S}.samlOff`), off: badge(t('m2.person.signInPage.off'), 'neutral', `${S}.samlOn`) }),
-            idp: row(t('m2.person.signInPage.idp'), `${S}.samlIdp`, `${S}.noSaml`),
-            read: row(t('m2.person.signInPage.read'), `${S}.samlRead`, `${S}.noSaml`),
-            error: { component: 'alert', tone: 'danger', '<-_text': `${S}.samlError`, ...hiddenBy(`${S}.noSamlError`) },
-            entity: row(t('m2.person.signInPage.entityId'), `${S}.samlEntityId`),
-            actions: actions({ setUpSaml: action('setUpSaml', t('m2.person.signInPage.setUp'), 'soft', `${S}.noOwner`) })
-        }),
-        scim: block(t('m2.person.signInPage.scim'), {
-            status: line({ on: badge(t('m2.person.signInPage.on'), 'success', `${S}.scimOff`), off: badge(t('m2.person.signInPage.off'), 'neutral', `${S}.scimOn`) }),
-            counts: group({ users: row(t('m2.person.signInPage.users'), `${S}.scimUsers`), held: row(t('m2.person.signInPage.held'), `${S}.scimHeld`), groups: row(t('m2.person.signInPage.groups'), `${S}.scimGroups`), used: row(t('m2.person.signInPage.used'), `${S}.scimUsed`) }, `${S}.scimOff`),
-            owners: hint(t('m2.person.signInPage.ownersOnly'), `${S}.isOwner`),
-            token: block(t('m2.person.signInPage.token'), { about: hint(t('m2.person.signInPage.tokenAbout')), value: value(`${S}.scimToken`) }, `${S}.noToken`),
-            actions: actions({
-                scimOn: action('scimOn', t('m2.person.signInPage.scimOn'), 'soft', `${S}.noScimOn`),
-                scimToken: action('scimToken', t('m2.person.signInPage.newToken'), 'soft', `${S}.noScimChange`),
-                scimOff: action('scimOff', t('m2.person.signInPage.scimOff'), 'ghost', `${S}.noScimChange`)
-            })
-        })
+        head: titleRow(say(t('m2.person.signInPage.title'), PAGE_TITLE)),
+        gap1: space(12),
+        domains: card('0px', 0, {
+            head: box({ fill: 'transparent', radius: 0, padding: '12px 16px', gap: 12 }, 'row', { words: say(t('m2.person.signInPage.domains'), { weight: 600 }, { placement: { grow: 1 } }), about: across({ a: say(t('m2.person.signInPage.domainsAboutA'), { size: 12, muted: true }), org: show(`${S}.title`, { size: 12, muted: true }), b: say(t('m2.person.signInPage.domainsAboutB'), { size: 12, muted: true }) }, 3) }),
+            list: rows(
+                `${S}.domains`,
+                41,
+                box({ fill: 'transparent', radius: 0, padding: '12px 16px', gap: 12 }, 'row', {
+                    name: show('$row.name', { ...CELL, face: 'mono' }, { placement: { grow: 1 } }),
+                    verified: say(t('m2.person.signInPage.verifiedShort'), { ...CELL, color: VERIFIED }, hide('$row.waiting')),
+                    waiting: say(t('m2.person.signInPage.waitingLong'), { ...CELL, color: AMBER.words }, hide('$row.verified'))
+                }),
+                'domainRow'
+            ),
+            add: pressable('addRow', 0, box({ fill: 'transparent', radius: 0, padding: '0px' }, 'column', { rule: RULE, words: box({ fill: 'transparent', radius: 0, padding: '12px 16px' }, 'row', { words: say(t('m2.person.signInPage.addRow'), { ...CELL, color: LINK }) }) }))
+        }, { placement: { height: '188px' } }),
+        gap2: space(16),
+        cards: across(
+            {
+                saml: down({
+                    plain: signInCard(
+                        t('m2.person.signInPage.sso'),
+                        t('m2.person.signInPage.saml'),
+                        pick(S, 'samlState', { none: t('m2.person.signInPage.samlNone'), disabled: t('m2.person.signInPage.samlOffWords'), enabled: t('m2.person.signInPage.samlOnWords') }, STATUS),
+                        { setUpSaml: pill('setUpSaml', t('m2.person.signInPage.setUp'), true, `${S}.noOwner`) },
+                        PAGE_CARD('18px', 10),
+                        hide(`${S}.samlPicked`)
+                    ),
+                    picked: signInCard(
+                        t('m2.person.signInPage.sso'),
+                        t('m2.person.signInPage.saml'),
+                        pick(S, 'samlState', { none: t('m2.person.signInPage.samlNone'), disabled: t('m2.person.signInPage.samlOffWords'), enabled: t('m2.person.signInPage.samlOnWords') }, STATUS),
+                        { setUpSamlPicked: pill('setUpSamlPicked', t('m2.person.signInPage.setUp'), true, `${S}.noOwner`) },
+                        { ...PAGE_CARD('18px', 10), fill: '{color.accent.soft}', border: 1.5, edge: '{color.accent.base}' },
+                        hide(`${S}.samlUnpicked`)
+                    )
+                }),
+                scim: signInCard(
+                    t('m2.person.signInPage.provisioning'),
+                    t('m2.person.signInPage.scim'),
+                    pick(S, 'scimState', { disabled: t('m2.person.signInPage.scimOffWords'), enabled: t('m2.person.signInPage.scimOnWords') }, STATUS),
+                    {
+                        scimOn: pill('scimOn', t('m2.person.signInPage.makeToken'), false, `${S}.noScimOn`),
+                        scimToken: pill('scimToken', t('m2.person.signInPage.newToken'), false, `${S}.noScimChange`),
+                        scimOff: pill('scimOff', t('m2.person.signInPage.scimOff'), false, `${S}.noScimChange`)
+                    },
+                    PAGE_CARD('18px', 10)
+                )
+            },
+            16,
+            { layout: { type: 'grid', cols: 2, gap: 'md', collapseBelow: 'md' } }
+        ),
+        gap3: space(16),
+        token: noteBox({ title: say(t('m2.person.signInPage.token'), { ...NOTE(), weight: 600 }), about: say(t('m2.person.signInPage.tokenAbout'), NOTE()), value: show(`${S}.scimToken`, { size: 12.5, face: 'mono', color: ADDRESS }) }, 'accent', `${S}.noToken`)
     },
     side: {
-        add: group(
+        add: panelGroup(
             {
-                kicker: kicker(t('m2.person.signInPage.addKicker')),
+                top: top(t('m2.person.signInPage.domains'), say(t('m2.person.signInPage.addKicker'), TITLE, { element: 'h2' })),
                 field: textField('newDomain', t('m2.person.signInPage.domain'), `${S}.newDomain`, { _placeholder: 'example.com' }),
-                actions: actions({ addDomain: action('addDomain', t('m2.person.signInPage.add')) }),
-                about: hint(t('m2.person.signInPage.addAbout'))
+                note: noteBox({ words: say(t('m2.person.signInPage.addAbout'), NOTE()) }),
+                spacer: SPACER,
+                foot: foot({ addDomain: footButton('addDomain', t('m2.person.signInPage.add'), true) })
             },
-            `${S}.noAddPanel`,
-            'md'
+            `${S}.noAddPanel`
         ),
-        domain: group(
+        domain: panelGroup(
             {
-                kicker: kicker(t('m2.person.signInPage.domainKicker')),
-                name: title(`${S}.domain`),
-                status: line({ verified: badge(t('m2.person.signInPage.verified'), 'success', `${S}.domainWaiting`), waiting: badge(t('m2.person.signInPage.waiting'), 'warning', `${S}.domainVerified`) }),
-                record: section(t('m2.person.signInPage.record'), { name: row(t('m2.person.signInPage.recordName'), `${S}.recordName`), value: row(t('m2.person.signInPage.recordValue'), `${S}.recordValue`) }),
-                actions: actions({ verifyDomain: action('verifyDomain', t('m2.person.signInPage.verify'), 'solid', `${S}.domainVerified`), removeDomain: action('removeDomain', t('m2.person.signInPage.remove'), 'outline'), closeDomain: action('closeDomain', t('m2.person.close'), 'ghost') })
+                top: top(
+                    t('m2.person.signInPage.domainKicker'),
+                    show(`${S}.domain`, { ...TITLE, face: undefined, size: 22 }, { element: 'h2', theme: { text: { body: { size: '22px', weight: '600', leading: '1.27', family: MONO } } } }),
+                    down({ verified: say(t('m2.person.signInPage.verifiedShort'), { size: 13, color: VERIFIED }, hide(`${S}.domainWaiting`)), waiting: say(t('m2.person.signInPage.waitingLong'), { size: 13, color: AMBER.words }, hide(`${S}.domainVerified`)) })
+                ),
+                record: block(t('m2.person.signInPage.record'), {
+                    name: fact(t('m2.person.signInPage.recordName'), show(`${S}.recordName`, { ...VALUE, face: 'mono' })),
+                    value: fact(t('m2.person.signInPage.recordValue'), show(`${S}.recordValue`, { ...VALUE, face: 'mono' }))
+                }),
+                spacer: SPACER,
+                foot: foot({ verifyDomain: footButton('verifyDomain', t('m2.person.signInPage.verify'), true, `${S}.domainVerified`), removeDomain: footButton('removeDomain', t('m2.person.signInPage.remove'), false) })
             },
-            `${S}.noDomainPanel`,
-            'md'
+            `${S}.noDomainPanel`
         ),
-        saml: group(
+        saml: panelGroup(
             {
-                kicker: kicker(t('m2.person.signInPage.saml')),
-                url: textField('metadataUrl', t('m2.person.signInPage.metadataUrl'), `${S}.metadataUrl`, { inputType: 'url' }),
+                top: top(t('m2.person.signInPage.sso'), say(t('m2.person.signInPage.setUp'), TITLE, { element: 'h2' })),
+                entity: readOnly(t('m2.person.signInPage.entityShort'), `${S}.samlEntityId`),
+                url: textField('metadataUrl', t('m2.person.signInPage.metadataAddress'), `${S}.metadataUrl`, { inputType: 'url', _placeholder: 'https://idp.example/metadata' }),
                 email: textField('emailAttribute', t('m2.person.signInPage.emailAttribute'), `${S}.emailAttribute`),
                 enabled: { component: 'checkField', _label: t('m2.person.signInPage.enabled'), '<-checked': `${S}.samlEnabled`, '@id': 'samlEnabled' },
-                actions: actions({ saveSaml: action('saveSaml', t('m2.person.plan.save')), cancelSaml: action('cancelSaml', t('m2.person.close'), 'ghost') })
+                error: noteBox({ words: show(`${S}.samlError`, NOTE('amber')) }, 'amber', `${S}.noSamlError`),
+                then: block(t('m2.person.signInPage.then'), { domains: fact(t('m2.person.signInPage.signsIn'), show(`${S}.verifiedDomains`, VALUE)) }, `${S}.noVerified`),
+                spacer: SPACER,
+                foot: foot({ saveSaml: footButton('saveSaml', t('m2.person.signInPage.saveTest'), true), cancelSaml: footButton('cancelSaml', t('m2.person.signInPage.cancel'), false) })
             },
-            `${S}.noSamlPanel`,
-            'md'
+            `${S}.noSamlPanel`
         )
     },
     fields: fieldsOf(SIGN_IN_DEFAULTS),
     hearing: {
-        'domains.select': { name: 'pick' },
+        'domainRow.press': { name: 'pick', from: 'row.id' },
+        'addRow.press': { name: 'close' },
         'newDomain.change': { keep: `${S}.newDomain` },
         'addDomain.press': { name: 'addDomain', from: `${S}.newDomain` },
         'verifyDomain.press': { name: 'verify', from: `${S}.domain` },
         'removeDomain.press': { name: 'removeDomain', from: `${S}.domain` },
-        'closeDomain.press': { name: 'close' },
         'setUpSaml.press': { name: 'samlPanel' },
+        'setUpSamlPicked.press': { name: 'samlPanel' },
         'metadataUrl.change': { keep: `${S}.metadataUrl` },
         'emailAttribute.change': { keep: `${S}.emailAttribute` },
         'samlEnabled.change': { keep: `${S}.samlEnabled` },
@@ -514,3 +751,4 @@ page.on('scim', async (action) => {
 `
     )
 };
+

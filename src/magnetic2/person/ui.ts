@@ -2,13 +2,11 @@ import { hearingIds } from '../../http/raised.js';
 import type { Hearing } from '../../http/raised.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations, PageSpec } from '../../pages/PageSpec.js';
-import { hiddenBy } from '../../pages/own.js';
-import { dataOf, field } from '../board/pages.js';
-import { panelColumn } from '../board/panel.js';
-import { coded } from '../board/words.js';
+import { AREA_HEIGHT, dataOf, FLAT_PANELS, narrow, PANEL_WIDTH, sidePanel, wide } from '../board/pages.js';
 import { m2En } from '../texts.js';
 import { M2_PAGE_THEME } from '../theme.js';
 import type { M2PageInfo } from '../urls.js';
+import { panelBody } from './look.js';
 
 type Json = Record<string, unknown>;
 
@@ -17,13 +15,15 @@ export const t = m2En;
 
 /**
  * A plain page from the rail (People S8, Plan and billing S11, Sign-in and domains S12): not a board but a column of
- * sections beside the 384 px right panel; on a phone the panel goes below. The record is `$.data.<level>`, bound to
- * the page's model; every word is the document's
+ * cards on the board's fill, 24px from the top and 32px from the sides, beside the 384 px right panel; on a phone the
+ * panel goes below. The record is `$.data.<level>`, bound to the page's model; every word is the document's
  */
 export interface PlainPageOptions {
     readonly info: M2PageInfo;
     readonly title: string;
+    /** The column's parts, top to bottom (no gap: a page puts `space(px)` between them) */
     readonly main: Json;
+    /** The right panel's parts */
     readonly side: Json;
     readonly fields: ModelOperations;
     readonly hearing: Hearing;
@@ -49,89 +49,35 @@ export function plainPage(options: PlainPageOptions): { spec: PageSpec; hearing:
             home: {
                 component: 'panel',
                 padding: 'none',
-                layout: { type: 'grid', cols: 12, gap: 'none', collapseBelow: 'md' },
+                theme: FLAT_PANELS,
+                layout: { type: 'column', gap: 'none' },
                 children: {
-                    main: { ...panelColumn(options.main, { padding: 'lg' }), placement: { span: 8 } },
-                    side: {
+                    stage: {
                         component: 'panel',
                         padding: 'none',
-                        bordered: true,
-                        elevation: 'flat',
-                        placement: { span: 4 },
-                        layout: { type: 'column', gap: 'none' },
-                        children: { body: panelColumn(options.side) }
+                        placement: { height: AREA_HEIGHT },
+                        layout: { type: 'adhoc' },
+                        children: {
+                            main: {
+                                component: 'panel',
+                                padding: 'md',
+                                elevation: 'raised',
+                                theme: {
+                                    color: { surface: { raised: '{color.surface.sunken}', base: '{color.surface.sunken}' } },
+                                    elevation: { raised: { shadow: 'none' } },
+                                    panel: { padding: `24px ${wide('16px', '32px')}`, radius: '0px', border: { width: '0px' } },
+                                    space: { gap: { md: '0px' } }
+                                },
+                                placement: { x: '0px', y: '0px', width: narrow('100%', `calc(100% - ${PANEL_WIDTH})`), bottom: narrow('55%', '0px') },
+                                layout: { type: 'column', gap: 'md' },
+                                children: options.main
+                            },
+                            ...sidePanel('45%', panelBody(options.side))
+                        }
                     }
                 }
             }
         })
     });
     return { spec, hearing: options.hearing };
-}
-
-/** A boolean field of a record, true by default: a flag that hides a part */
-export const flag = (name: string, value = true): ModelOperations[number] => field(name, 'boolean', value);
-
-/** A section of a page or panel: a card with a heading and its parts, hidden by a field when given */
-export function block(heading: string, children: Json, hidden?: string, extra: Json = {}): Json {
-    return {
-        component: 'card',
-        padding: 'md',
-        elevation: 'flat',
-        layout: { type: 'column', gap: 'sm' },
-        ...(hidden !== undefined && hiddenBy(hidden)),
-        ...extra,
-        children: { heading: { component: 'text', textRole: 'label', _text: heading }, ...children }
-    };
-}
-
-/** A group with no frame, hidden by a field when given */
-export function group(children: Json, hidden?: string, gap: 'none' | 'sm' | 'md' = 'sm'): Json {
-    return { component: 'panel', padding: 'none', layout: { type: 'column', gap }, ...(hidden !== undefined && hiddenBy(hidden)), children };
-}
-
-/** Parts side by side */
-export function line(children: Json, hidden?: string): Json {
-    return { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center', wrap: true }, ...(hidden !== undefined && hiddenBy(hidden)), children };
-}
-
-/** A text from data */
-export function value(path: string, extra: Json = {}): Json {
-    return { component: 'text', '<-_text': path, ...extra };
-}
-
-/** Fixed words */
-export function say(text: string, extra: Json = {}): Json {
-    return { component: 'text', _text: text, ...extra };
-}
-
-/** A muted caption of fixed words */
-export function hint(text: string, hidden?: string): Json {
-    return { component: 'text', textRole: 'caption', muted: true, _text: text, ...(hidden !== undefined && hiddenBy(hidden)) };
-}
-
-/** A headline amount in dollars from data */
-export function money(label: string, path: string, hidden?: string): Json {
-    return { component: 'stat', _label: label, format: 'currency', currency: 'USD', '<-value': path, ...(hidden !== undefined && hiddenBy(hidden)) };
-}
-
-/**
- * A list of records with a name and an amount in a row, such as use by org. With `codes`, a row whose name the server
- * does not have carries a code (`codeFlags('nameCode', …)`) and shows the document's words for it
- */
-export function amounts(path: string, empty: string, codes?: Readonly<Record<string, string>>): Json {
-    return {
-        component: 'list',
-        key: 'id',
-        '<-items': path,
-        _empty: empty,
-        row: {
-            component: 'panel',
-            padding: 'none',
-            layout: { type: 'row', gap: 'sm', align: 'center' },
-            children: {
-                name: codes === undefined ? { component: 'text', '<-_text': '$row.name', placement: { grow: 1 } } : { ...coded('$row', '$row.name', 'nameCode', codes), placement: { grow: 1 } },
-                amount: { component: 'text', textRole: 'label', '<-_text': '$row.amount' }
-            }
-        }
-    };
 }

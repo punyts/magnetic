@@ -27,6 +27,8 @@ const MAX_WRITES = 50;
 
 /** An app of the owner, reached, with what a write needs */
 interface ReachedApp extends BoardApp {
+    /** When it was last changed, in ms: the board lists the app edited last first */
+    readonly edited: number;
     readonly services: Services;
     readonly part: AppPart;
 }
@@ -73,7 +75,9 @@ export function localeRoutes(context: M2Context): M2RouteHandler {
         if (part === undefined) return undefined;
         const { document } = await reached.services.instanceViews.message(part, 'attach');
         const info = localeInfo(document as JsonRecord, part.body as unknown as JsonRecord, libraryOf());
-        return { id: part.id, name: part.name, revision: part.revision, canEdit: ['manage', 'edit'].includes(reached.permission), info, services: reached.services, part };
+        const title = (document as JsonRecord)['title'];
+        const edited = (part as { updatedAt?: unknown }).updatedAt;
+        return { id: part.id, name: typeof title === 'string' && title !== '' ? title : part.name, edited: edited instanceof Date ? edited.getTime() : 0, revision: part.revision, canEdit: ['manage', 'edit'].includes(reached.permission), info, services: reached.services, part };
     }
 
     /** The owner of `org` and its apps the person reaches; with `page`, that app alone. Not found for an org the person is not in */
@@ -94,7 +98,7 @@ export function localeRoutes(context: M2Context): M2RouteHandler {
         const workspaceId = membership?.workspaceId ?? user.id;
         const ids = membership === undefined ? (await (await context.workspaces.get(user.id)).parts.list('apps')).map((app) => app.id) : [...(await context.access.visibleApps(user.id, workspaceId)).keys()];
         const apps = (await Promise.all(ids.map((id) => boardApp(user, id)))).filter((app): app is ReachedApp => app !== undefined);
-        apps.sort((a, b) => a.name.localeCompare(b.name));
+        apps.sort((a, b) => b.edited - a.edited || a.name.localeCompare(b.name));
         return { workspaceId, ownerName: membership?.name ?? user.name, canEditOwner: membership === undefined || atLeast(membership.role, 'builder'), apps };
     }
 
@@ -104,20 +108,14 @@ export function localeRoutes(context: M2Context): M2RouteHandler {
         return { gathered, board: localeBoard(owner, gathered.apps), revision: owner.revision };
     }
 
-    const namesIn = (language: string): ((code: string) => string) => {
-        let names: Intl.DisplayNames | undefined;
+    /** A language's name in itself, as the board's columns and fields name it: Deutsch, Français */
+    const endonym = (code: string): string => {
         try {
-            names = new Intl.DisplayNames([language], { type: 'language' });
+            const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
+            return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
         } catch {
-            names = undefined;
+            return code;
         }
-        return (code) => {
-            try {
-                return names?.of(code) ?? code;
-            } catch {
-                return code;
-            }
-        };
     };
 
     async function board(request: IncomingMessage, user: User, url: URL): Promise<JsonRecord> {
@@ -125,13 +123,12 @@ export function localeRoutes(context: M2Context): M2RouteHandler {
         const page = query('page');
         const { gathered, board: made, revision } = await boardOf(user, query('org') || 'me', page);
         const layer = (LAYER_FILTERS as readonly string[]).includes(query('layer')) ? (query('layer') as LayerFilter) : 'all';
-        const look = await context.lookOf(request, user.id);
         return boardRecord(made, { app: page !== '' ? page : query('app'), layer, missing: query('missing') === 'true', language: query('lang'), selected: query('sel').replace(/^text:/, '') }, {
             ownerName: gathered.ownerName,
             ownerRevision: revision,
             canEditOwner: gathered.canEditOwner,
             appOfPage: page,
-            nameOf: namesIn(look.language),
+            nameOf: endonym,
             offered: LOCALE_LANGUAGES
         });
     }

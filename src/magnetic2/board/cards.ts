@@ -173,15 +173,23 @@ export function cardTemplate(options: CardTemplateOptions): Json {
         children: { type: caption, title: titleOf(extra), note: line }
     });
     const mark: Json = options.changed === undefined ? {} : { changed: { component: 'badge', tone: 'accent', _text: options.changed, '<-hidden': '$row.unchanged' } };
-    const card = (kind: CardKind, children: Json, extra: Json = {}): Json => ({
-        component: 'card',
-        padding: kind === 'branch' ? 'sm' : 'md',
-        '<-selected': '$row.selected',
-        '<-hidden': `$row.kindNot_${kind}`,
-        layout: { type: 'column', gap: 'sm' },
-        children: { ...children, ...mark },
-        ...extra
-    });
+    // The panels inside a card are flat, so they would paint the base surface as dark boxes on the card: they take the
+    // card's surface. A branch is flat itself, so its panels already match it
+    const card = (kind: CardKind, children: Json, extra: Json = {}): Json => {
+        const theme = (extra['theme'] as Json | undefined) ?? {};
+        const color = (theme['color'] as Json | undefined) ?? {};
+        const surface = (color['surface'] as Json | undefined) ?? {};
+        return {
+            component: 'card',
+            padding: kind === 'branch' ? 'sm' : 'md',
+            '<-selected': '$row.selected',
+            '<-hidden': `$row.kindNot_${kind}`,
+            layout: { type: 'column', gap: 'sm' },
+            children: { ...children, ...mark },
+            ...extra,
+            ...(kind !== 'branch' && { theme: { ...theme, color: { ...color, surface: { ...surface, base: '{color.surface.raised}' } } } })
+        };
+    };
     const answers = Object.fromEntries(
         Object.entries(options.answers ?? {}).flatMap(([type, words]) => [
             [`${type}Yes`, { component: 'button', size: 'sm', variant: 'solid', _title: words.yes, '<-hidden': `$row.typeNot_${type}`, '@id': answerId(id, type, 'Yes') }],

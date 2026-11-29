@@ -25,6 +25,10 @@ let shapes: Shapes | undefined;
 export const libraryOf = (): LocaleLibrary => (library ??= localeLibrary(loadCatalogFile() as never, loadComponentOverlay));
 export const shapesOf = (): Shapes =>
     (shapes ??= Object.fromEntries((loadCatalogFile() as unknown as { components: { name: string; shape?: unknown }[] }).components.map((component) => [component.name, component.shape ?? {}])));
+let pressable: Set<string> | undefined;
+/** Whether a library component raises `press`, so a press can be given to it */
+const canPress = (component: string): boolean =>
+    (pressable ??= new Set((loadCatalogFile() as unknown as { components: { name: string; events?: string[] }[] }).components.filter((each) => each.events?.includes('press') === true).map((each) => each.name))).has(component);
 
 /** An app as a person reaches it, with its assembled document */
 export interface ReachedApp {
@@ -220,6 +224,26 @@ export function labelProperty(node: JsonRecord): string | undefined {
 /** What a node's press does: a closed list of codes, with what it acts on */
 export const PRESS_KINDS = ['none', 'navigate', 'set', 'other', 'rule'] as const;
 
+/** The tones and sizes a node's look picks from (the shared articulation lists) */
+export const TONES = ['neutral', 'accent', 'info', 'success', 'warning', 'danger'] as const as readonly string[];
+export const SIZES = ['sm', 'md', 'lg'] as const as readonly string[];
+
+/**
+ * A node of a screen by its full path (`$.screens.home.children.stats`) or by its keys below the screen's root
+ * (`stats.open`, as an address writes it); '' when the screen has no such node
+ */
+export function screenNodePath(document: JsonRecord, screen: string, node: string): string {
+    if (node === '') return '';
+    const full = node.startsWith('$.') ? node : /^[A-Za-z_][\w-]*(\.[A-Za-z_][\w-]*)*$/.test(node) ? `$.screens.${screen}${node.split('.').map((key) => `.children.${key}`).join('')}` : '';
+    return full !== '' && treeOf(full) === screen && nodeAt(document, full) !== undefined ? full : '';
+}
+
+/** Where a screen's node keeps its texts in a language overlay (`ui_locale_write`): `root` and the keys below it */
+export function localePathOf(screen: string, path: string): string {
+    const base = `$.screens.${screen}`;
+    return path === base ? 'root' : `root.${path.slice(base.length + 1)}`;
+}
+
 /** Look properties a node may carry, shown as they are set */
 const LOOK = ['variant', 'tone', 'size', 'textRole', 'elevation', 'corners', 'padding'] as const;
 
@@ -244,7 +268,7 @@ export function languageNames(language: string): (code: string) => string {
  * The screen (S4): the strip of the app's screens, the screens it goes to, its outline, the languages to preview it in,
  * and the selected node's fields (label, value, press action, look, texts). `node` is a node path of the screen
  */
-export function screenRecord(app: ReachedApp, screen: string, node: string, look: { device: string; mode: string; lang: string }, language: string): { record: JsonRecord; nodePath: string; labelProp: string; nodeValue: JsonRecord | null; screens: Record<string, string> } {
+export function screenRecord(app: ReachedApp, screen: string, node: string, look: { device: string; mode: string; lang: string }, language: string): { record: JsonRecord; nodePath: string; labelProp: string; valueProp: string; localePath: string; nodeValue: JsonRecord | null; screens: Record<string, string> } {
     const { start, screens } = screensOf(app.document);
     const found = screens.find((each) => each.name === screen);
     if (found === undefined) throw new HttpError(404, 'The app has no such screen', 'not_found');
@@ -257,7 +281,7 @@ export function screenRecord(app: ReachedApp, screen: string, node: string, look
     const codes = [locale.locale, ...locale.languages.filter((code) => code !== locale.locale)];
     const nameOf = languageNames(language);
     const lang = codes.includes(look.lang) ? look.lang : locale.locale;
-    const nodePath = node !== '' && treeOf(node) === screen && nodeAt(app.document, node) !== undefined ? node : '';
+    const nodePath = screenNodePath(app.document, screen, node);
     const fields = nodePath === '' ? undefined : nodeFields(app, info, screen, nodePath, titles, codes, nameOf);
     const phone = look.device === 'phone';
     const mode = look.mode === 'dark' ? 'dark' : 'light';
@@ -265,35 +289,42 @@ export function screenRecord(app: ReachedApp, screen: string, node: string, look
         title: found.title,
         startNote: screen === start,
         notStart: screen !== start,
-        strip: Object.fromEntries(screens.map((each) => [`s_${each.name}`, { _label: each.title }])),
-        stripValue: `s_${screen}`,
-        goes: goes.map((to) => ({ id: to, title: titles.get(to) as string })),
+        strip: screens.map((each) => ({ id: each.name, title: each.title, selected: each.name === screen, notSelected: each.name !== screen })),
+        goes: goes.map((to) => ({ id: to, title: titles.get(to) as string, note: '' })),
         noGoes: goes.length === 0,
         nodes: outlineOf(info.layout, nodePath),
         device: phone ? 'phone' : 'desktop',
         mode,
         languages: Object.fromEntries(codes.map((code) => [`l_${code}`, { code, name: nameOf(code) }])),
         lang,
+        langName: nameOf(lang),
+        desktop: !phone,
+        phone,
         previewApp: `m2-app:${app.part.id}:${screen}:${mode}:${lang}:${app.part.revision}`,
         previewScreen: screen,
-        width: phone ? 375 : 1280,
-        height: phone ? 812 : 800,
         noNode: nodePath === '',
         hasNode: nodePath !== '',
         noEdit: !allows(app.permission, 'edit'),
         noRemove: nodePath === '' || nodePath === `$.screens.${screen}` || !allows(app.permission, 'edit'),
+        pressOptions: Object.fromEntries([['none', { _label: '' }], ...screens.filter((each) => each.name !== screen).map((each) => [`go_${each.name}`, { _label: each.title }])]),
         ...(fields?.record ?? emptyNode())
     };
-    return { record, nodePath, labelProp: fields?.labelProp ?? '', nodeValue: nodePath === '' ? null : (nodeAt(app.document, nodePath) ?? null), screens: Object.fromEntries(screens.map((each) => [each.name, m2Url.screen(app.org, app.part.id, each.name)])) };
+    return { record, nodePath, labelProp: fields?.labelProp ?? '', valueProp: fields?.valueProp ?? '', localePath: nodePath === '' ? '' : localePathOf(screen, nodePath), nodeValue: nodePath === '' ? null : (nodeAt(app.document, nodePath) ?? null), screens: Object.fromEntries(screens.map((each) => [each.name, m2Url.screen(app.org, app.part.id, each.name)])) };
 }
 
 /** The node fields when no node is selected */
 function emptyNode(): JsonRecord {
     return {
-        node: { key: '', component: '', value: '', pressTarget: '', look: '', ...choiceFlags('press', 'none', PRESS_KINDS) },
+        node: { key: '', title: '', component: '', value: '', pressTarget: '', look: '', ...choiceFlags('press', 'none', PRESS_KINDS) },
         label: '',
+        value: '',
+        press: 'none',
+        tone: 'none',
+        size: 'none',
         noLabel: true,
         noValue: true,
+        noPressEdit: true,
+        pressEditable: false,
         noLook: true,
         texts: [],
         noTexts: true
@@ -308,18 +339,21 @@ function nodeFields(
     titles: ReadonlyMap<string, string>,
     codes: readonly string[],
     nameOf: (code: string) => string
-): { record: JsonRecord; labelProp: string } {
+): { record: JsonRecord; labelProp: string; valueProp: string } {
     const node = nodeAt(app.document, path) as JsonRecord;
     const labelProp = labelProperty(node) ?? '';
     const link = Object.entries(node).find(([key, value]) => key.startsWith('<-') && typeof value === 'string');
     const value = link !== undefined ? String(link[1]) : node['value'] !== undefined && typeof node['value'] !== 'object' ? String(node['value']) : '';
+    const valueProp = link !== undefined ? link[0] : node['value'] !== undefined && typeof node['value'] !== 'object' ? 'value' : '';
     const handler = info.handlers.find((each) => each.node === path && (each.event === 'press' || each.event === 'select' || each.event === 'change'));
     const first = handler?.commands[0];
     const rule = info.pressed.find((each) => each.node === path);
     let press: (typeof PRESS_KINDS)[number] = 'none';
     let target = '';
+    let pressChoice = 'none';
     if (first !== undefined && first['command'] === 'navigate') {
         press = 'navigate';
+        pressChoice = `go_${String(first['target'])}`;
         target = titles.get(String(first['target'])) ?? String(first['target'] ?? '');
     } else if (first !== undefined && first['command'] === 'set') {
         press = 'set';
@@ -338,17 +372,27 @@ function nodeFields(
         const values = translated.translations[labelProp] ?? {};
         for (const code of codes.slice(1)) {
             const text = values[code] ?? translated.library[labelProp]?.[code] ?? '';
-            texts.push({ id: `t_${code}`, code, language: nameOf(code), text, missing: text === '', present: text !== '' });
+            texts.push({ id: `t_${code}`, code, language: languageNames(code)(code).replace(/^./u, (first) => first.toLocaleUpperCase(code)), text, missing: text === '', present: text !== '' });
         }
     }
     const key = path.slice(path.lastIndexOf('.') + 1);
+    const label = labelProp === '' ? '' : String(node[labelProp]);
+    const pressEdit = (press === 'none' || press === 'navigate') && canPress(String(node['component']));
+    const pick = (name: 'tone' | 'size', list: readonly string[]): string => (typeof node[name] === 'string' && list.includes(node[name]) ? node[name] : 'none');
     return {
         labelProp,
+        valueProp,
         record: {
-            node: { key, component: String(node['component']), value, pressTarget: target, look, ...choiceFlags('press', press, PRESS_KINDS) },
-            label: labelProp === '' ? '' : String(node[labelProp]),
+            node: { key, title: label === '' ? key : label, component: String(node['component']), value, pressTarget: target, look, ...choiceFlags('press', press, PRESS_KINDS) },
+            label,
+            value,
+            press: pressChoice,
+            tone: pick('tone', TONES),
+            size: pick('size', SIZES),
             noLabel: labelProp === '',
-            noValue: value === '',
+            noValue: valueProp === '',
+            noPressEdit: !pressEdit,
+            pressEditable: pressEdit,
             noLook: look === '',
             texts,
             noTexts: texts.length === 0

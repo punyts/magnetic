@@ -1,16 +1,17 @@
 import type { Hearing } from '../../http/raised.js';
 import { hiddenBy } from '../../pages/own.js';
 import { field } from '../board/pages.js';
-import { action, actions, kicker, row, section, title, words } from '../board/panel.js';
-import { choice } from '../board/words.js';
+import { choice, countWord } from '../board/words.js';
 import { m2PageScript } from '../client.js';
 import { m2En } from '../texts.js';
 import type { M2Page } from '../types.js';
 import { M2_PAGES } from '../urls.js';
 import { orgBoardPage } from './board.js';
-import { emptySelection, ownOr } from './cards.js';
+import { allPieces, emptySelection, lineOf, typeWords } from './cards.js';
+import type { Unit } from './cards.js';
+import { box, clear, flow, halves, INK, say, show, SPACER, textTheme } from './look.js';
+import { footButton, head, HEADING, KICKER, label, orgTitle, rowOf, sectionOf, SUBTITLE, TITLE, value, VALUE } from './panel.js';
 import { BOARD_JS } from './script.js';
-import { selectionPanel } from './OrgBoard.js';
 
 type Json = Record<string, unknown>;
 
@@ -21,128 +22,94 @@ const t = m2En;
 
 /** What Data hears beside the board's own */
 export const DATA_HEARING: Hearing = {
-    'openCard.press': { name: 'openCard' },
-    'review.press': { name: 'review', from: 'row.href' },
     'reviewAll.press': { name: 'reviewAll' },
     'openRecords.press': { name: 'openRecords' },
     'closeRecords.press': { name: 'closeRecords' },
     'connections.press': { name: 'connections' }
 };
 
-/** A list of a selection's rows: each row's words from the record's fields */
-function rows(items: string, row: Json, hidden: string): Json {
-    return { component: 'list', key: 'id', divided: true, '<-items': items, '<-hidden': hidden, row };
+/** The units of Data's cards */
+const DATA_UNITS: readonly Unit[] = ['ownsData', 'shape', 'record', 'service', 'wModel', 'field', 'wConnection', 'call', 'recordsOf'];
+
+/** A list of rows, 6px apart */
+function rows(items: string, row: Json, extra: Json = {}): Json {
+    return { component: 'list', key: 'id', fit: true, '<-items': items, row, theme: { recordlist: { row: '42.94px' }, space: { gap: { md: '6px', sm: '6px' } } }, ...extra };
 }
 
-/** A section of the selection, hidden by a flag of the selected card's details (linked: the selection is one record) */
-function sectionOf(heading: string, children: Json, hidden: string): Json {
-    return { ...section(heading, children), '<-hidden': hidden };
+/** The selected card's head (S9): '<type> of <org>', its name, and for a dataset the apps sharing it */
+function selectionHead(): Json {
+    const words = { textRole: 'body', caps: true, theme: textTheme(KICKER) };
+    return head({
+        kicker: flow('row', 0, { type: typeWords(S, words), of: say(t('m2.org.data.of'), KICKER), org: orgTitle(D, KICKER) }, { theme: { text: { body: { size: '12px', weight: '400', leading: '1.21' } }, color: { text: { base: INK.muted } } } }),
+        title: show(`${S}.title`, TITLE, { element: 'h2' }),
+        line: { ...lineOf(S, SUBTITLE, allPieces(DATA_UNITS)), '<-hidden': `${S}.noLine` },
+        shared: {
+            component: 'panel',
+            padding: 'none',
+            theme: clear(),
+            layout: { type: 'row', gap: 'none', align: 'start' },
+            '<-hidden': `${S}.notShared`,
+            children: {
+                pill: box({ fill: INK.tealSoft, radius: 999, padding: '3px 10px' }, {
+                    words: say(t('m2.org.data.shared'), PILL),
+                    count: show(`${S}.uses`, PILL),
+                    apps: countWord(S, 'uses', t('m2.org.u.app.one'), t('m2.org.u.app.many'), { textRole: 'body', theme: textTheme(PILL) })
+                })
+            }
+        }
+    });
 }
+const PILL = { size: 12, weight: 600, color: INK.tealChip } as const;
 
+/** Data's panel (S9): the selected card's fields, who may change it, changes waiting and its records; else the org's counts */
 function dataPanel(): Json {
+    const R = '$row';
     return {
-        selection: selectionPanel(D),
-        fields: sectionOf(
-            t('m2.org.data.fields'),
+        head: { ...selectionHead(), ...hiddenBy(`${D}.noSelection`) },
+        fields: flow(
+            'column',
+            6,
             {
-                list: rows(
-                    `${S}.fields`,
-                    {
-                        component: 'panel',
-                        padding: 'none',
-                        layout: { type: 'row', gap: 'sm', align: 'center', wrap: true },
-                        children: {
-                            name: { component: 'text', textRole: 'label', '<-_text': '$row.name' },
-                            type: { component: 'text', muted: true, '<-_text': '$row.type' },
-                            required: { component: 'badge', _text: t('m2.org.data.required'), '<-hidden': '$row.optional' }
-                        }
-                    },
-                    `${S}.noFields`
-                )
+                heading: flow('row', 0, { words: say(t('m2.org.data.fieldsOf'), HEADING), model: show(`${S}.model`, HEADING) }),
+                list: rows(`${S}.fields`, rowOf(show(`${R}.name`, { size: 14 }), flow('row', 0, { type: value(`${R}.type`), required: say(t('m2.org.data.required'), VALUE, { '<-hidden': `${R}.optional` }) }))),
+                more: flow('row', 0, { and: say(t('m2.org.data.andMore'), VALUE), count: show(`${S}.moreFields`, VALUE), more: say(t('m2.org.data.more'), VALUE) }, { '<-hidden': `${S}.noMoreFields` })
             },
-            `${S}.noFields`
+            { '<-hidden': `${S}.noFields` }
         ),
-        rights: sectionOf(
-            t('m2.org.data.rights'),
-            {
-                how: choice(S, 'rights', { write: t('m2.org.data.rights.write'), request: t('m2.org.data.rights.request') }),
-                days: {
-                    component: 'panel',
-                    padding: 'none',
-                    layout: { type: 'row', gap: 'sm', align: 'center' },
-                    '<-hidden': `${S}.rightsNot_request`,
-                    children: {
-                        label: { component: 'text', muted: true, _text: t('m2.org.data.requestDays') },
-                        value: { component: 'text', '<-_text': `${S}.requestDays` }
-                    }
-                }
-            },
-            `${S}.noRights`
-        ),
+        rights: sectionOf(t('m2.org.data.rights'), { how: rowOf(choice(S, 'rights', { write: t('m2.org.data.rights.write'), request: t('m2.org.data.rights.request') }, { textRole: 'body', theme: textTheme({ size: 14 }) }), say('', VALUE)) }, { '<-hidden': `${S}.noRights` }),
         waiting: sectionOf(
             t('m2.org.data.waiting'),
             {
-                none: words(t('m2.org.data.noWaiting'), { textRole: 'caption', muted: true, '<-hidden': `${S}.hasWaiting` }),
-                list: {
-                    component: 'list',
-                    key: 'id',
-                    divided: true,
-                    '<-items': `${S}.waiting`,
-                    '<-hidden': `${S}.noWaiting`,
-                    row: {
-                        component: 'panel',
-                        padding: 'none',
-                        layout: { type: 'row', gap: 'sm', align: 'center', wrap: true },
-                        children: {
-                            by: { component: 'text', textRole: 'label', '<-_text': '$row.by' },
-                            at: { component: 'text', muted: true, '<-_text': '$row.at' },
-                            review: { component: 'button', variant: 'soft', _title: t('m2.org.data.review'), '@id': 'review' }
-                        }
-                    }
-                },
-                all: { ...action('reviewAll', t('m2.org.data.reviewAll'), 'ghost'), '<-hidden': `${S}.noWaiting` }
+                none: say(t('m2.org.data.noWaiting'), VALUE, { '<-hidden': `${S}.hasWaiting` }),
+                list: rows(`${S}.waiting`, rowOf(show(`${R}.by`, { size: 14 }), value(`${R}.at`, { ...VALUE, color: INK.amber })), { '<-hidden': `${S}.noWaiting` })
             },
-            `${S}.kindNot_dataset`
+            { '<-hidden': `${S}.typeNot_dataset` }
         ),
         records: sectionOf(
             t('m2.org.data.records'),
             {
-                open: action('openRecords', t('m2.org.data.openRecords'), 'outline', `${D}.recordsShown`),
-                table: {
-                    component: 'table',
-                    key: 'key',
-                    striped: true,
-                    _empty: t('m2.org.data.noRecords'),
-                    '<-columns': `${S}.columns`,
-                    '<-items': `${S}.records`,
-                    ...hiddenBy(`${D}.recordsHidden`)
-                },
-                close: action('closeRecords', t('m2.org.data.closeRecords'), 'ghost', `${D}.recordsHidden`)
+                table: { component: 'table', key: 'key', striped: true, _empty: t('m2.org.data.noRecords'), '<-columns': `${S}.columns`, '<-items': `${S}.records` },
+                close: footButton('closeRecords', t('m2.org.data.closeRecords'), 'outline')
             },
-            `${S}.noRecords`
+            { '<-hidden': `${D}.recordsHidden` }
         ),
-        calls: sectionOf(
-            t('m2.org.data.calls'),
+        calls: sectionOf(t('m2.org.data.calls'), { list: rows(`${S}.calls`, rowOf(show(`${R}.call`, { size: 14 }), say('', VALUE))) }, { '<-hidden': `${S}.noCalls` }),
+        org: head(
             {
-                list: rows(`${S}.calls`, { component: 'text', '<-_text': '$row.call' }, `${S}.noCalls`)
+                kicker: say(t('m2.org.data.kicker'), KICKER),
+                title: orgTitle(D),
+                counts: flow('column', 6, {
+                    datasets: rowOf(label(t('m2.org.data.datasets')), value(`${D}.datasetCount`)),
+                    models: rowOf(label(t('m2.org.data.models')), value(`${D}.modelCount`)),
+                    connections: rowOf(label(t('m2.org.data.connections')), value(`${D}.connectionCount`))
+                }, { theme: { space: { gap: { md: '6px' } } } }),
+                manage: say(t('m2.org.data.manageOnly'), VALUE, hiddenBy(`${D}.manages`))
             },
-            `${S}.noCalls`
+            hiddenBy(`${D}.someSelected`)
         ),
-        org: {
-            component: 'panel',
-            padding: 'none',
-            layout: { type: 'column', gap: 'sm' },
-            ...hiddenBy(`${D}.someSelected`),
-            children: {
-                kicker: kicker(t('m2.org.data.kicker')),
-                title: ownOr(D, `${D}.orgName`, { textRole: 'heading', element: 'h2' }),
-                datasets: row(t('m2.org.data.datasets'), `${D}.datasetCount`),
-                models: row(t('m2.org.data.models'), `${D}.modelCount`),
-                connections: row(t('m2.org.data.connections'), `${D}.connectionCount`),
-                manage: words(t('m2.org.data.manageOnly'), { textRole: 'caption', muted: true, ...hiddenBy(`${D}.manages`) }),
-                actions: actions({ connections: action('connections', t('m2.org.data.openConnections'), 'outline') })
-            }
-        }
+        space: { ...SPACER },
+        datasetButtons: halves(8, { open: footButton('openRecords', t('m2.org.data.openRecords'), 'solid', { '<-hidden': `${S}.noRecords` }), review: footButton('reviewAll', t('m2.org.data.reviewAll'), 'outline') }, { '<-hidden': `${S}.typeNot_dataset` }),
+        orgButtons: flow('column', 8, { connections: footButton('connections', t('m2.org.data.openConnections'), 'outline') }, { align: 'stretch', ...hiddenBy(`${D}.someSelected`) })
     };
 }
 
@@ -150,9 +117,12 @@ function dataPanel(): Json {
 const DATA_SELECTION: Json = {
     ...emptySelection(),
     kindNot_org: true, kindNot_branch: true, kindNot_model: true, kindNot_dataset: true, kindNot_connection: true,
+    noLine: false,
     model: '',
     fields: [],
     noFields: true,
+    moreFields: 0,
+    noMoreFields: true,
     rightsNot_write: true, rightsNot_request: true,
     requestDays: 0,
     noRights: true,
@@ -172,6 +142,16 @@ const page = orgBoardPage({
     title: t('m2.org.data.title'),
     panel: dataPanel(),
     hearing: DATA_HEARING,
+    cards: {
+        looks: {
+            root: { units: [['ownsData']] },
+            branch: { units: [['shape'], ['record']], types: ['models', 'datasets', 'connections'] },
+            leaf: { units: [['wModel', 'wConnection'], ['field', 'call']] },
+            shared: { units: [[]] },
+            label: { units: [['recordsOf']] }
+        }
+    },
+    tree: { leafWidth: 200, ring: true, links: 'selectedOnly', linkColor: INK.draftEdge },
     fields: [
         field('selection', 'object', DATA_SELECTION),
         field('noSelection', 'boolean', true),
@@ -188,12 +168,12 @@ const page = orgBoardPage({
         field('connectionCount', 'number', 0),
         field('connectionsHref', 'string', '')
     ],
-    sample: { orgName: 'Northwind', manages: true, noManage: false, datasetCount: 4, modelCount: 3, connectionCount: 1, connectionsHref: '/settings/connections' }
+    sample: { orgName: 'Northwind', manages: true, noManage: false, datasetCount: 3, modelCount: 4, connectionCount: 1, connectionsHref: '/settings/connections' }
 });
 
 /**
  * S9's script: loads the org's data board from `/m2/api/org/<org>/data`, shows the address's selection, opens a
- * dataset's records when the address says `?panel=records`, and goes to a change's review or the connections page
+ * dataset's records when the address says `?panel=records`, and goes to the changes waiting or the connections page
  */
 const SCRIPT = `${BOARD_JS}let record = {};
 async function route(place, force) {
@@ -201,14 +181,13 @@ async function route(place, force) {
     if (answer) record = answer.record || {};
     const id = selectionOf(place);
     showSelection(id);
-    page.write(D + '.someSelected', id !== '');
+    page.write(D + '.someSelected', id !== '' && id !== 'org');
     const shown = place.query.panel === 'records' && id !== '';
     page.write(D + '.recordsShown', shown);
     page.write(D + '.recordsHidden', !shown);
 }
 page.on('route', (place) => { route(place, false).catch(() => undefined); });
 page.on('turnDone', () => { route(page.place, true).catch(() => undefined); });
-page.on('review', (href) => { if (typeof href === 'string' && href.startsWith('/requests/')) page.go(href); });
 page.on('reviewAll', () => { page.go('/requests'); });
 page.on('openRecords', () => { page.query('panel', 'records'); });
 page.on('closeRecords', () => { page.query('panel', ''); });

@@ -7,18 +7,17 @@ const expect = fixtureExpect.configure({ timeout: 30_000 });
 const personOf = (project: string): string => (project === 'phone' ? 'dave' : 'carol');
 
 test.describe("magnetic2's Locale board", () => {
-    test('should list every text of the apps by layer, add a language, and save a text from the panel', async ({ context, page }, info) => {
+    test('should list every text of the apps by layer, and save a missing translation from the panel', async ({ context, page }, info) => {
         // Arrange
         const person = personOf(info.project.name);
         await signIn(context, person);
         const app = uniqueName(info, 'shop');
         await seedLocaleApp({ user: person, app });
         await page.goto('/m2/orgs/me/locale');
-        await expect(page.getByText('Every text of the apps in every language')).toBeVisible();
         await expect(page.getByText('Add order').filter({ visible: true }).first()).toBeVisible();
+        await expect(page.getByText('All layers', { exact: true })).toBeVisible();
 
         // Act
-        await page.getByRole('combobox', { name: 'Translation shown in' }).selectOption({ label: 'German' });
         await page.getByText('Missing only').click();
         await expect(page).toHaveURL(/missing=true/);
         await page.getByText('Add order').filter({ visible: true }).first().click();
@@ -26,11 +25,30 @@ test.describe("magnetic2's Locale board", () => {
         // Assert
         await expect(page).toHaveURL(/sel=text%3At|sel=text:t/);
         await expect(page.getByText('Where it shows')).toBeVisible();
-        await expect(page.getByText("Nearest wins: the app's text, then the owner's, then the component's.")).toBeVisible();
-        await page.getByLabel('German').fill('Bestellung anlegen');
+        await expect(page.getByText("Nearest wins: the app's text, then")).toBeVisible();
+        await page.getByLabel('Deutsch').filter({ visible: true }).fill('Bestellung anlegen');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
         await page.getByText('Missing only').click();
         await expect(page.getByText('Bestellung anlegen').filter({ visible: true }).first()).toBeVisible();
+    });
+
+    test("should add a language from the top bar's Add a language", async ({ context, page }, info) => {
+        test.skip(info.project.name === 'phone', 'the top bar keeps its actions off a phone');
+        // Arrange
+        const person = personOf(info.project.name);
+        await signIn(context, person);
+        await seedLocaleApp({ user: person, app: uniqueName(info, 'add') });
+        await page.goto('/m2/orgs/me/locale');
+        await expect(page.getByText('Add order').filter({ visible: true }).first()).toBeVisible();
+
+        // Act
+        await page.getByRole('button', { name: 'Add a language' }).click();
+        await page.getByRole('combobox', { name: 'Language to add' }).selectOption({ label: 'Español' });
+        await page.getByRole('button', { name: 'Add', exact: true }).click();
+        await page.getByRole('button', { name: 'Add a language' }).click();
+
+        // Assert
+        await expect(page.getByText('Español', { exact: true }).filter({ visible: true }).first()).toBeVisible();
     });
 
     test("should show one app's texts at the app's Locale, with no app filter", async ({ context, page }, info) => {

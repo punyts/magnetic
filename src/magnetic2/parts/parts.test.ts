@@ -107,7 +107,7 @@ describe('magnetic2 parts: pure pieces', () => {
         const found = startersIn(document, '$.data.order.packing');
 
         // Assert
-        expect(found).toEqual([{ screen: 'detail', screenTitle: 'Order detail', node: 'Pack', path: '$.screens.detail.root.children.pack' }]);
+        expect(found).toEqual([{ screen: 'detail', screenTitle: 'Order detail', node: 'Pack', key: 'pack', component: 'button', path: '$.screens.detail.root.children.pack' }]);
     });
 
     it('should try a step on a copy of a record and say where the machine went and what it wrote', () => {

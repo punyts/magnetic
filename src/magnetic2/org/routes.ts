@@ -26,6 +26,22 @@ export const STARTER_PATTERNS = ['side-navigation', 'top-navigation', 'settings'
 
 /** A theme name, as the parts' names are */
 const THEME_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+/** How many fields of a dataset's model the Data panel lists before "and N more" */
+const FIELDS_SHOWN = 4;
+
+/** Dollars as data: whole when whole ("$371"), else to the cent */
+const dollars = (amount: number): string => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number.isInteger(Math.round(amount * 100) / 100) ? 0 : 2, maximumFractionDigits: 2 }).format(amount);
+
+/** A language's name in the viewer's language ("French" for English readers), or its code */
+function nameIn(viewer: string, code: string): string {
+    try {
+        const name = new Intl.DisplayNames([viewer], { type: 'language' }).of(code);
+        return name === undefined || name === code ? code : name.charAt(0).toLocaleUpperCase(viewer) + name.slice(1);
+    } catch {
+        return code;
+    }
+}
+
 /** How many records of a dataset the Data panel shows */
 export const RECORDS_SHOWN = 50;
 
@@ -88,7 +104,7 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
         const built = orgBoardOf(scope, parts, { ...(people !== undefined && { people }), languages });
         const warnings = languages.languages
             .filter((language) => !language.base && language.missing > 0)
-            .map((language) => ({ id: `w${language.code}`, name: language.name, missing: language.missing, ...countFlags('missing', language.missing) }));
+            .map((language) => ({ id: `w${language.code}`, name: nameIn(look.language, language.code), missing: language.missing, ...countFlags('missing', language.missing) }));
         const theme = defaultThemeOf(parts, policy?.newAppTheme);
         return {
             board: built,
@@ -106,7 +122,9 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
                 editDefaults: scope.org !== undefined && scope.manages,
                 noEditDefaults: !(scope.org !== undefined && scope.manages),
                 spent: Math.round(spent * 100) / 100,
+                spentShown: dollars(spent),
                 requests: spend.reduce((sum, each) => sum + each.requests, 0),
+                requestsShown: new Intl.NumberFormat('en-US').format(spend.reduce((sum, each) => sum + each.requests, 0)),
                 noMonth: !scope.manages,
                 warnings,
                 noWarnings: warnings.length === 0,
@@ -213,6 +231,7 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
         for (const [id, detail] of Object.entries(built.details)) details[id] = { ...detail, noFields: true, noCalls: true, noWaiting: true, noRecords: true, noRights: true, ...choiceFlags('kind', id.slice(0, id.indexOf(':')), ['org', 'branch', 'model', 'dataset', 'connection']) };
         const fieldRows = (model: string) =>
             (parts.models.find((each) => each.name === model)?.fields ?? []).map((field) => ({ id: `f_${field.name}`, name: field.name, type: field.type, required: field.required, optional: !field.required }));
+        for (const id of Object.keys(details)) Object.assign(details[id] as Json, { noLine: id.startsWith('dataset:'), moreFields: 0, noMoreFields: true });
         for (const model of parts.models) Object.assign(details[`model:${model.name}`] ?? {}, { fields: fieldRows(model.name), noFields: model.fields.length === 0, model: model.name });
         for (const connection of connections) Object.assign(details[`connection:${connection.name}`] ?? {}, { calls: connection.calls.map((call, index) => ({ id: `c${index}`, call })), noCalls: connection.calls.length === 0 });
         for (const dataset of parts.datasets) {
@@ -236,8 +255,10 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
             }
             Object.assign(detail, {
                 model: dataset.model,
-                fields: fieldRows(dataset.model),
+                fields: fieldRows(dataset.model).slice(0, FIELDS_SHOWN),
                 noFields: fieldRows(dataset.model).length === 0,
+                moreFields: Math.max(0, fieldRows(dataset.model).length - FIELDS_SHOWN),
+                noMoreFields: fieldRows(dataset.model).length <= FIELDS_SHOWN,
                 ...choiceFlags('rights', setting.rights, ['write', 'request']),
                 noRights: false,
                 requestDays: setting.requestDays,

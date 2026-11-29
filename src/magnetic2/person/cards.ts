@@ -73,3 +73,33 @@ export const DATA_CARDS = (): CardTemplateOptions => ({
 /** The codes of each board's cards, for `cardRecord` */
 export const YOU_CODES = cardCodes(YOU_CARDS());
 export const DATA_CODES = cardCodes(DATA_CARDS());
+
+/** When something happened, by code (a date when none fits) */
+export const WHEN_WORDS = (): Record<string, string> => ({
+    today: t('m2.person.when.today'),
+    yesterday: t('m2.person.when.yesterday'),
+    thisWeek: t('m2.person.when.thisWeek'),
+    lastWeek: t('m2.person.when.lastWeek'),
+    empty: t('m2.person.when.empty')
+});
+export const WHEN_CODES = Object.keys(WHEN_WORDS());
+/** The kinds of a card of the stack beside the person on You (S1) */
+export const STACK_KINDS = ['org', 'own', 'data', 'signIn'] as const;
+/** The kinds of a waiting card (S13) */
+export const WAIT_KINDS = ['share', 'invite'] as const;
+/** The titles of a stack card the document words, by code */
+export const STACK_TITLES = (): Record<string, string> => ({ ownApps: t('m2.person.board.ownApps'), yourData: t('m2.person.board.yourData'), signIn: t('m2.person.board.signIn') });
+export const STACK_TITLE_CODES = Object.keys(STACK_TITLES());
+
+/** The avatar tones of a table of people, in turn (S8) */
+export const AVATAR_TONES = ['#2e2a4f', '#17302d', '#3a2f17', '#1d2a44', '#33202c', '#232a20'] as const;
+/** The tones' codes, as a row carries them */
+export const TONE_CODES = AVATAR_TONES.map((_, index) => `t${index}`);
+/** The width of People's use meter (each half of its plan card's 714 px, 24 px apart) */
+export const PEOPLE_METER = 345;
+/** The width of Plan's budget meter (its 368 px card, 18 px in) and of a person's use bar (752 px less name and amount) */
+export const PLAN_METER = 330;
+export const PERSON_BAR = 474;
+/** What SAML and SCIM are at an org, as codes the document words */
+export const SAML_STATES = ['none', 'disabled', 'enabled'] as const;
+export const SCIM_STATES = ['disabled', 'enabled'] as const;

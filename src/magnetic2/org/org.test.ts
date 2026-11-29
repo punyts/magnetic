@@ -50,7 +50,7 @@ describe("magnetic2's org group", () => {
 
         // Assert
         expect(response.status).toBe(200);
-        expect(body.board.nodes.map((node) => node['id'])).toEqual(expect.arrayContaining(['org:root', 'branch:apps', 'branch:parts', 'branch:locale', 'branch:data']));
+        expect(body.board.nodes.map((node) => node['id'])).toEqual(expect.arrayContaining(['org', 'branch:apps', 'branch:parts', 'branch:locale', 'branch:data']));
         expect(body.record).toMatchObject({ roleNot_own: false, noEditDefaults: true, noOrgActions: true });
         expect(body.links).toEqual({});
     }, 60_000);

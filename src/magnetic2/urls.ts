@@ -51,7 +51,7 @@ export interface M2PageInfo {
 }
 
 /** The top bar's actions, a closed list: each is a button of the frame, shown on the levels that list it */
-export const M2_ACTIONS = ['newApp', 'preview'] as const;
+export const M2_ACTIONS = ['newApp', 'preview', 'publish', 'addLanguage', 'newDataset'] as const;
 export type M2Action = (typeof M2_ACTIONS)[number];
 
 /** Every page of magnetic2, by a short key */
@@ -63,14 +63,14 @@ export const M2_PAGES = {
     people: { name: 'm2-people', group: 'org', level: 'people', screens: ['S8'], actions: [], panel: true },
     plan: { name: 'm2-plan', group: 'org', level: 'plan', screens: ['S11'], actions: [], panel: true },
     signIn: { name: 'm2-sign-in', group: 'org', level: 'signIn', screens: ['S12'], actions: [], panel: true },
-    app: { name: 'm2-app', group: 'app', level: 'app', screens: ['S3'], actions: ['preview'], panel: true },
-    screen: { name: 'm2-screen', group: 'app', level: 'screen', screens: ['S4'], actions: ['preview'], panel: true },
-    appSettings: { name: 'm2-app-settings', group: 'app', level: 'appSettings', screens: ['S16'], actions: ['preview'], panel: true },
-    turn: { name: 'm2-turn', group: 'app', level: 'turn', screens: ['S15'], actions: ['preview'], panel: true },
+    app: { name: 'm2-app', group: 'app', level: 'app', screens: ['S3'], actions: ['preview', 'publish'], panel: true },
+    screen: { name: 'm2-screen', group: 'app', level: 'screen', screens: ['S4'], actions: ['preview', 'publish'], panel: true },
+    appSettings: { name: 'm2-app-settings', group: 'app', level: 'appSettings', screens: ['S16'], actions: ['publish'], panel: true },
+    turn: { name: 'm2-turn', group: 'app', level: 'turn', screens: ['S15'], actions: ['preview', 'publish'], panel: true },
     theme: { name: 'm2-theme', group: 'parts', level: 'theme', screens: ['S5'], actions: [], panel: true },
     logic: { name: 'm2-logic', group: 'parts', level: 'logic', screens: ['S6'], actions: [], panel: true },
-    data: { name: 'm2-data', group: 'parts', level: 'data', screens: ['S9'], actions: [], panel: true },
-    locale: { name: 'm2-locale', group: 'locale', level: 'locale', screens: ['S7'], actions: [], panel: true }
+    data: { name: 'm2-data', group: 'parts', level: 'data', screens: ['S9'], actions: ['newDataset'], panel: true },
+    locale: { name: 'm2-locale', group: 'locale', level: 'locale', screens: ['S7'], actions: ['addLanguage'], panel: true }
 } as const satisfies Record<string, M2PageInfo>;
 
 export type M2PageKey = keyof typeof M2_PAGES;

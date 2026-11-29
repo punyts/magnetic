@@ -27,10 +27,14 @@ const LIGHT: Record<string, string> = {
     'color.warning.base': '#b98a12',
     'color.warning.soft': '#fbf3dc',
     'color.warning.on': '#1b1c22',
-    'elevation.raised.shadow': '0 1px 3px rgba(20, 20, 40, 0.08)'
+    'color.neutral.base': '#5f6172',
+    'color.neutral.soft': '#e6e6ee',
+    'color.neutral.on': '#ffffff',
+    'elevation.raised.shadow': '0 1px 3px rgba(20, 20, 40, 0.08)',
+    'elevation.overlay.shadow': '0 8px 24px rgba(20, 20, 40, 0.12)'
 };
 
-/** Dark, as the artboards draw it (docs/design/boards) */
+/** Dark, as the artboards draw it (docs/design/boards). `color.neutral.soft` is the frame's edges (#262833), drawn by dividers */
 const DARK: Record<string, string> = {
     'color.surface.base': '#131418',
     'color.surface.raised': '#1f2128',
@@ -49,14 +53,37 @@ const DARK: Record<string, string> = {
     'color.warning.base': '#f2d58a',
     'color.warning.soft': '#2a2414',
     'color.warning.on': '#1b1c22',
-    'elevation.raised.shadow': '0 1px 3px rgba(0, 0, 0, 0.4)'
+    'color.neutral.base': '#a3a5b4',
+    'color.neutral.soft': '#262833',
+    'color.neutral.on': '#131418',
+    'elevation.raised.shadow': 'none',
+    'elevation.overlay.shadow': '0 8px 24px rgba(0, 0, 0, 0.35)'
 };
 
-/** The boards' corners and words: cards 12px, controls 8px, labels in the medium weight */
+/**
+ * The boards' corners and type: cards 12px, controls 8px; Inter for words (14px body, 13px 600 labels, 12px captions),
+ * Space Grotesk 600 for headings (26px, the panel's title) and titles (22px, a figure)
+ */
 const SHAPE: Record<string, string> = {
     'radius.lg': '12px',
     'radius.md': '8px',
-    'text.body.size': '14px'
+    'font.family.sans': "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif",
+    'text.body.size': '14px',
+    'text.body.leading': '1.4',
+    'text.label.size': '13px',
+    'text.label.weight': '600',
+    'text.label.leading': '1.3',
+    'text.caption.size': '12px',
+    'text.caption.leading': '1.4',
+    'text.heading.family': "'Space Grotesk', Inter, system-ui, sans-serif",
+    'text.heading.size': '26px',
+    'text.heading.weight': '600',
+    'text.heading.leading': '1.2',
+    'text.title.family': "'Space Grotesk', Inter, system-ui, sans-serif",
+    'text.title.size': '22px',
+    'text.title.weight': '600',
+    'text.title.leading': '1.2',
+    'text.display.family': "'Space Grotesk', Inter, system-ui, sans-serif"
 };
 
 /** Changes when the theme's tokens do */
@@ -75,8 +102,12 @@ export async function ensureM2Theme(tools: readonly UiToolDefinition[]): Promise
         ...(hasDark ? [] : [{ op: 'add-overlay', overlay: 'dark', kind: 'mode' }]),
         ...Object.entries(DARK).map(([path, value]) => ({ op: 'set', path, value, overlay: 'dark' }))
     ];
-    const revision = existing['revision'];
-    await run(tools, 'ui_theme_write', { theme: M2_THEME, ...(typeof revision === 'number' && { expectedRevision: revision }), operations });
+    // A write takes at most 50 operations; each is checked against the revision the last one made
+    let revision = existing['revision'];
+    for (let start = 0; start < operations.length; start += 50) {
+        const written = await run(tools, 'ui_theme_write', { theme: M2_THEME, ...(typeof revision === 'number' && { expectedRevision: revision }), operations: operations.slice(start, start + 50) });
+        revision = written['revision'];
+    }
 }
 
 /** The theme every magnetic2 page names (`PageSpec.theme`) */

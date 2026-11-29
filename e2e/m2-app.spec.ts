@@ -85,7 +85,7 @@ test.describe("magnetic2's app, screen, turn and settings boards", () => {
         await signIn(context, person);
         const id = await seedLocaleApp({ user: person, app: uniqueName(info, 'gone') });
         await page.goto(`/m2/orgs/me/apps/${id}/settings`);
-        await expect(page.getByText('Name and address').filter({ visible: true }).first()).toBeVisible();
+        await expect(page.getByText('Address and name').filter({ visible: true }).first()).toBeVisible();
 
         // Act
         await page.getByLabel('Name', { exact: true }).fill('Corner shop');

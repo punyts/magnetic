@@ -84,16 +84,16 @@ describe("magnetic2's app group", () => {
         expect(other.status).toBe(404);
     }, 60_000);
 
-    it('should answer a screen with its strip, where it goes and the selected node with its label and press action', async () => {
+    it('should answer a screen with its strip, where it goes and the selected node with its fields and the presses it may choose', async () => {
         // Act
         const { status, body } = await get(`/m2/api/app/${appId}/screen?name=home&node=${encodeURIComponent('$.screens.home.children.go')}&device=phone&mode=dark`);
 
         // Assert
         expect(status).toBe(200);
         const record = body['record'] as Json;
-        expect(Object.keys(record['strip'] as Json)).toEqual(['s_home', 's_settings']);
-        expect(record['goes']).toEqual([{ id: 'settings', title: 'Settings' }]);
-        expect(record).toMatchObject({ device: 'phone', mode: 'dark', width: 375, noNode: false, label: 'Open settings', noRemove: false, node: { key: 'go', component: 'button', pressTarget: 'Settings', pressNot_navigate: false } });
+        expect((record['strip'] as Json[]).map((each) => [each['id'], each['selected']])).toEqual([['home', true], ['settings', false]]);
+        expect(record['goes']).toEqual([{ id: 'settings', title: 'Settings', note: '' }]);
+        expect(record).toMatchObject({ device: 'phone', mode: 'dark', phone: true, desktop: false, noNode: false, label: 'Open settings', press: 'go_settings', pressEditable: true, pressOptions: { none: { _label: '' }, go_settings: { _label: 'Settings' } }, noRemove: false, node: { key: 'go', component: 'button', pressTarget: 'Settings', pressNot_navigate: false } });
         expect(body['labelProp']).toBe('_title');
         expect((record['nodes'] as Json[]).map((node) => node['label'])).toEqual(['home', 'title', 'go']);
     }, 60_000);
@@ -166,6 +166,22 @@ describe("magnetic2's app group", () => {
         expect(undone.body['record']).toMatchObject({ turnClosed: true, stateNot_undone: false });
         expect(again.status).toBe(409);
         expect(screens.status).toBe(404);
+    }, 60_000);
+
+    it("should write a node's text in another language at the screen's revision, and refuse a path outside the screen's nodes", async () => {
+        // Arrange
+        const { body } = await get(`/m2/api/app/${appId}/screen?name=home`);
+        const at = body['revision'] as number;
+
+        // Act
+        const saved = await post(`/m2/api/app/${appId}/text`, { screen: 'home', path: 'root.children.go._title', language: 'de', text: 'Einstellungen', revision: at });
+        const outside = await post(`/m2/api/app/${appId}/text`, { screen: 'home', path: '$.data.secret', language: 'de', text: 'x', revision: saved.body['revision'] });
+        const after = await get(`/m2/api/app/${appId}/screen?name=home&node=${encodeURIComponent('$.screens.home.children.go')}`);
+
+        // Assert
+        expect(saved.status).toBe(200);
+        expect(outside.status).toBe(400);
+        expect((after.body['record'] as Json)['texts']).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'de', text: 'Einstellungen' })]));
     }, 60_000);
 
     it('should refuse to delete the app without its name typed, and delete it with the name', async () => {

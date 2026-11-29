@@ -39,6 +39,7 @@ async function orgCall<T>(work: () => Promise<T>): Promise<T> {
  * - `GET board[?turn=1]`: the app's board (S3) and its panel's record; with `turn`, the current turn's cards marked (S15);
  * - `GET screen?name=&node=&device=&mode=&lang=`: the screen (S4): strip, goes-to, outline, preview and node fields;
  * - `GET preview?screen=&mode=&lang=`: the app's document as the screen's preview shows it;
+ * - `POST text` `{ screen, path, language, text, revision }`: one text of a node in a language (`ui_locale_write`; empty removes it);
  * - `GET settings`: the app's settings (S16): name, address, who can open it, languages;
  * - `POST rename { title, revision }`: `ui_app_configure`, the agent's checked write;
  * - `POST delete { confirm, revision }`: `ui_delete` of the app, for people who manage it, with its name typed;
@@ -139,7 +140,7 @@ export function appRoutes(context: M2Context): M2RouteHandler {
         if (method === 'GET' && what === 'screen') {
             const app = await reachApp(context, user, appId);
             const shown = screenRecord(app, query('name'), query('node'), { device: query('device'), mode: query('mode'), lang: query('lang') }, (await context.lookOf(request, user.id)).language);
-            return send({ revision: app.part.revision, record: shown.record, node: shown.nodePath, labelProp: shown.labelProp, nodeValue: shown.nodeValue, links: { screens: shown.screens, locale: m2Url.appLocale(app.org, app.part.id), app: m2Url.app(app.org, app.part.id), turn: m2Url.turn(app.org, app.part.id) } });
+            return send({ revision: app.part.revision, record: shown.record, node: shown.nodePath, labelProp: shown.labelProp, valueProp: shown.valueProp, localePath: shown.localePath, nodeValue: shown.nodeValue, links: { screens: shown.screens, locale: m2Url.appLocale(app.org, app.part.id), app: m2Url.app(app.org, app.part.id), turn: m2Url.turn(app.org, app.part.id) } });
         }
         if (method === 'GET' && what === 'preview') {
             const app = await reachApp(context, user, appId);
@@ -162,6 +163,17 @@ export function appRoutes(context: M2Context): M2RouteHandler {
             if (title === '' || title.length > 120) throw new HttpError(400, 'Give the app a name of 1 to 120 characters.', 'bad_request');
             if (revision === undefined) throw new HttpError(400, 'Send the revision the page read.', 'bad_request');
             const result = await callTool(context, app.services, 'ui_app_configure', { name: app.part.name, expectedRevision: revision, title });
+            return send({ revision: result['revision'] ?? null });
+        }
+        if (method === 'POST' && what === 'text') {
+            const app = await reachApp(context, user, appId);
+            need(app, 'edit');
+            const body = await context.readJson(request);
+            const [screen, path, language, words] = [text(body, 'screen'), text(body, 'path'), text(body, 'language'), text(body, 'text')];
+            const revision = integer(body, 'revision');
+            if (!/^[a-z][\w-]{0,63}$/.test(screen) || !/^root(\.[A-Za-z_][\w-]*)*\._[A-Za-z]\w*$/.test(path) || !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(language)) throw new HttpError(400, 'Send the screen, where the text is and the language.', 'bad_request');
+            if (revision === undefined) throw new HttpError(400, 'Send the revision the page read.', 'bad_request');
+            const result = await callTool(context, app.services, 'ui_locale_write', { app: app.part.name, screen, language, expectedRevision: revision, operations: [words === '' ? { op: 'remove', path } : { op: 'set', path, value: words }] });
             return send({ revision: result['revision'] ?? null });
         }
         if (method === 'POST' && what === 'delete') {

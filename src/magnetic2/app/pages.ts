@@ -3,7 +3,7 @@ import { hearingIds } from '../../http/raised.js';
 import { hiddenBy } from '../../pages/own.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations, PageSpec } from '../../pages/PageSpec.js';
-import { AREA_HEIGHT, boardPage, dataOf, field, narrow, PANEL_WIDTH, phoneList, wide } from '../board/pages.js';
+import { AREA_HEIGHT, boardPage, dataOf, field, FLAT_PANELS, narrow, PANEL_BORDERS, PANEL_WIDTH, phoneList, sidePanel, wide } from '../board/pages.js';
 import { action, actions, kicker, panelColumn, row, section, title, words } from '../board/panel.js';
 import { choice, choiceFlags, countWord } from '../board/words.js';
 import { m2PageScript } from '../client.js';
@@ -13,7 +13,8 @@ import type { M2Page } from '../types.js';
 import { M2_PAGES } from '../urls.js';
 import type { M2PageInfo } from '../urls.js';
 import { APP_CARD_CODES, APP_CARD_TYPES, appCardTemplate } from './cards.js';
-import { PRESS_KINDS } from './server.js';
+import { boxRow, boxTheme, block, card, cardRow, CODE_FIELD, fieldRow, fieldTheme, foot, lavenderNote, linked, rowValue, SPACER, top } from './look.js';
+import { PRESS_KINDS, SIZES, TONES } from './server.js';
 import { APP_BOARD_SCRIPT, SCREEN_SCRIPT, SETTINGS_SCRIPT, TURN_SCRIPT } from './script.js';
 
 type Json = Record<string, unknown>;
@@ -102,15 +103,16 @@ export function appPage(): M2Page {
         changed: row(t('m2.app.panel.changed'), `${D}.changed`),
         selection: selectionSection(D),
         add: addSection(D),
-        who: section(t('m2.app.panel.who'), {
-            open: words(t('m2.app.panel.openToOrg'), hiddenBy(`${D}.notOpen`)),
-            personal: words(t('m2.app.panel.personal'), hiddenBy(`${D}.notPersonal`)),
-            instances: row(t('m2.app.panel.instances'), `${D}.instances`, `${D}.noOrgWho`),
-            links: row(t('m2.app.panel.links'), `${D}.linkCount`)
+        who: block(t('m2.app.panel.who'), {
+            open: boxRow(words(t('m2.app.panel.openToOrg')), { component: 'panel', padding: 'none' }, { hidden: `${D}.notOpen` }),
+            personal: boxRow(words(t('m2.app.panel.personal')), { component: 'panel', padding: 'none' }, { hidden: `${D}.notPersonal` }),
+            instances: boxRow(words(t('m2.app.panel.instances')), rowValue(`${D}.instances`), { hidden: `${D}.noOrgWho` }),
+            links: boxRow(words(t('m2.app.panel.links')), rowValue(`${D}.linkCount`))
         }),
-        address: section(t('m2.app.panel.address'), { code: { component: 'codeBlock', _label: t('m2.app.panel.address'), _copy: t('m2.app.share.copy'), _copied: t('m2.app.share.copied'), wrap: true, '<-code': `${D}.address` } }),
-        live: section(t('m2.app.panel.live'), { note: words(t('m2.app.panel.liveNote'), { textRole: 'caption', muted: true }) }),
-        actions: actions({ settings: action('settingsOpen', t('m2.app.action.settings'), 'solid'), turn: action('turnOpen', t('m2.app.action.turn'), 'outline', `${D}.noEdit`) })
+        address: block(t('m2.app.panel.address'), { code: linked(`${D}.address`, { theme: { text: { body: { family: 'ui-monospace, Consolas, monospace', size: '12.5px' } } } }) }),
+        live: block(t('m2.app.panel.live'), { note: words(t('m2.app.panel.liveNote'), { textRole: 'caption', muted: true }) }),
+        spacer: SPACER,
+        actions: foot(action('settingsOpen', t('m2.app.action.settings'), 'solid'), action('turnOpen', t('m2.app.action.turn'), 'outline', `${D}.noEdit`))
     };
     const fields: ModelOperations = [
         ...selectionFields(),
@@ -138,7 +140,8 @@ export function turnPage(): M2Page {
     const D = dataOf(info);
     const changeRow = (shared: boolean): Json => ({
         component: 'panel',
-        padding: 'none',
+        elevation: 'raised',
+        theme: boxTheme(shared ? '{color.info.soft}' : '{color.surface.overlay}'),
         layout: { type: 'column', gap: 'none' },
         children: {
             line: {
@@ -180,14 +183,14 @@ export function turnPage(): M2Page {
             }
         },
         cost: { component: 'stat', format: 'currency', currency: 'USD', fractionDigits: 2, _label: t('m2.app.turn.cost'), '<-value': `${D}.cost`, ...hiddenBy(`${D}.noCost`) },
-        own: section(t('m2.app.turn.inApp'), { list: { component: 'list', key: 'id', '<-items': `${D}.own`, row: changeRow(false), '@id': 'ownChanges' } }, `${D}.noOwn`),
-        shared: section(
+        own: block(t('m2.app.turn.inApp'), { list: { component: 'list', key: 'id', '<-items': `${D}.own`, row: changeRow(false), '@id': 'ownChanges' } }, `${D}.noOwn`),
+        shared: block(
             t('m2.app.turn.shared'),
-            { list: { component: 'list', key: 'id', '<-items': `${D}.shared`, row: changeRow(true), '@id': 'sharedChanges' }, note: words(t('m2.app.panel.sharedNote'), { textRole: 'caption', muted: true }) },
+            { list: { component: 'list', key: 'id', '<-items': `${D}.shared`, row: changeRow(true), '@id': 'sharedChanges' }, note: lavenderNote(words(t('m2.app.panel.sharedNote'))) },
             `${D}.noShared`
         ),
         selection: selectionSection(D),
-        earlier: section(
+        earlier: block(
             t('m2.app.turn.earlier'),
             {
                 list: {
@@ -208,7 +211,8 @@ export function turnPage(): M2Page {
             },
             `${D}.noEarlier`
         ),
-        actions: actions({ keep: action('turnKeep', t('m2.app.turn.keep'), 'solid', `${D}.turnClosed`), undo: action('turnUndo', t('m2.app.turn.undo'), 'outline', `${D}.turnClosed`) })
+        spacer: SPACER,
+        actions: foot(action('turnKeep', t('m2.app.turn.keep'), 'solid'), action('turnUndo', t('m2.app.turn.undo'), 'outline'), `${D}.turnClosed`)
     };
     const fields: ModelOperations = [
         ...selectionFields(),
@@ -238,10 +242,50 @@ export function turnPage(): M2Page {
     return { ...page, script: m2PageScript(info.name, TURN_SCRIPT) };
 }
 
-/** A segmented control of fixed choices, heard by `id` */
+/** A segmented control of fixed choices, heard by `id`, drawn as the artboards' chips: 12px on the raised fill, the picked one lavender */
 function segmented(id: string, label: string, options: Readonly<Record<string, string>>, value: string, extra: Json = {}): Json {
-    return { component: 'segmented', _label: label, options: Object.fromEntries(Object.entries(options).map(([key, words]) => [key, { _label: words }])), '<-value': value, '@id': id, ...extra };
+    return {
+        component: 'segmented',
+        _label: label,
+        options: Object.fromEntries(Object.entries(options).map(([key, words]) => [key, { _label: words }])),
+        '<-value': value,
+        '@id': id,
+        theme: { color: { surface: { sunken: '{color.surface.raised}', base: '#2e2a4f' } }, text: { label: { size: '12px', leading: '1.2083' } }, segmented: { padding: { inline: '10px' } }, size: { control: { md: '26.5px' } }, elevation: { raised: { shadow: 'none' } } },
+        ...extra
+    };
 }
+
+/** The look of a strip card: 80x64, 6px in, its words 11px 600 at the foot; the selected one lavender with a 1.5px border */
+function stripCard(selected: boolean): Json {
+    return {
+        component: 'panel',
+        elevation: 'raised',
+        '<-hidden': selected ? '$row.notSelected' : '$row.selected',
+        placement: { height: '64px' },
+        theme: {
+            ...(selected && { color: { surface: { raised: '#2e2a4f' }, border: { base: '#b3a8ff' } } }),
+            elevation: { raised: { shadow: 'none' } },
+            panel: { padding: '6px', radius: '8px', border: { width: selected ? '1.5px' : '1px' } },
+            text: { label: { size: '11px', leading: '1.3' } }
+        },
+        bordered: true,
+        layout: { type: 'column', gap: 'none' },
+        children: { space: SPACER, title: { component: 'text', textRole: 'label', '<-_text': '$row.title' } }
+    };
+}
+
+/** The arrow from the preview to a screen it goes to: 2px of border.strong with a filled head, 39 by 8 (artboard S4) */
+const GOES_ARROW: Json = {
+    component: 'drawing',
+    _title: '',
+    viewBox: { x: 0, y: 0, width: 39, height: 8 },
+    fit: 'stretch',
+    theme: { drawing: { background: 'transparent', height: '8px' } },
+    children: {
+        line: { component: 'line', points: [[4, 4], [35, 4]], stroke: '{color.border.strong}', strokeWidth: 2, cap: 'round' },
+        head: { component: 'polygon', points: [[31, 0], [39, 4], [31, 8]], fill: '{color.border.strong}' }
+    }
+};
 
 /** S4 and Phone2: the screen running in its theme, the strip of screens and where it goes, and the selected node's fields */
 export function screenPage(): M2Page {
@@ -249,89 +293,129 @@ export function screenPage(): M2Page {
     const D = dataOf(info);
     const model = info.name;
     const presses = { none: t('m2.app.press.none'), navigate: t('m2.app.press.navigate'), set: t('m2.app.press.set'), other: t('m2.app.press.other'), rule: t('m2.app.press.rule') };
+    const tones = Object.fromEntries(['none', ...TONES].map((code) => [code, { _label: code === 'none' ? t('m2.app.look.none') : t(`m2.app.tone.${code}` as never) }]));
+    const sizes = Object.fromEntries(['none', ...SIZES].map((code) => [code, { _label: code === 'none' ? t('m2.app.look.none') : t(`m2.app.size.${code}` as never) }]));
+    const select = (id: string, label: string, options: Json, value: string, extra: Json = {}): Json => ({ component: 'selectField', _label: label, options, '<-value': value, '@id': id, ...extra });
     const nodePanel: Json = {
         component: 'panel',
         padding: 'none',
         layout: { type: 'column', gap: 'md' },
+        placement: { grow: 1 },
         ...hiddenBy(`${D}.noNode`),
         children: {
-            component: { component: 'text', textRole: 'caption', caps: true, muted: true, '<-_text': `${D}.node.component` },
-            key: { component: 'text', textRole: 'heading', element: 'h2', '<-_text': `${D}.node.key` },
-            label: { component: 'textField', _label: t('m2.app.field.label'), '<-value': `${D}.label`, '@id': 'nodeLabel', ...hiddenBy(`${D}.noLabel`) },
-            value: row(t('m2.app.field.value'), `${D}.node.value`, `${D}.noValue`),
+            top: top(
+                {
+                    component: 'panel',
+                    padding: 'none',
+                    theme: { space: { gap: { sm: '4px' } }, text: { caption: { size: '12px' } } },
+                    layout: { type: 'row', gap: 'sm', align: 'center' },
+                    children: {
+                        component: { component: 'text', textRole: 'caption', caps: true, muted: true, '<-_text': `${D}.node.component` },
+                        on: { component: 'text', textRole: 'caption', caps: true, muted: true, _text: t('m2.app.screen.on') },
+                        screen: { component: 'text', textRole: 'caption', caps: true, muted: true, '<-_text': `${D}.title` }
+                    }
+                },
+                { component: 'text', textRole: 'heading', element: 'h2', '<-_text': `${D}.node.title` }
+            ),
+            label: { component: 'textField', _label: t('m2.app.field.label'), '<-value': `${D}.label`, '@id': 'nodeLabel', theme: fieldTheme(), ...hiddenBy(`${D}.noLabel`) },
+            value: { component: 'textField', _label: t('m2.app.field.value'), '<-value': `${D}.value`, '@id': 'nodeValue', theme: fieldTheme(CODE_FIELD), ...hiddenBy(`${D}.noValue`) },
             press: {
                 component: 'panel',
                 padding: 'none',
-                layout: { type: 'row', gap: 'sm', align: 'center', wrap: true },
+                theme: { space: { gap: { sm: '6px' } } },
+                layout: { type: 'column', gap: 'sm' },
                 children: {
-                    label: { component: 'text', muted: true, _text: t('m2.app.field.press') },
-                    what: choice(`${D}.node`, 'press', presses),
-                    target: { component: 'text', textRole: 'label', '<-_text': `${D}.node.pressTarget` }
+                    label: { component: 'text', textRole: 'caption', muted: true, _text: t('m2.app.field.press') },
+                    box: {
+                        component: 'panel',
+                        elevation: 'raised',
+                        bordered: true,
+                        theme: { ...boxTheme(), panel: { padding: '0px 12px', border: { width: '1px' } }, space: { gap: { sm: '4px' } } },
+                        placement: { height: '41.6px' },
+                        layout: { type: 'row', gap: 'sm', align: 'center' },
+                        children: {
+                            what: choice(`${D}.node`, 'press', presses),
+                            target: {
+                                ...select('nodePress', t('m2.app.field.press'), {}, `${D}.press`, { '<-options': `${D}.pressOptions`, titlePosition: 'hidden', variant: 'ghost', placement: { grow: 1 } }),
+                                theme: { color: { surface: { base: '{color.surface.overlay}' } }, control: { padding: { inline: '0px' } }, size: { control: { md: '39.6px' } } },
+                                ...hiddenBy(`${D}.noPressEdit`)
+                            },
+                            fixed: { component: 'text', '<-_text': `${D}.node.pressTarget`, ...hiddenBy(`${D}.pressEditable`) }
+                        }
+                    }
                 }
             },
-            look: row(t('m2.app.field.look'), `${D}.node.look`, `${D}.noLook`),
-            texts: section(
+            look: block(t('m2.app.field.look'), {
+                tone: fieldRow(select('nodeTone', t('m2.app.look.tone'), tones, `${D}.tone`)),
+                size: fieldRow(select('nodeSize', t('m2.app.look.size'), sizes, `${D}.size`))
+            }),
+            texts: block(
                 t('m2.app.field.texts'),
                 {
                     list: {
                         component: 'list',
                         key: 'id',
+                        fit: true,
                         '<-items': `${D}.texts`,
-                        row: {
-                            component: 'panel',
-                            padding: 'none',
-                            layout: { type: 'row', gap: 'sm', align: 'center', wrap: true },
-                            children: {
-                                language: { component: 'text', muted: true, '<-_text': '$row.language' },
-                                text: { component: 'text', '<-_text': '$row.text' },
-                                missing: { component: 'badge', tone: 'warning', _text: t('m2.app.field.missing'), '<-hidden': '$row.present' }
-                            }
-                        }
-                    },
-                    locale: action('localeOpen', t('m2.app.action.locale'), 'ghost')
+                        theme: { recordlist: { row: '45.6px' }, space: { inset: { md: '0px' } }, color: { surface: { base: 'transparent' } } },
+                        row: fieldRow({ component: 'textField', '<-_label': '$row.language', _placeholder: t('m2.app.field.missing'), '<-value': '$row.text', '@id': 'nodeText' }, { amber: true })
+                    }
                 },
                 `${D}.noTexts`
             ),
             edits: actions({
-                save: action('nodeSave', t('m2.app.action.save'), 'solid', `${D}.noEdit`),
-                undo: action('nodeUndo', t('m2.app.action.undo'), 'ghost', `${D}.noEdit`),
-                redo: action('nodeRedo', t('m2.app.action.redo'), 'ghost', `${D}.noEdit`)
+                save: action('nodeSave', t('m2.app.action.save'), 'solid', `${D}.noSave`),
+                undo: action('nodeUndo', t('m2.app.action.undo'), 'ghost', `${D}.noUndo`),
+                redo: action('nodeRedo', t('m2.app.action.redo'), 'ghost', `${D}.noRedo`)
             }),
-            ends: actions({ done: action('nodeDone', t('m2.app.action.done'), 'outline'), remove: action('nodeRemove', t('m2.app.action.remove'), 'ghost', `${D}.noRemove`) })
+            space: SPACER,
+            ends: foot(action('nodeDone', t('m2.app.action.done')), action('nodeRemove', t('m2.app.action.remove'), 'outline', `${D}.noRemove`))
         }
     };
-    const side = panelColumn({
-        kicker: kicker(t('m2.app.screen.title')),
-        title: title(`${D}.title`),
-        start: { component: 'badge', tone: 'accent', _text: t('m2.app.card.start'), ...hiddenBy(`${D}.notStart`) },
-        pick: words(t('m2.app.screen.pick'), { textRole: 'caption', muted: true, ...hiddenBy(`${D}.hasNode`) }),
-        node: nodePanel,
-        outline: section(t('m2.app.screen.nodes'), {
-            list: {
-                component: 'list',
-                key: 'id',
-                '<-items': `${D}.nodes`,
-                '<-selected': `${D}.selected`,
-                row: {
-                    component: 'panel',
-                    padding: 'none',
-                    layout: { type: 'column', gap: 'none' },
-                    children: {
-                        label: { component: 'text', textRole: 'label', '<-_text': '$row.label' },
-                        component: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.component' },
-                        trail: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.trail' }
-                    }
-                },
-                '@id': 'outline'
-            }
-        })
-    });
+    const side = panelColumn(
+        {
+            none: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'column', gap: 'md' },
+                ...hiddenBy(`${D}.hasNode`),
+                children: {
+                    top: top(kicker(t('m2.app.screen.title')), title(`${D}.title`), { start: { component: 'badge', tone: 'accent', _text: t('m2.app.card.start'), ...hiddenBy(`${D}.notStart`) } }),
+                    pick: words(t('m2.app.screen.pick'), { textRole: 'caption', muted: true }),
+                    outline: block(t('m2.app.screen.nodes'), {
+                        list: {
+                            component: 'list',
+                            key: 'id',
+                            selectable: 'single',
+                            rowHeight: 'xl',
+                            '<-items': `${D}.nodes`,
+                            '<-selected': `${D}.selected`,
+                            row: {
+                                component: 'panel',
+                                padding: 'none',
+                                layout: { type: 'column', gap: 'none' },
+                                children: {
+                                    label: { component: 'text', textRole: 'label', '<-_text': '$row.label' },
+                                    component: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.component' }
+                                }
+                            },
+                            '@id': 'outline'
+                        }
+                    })
+                }
+            },
+            node: nodePanel
+        },
+        { placement: { grow: 1 } }
+    );
+    const off = (desktop: string): string => wide('-1000px', desktop);
     const definition = (): Json => ({
         title: t('m2.app.screen.title'),
         data: { [info.level]: { model, scope: 'person' } },
         home: {
             component: 'panel',
             padding: 'none',
+            theme: FLAT_PANELS,
             layout: { type: 'column', gap: 'none' },
             children: {
                 stage: {
@@ -340,100 +424,151 @@ export function screenPage(): M2Page {
                     placement: { height: AREA_HEIGHT },
                     layout: { type: 'adhoc' },
                     children: {
-                        main: {
+                        strip: {
+                            component: 'list',
+                            key: 'id',
+                            fit: true,
+                            selectable: 'single',
+                            '<-items': `${D}.strip`,
+                            theme: { recordlist: { row: '72px' }, space: { inset: { md: '0px' } }, ...PANEL_BORDERS },
+                            placement: { x: off('16px'), y: '56px', width: '80px', bottom: '0px' },
+                            row: { component: 'panel', padding: 'none', layout: { type: 'column', gap: 'none' }, children: { picked: stripCard(true), other: stripCard(false) } },
+                            '@id': 'strip'
+                        },
+                        tools: {
                             component: 'panel',
-                            padding: 'sm',
-                            layout: { type: 'column', gap: 'sm' },
-                            placement: { x: '0px', y: '0px', width: wide('100%', `calc(100% - ${PANEL_WIDTH})`), height: narrow('55%', '100%') },
+                            padding: 'none',
+                            placement: { x: wide('24px', '120px'), y: wide('0px', '12px'), width: 'min(calc(100% - 48px), 560px)', height: wide('28px', '32px') },
+                            theme: { space: { gap: { sm: '8px' } } },
+                            layout: { type: 'row', gap: 'sm', align: 'center' },
                             children: {
-                                strip: { component: 'segmented', _label: t('m2.app.screen.strip'), '<-options': `${D}.strip`, '<-value': `${D}.stripValue`, '@id': 'strip' },
-                                tools: {
-                                    component: 'panel',
-                                    padding: 'none',
-                                    layout: { type: 'row', gap: 'sm', align: 'center', wrap: true },
-                                    children: {
-                                        device: segmented('device', t('m2.app.screen.device'), { desktop: t('m2.app.screen.desktop'), phone: t('m2.app.screen.phone') }, `${D}.device`),
-                                        mode: segmented('mode', t('m2.app.screen.mode'), { light: t('m2.app.screen.light'), dark: t('m2.app.screen.dark') }, `${D}.mode`),
-                                        lang: { component: 'selectField', _label: t('m2.app.screen.language'), optionValue: 'code', optionLabel: 'name', '<-options': `${D}.languages`, '<-value': `${D}.lang`, '@id': 'lang' }
-                                    }
-                                },
-                                preview: {
-                                    component: 'embeddedApp',
-                                    _label: t('m2.app.screen.preview'),
-                                    fill: true,
-                                    '<-app': `${D}.previewApp`,
-                                    '<-appScreen': `${D}.previewScreen`,
-                                    '<-width': `${D}.width`,
-                                    '<-height': `${D}.height`,
-                                    placement: { grow: 1 }
-                                },
-                                goes: {
-                                    component: 'panel',
-                                    padding: 'none',
-                                    layout: { type: 'row', gap: 'sm', align: 'center' },
-                                    ...hiddenBy(`${D}.noGoes`),
-                                    children: {
-                                        label: { component: 'text', muted: true, _text: t('m2.app.screen.goes') },
-                                        list: { component: 'list', key: 'id', '<-items': `${D}.goes`, row: { component: 'text', textRole: 'label', '<-_text': '$row.title' }, '@id': 'goes' }
-                                    }
+                                device: segmented('device', t('m2.app.screen.device'), { desktop: t('m2.app.screen.desktop'), phone: t('m2.app.screen.phone') }, `${D}.device`),
+                                mode: segmented('mode', t('m2.app.screen.mode'), { light: t('m2.app.screen.light'), dark: t('m2.app.screen.dark') }, `${D}.mode`),
+                                space: { component: 'panel', padding: 'none', placement: { grow: 1 } },
+                                lang: {
+                                    component: 'selectField',
+                                    _label: t('m2.app.screen.language'),
+                                    titlePosition: 'hidden',
+                                    variant: 'ghost',
+                                    optionValue: 'code',
+                                    optionLabel: 'name',
+                                    '<-options': `${D}.languages`,
+                                    '<-value': `${D}.lang`,
+                                    '@id': 'lang',
+                                    textAlign: 'end',
+                                    theme: { field: { font: { size: '12px', color: '{color.text.muted}' } }, color: { surface: { base: 'transparent' } }, size: { control: { md: '32px' } }, control: { padding: { inline: '0px' } } }
                                 }
                             }
                         },
-                        side: {
-                            component: 'panel',
-                            padding: 'none',
-                            bordered: true,
-                            elevation: 'flat',
-                            placement: { right: '0px', y: narrow('55%', '0px'), width: narrow('100%', PANEL_WIDTH), bottom: '0px' },
-                            layout: { type: 'column', gap: 'none' },
-                            children: { body: side }
-                        }
+                        preview: {
+                            component: 'embeddedApp',
+                            _label: t('m2.app.screen.preview'),
+                            fill: true,
+                            '<-app': `${D}.previewApp`,
+                            '<-appScreen': `${D}.previewScreen`,
+                            ...hiddenBy(`${D}.phone`),
+                            theme: { embed: { border: 'transparent', radius: '12px', fill: '#f4f1ea' }, ...PANEL_BORDERS },
+                            placement: { x: wide('24px', '120px'), y: wide('28px', '56px'), width: 'min(calc(100% - 48px), 560px)', height: wide('380px', '640px') }
+                        },
+                        phonePreview: {
+                            component: 'embeddedApp',
+                            _label: t('m2.app.screen.preview'),
+                            fill: true,
+                            '<-app': `${D}.previewApp`,
+                            '<-appScreen': `${D}.previewScreen`,
+                            ...hiddenBy(`${D}.desktop`),
+                            theme: { embed: { border: 'transparent', radius: '12px', fill: '#f4f1ea' }, ...PANEL_BORDERS },
+                            placement: { x: wide('24px', '212px'), y: wide('28px', '56px'), width: 'min(calc(100% - 48px), 375px)', height: wide('380px', '640px') }
+                        },
+                        goes: {
+                            component: 'list',
+                            key: 'id',
+                            fit: true,
+                            selectable: 'single',
+                            '<-items': `${D}.goes`,
+                            theme: { recordlist: { row: '120px' }, space: { inset: { md: '0px' } }, ...PANEL_BORDERS },
+                            placement: { x: off('676px'), y: '148px', width: '124px', bottom: '0px' },
+                            row: {
+                                component: 'panel',
+                                padding: 'none',
+                                layout: { type: 'adhoc' },
+                                children: {
+                                    arrow: { ...GOES_ARROW, placement: { x: '0px', y: '24px', width: '39px', height: '8px' } },
+                                    card: {
+                                        component: 'panel',
+                                        elevation: 'raised',
+                                        bordered: true,
+                                        placement: { x: '36px', y: '0px', width: '88px', height: '56px' },
+                                        theme: { elevation: { raised: { shadow: 'none' } }, panel: { padding: '6px 14px', radius: '12px', border: { width: '1px' } }, text: { label: { size: '13px', weight: '700', leading: '1.3077' }, caption: { leading: '1.4167' } } },
+                                        layout: { type: 'column', gap: 'none' },
+                                        children: { space: SPACER, title: { component: 'text', textRole: 'label', '<-_text': '$row.title' }, note: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.note' }, end: SPACER }
+                                    }
+                                }
+                            },
+                            '@id': 'goes'
+                        },
+                        ...sidePanel('432px', side)
                     }
                 }
             }
         }
     });
     const hearing: Hearing = {
-        'strip.change': { name: 'strip' },
+        'strip.select': { name: 'strip', from: 'value.0' },
         'device.change': { name: 'device' },
         'mode.change': { name: 'mode' },
         'lang.change': { name: 'lang' },
-        'goes.select': { name: 'goes' },
-        'outline.select': { name: 'node' },
-        'nodeLabel.change': { keep: `${D}.label` },
+        'goes.select': { name: 'goes', from: 'value.0' },
+        'outline.select': { name: 'node', from: 'value.0' },
+        'nodeLabel.change': { name: 'labelEdit', keep: `${D}.label` },
+        'nodeValue.change': { name: 'valueEdit', keep: `${D}.value` },
+        'nodePress.change': { name: 'pressEdit', keep: `${D}.press` },
+        'nodeTone.change': { name: 'toneEdit', keep: `${D}.tone` },
+        'nodeSize.change': { name: 'sizeEdit', keep: `${D}.size` },
+        'nodeText.change': { name: 'textEdit', from: 'row', merge: 'text' },
         'nodeSave.press': { name: 'nodeSave' },
         'nodeUndo.press': { name: 'nodeUndo' },
         'nodeRedo.press': { name: 'nodeRedo' },
         'nodeDone.press': { name: 'nodeDone' },
-        'nodeRemove.press': { name: 'nodeRemove' },
-        'localeOpen.press': { name: 'localeOpen' }
+        'nodeRemove.press': { name: 'nodeRemove' }
     };
     const fields: ModelOperations = [
         field('title', 'string', ''),
         field('startNote', 'boolean', false),
         field('notStart', 'boolean', true),
-        field('strip', 'object', {}),
-        field('stripValue', 'string', ''),
+        field('strip', 'array', []),
         field('goes', 'array', []),
         field('noGoes', 'boolean', true),
         field('nodes', 'array', []),
         field('selected', 'string', ''),
         field('device', 'string', 'desktop'),
+        field('desktop', 'boolean', true),
+        field('phone', 'boolean', false),
         field('mode', 'string', 'light'),
         field('languages', 'object', {}),
         field('lang', 'string', ''),
+        field('langName', 'string', ''),
         field('previewApp', 'string', ''),
         field('previewScreen', 'string', ''),
-        field('width', 'number', 1280),
-        field('height', 'number', 800),
         field('noNode', 'boolean', true),
         field('hasNode', 'boolean', false),
         field('noEdit', 'boolean', true),
         field('noRemove', 'boolean', true),
-        field('node', 'object', { key: '', component: '', value: '', pressTarget: '', look: '', ...choiceFlags('press', 'none', PRESS_KINDS) }),
+        field('noSave', 'boolean', true),
+        field('noUndo', 'boolean', true),
+        field('noRedo', 'boolean', true),
+        field('noHistory', 'boolean', true),
+        field('node', 'object', { key: '', title: '', component: '', value: '', pressTarget: '', look: '', ...choiceFlags('press', 'none', PRESS_KINDS) }),
         field('label', 'string', ''),
+        field('value', 'string', ''),
+        field('press', 'string', 'none'),
+        field('pressOptions', 'object', {}),
+        field('tone', 'string', 'none'),
+        field('size', 'string', 'none'),
         field('noLabel', 'boolean', true),
         field('noValue', 'boolean', true),
+        field('noPressEdit', 'boolean', true),
+        field('pressEditable', 'boolean', false),
         field('noLook', 'boolean', true),
         field('texts', 'array', []),
         field('noTexts', 'boolean', true)
@@ -445,7 +580,7 @@ export function screenPage(): M2Page {
         themed: false,
         theme: M2_PAGE_THEME,
         required: hearingIds(hearing),
-        keys: ['main', 'side', 'preview'],
+        keys: ['side', 'preview'],
         models: { [model]: fields },
         definition
     });
@@ -458,114 +593,143 @@ export function settingsPage(): M2Page {
     const D = dataOf(info);
     const model = info.name;
     const rights = { use: t('m2.app.right.use'), view: t('m2.app.right.view'), remix: t('m2.app.right.remix') };
-    const main = panelColumn({
-        kicker: kicker(t('m2.app.settings.title')),
-        title: title(`${D}.title`),
-        nameAddress: section(t('m2.app.settings.nameAddress'), {
-            name: { component: 'textField', _label: t('m2.app.field.name'), '<-value': `${D}.name`, '@id': 'appName' },
-            rename: action('appRename', t('m2.app.action.rename'), 'solid', `${D}.noEdit`),
-            address: { component: 'codeBlock', _label: t('m2.app.panel.address'), _copy: t('m2.app.share.copy'), _copied: t('m2.app.share.copied'), wrap: true, '<-code': `${D}.address` }
-        }),
-        who: section(t('m2.app.settings.who'), {
-            org: { component: 'switchField', _label: t('m2.app.settings.orgOpen'), '<-checked': `${D}.openToOrg`, '@id': 'openToOrg', ...hiddenBy(`${D}.noOrgAccess`) },
-            personal: words(t('m2.app.panel.personal'), { textRole: 'caption', muted: true, ...hiddenBy(`${D}.notPersonal`) }),
-            people: section(
-                t('m2.app.settings.people'),
+    const quiet = { textRole: 'body', theme: { text: { body: { size: '14px' } } } };
+    const main = {
+        component: 'panel',
+        padding: 'md',
+        theme: { panel: { padding: '24px 32px' }, space: { gap: { md: '16px' } } },
+        layout: { type: 'column', gap: 'md' },
+        children: {
+            head: {
+                component: 'panel',
+                padding: 'none',
+                theme: { space: { gap: { sm: '4px' } } },
+                layout: { type: 'column', gap: 'sm' },
+                children: {
+                    kicker: kicker(t('m2.app.settings.title')),
+                    title: { component: 'text', textRole: 'heading', element: 'h1', theme: { text: { heading: { size: '22px' } } }, '<-_text': `${D}.title` }
+                }
+            },
+            nameAddress: card(t('m2.app.settings.nameAddress'), {
+                name: { component: 'textField', _label: t('m2.app.field.name'), titlePosition: 'left', '<-value': `${D}.name`, '@id': 'appName', theme: fieldTheme({ field: { label: { gap: '10px', width: '120px', color: '{color.text.muted}' } } }) },
+                address: cardRow(words(t('m2.app.panel.address'), { muted: true }), { component: 'text', truncate: 1, '<-_text': `${D}.address`, theme: { text: { body: { family: 'ui-monospace, Consolas, monospace', size: '12.5px' } } } }),
+                rename: action('appRename', t('m2.app.action.rename'), 'outline', `${D}.noEdit`)
+            }),
+            who: card(
+                t('m2.app.settings.who'),
                 {
-                    list: {
+                    org: { component: 'switchField', _label: t('m2.app.settings.orgOpen'), '<-checked': `${D}.openToOrg`, '@id': 'openToOrg', ...hiddenBy(`${D}.noOrgAccess`) },
+                    personal: words(t('m2.app.panel.personal'), { textRole: 'caption', muted: true, ...hiddenBy(`${D}.notPersonal`) }),
+                    people: {
                         component: 'list',
                         key: 'id',
                         '<-items': `${D}.people`,
+                        theme: { recordlist: { row: '28px' }, space: { inset: { md: '0px' } }, color: { surface: { base: 'transparent' } } }, fit: true, 
+                        ...hiddenBy(`${D}.noPeople`),
                         row: {
                             component: 'panel',
                             padding: 'none',
                             layout: { type: 'row', gap: 'sm', align: 'center' },
                             children: {
-                                name: { component: 'text', textRole: 'label', placement: { grow: 1 }, '<-_text': '$row.name' },
+                                name: { component: 'text', ...quiet, placement: { grow: 1 }, '<-_text': '$row.name' },
                                 permission: choice('$row', 'perm', { manage: t('m2.app.perm.manage'), edit: t('m2.app.perm.edit'), use: t('m2.app.perm.use'), view: t('m2.app.perm.view') }, { muted: true }),
                                 remove: { component: 'button', size: 'sm', variant: 'ghost', _title: t('m2.app.action.remove'), '@id': 'personRemove' }
                             }
                         }
-                    }
+                    },
+                    outside: cardRow(words(t('m2.app.settings.outside'), quiet), { component: 'text', muted: true, '<-_text': `${D}.outside` })
                 },
-                `${D}.noPeople`
+                { accent: true }
             ),
-            outside: row(t('m2.app.settings.outside'), `${D}.outside`)
-        }),
-        connections: section(t('m2.app.settings.connections'), {
-            list: {
-                component: 'list',
-                key: 'id',
-                '<-items': `${D}.connections`,
-                ...hiddenBy(`${D}.noConnections`),
-                row: {
-                    component: 'panel',
-                    padding: 'none',
-                    layout: { type: 'column', gap: 'none' },
-                    children: {
-                        name: { component: 'text', textRole: 'label', '<-_text': '$row.name' },
-                        host: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.host' },
-                        endpoints: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.endpoints' }
-                    }
-                }
-            },
-            none: words(t('m2.app.settings.noConnections'), { textRole: 'caption', muted: true, ...hiddenBy(`${D}.hasConnections`) }),
-            add: action('connectionAdd', t('m2.app.settings.addConnection'), 'ghost', `${D}.noEdit`)
-        }),
-        languages: section(t('m2.app.settings.languages'), {
-            list: { component: 'list', key: 'id', '<-items': `${D}.languages`, row: { component: 'text', '<-_text': '$row.name' } },
-            change: action('localeOpen', t('m2.app.settings.changeLocale'), 'ghost')
-        }),
-        delete: section(
-            t('m2.app.settings.delete'),
-            {
-                note: words(t('m2.app.settings.deleteNote'), { textRole: 'caption', muted: true }),
-                confirmNote: words(t('m2.app.settings.confirmNote'), { textRole: 'caption', tone: 'danger', ...hiddenBy(`${D}.noConfirm`) }),
-                confirm: { component: 'textField', _label: t('m2.app.field.confirmName'), '<-value': `${D}.confirm`, '@id': 'confirmName', ...hiddenBy(`${D}.noConfirm`) },
-                buttons: actions({ delete: action('appDelete', t('m2.app.action.delete'), 'solid'), cancel: action('deleteCancel', t('m2.app.action.cancel'), 'ghost', `${D}.noConfirm`) })
-            },
-            `${D}.noManage`
-        )
-    });
-    const share = panelColumn({
-        kicker: kicker(t('m2.app.share.title')),
-        people: {
-            component: 'panel',
-            padding: 'none',
-            layout: { type: 'column', gap: 'sm' },
-            ...hiddenBy(`${D}.noOrgAccess`),
-            children: {
-                email: { component: 'textField', _label: t('m2.app.share.email'), '<-value': `${D}.email`, '@id': 'shareEmail' },
-                as: segmented('shareAs', t('m2.app.share.as'), { use: t('m2.app.share.asUse'), edit: t('m2.app.share.asEdit'), manage: t('m2.app.share.asManage') }, `${D}.as`),
-                add: action('shareAdd', t('m2.app.share.add'), 'solid')
-            }
-        },
-        link: section(
-            t('m2.app.share.link'),
-            {
-                right: segmented('linkRight', t('m2.app.share.right'), rights, `${D}.right`),
-                make: action('linkMake', t('m2.app.share.makeLink'), 'outline'),
+            connections: card(t('m2.app.settings.connections'), {
                 list: {
                     component: 'list',
                     key: 'id',
-                    '<-items': `${D}.links`,
-                    ...hiddenBy(`${D}.noLinks`),
-                    row: {
-                        component: 'panel',
-                        padding: 'none',
-                        layout: { type: 'column', gap: 'sm' },
-                        children: {
-                            right: choice('$row', 'right', rights, { textRole: 'caption', muted: true }),
-                            url: { component: 'codeBlock', _label: t('m2.app.share.link'), _copy: t('m2.app.share.copy'), _copied: t('m2.app.share.copied'), wrap: true, '<-code': '$row.url' },
-                            revoke: { component: 'button', size: 'sm', variant: 'ghost', _title: t('m2.app.share.revoke'), '@id': 'linkRevoke' }
-                        }
+                    '<-items': `${D}.connections`,
+                    theme: { recordlist: { row: '47.6px' }, space: { inset: { md: '0px' } }, color: { surface: { base: 'transparent' } } }, fit: true,
+                    ...hiddenBy(`${D}.noConnections`),
+                    row: boxRow({ component: 'text', ...quiet, '<-_text': '$row.name' }, { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.endpoints' }, { fill: '{color.info.soft}' })
+                },
+                none: words(t('m2.app.settings.noConnections'), { textRole: 'caption', muted: true, ...hiddenBy(`${D}.hasConnections`) }),
+                add: action('connectionAdd', t('m2.app.settings.addConnection'), 'ghost', `${D}.noEdit`)
+            }),
+            languages: card(t('m2.app.settings.languages'), {
+                line: {
+                    component: 'panel',
+                    padding: 'none',
+                    layout: { type: 'row', gap: 'md', align: 'center' },
+                    children: {
+                        list: { component: 'list', key: 'id', '<-items': `${D}.languages`, theme: { recordlist: { row: '28px' }, space: { inset: { md: '0px' } }, color: { surface: { base: 'transparent' } } }, fit: true, placement: { grow: 1 }, row: { component: 'text', muted: true, '<-_text': '$row.name' } },
+                        change: { ...action('localeOpen', t('m2.app.settings.changeLocale'), 'outline'), size: 'sm' }
                     }
                 }
+            }),
+            delete: card(
+                t('m2.app.settings.delete'),
+                {
+                    line: {
+                        component: 'panel',
+                        padding: 'none',
+                        layout: { type: 'row', gap: 'md', align: 'center' },
+                        children: {
+                            note: words(t('m2.app.settings.deleteNote'), { textRole: 'caption', placement: { grow: 1 }, theme: { color: { text: { base: '#e8a0a0' } } } }),
+                            delete: { ...action('appDelete', t('m2.app.action.delete'), 'outline'), size: 'sm', tone: 'danger' }
+                        }
+                    },
+                    confirmNote: words(t('m2.app.settings.confirmNote'), { textRole: 'caption', tone: 'danger', ...hiddenBy(`${D}.noConfirm`) }),
+                    confirm: { component: 'textField', _label: t('m2.app.field.confirmName'), '<-value': `${D}.confirm`, '@id': 'confirmName', ...hiddenBy(`${D}.noConfirm`) },
+                    cancel: action('deleteCancel', t('m2.app.action.cancel'), 'ghost', `${D}.noConfirm`)
+                },
+                { danger: true, hidden: `${D}.noManage` }
+            )
+        }
+    };
+    const share = {
+        component: 'panel',
+        padding: 'md',
+        theme: { space: { gap: { md: '18px' } } },
+        layout: { type: 'column', gap: 'md' },
+        children: {
+            top: top(kicker(t('m2.app.share.title')), title(`${D}.title`)),
+            people: {
+                component: 'panel',
+                padding: 'none',
+                theme: { space: { gap: { sm: '10px' } } },
+                layout: { type: 'column', gap: 'sm' },
+                ...hiddenBy(`${D}.noOrgAccess`),
+                children: {
+                    email: { component: 'textField', _label: t('m2.app.share.email'), _placeholder: t('m2.app.share.placeholder'), '<-value': `${D}.email`, '@id': 'shareEmail', theme: fieldTheme() },
+                    as: segmented('shareAs', t('m2.app.share.as'), { use: t('m2.app.share.asUse'), edit: t('m2.app.share.asEdit'), manage: t('m2.app.share.asManage') }, `${D}.as`)
+                }
             },
-            `${D}.noManage`
-        ),
-        note: words(t('m2.app.share.note'), { textRole: 'caption', muted: true })
-    });
+            link: block(
+                t('m2.app.share.link'),
+                {
+                    right: segmented('linkRight', t('m2.app.share.right'), rights, `${D}.right`),
+                    list: {
+                        component: 'list',
+                        key: 'id',
+                        '<-items': `${D}.links`,
+                        ...hiddenBy(`${D}.noLinks`),
+                        row: {
+                            component: 'panel',
+                            padding: 'none',
+                            layout: { type: 'column', gap: 'sm' },
+                            children: {
+                                right: choice('$row', 'right', rights, { textRole: 'caption', muted: true }),
+                                url: { component: 'codeBlock', _label: t('m2.app.share.link'), _copy: t('m2.app.share.copy'), _copied: t('m2.app.share.copied'), wrap: true, '<-code': '$row.url' },
+                                revoke: { component: 'button', size: 'sm', variant: 'ghost', _title: t('m2.app.share.revoke'), '@id': 'linkRevoke' }
+                            }
+                        }
+                    }
+                },
+                `${D}.noManage`
+            ),
+            note: lavenderNote(words(t('m2.app.share.note'))),
+            spacer: SPACER,
+            foot: foot(action('shareAdd', t('m2.app.share.add'), 'solid', `${D}.noOrgAccess`), action('linkMake', t('m2.app.share.makeLink'), 'outline', `${D}.noManage`))
+        }
+    };
     const definition = (): Json => ({
         title: t('m2.app.settings.title'),
         data: { [info.level]: { model, scope: 'person' } },
@@ -577,19 +741,11 @@ export function settingsPage(): M2Page {
                 stage: {
                     component: 'panel',
                     padding: 'none',
-                    placement: { height: AREA_HEIGHT },
+                    placement: { height: narrow('1560px', AREA_HEIGHT) },
                     layout: { type: 'adhoc' },
                     children: {
-                        main: { component: 'panel', padding: 'none', placement: { x: '0px', y: '0px', width: wide('100%', `calc(100% - ${PANEL_WIDTH})`), height: narrow('60%', '100%') }, layout: { type: 'column', gap: 'none' }, children: { body: main } },
-                        side: {
-                            component: 'panel',
-                            padding: 'none',
-                            bordered: true,
-                            elevation: 'flat',
-                            placement: { right: '0px', y: narrow('60%', '0px'), width: narrow('100%', PANEL_WIDTH), bottom: '0px' },
-                            layout: { type: 'column', gap: 'none' },
-                            children: { body: share }
-                        }
+                        main: { component: 'panel', padding: 'none', placement: { x: '0px', y: '0px', right: wide('0px', PANEL_WIDTH), height: narrow('1000px', '100%') }, layout: { type: 'column', gap: 'none' }, children: { body: main } },
+                        ...sidePanel('1000px', share)
                     }
                 }
             }

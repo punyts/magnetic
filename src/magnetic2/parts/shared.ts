@@ -72,6 +72,8 @@ export interface PartUser {
     readonly title: string;
     readonly revision: number;
     readonly uses: JsonRecord;
+    /** How many screens it has: a board shows the larger apps first */
+    readonly screens: number;
 }
 
 function usesOf(body: JsonRecord): JsonRecord {
@@ -93,7 +95,7 @@ export async function appsOf(services: Services): Promise<PartUser[]> {
         const part = await services.parts.findById('apps', summary.id);
         if (part === undefined) continue;
         const body = part.body as unknown as JsonRecord;
-        apps.push({ id: part.id, name: part.name, title: typeof body['title'] === 'string' && body['title'] !== '' ? body['title'] : part.name, revision: part.revision, uses: usesOf(body) });
+        apps.push({ id: part.id, name: part.name, title: typeof body['title'] === 'string' && body['title'] !== '' ? body['title'] : part.name, revision: part.revision, uses: usesOf(body), screens: isRecord(body['screens']) ? Object.keys(body['screens']).length : 0 });
     }
     return apps.sort((a, b) => a.title.localeCompare(b.title));
 }
@@ -168,4 +170,10 @@ export function saveRecord(users: readonly PartUser[], canEdit: boolean): JsonRe
         copyFor: users[0]?.id ?? '',
         noSave: uses < 2 || !canEdit
     };
+}
+
+/** The words of a part's name: harbor is Harbor, order-rules Order rules, orderStatus Order status */
+export function nameWords(name: string): string {
+    const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').trim().toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
 }

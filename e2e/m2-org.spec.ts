@@ -26,10 +26,10 @@ test.describe("magnetic2's org board, New app and Data", () => {
         await expect(page.getByText('Make an app')).toBeVisible();
 
         // Act
-        await page.getByLabel('Name').fill(name);
-        await page.getByLabel('What should it do?').fill('Plan visits to customers');
+        // The app's name is the first words of what it should do
+        await page.getByLabel('What should it do?').fill(name);
         await page.getByText('Side menu').click();
-        await page.getByRole('button', { name: 'Make it by hand' }).click();
+        await page.getByRole('button', { name: 'By hand' }).click();
 
         // Assert
         await expect(page).toHaveURL(/\/m2\/orgs\/me\/apps\/[^/?]+$/);

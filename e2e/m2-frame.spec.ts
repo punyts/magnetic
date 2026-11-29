@@ -8,19 +8,21 @@ test.describe("magnetic2's frame", () => {
         await signIn(context, 'alice');
     });
 
-    test('should show the person level in the frame, go to their own apps from the rail, and come back with Back', async ({ page }) => {
+    test('should show the person level in the frame, go up a level by the breadcrumb, and come back with Back', async ({ page }) => {
         // Arrange
+        const crumbs = page.getByRole('navigation', { name: 'Where you are' });
         await page.goto('/m2');
-        await expect(page.getByRole('navigation', { name: 'Where you are' })).toContainText('alice');
+        await expect(crumbs).toContainText('You');
+        await page.goto('/m2/orgs/me/data');
 
         // Act
-        await page.getByRole('button', { name: 'Your own apps' }).filter({ visible: true }).first().click();
+        await crumbs.getByRole('link', { name: 'Your own apps' }).click();
 
         // Assert
         await expect(page).toHaveURL(/\/m2\/orgs\/me$/);
-        await expect(page.getByRole('navigation', { name: 'Where you are' })).toContainText('Your own apps');
+        await expect(crumbs).toContainText('Your own apps');
         await page.goBack();
-        await expect(page).toHaveURL(/\/m2$/);
+        await expect(page).toHaveURL(/\/m2\/orgs\/me\/data$/);
     });
 
     test('should open the agent thread as an address of its own', async ({ page }) => {

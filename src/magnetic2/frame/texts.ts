@@ -1,6 +1,11 @@
 import type { M2Texts } from '../types.js';
 
 const EN = {
+    'm2.frame.crumb.you': 'You',
+    'm2.frame.crumb.parts': 'Themes and logic',
+    'm2.frame.publish': 'Publish',
+    'm2.frame.addLanguage': 'Add a language',
+    'm2.frame.newDataset': 'New dataset',
     'm2.frame.title': 'Magnetic',
     'm2.frame.where': 'Where you are',
     'm2.frame.find': 'Find',
@@ -20,8 +25,8 @@ const EN = {
     'm2.frame.ownSpace': 'Your own apps',
     'm2.frame.role.owner': 'owner',
     'm2.frame.role.admin': 'admin',
-    'm2.frame.role.builder': 'builder',
-    'm2.frame.role.member': 'member',
+    'm2.frame.role.builder': 'editor',
+    'm2.frame.role.member': 'viewer',
     'm2.frame.agentUse': 'Agent use',
     'm2.frame.of': 'of',
     'm2.frame.resetsOn': 'Resets on',
@@ -66,6 +71,11 @@ const EN = {
 type Key = keyof typeof EN;
 
 const DE: Record<Key, string> = {
+    'm2.frame.crumb.you': 'Du',
+    'm2.frame.crumb.parts': 'Themes und Logik',
+    'm2.frame.publish': 'Veröffentlichen',
+    'm2.frame.addLanguage': 'Sprache hinzufügen',
+    'm2.frame.newDataset': 'Neuer Datensatz',
     'm2.frame.title': 'Magnetic',
     'm2.frame.where': 'Wo du bist',
     'm2.frame.find': 'Suchen',
@@ -85,8 +95,8 @@ const DE: Record<Key, string> = {
     'm2.frame.ownSpace': 'Deine eigenen Apps',
     'm2.frame.role.owner': 'Inhaber',
     'm2.frame.role.admin': 'Admin',
-    'm2.frame.role.builder': 'Ersteller',
-    'm2.frame.role.member': 'Mitglied',
+    'm2.frame.role.builder': 'Bearbeiter',
+    'm2.frame.role.member': 'Betrachter',
     'm2.frame.agentUse': 'Agent-Nutzung',
     'm2.frame.of': 'von',
     'm2.frame.resetsOn': 'Wird zurückgesetzt am',
@@ -129,6 +139,11 @@ const DE: Record<Key, string> = {
 };
 
 const FR: Record<Key, string> = {
+    'm2.frame.crumb.you': 'Vous',
+    'm2.frame.crumb.parts': 'Thèmes et logique',
+    'm2.frame.publish': 'Publier',
+    'm2.frame.addLanguage': 'Ajouter une langue',
+    'm2.frame.newDataset': 'Nouveau jeu de données',
     'm2.frame.title': 'Magnetic',
     'm2.frame.where': 'Où vous êtes',
     'm2.frame.find': 'Chercher',
@@ -148,8 +163,8 @@ const FR: Record<Key, string> = {
     'm2.frame.ownSpace': 'Vos propres applications',
     'm2.frame.role.owner': 'propriétaire',
     'm2.frame.role.admin': 'admin',
-    'm2.frame.role.builder': 'créateur',
-    'm2.frame.role.member': 'membre',
+    'm2.frame.role.builder': 'éditeur',
+    'm2.frame.role.member': 'lecteur',
     'm2.frame.agentUse': "Utilisation de l'agent",
     'm2.frame.of': 'sur',
     'm2.frame.resetsOn': 'Remis à zéro le',
@@ -192,6 +207,11 @@ const FR: Record<Key, string> = {
 };
 
 const ES: Record<Key, string> = {
+    'm2.frame.crumb.you': 'Tú',
+    'm2.frame.crumb.parts': 'Temas y lógica',
+    'm2.frame.publish': 'Publicar',
+    'm2.frame.addLanguage': 'Añadir un idioma',
+    'm2.frame.newDataset': 'Nuevo conjunto de datos',
     'm2.frame.title': 'Magnetic',
     'm2.frame.where': 'Dónde estás',
     'm2.frame.find': 'Buscar',
@@ -211,8 +231,8 @@ const ES: Record<Key, string> = {
     'm2.frame.ownSpace': 'Tus propias aplicaciones',
     'm2.frame.role.owner': 'propietario',
     'm2.frame.role.admin': 'admin',
-    'm2.frame.role.builder': 'creador',
-    'm2.frame.role.member': 'miembro',
+    'm2.frame.role.builder': 'editor',
+    'm2.frame.role.member': 'lector',
     'm2.frame.agentUse': 'Uso del agente',
     'm2.frame.of': 'de',
     'm2.frame.resetsOn': 'Se reinicia el',

@@ -40,8 +40,7 @@ describe("magnetic2's frame and routes", () => {
         expect(page.html).toContain('<script type="module" src="/m2/assets/m2.js"></script>');
         expect(page.html).toContain('/assets/host.js');
         expect(page.place).toMatchObject({ key: 'you', page: M2_PAGES.you.name, path: '/m2', orgId: '' });
-        expect(page.frame).toMatchObject({ page: M2_PAGES.you.name, person: { name: 'alice' }, noOrg: true, noNewApp: false, noApp: true, askOff: true, crumb: 'c0' });
-        expect(page.frame?.['crumbs']).toEqual({ c0: { _label: 'alice' } });
+        expect(page.frame).toMatchObject({ page: M2_PAGES.you.name, person: { name: 'alice' }, atPerson: true, noNewApp: false, noPreview: true, askOff: true, cYouLast: false, cYouLink: true, cOrgLink: true, noScope: true, noScopeYou: false });
         expect(contractGaps(FRAME, JSON.parse(/<script type="application\/json" id="page-app-document">(.*?)<\/script>/s.exec(page.html)?.[1] ?? '{}').document)).toEqual([]);
     }, 60_000);
 
@@ -61,10 +60,9 @@ describe("magnetic2's frame and routes", () => {
 
         // Assert
         expect(forAlice.status).toBe(200);
-        expect(forAlice.frame).toMatchObject({ noOrg: false, noOrgAdmin: false, current: [{ id: org.id, name: 'Acme', roleNot_owner: false, roleNot_admin: true }], crumbs: { c0: { _label: 'alice' }, c1: { _label: 'Acme' } } });
+        expect(forAlice.frame).toMatchObject({ atPerson: false, names: { org: 'Acme' }, cOrgLast: false, cYouLink: true, scope: 'Acme', open: { id: org.id, name: 'Acme', notAdmin: false, onBoard: true, people: '2', roleNot_owner: false, roleNot_admin: true }, noOpen: false, noOrgs: true });
         expect(forBob.status).toBe(200);
-        expect(forBob.frame).toMatchObject({ noOrgAdmin: true, current: [{ roleNot_member: false }] });
-        expect((forBob.frame?.['orgs'] as { id: string }[]).map((each) => each.id)).toEqual(['me']);
+        expect(forBob.frame).toMatchObject({ open: { id: org.id, notAdmin: true, roleNot_member: false } });
         expect(forCarol.status).toBe(404);
         expect(peopleForAlice.status).toBe(200);
         expect(peopleForAlice.place?.page).toBe(M2_PAGES.people.name);
@@ -86,7 +84,7 @@ describe("magnetic2's frame and routes", () => {
         // Assert
         expect(page.status).toBe(200);
         expect(page.place).toMatchObject({ key: 'app', appId, orgId: 'me', query: { sel: 'screen:home' }, permission: 'manage' });
-        expect(page.frame).toMatchObject({ appId, noApp: false, hasApp: true, askOff: false, noPreview: false, noNewApp: true });
+        expect(page.frame).toMatchObject({ appId, scope: 'field-notes', names: { app: 'field-notes' }, cAppLast: false, askOff: false, noPreview: false, noPublish: false, noNewApp: true, noThreadButton: false });
         expect(moved.status).toBe(303);
         expect(moved.location).toBe(`/m2/orgs/me/apps/${appId}`);
         expect(forBob.status).toBe(404);

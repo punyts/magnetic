@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: picking a node, a screen of the strip or a screen it goes to on the screen board is heard again.** The lists select one record and raise the selected keys, so the hearing takes the first (`from: 'value.0'`). Test: `e2e/m2-app.spec.ts` ("should pick a button on a screen, save its label at the screen's revision, and undo it").
 - **magnetic2: Magnetic as boards, under `/m2` beside the current UI.** A frame (top bar with the breadcrumb, a rail
   that is a drawer on a phone, a panel, the agent box) around boards: You, Your data, People, Plan and billing, Sign-in
   and domains; the org board, New app and Data; the app board, the screen, the agent turn with Keep and Undo, App
@@ -8,6 +9,16 @@
   SitePages that /admin/pages edits; the server sends codes and counts, and each page's document holds its words in
   four languages. One registry (`src/magnetic2/registry.ts`) lists the groups. Tests: `src/magnetic2/**/*.test.ts`,
   `e2e/m2-*.spec.ts` (docs/design/magnetic-boards.md, As built).
+- **magnetic2 matches the boards artboards, measured from their source.** The frame (56px top bar with the
+  breadcrumb and each level's actions, the 240px rail with the open org's sub-items and the agent-use card, the 384px
+  panel, the agent box with its scope chip) and every page (S1 to S16, Phone, Phone2) take the artboards' positions,
+  sizes, colours, type and wording from `docs/design/boards/*.dc.html`, with the artboards' sample (Northwind, Avery,
+  Orders desk, Field log, Lumen site, Harbor, Order rules) in `e2e/m2-sample.ts`. `e2e/m2-shoot.mjs` shoots each page
+  at its artboard's size to compare. Zoom chords (Ctrl/Cmd+Shift+= opens the selected card, Ctrl/Cmd+Shift+- goes up a
+  level), Publish in the top bar, the agent box focused from every board, S4's panel editing a node's label, value,
+  press, tone, size and texts per language (`POST /m2/api/app/<id>/text`). Fix: flat panels inside cards and boxes
+  no longer paint the base surface as dark boxes. Tests: `src/magnetic2/**/*.test.ts`, `src/magnetic2/pages.test.ts`,
+  `e2e/m2-*.spec.ts`.
 - **An owner's locale: languages and shared texts laid under each app's own translations.** The table `owner_locale`
   (edited into the baseline: reset the database) holds an owner's languages and texts; an instance starts with them
   under the app's translations, and Locale saves a text here, to all apps (refused with 409 when the number of apps

@@ -118,7 +118,10 @@ const M2 = (() => {
             say,
             focus(paths, label) {
                 focus = (paths || []).slice(0, 5);
-                writeFrame(F + '.scope', String(label || ''));
+                const scope = String(label || '');
+                writeFrame(F + '.scope', scope);
+                writeFrame(F + '.noScope', scope === '');
+                writeFrame(F + '.noScopeYou', scope !== '');
             },
             agent: (text) => send(text)
         };
@@ -168,6 +171,23 @@ const M2 = (() => {
         routeAll();
     }
     window.addEventListener('popstate', () => go(location.href, true, true));
+    // Ctrl+Shift+= and Ctrl+Shift+- (Cmd on a Mac, the keypad's + and - too) zoom a level in and out, before the
+    // browser's page zoom (docs/design/magnetic-zoom.md): in opens the selected card, out goes to the breadcrumb's level above
+    window.addEventListener('keydown', (event) => {
+        if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.altKey) return;
+        const zoomIn = event.code === 'Equal' || event.code === 'NumpadAdd';
+        const zoomOut = event.code === 'Minus' || event.code === 'NumpadSubtract';
+        if (!zoomIn && !zoomOut) return;
+        event.preventDefault();
+        if (zoomIn) {
+            const sel = (place.query || {}).sel;
+            if (sel) run(place.page, 'open', sel);
+            return;
+        }
+        const links = frameData.crumbLinks || {};
+        const up = place.key === 'you' ? '' : place.key === 'yourData' || place.key === 'org' ? links.you : place.key === 'app' ? links.org : (links.app || links.org || links.you);
+        if (up) go(up);
+    }, true);
 
     function applyFrame(data) {
         frameData = data;
@@ -222,18 +242,24 @@ const M2 = (() => {
 
     // What the frame hears
     const orgOf = () => place.params.orgId || 'me';
+    // The rail's open org: the address's, else the one the person has the highest role in
+    const openOrg = () => (frameData.open && frameData.open.id) || orgOf();
+    const crumb = (key) => {
+        const link = (frameData.crumbLinks || {})[key];
+        if (link) go(link);
+    };
     const FRAME = {
         me: () => go('/m2'),
         org: (id) => go('/m2/orgs/' + encodeURIComponent(id)),
-        board: () => go('/m2/orgs/' + encodeURIComponent(orgOf())),
-        people: () => go('/m2/orgs/' + encodeURIComponent(orgOf()) + '/people'),
-        plan: () => go('/m2/orgs/' + encodeURIComponent(orgOf()) + '/plan'),
-        signIn: () => go('/m2/orgs/' + encodeURIComponent(orgOf()) + '/sign-in'),
+        openOrg: () => go('/m2/orgs/' + encodeURIComponent(openOrg())),
+        people: () => go('/m2/orgs/' + encodeURIComponent(openOrg()) + '/people'),
+        plan: () => go('/m2/orgs/' + encodeURIComponent(openOrg()) + '/plan'),
+        signIn: () => go('/m2/orgs/' + encodeURIComponent(openOrg()) + '/sign-in'),
         newOrg: () => location.assign('/settings/orgs'),
-        crumb: (key) => {
-            const crumb = (frameData.crumbLinks || {})[key];
-            if (crumb) go(crumb);
-        },
+        crumbYou: () => crumb('you'),
+        crumbData: () => crumb('data'),
+        crumbOrg: () => crumb('org'),
+        crumbApp: () => crumb('app'),
         find: async (text) => {
             const words = String(text || '').trim();
             if (words === '' || run(place.page, 'find', words) === true) return;
@@ -242,6 +268,9 @@ const M2 = (() => {
             if (first) go('/m2/orgs/' + encodeURIComponent(orgOf()) + '/apps/' + encodeURIComponent(first.id));
         },
         newApp: () => go('/m2/orgs/' + encodeURIComponent(orgOf()) + '/new'),
+        publish: () => { if (frameData.appId) go('/m2/orgs/' + encodeURIComponent(orgOf()) + '/apps/' + encodeURIComponent(frameData.appId) + '/settings?panel=share'); },
+        addLanguage: () => run(place.page, 'addLanguage'),
+        newDataset: () => run(place.page, 'newDataset'),
         preview: () => { if (frameData.appId) window.open('/apps/' + encodeURIComponent(frameData.appId), '_blank', 'noopener'); },
         send: (text) => send(text),
         stop: () => { if (frameData.appId) json('/edit/' + encodeURIComponent(frameData.appId) + '/stop', { method: 'POST', body: '{}' }).catch(() => undefined); },

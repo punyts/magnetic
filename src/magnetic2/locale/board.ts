@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { OwnerLocale } from '@punyts/stateui-app/core';
 import type { LocaleInfo, LocaleRow } from '../../locale/localeInfo.js';
-import { choiceFlags, countFlags } from '../board/words.js';
+import { choiceFlags, codeFlags, countFlags } from '../board/words.js';
 import { saveBarRecord } from '../board/saveBar.js';
 
 /**
@@ -56,6 +56,8 @@ export interface BoardText {
     /** The component of the node that shows it (the first place's), and the node's name */
     readonly component: string;
     readonly part: string;
+    /** The node's property that holds it (`_text`, `_empty`) */
+    readonly property: string;
     /** Its translations in the layer it comes from, by language */
     readonly own: Readonly<Record<string, string>>;
     /** What a visitor sees by language: its own, else the layer under it */
@@ -90,6 +92,9 @@ function layered(...layers: readonly Readonly<Record<string, string>>[]): Record
     return seen;
 }
 
+/** The property a place's path ends in: `root.children.title._text` is `_text` */
+const propertyOf = (path: string): string => path.slice(path.lastIndexOf('.') + 1);
+
 function placeOf(app: BoardApp, row: LocaleRow): TextPlace {
     const screen = row.tree === 'app' ? '' : (app.info.trees.find((tree) => tree.tree === row.tree)?.title ?? row.tree);
     return { appId: app.id, appName: app.name, tree: row.tree, path: row.path, node: row.node, screen, component: row.component, part: row.part, values: row.values, library: row.library };
@@ -123,6 +128,7 @@ export function localeBoard(owner: OwnerLocale, apps: readonly BoardApp[]): Loca
                     source: row.base,
                     component: row.component,
                     part: row.part,
+                    property: row.property,
                     own: appValues,
                     seen: layered(appValues, under),
                     under,
@@ -146,7 +152,7 @@ export function localeBoard(owner: OwnerLocale, apps: readonly BoardApp[]): Loca
     for (const text of owner.texts) {
         const places = ownerPlaces.get(text.source) ?? [];
         const library = layered(...places.map((place) => place.library));
-        texts.push({ id: idOf('owner', text.source), layer: 'owner', source: text.source, component: places[0]?.component ?? '', part: places[0]?.part ?? '', own: nonEmpty(text.values), seen: layered(text.values, library), under: library, places, apps: appsOf(places), changed: false });
+        texts.push({ id: idOf('owner', text.source), layer: 'owner', source: text.source, component: places[0]?.component ?? '', part: places[0]?.part ?? '', property: places[0] === undefined ? '' : propertyOf(places[0].path), own: nonEmpty(text.values), seen: layered(text.values, library), under: library, places, apps: appsOf(places), changed: false });
     }
     for (const row of componentRows.values()) {
         const ownerText = ownerTexts.get(row.source);
@@ -156,6 +162,7 @@ export function localeBoard(owner: OwnerLocale, apps: readonly BoardApp[]): Loca
             source: row.source,
             component: row.component,
             part: row.property,
+            property: row.property,
             own: row.library,
             seen: layered(ownerText?.values ?? {}, row.library),
             under: {},
@@ -167,16 +174,17 @@ export function localeBoard(owner: OwnerLocale, apps: readonly BoardApp[]): Loca
     return { texts, languages: [...languages].sort(), apps };
 }
 
-/** What the board shows: one app's texts or every app's, one layer or all, only the missing ones, and the language of the Translation column */
+/** What the board shows: one app's texts or every app's, one layer or all, only the missing ones, and the first language column */
 export interface BoardFilters {
     readonly app: string;
     readonly layer: LayerFilter;
     readonly missing: boolean;
     readonly language: string;
+    /** A text's id, or its source words (the first text with them) */
     readonly selected: string;
 }
 
-/** A language as the board shows it: its code, its name in the person's language, and how much is translated */
+/** A language as the board shows it: its code, its name, and how much is translated */
 export interface ShownLanguage {
     readonly id: string;
     readonly name: string;
@@ -200,33 +208,107 @@ export interface BoardContext {
     readonly canEditOwner: boolean;
     /** The app of the address (an app's Locale), '' for the owner's */
     readonly appOfPage: string;
-    /** A language's name in the person's language */
+    /** A language's name */
     readonly nameOf: (code: string) => string;
     /** The languages Add a language offers beside the owner's */
     readonly offered: readonly string[];
 }
 
-/** The panel's record for one text, or the record of no selection */
-/** The panel's record with no text selected */
-export function noPanel(): Record<string, unknown> {
-    return { none: true, some: false, title: '', source: '', component: '', fields: [], places: [], uses: 0, ...countFlags('uses', 0), ...choiceFlags('layer', 'app', LAYERS), layerName: '', save: saveBarRecord(0, []), noSaveHere: true, noShare: true, noEdit: true, changed: false, unchanged: true, appId: '', focus: [], noAsk: true };
+/**
+ * What kind of text a row is, as a code the page has words for ("Stat label", "Empty list", "Button"): from the
+ * component that shows it and the property that holds it; '' when the page has no words for it (it shows the component)
+ */
+export const TEXT_KINDS = ['statLabel', 'emptyList', 'button', 'heading', 'text', 'field', 'message', 'menuItem', 'link', 'datePicker', 'table'] as const;
+export type TextKind = (typeof TEXT_KINDS)[number] | '';
+
+export function kindOf(component: string, property: string, part: string): TextKind {
+    if (property === '_empty') return 'emptyList';
+    if (component === 'stat') return 'statLabel';
+    if (component === 'button' || component === 'menuItem' || component === 'link' || component === 'table') return component;
+    if (component === 'datePicker' || component === 'calendar') return 'datePicker';
+    if (component === 'alert' || component === 'toast') return 'message';
+    if (component.endsWith('Field') || component === 'select' || component === 'input' || component === 'textarea') return 'field';
+    if (component === 'text') return /heading|title|name/i.test(part) ? 'heading' : 'text';
+    return component === '' ? 'text' : '';
 }
 
-function panelOf(text: BoardText | undefined, board: LocaleBoard, context: BoardContext): Record<string, unknown> {
+/** Where a row's second line says it comes from: an app's place, how many apps, every app, or a component's property */
+export const WHERE_KINDS = ['place', 'apps', 'every', 'property'] as const;
+
+/** A text's first two languages, beside its source: the words a visitor sees, and whether it is missing */
+function columns(text: BoardText, codes: readonly string[]): Record<string, unknown> {
+    const cell = (code: string | undefined, n: number): Record<string, unknown> => {
+        const missing = code !== undefined && missingIn(text, code);
+        return { [`v${n}`]: code === undefined ? '' : (text.seen[code] ?? ''), [`miss${n}`]: missing, [`has${n}`]: !missing };
+    };
+    return { ...cell(codes[0], 1), ...cell(codes[1], 2) };
+}
+
+/** The panel's record with no text selected */
+export function noPanel(): Record<string, unknown> {
+    return {
+        none: true,
+        some: false,
+        title: '',
+        source: '',
+        component: '',
+        ...codeFlags('kind', '', TEXT_KINDS),
+        where: '',
+        app: '',
+        part: '',
+        v1: '',
+        v2: '',
+        ph1: '',
+        ph2: '',
+        miss1: false,
+        has1: true,
+        miss2: false,
+        has2: true,
+        places: [],
+        uses: 0,
+        ...countFlags('uses', 0),
+        ...choiceFlags('layer', 'app', LAYERS),
+        layerName: '',
+        save: saveBarRecord(0, []),
+        noSaveHere: true,
+        noShare: true,
+        noEdit: true,
+        readonly: true,
+        changed: false,
+        unchanged: true,
+        appId: '',
+        focus: [],
+        noAsk: true
+    };
+}
+
+function panelOf(text: BoardText | undefined, board: LocaleBoard, context: BoardContext, codes: readonly string[]): Record<string, unknown> {
     if (text === undefined) return noPanel();
     const app = board.apps.find((each) => each.id === text.places[0]?.appId);
     const canEdit = text.layer === 'app' ? app?.canEdit === true : context.canEditOwner;
     const uses = text.apps.length;
     const shared = text.layer !== 'app' && uses >= 2;
     const editableApps = text.apps.filter((each) => board.apps.find((one) => one.id === each.id)?.canEdit === true);
+    const first = text.places[0];
+    const field = (code: string | undefined, n: number): Record<string, unknown> => ({
+        [`v${n}`]: code === undefined || text.layer === 'component' ? '' : (text.own[code] ?? ''),
+        [`ph${n}`]: code === undefined ? '' : text.layer === 'component' ? (text.seen[code] ?? '') : (text.under[code] ?? '')
+    });
     return {
+        ...noPanel(),
         none: false,
         some: true,
         title: text.part === '' ? text.source : text.part,
         source: text.source,
         component: text.component,
-        fields: board.languages.map((code) => ({ id: code, name: context.nameOf(code), value: text.layer === 'component' ? '' : (text.own[code] ?? ''), placeholder: text.layer === 'component' ? (text.seen[code] ?? '') : (text.under[code] ?? ''), missing: missingIn(text, code), present: !missingIn(text, code), readonly: !canEdit })),
-        places: text.places.map((place, index) => ({ id: `p${index}`, app: place.appName, screen: place.screen, noScreen: place.screen === '', part: place.part })),
+        ...codeFlags('kind', kindOf(text.component, text.property, text.part), TEXT_KINDS),
+        where: first === undefined ? '' : [first.appName, first.screen].filter((each) => each !== '').join(' › '),
+        app: first?.appName ?? '',
+        part: text.part,
+        ...columns(text, codes),
+        ...field(codes[0], 1),
+        ...field(codes[1], 2),
+        places: text.places.map((place, index) => ({ id: `p${index}`, where: [place.appName, place.screen].filter((each) => each !== '').join(' › '), app: place.appName, screen: place.screen, noScreen: place.screen === '', part: place.part, ...choiceFlags('when', place.path.endsWith('._empty') ? 'empty' : 'part', ['empty', 'part']) })),
         uses,
         ...countFlags('uses', uses),
         ...choiceFlags('layer', text.layer, LAYERS),
@@ -235,70 +317,96 @@ function panelOf(text: BoardText | undefined, board: LocaleBoard, context: Board
         noSaveHere: !canEdit || shared,
         noShare: text.layer !== 'app' || !context.canEditOwner || app?.canEdit !== true,
         noEdit: !canEdit,
+        readonly: !canEdit,
         changed: text.changed,
         unchanged: !text.changed,
-        appId: text.places[0]?.appId ?? '',
-        focus: [...new Set(text.places.filter((place) => place.appId === text.places[0]?.appId).map((place) => place.node))].slice(0, 5),
+        appId: first?.appId ?? '',
+        focus: [...new Set(text.places.filter((place) => place.appId === first?.appId).map((place) => place.node))].slice(0, 5),
         noAsk: text.places.length === 0
     };
 }
 
 /**
- * The page's record (`$.data.locale`) for the filters: the rows shown, each with its layer, where it shows and its
- * text in the language picked; the languages with how much of each is translated; the filters' options; the panel of
- * the selected text; and the revisions a save is checked at
+ * The page's record (`$.data.locale`) for the filters: the rows shown, each with its kind, layer, where it shows and
+ * its words in the first two languages; the languages with how much of each is translated; the filters' chips; the
+ * panel of the selected text; and the revisions a save is checked at
  */
 export function boardRecord(board: LocaleBoard, filters: BoardFilters, context: BoardContext): Record<string, unknown> {
     const shown = kept(board, filters);
-    const language = board.languages.includes(filters.language) ? filters.language : (board.languages[0] ?? '');
-    const missingOf = (text: BoardText): boolean => (language === '' ? false : missingIn(text, language));
-    const rows = shown.filter((text) => !filters.missing || missingOf(text));
+    const picked = board.languages.includes(filters.language) ? filters.language : (board.languages[0] ?? '');
+    // The two language columns: the language picked first, then the next of the owner's
+    const codes = picked === '' ? [] : [picked, ...board.languages.filter((code) => code !== picked)].slice(0, 2);
+    const missingAny = (text: BoardText): boolean => board.languages.some((code) => missingIn(text, code));
+    const rows = shown.filter((text) => !filters.missing || missingAny(text));
     const languages: ShownLanguage[] = board.languages.map((code) => {
         const missing = shown.filter((text) => missingIn(text, code)).length;
         return { id: code, name: context.nameOf(code), percent: shown.length === 0 ? 100 : Math.floor(((shown.length - missing) * 100) / shown.length), missing, noRemove: !context.canEditOwner };
     });
-    const selected = board.texts.find((text) => text.id === filters.selected);
-    const missingCount = shown.filter(missingOf).length;
+    const column = (code: string | undefined): Record<string, unknown> => {
+        const language = languages.find((each) => each.id === code);
+        return { id: code ?? '', name: language?.name ?? '', percent: language?.percent ?? 0 };
+    };
+    const selected = board.texts.find((text) => text.id === filters.selected) ?? board.texts.find((text) => text.source === filters.selected);
+    // The app chip: the app picked, else the first (the one edited last)
+    const chipApp = board.apps.find((app) => app.id === filters.app) ?? board.apps[0];
     return {
         title: context.ownerName,
         ownerName: context.ownerName,
-        rows: rows.map((text) => ({
-            id: text.id,
-            source: text.source,
-            component: text.component,
-            part: text.part === '' ? text.source : text.part,
-            where: text.layer === 'app' ? [text.places[0]?.appName, text.places[0]?.screen].filter((each) => each !== undefined && each !== '').join(' · ') : '',
-            noWhere: text.layer !== 'app',
-            value: language === '' ? '' : (text.seen[language] ?? ''),
-            missing: missingOf(text),
-            present: !missingOf(text),
-            uses: text.apps.length,
-            ...countFlags('uses', text.apps.length),
-            ...choiceFlags('layer', text.layer, LAYERS),
-            layerName: text.layer === 'owner' ? context.ownerName : '',
-            changed: text.changed,
-            unchanged: !text.changed,
-            selected: text.id === filters.selected
-        })),
+        sourceName: context.nameOf(board.apps[0]?.info.locale ?? 'en'),
+        lang1: column(codes[0]),
+        lang2: column(codes[1]),
+        noLang1: codes[0] === undefined,
+        noLang2: codes[1] === undefined,
+        rows: rows.map((text) => {
+            const first = text.places[0];
+            const whereKind = text.layer === 'app' ? 'place' : text.layer === 'component' ? 'property' : text.apps.length > 0 ? 'apps' : 'every';
+            const missing = codes[0] !== undefined && missingIn(text, codes[0]);
+            return {
+                id: text.id,
+                source: text.source,
+                component: text.component,
+                part: text.part === '' ? text.source : text.part,
+                ...codeFlags('kind', kindOf(text.component, text.property, text.part), TEXT_KINDS),
+                where: text.layer === 'app' ? [first?.appName, first?.screen].filter((each) => each !== undefined && each !== '').join(' · ') : text.layer === 'component' ? text.property.replace(/^_/, '') : '',
+                ...choiceFlags('where', whereKind, WHERE_KINDS),
+                value: codes[0] === undefined ? '' : (text.seen[codes[0]] ?? ''),
+                missing,
+                present: !missing,
+                ...columns(text, codes),
+                uses: text.apps.length,
+                ...countFlags('uses', text.apps.length),
+                ...choiceFlags('layer', text.layer, LAYERS),
+                layerName: context.ownerName,
+                changed: text.changed,
+                unchanged: !text.changed,
+                selected: text.id === selected?.id,
+                notSelected: text.id !== selected?.id
+            };
+        }),
         hasRows: rows.length > 0,
         noRows: rows.length === 0,
         languages,
         noLanguages: languages.length === 0,
         hasLanguages: languages.length > 0,
-        language,
-        languageOptions: languages.map((each) => ({ id: each.id, name: each.name })),
+        language: picked,
         layer: filters.layer,
+        ...Object.fromEntries(LAYER_FILTERS.map((each) => [`layerOn_${each}`, filters.layer === each])),
         missing: filters.missing,
-        missingCount,
+        missingCount: shown.filter(missingAny).length,
         app: filters.app,
         allApps: filters.app === '',
-        appOptions: board.apps.map((app) => ({ id: app.id, name: app.name })),
+        chipApp: chipApp?.id ?? '',
+        chipName: chipApp?.name ?? '',
+        chipOn: chipApp !== undefined && filters.app === chipApp.id,
+        noChip: chipApp === undefined || context.appOfPage !== '',
         noAppFilter: context.appOfPage !== '',
         addOptions: context.offered.filter((code) => !board.languages.includes(code)).map((code) => ({ id: code, name: context.nameOf(code) })),
         addLanguage: '',
+        adding: false,
+        notAdding: true,
         noAdd: !context.canEditOwner,
-        selected: filters.selected,
-        panel: panelOf(selected, board, context),
+        selected: selected?.id ?? '',
+        panel: panelOf(selected, board, context, codes),
         revisions: { owner: context.ownerRevision, apps: Object.fromEntries(board.apps.map((app) => [revisionKey(app.id), app.revision])) },
         ask: '',
         sent: false,

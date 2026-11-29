@@ -9,13 +9,12 @@ import type { LocaleLibrary } from '../../locale/localeInfo.js';
 import type { Membership } from '../../orgs/Orgs.js';
 import { boardList } from '../board/layout.js';
 import type { BoardLink } from '../board/layout.js';
-import type { CardRecord } from '../board/cards.js';
 import { OwnerLocales } from '../locale/ownerLocales.js';
 import type { M2Context } from '../types.js';
 import { m2Url } from '../urls.js';
-import { factFlags, orgCard, ORG_TYPE_CODES, usesFlags } from './cards.js';
-import type { Fact, OrgCardInput, OrgCardType } from './cards.js';
-import { choiceFlags } from '../board/words.js';
+import { themeTokensOf } from '../../inspector/viewInfo.js';
+import { orgCard } from './cards.js';
+import type { OrgCardInput, OrgCardType, Piece } from './cards.js';
 
 type Json = Record<string, unknown>;
 
@@ -66,6 +65,8 @@ export interface OrgParts {
     readonly services: Services;
     readonly apps: readonly OrgApp[];
     readonly themes: readonly string[];
+    /** Each theme's three colours (its light neutral, accent and warning), for its card's swatches */
+    readonly swatches: Readonly<Record<string, readonly string[]>>;
     readonly logic: readonly { readonly name: string; readonly rules: number; readonly machines: number; readonly units: number }[];
     readonly datasets: readonly { readonly name: string; readonly model: string; readonly records: number }[];
     readonly models: readonly { readonly name: string; readonly fields: readonly { readonly name: string; readonly type: string; readonly required: boolean }[] }[];
@@ -142,7 +143,19 @@ export async function partsOf(context: M2Context, user: User, scope: OrgScope): 
             })
         )
     ]);
-    return { services, apps, themes: themeList.map((each) => each.name).filter((name) => keep(name, themeUse) && name !== 'magnetic2'), logic, datasets, models };
+    const themes = themeList.map((each) => each.name).filter((name) => keep(name, themeUse) && name !== 'magnetic2');
+    const swatches = Object.fromEntries(await Promise.all(themes.map(async (name) => [name, swatchesOf(await bodyOf('themes', name))] as const)));
+    return { services, apps, themes, swatches, logic, datasets, models };
+}
+
+/** A theme's three colours for its card: its light neutral, accent and warning (hex values only) */
+function swatchesOf(body: Json): string[] {
+    try {
+        const { tokens } = themeTokensOf(body as never);
+        return ['color.neutral.base', 'color.accent.base', 'color.warning.base'].map((path) => tokens.find((token) => token.path === path)?.values['light']).map((value) => (typeof value === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(value) ? value : 'transparent'));
+    } catch {
+        return [];
+    }
 }
 
 let library: LocaleLibrary | undefined;
@@ -215,13 +228,20 @@ export async function languagesOf(context: M2Context, parts: OrgParts, scope: Or
     return { languages, percent: percentOf(all.texts, all.missing) };
 }
 
-/** A part's apps, by the card ids of the apps that use it */
-const appCards = (apps: readonly OrgApp[], uses: (app: OrgApp) => boolean): OrgApp[] => apps.filter(uses);
-
 /** A date as data: the day, `YYYY-MM-DD` */
 export const dayOf = (at: Date): string => at.toISOString().slice(0, 10);
 
-/** What the panel shows of a selected card: its type, name, counts, a line of data, the apps that use it, and where opening it goes */
+/** How long ago an app was edited, as a piece of its card's line: just now, minutes, hours, yesterday or days */
+export function agePiece(at: Date, now: Date = new Date()): Piece {
+    const minutes = Math.max(0, Math.floor((now.getTime() - at.getTime()) / 60_000));
+    if (minutes < 1) return { unit: 'justNow' };
+    if (minutes < 60) return { count: minutes, unit: 'minutes' };
+    if (minutes < 24 * 60) return { count: Math.floor(minutes / 60), unit: 'hours' };
+    if (minutes < 48 * 60) return { unit: 'yesterday' };
+    return { count: Math.floor(minutes / (24 * 60)), unit: 'days' };
+}
+
+/** What the panel shows of a selected card: its record, the apps that use it, and where opening it goes */
 export interface CardDetail extends Json {
     readonly id: string;
     readonly title: string;
@@ -235,127 +255,228 @@ interface Placed {
     readonly usedBy?: readonly string[];
 }
 
-/** The details of a card for the panel: the card's flags, its apps by name, and where it opens */
+/** The details of a card for the panel: its record, its apps by name, and where it opens */
 function detailOf(placed: Placed): CardDetail {
     const { card, href, usedBy = [] } = placed;
-    return {
-        id: card.id,
-        title: card.title,
-        note: card.note ?? '',
-        noNote: (card.note ?? '') === '',
-        href,
-        noHref: href === '',
-        ...choiceFlags('type', card.type, ORG_TYPE_CODES),
-        ...factFlags(card.facts),
-        uses: usedBy.length,
-        ...usesFlags(usedBy.length),
-        usedBy: usedBy.join(', '),
-        noUsedBy: usedBy.length === 0
-    };
+    return { ...orgCard(card), id: card.id, title: card.title, href, noHref: href === '', usedBy: usedBy.join(', '), noUsedBy: usedBy.length === 0, uses: usedBy.length, usesOne: usedBy.length === 1, usesMany: usedBy.length !== 1, notShared: usedBy.length < 2 } as CardDetail;
 }
 
 /** A board: the tree's records, the lines across it, the phone's list and each card's details */
 export interface OrgBoard {
-    readonly nodes: readonly CardRecord[];
+    readonly nodes: readonly Json[];
     readonly links: readonly BoardLink[];
     readonly list: readonly Json[];
     readonly details: Readonly<Record<string, CardDetail>>;
 }
 
-/** Lays out cards placed under their parents, in order, as a board */
+/** The looks that are words on the board, not cards: the phone's list leaves them out */
+const WORDS_ONLY = new Set(['note', 'label']);
+
+/** A board of cards placed where they stand */
 function boardOf(placed: readonly Placed[], links: readonly BoardLink[]): OrgBoard {
-    const wraps = new Map<string, number>();
-    for (const each of placed) wraps.set(each.card.parent, (wraps.get(each.card.parent) ?? 0) + 1);
-    const nodes = placed.map((each) => orgCard({ ...each.card, wrap: each.card.parent !== '' && (wraps.get(each.card.parent) ?? 0) > 4 && each.card.kind !== 'branch' }));
-    return { nodes, links, list: boardList(nodes), details: Object.fromEntries(placed.map((each) => [each.card.id, detailOf(each)])) };
+    const nodes = placed.map((each) => orgCard(each.card));
+    const list = boardList(nodes.filter((node) => !WORDS_ONLY.has(String(node['look']))) as never) as Json[];
+    return { nodes, links, list, details: Object.fromEntries(placed.filter((each) => !WORDS_ONLY.has(each.card.look)).map((each) => [each.card.id, detailOf(each)])) };
 }
 
-const card = (id: string, parent: string, kind: OrgCardInput['kind'], type: OrgCardType, title: string, facts: Fact[] = [], extra: Partial<OrgCardInput> = {}): OrgCardInput => ({ id, parent, kind, type, title, facts, ...extra });
+/** The board's columns (px): the root, its branches, their leaves */
+const COLUMN = { root: 40, branch: 248, leaf: 472 } as const;
+/** The root's place on every org board */
+const ROOT_Y = 344;
+/** A leaf and the step between leaves (S2, S14) */
+const LEAF = { height: 48, step: 64 } as const;
+
+/**
+ * The org board's places (S2, S14): the leaves of each branch from 72px down, 64px apart, the next branch's 32px
+ * below; a branch level with its leaves (three leaves: its top 64px below the first's); a branch of chips 64px below
+ * the last leaves, the next 80px below it, its chips 12px down
+ */
+function orgPlaces(groups: readonly { readonly leaves: number; readonly chips: boolean }[]): { branch: number; first: number }[] {
+    let cursor = 72;
+    let chipAt: number | undefined;
+    return groups.map((group) => {
+        if (group.chips) {
+            chipAt = chipAt === undefined ? cursor + 64 : chipAt + 80;
+            return { branch: chipAt, first: chipAt + 12 };
+        }
+        const first = cursor;
+        const n = Math.max(group.leaves, 1);
+        const branch = n === 1 ? first - 8 : first + (LEAF.step * n - 16) / 2 - 24;
+        cursor = first + LEAF.step * n + 32;
+        return { branch, first };
+    });
+}
+
+const card = (id: string, parent: string, look: OrgCardInput['look'], type: OrgCardType, title: string, line: Piece[] = [], extra: Partial<OrgCardInput> = {}): OrgCardInput => ({
+    id,
+    parent,
+    look,
+    type,
+    title,
+    line,
+    separators: ['', ...line.slice(1).map(() => 'dot' as const)],
+    ...extra
+});
 
 /** What the org board's branches are made of, beside its parts */
 export interface BoardExtras {
     readonly people?: number;
     readonly languages?: OrgLanguages;
-    /** S14: the dashed New app card on Apps, selected; the Data branch left out */
+    /** S14: the dashed New app card on Apps, selected; the other branches' cards and Data left out */
     readonly newApp?: boolean;
+    readonly now?: Date;
 }
 
+/** The root card's id on every org board: an address's `?sel=org` selects it */
+export const ROOT_ID = 'org';
+
+/** A language below this share of texts is a warning chip */
+const WARN_BELOW = 95;
+
 /**
- * The org board (S2): the org, and its branches Apps, Themes and logic, Locale and Data, each with its children. A
- * part more than one app uses is shared (teal) with a line to each app that uses it
+ * The org board (S2): the org, and its branches Apps, Themes and logic, Locale and Data. Apps lists every app; Themes
+ * and logic the parts apps use (its line counts every part); Locale and Data their languages and datasets as chips. A
+ * part more than one app uses is shared (teal) with a line to each app that uses it. S14 (`newApp`): the apps and the
+ * dashed new app with its note, the other branches without their cards, no Data
  */
 export function orgBoardOf(scope: OrgScope, parts: OrgParts, extras: BoardExtras = {}): OrgBoard {
     const orgId = scope.orgId;
-    const root = 'org:root';
+    const now = extras.now ?? new Date();
+    const making = extras.newApp === true;
     const placed: Placed[] = [];
     const links: BoardLink[] = [];
     const appCard = (app: OrgApp): string => `app:${app.id}`;
-    const shared = (id: string, users: readonly OrgApp[]): void => {
+    const sharedWith = (id: string, users: readonly OrgApp[]): void => {
         if (users.length > 1) links.push(...users.map((app) => ({ from: id, to: appCard(app), kind: 'shared' })));
     };
-    const orgFacts: Fact[] = [{ count: parts.apps.length, unit: 'app' }, ...(extras.people === undefined ? [] : [{ count: extras.people, unit: 'person' as const }])];
-    placed.push({ card: card(root, '', 'plain', 'org', scope.name, orgFacts), href: '' });
-    // Apps
-    placed.push({ card: card('branch:apps', root, 'branch', 'apps', '', [{ count: parts.apps.length, unit: 'app' }]), href: '' });
-    for (const app of parts.apps) placed.push({ card: card(appCard(app), 'branch:apps', 'plain', 'app', app.name, [{ count: app.screens, unit: 'screen' }], { note: dayOf(app.updatedAt) }), href: m2Url.app(orgId, app.id) });
-    if (extras.newApp === true) placed.push({ card: card('new:app', 'branch:apps', 'ghost', 'newApp', ''), href: m2Url.newApp(orgId) });
-    // Themes and logic
-    placed.push({ card: card('branch:parts', root, 'branch', 'parts', '', [{ count: parts.themes.length, unit: 'theme' }, { count: parts.logic.length, unit: 'logic' }]), href: '' });
-    for (const theme of parts.themes) {
-        const users = appCards(parts.apps, (app) => app.themes.includes(theme));
-        const id = `theme:${theme}`;
-        placed.push({ card: card(id, 'branch:parts', users.length > 1 ? 'shared' : 'plain', 'theme', theme, [], { uses: users.length }), href: m2Url.theme(orgId, theme), usedBy: users.map((app) => app.name) });
-        shared(id, users);
-    }
-    for (const module of parts.logic) {
-        const users = appCards(parts.apps, (app) => app.logic.includes(module.name));
-        const id = `logic:${module.name}`;
-        const facts: Fact[] = [...(module.rules > 0 ? [{ count: module.rules, unit: 'rule' as const }] : []), ...(module.machines > 0 ? [{ count: module.machines, unit: 'machine' as const }] : [])];
-        placed.push({ card: card(id, 'branch:parts', users.length > 1 ? 'shared' : 'plain', 'logic', module.name, facts, { uses: users.length }), href: m2Url.logic(orgId, module.name), usedBy: users.map((app) => app.name) });
-        shared(id, users);
-    }
-    // Locale
+    const usedThemes = parts.themes.filter((theme) => parts.apps.some((app) => app.themes.includes(theme)));
+    const usedLogic = parts.logic.filter((module) => parts.apps.some((app) => app.logic.includes(module.name)));
     const languages = extras.languages;
-    placed.push({ card: card('branch:locale', root, 'branch', 'locale', '', languages === undefined ? [] : [{ count: languages.languages.length, unit: 'language' }, { count: languages.percent, unit: 'percent' }]), href: m2Url.locale(orgId) });
-    for (const language of languages?.languages ?? []) {
-        placed.push({ card: card(`language:${language.code}`, 'branch:locale', 'plain', 'language', language.name, language.base ? [] : [{ count: language.percent, unit: 'percent' }], { note: language.code }), href: m2Url.locale(orgId) });
+    const groups = [
+        { leaves: parts.apps.length, chips: false },
+        { leaves: usedThemes.length + usedLogic.length, chips: false },
+        { leaves: 0, chips: true },
+        ...(making ? [] : [{ leaves: 0, chips: true }])
+    ];
+    const [apps, partsAt, localeAt, dataAt] = orgPlaces(groups) as { branch: number; first: number }[];
+    const at = (x: number, y: number): Partial<OrgCardInput> => ({ x, y });
+    const orgLine: Piece[] = [{ count: parts.apps.length, unit: 'app' }, ...(extras.people === undefined ? [] : [{ count: extras.people, unit: 'person' as const }])];
+    placed.push({ card: card(ROOT_ID, '', 'root', 'org', scope.name, orgLine, at(COLUMN.root, ROOT_Y)), href: '' });
+    // Apps
+    placed.push({ card: card('branch:apps', ROOT_ID, 'branch', 'apps', '', [{ count: parts.apps.length, unit: 'app' }], at(COLUMN.branch, apps?.branch ?? 0)), href: '' });
+    parts.apps.forEach((app, index) => {
+        const line: Piece[] = making ? [{ count: app.screens, unit: 'screen' }] : [{ count: app.screens, unit: 'screen' }, agePiece(app.updatedAt, now)];
+        placed.push({ card: card(appCard(app), 'branch:apps', 'leaf', 'app', app.name, line, at(COLUMN.leaf, (apps?.first ?? 0) + index * LEAF.step)), href: m2Url.app(orgId, app.id) });
+    });
+    if (making) {
+        const y = (apps?.first ?? 0) + parts.apps.length * LEAF.step;
+        placed.push({ card: card('new:app', 'branch:apps', 'ghost', 'newApp', '', [{ unit: 'beingMade' }], { ...at(COLUMN.leaf, y), edge: 'lit' }), href: m2Url.newApp(orgId) });
+        const uses = [...usedThemes.slice(0, 1), ...usedLogic.slice(0, 1).map((module) => module.name)].join(', ');
+        placed.push({ card: card('new:note', 'new:app', 'note', 'newApp', '', [{ text: uses }, { text: scope.name }], { ...at(COLUMN.leaf, y + LEAF.height + 12), edge: 'none' }), href: '' });
     }
-    if (extras.newApp === true) return boardOf(placed, links);
-    // Data
-    placed.push({ card: card('branch:data', root, 'branch', 'data', '', [{ count: parts.datasets.length, unit: 'dataset' }, { count: parts.models.length, unit: 'model' }]), href: m2Url.data(orgId) });
-    for (const dataset of parts.datasets) {
-        const users = appCards(parts.apps, (app) => app.datasets.includes(dataset.name));
+    // Themes and logic
+    placed.push({ card: card('branch:parts', ROOT_ID, 'branch', 'parts', '', [{ count: parts.themes.length, unit: 'theme' }, { count: parts.logic.length, unit: 'logic' }], at(COLUMN.branch, partsAt?.branch ?? 0)), href: '' });
+    let leaf = 0;
+    for (const theme of making ? [] : usedThemes) {
+        const users = parts.apps.filter((app) => app.themes.includes(theme));
+        const id = `theme:${theme}`;
+        const shared = users.length > 1;
+        placed.push({
+            card: card(id, 'branch:parts', shared ? 'shared' : 'leaf', 'theme', theme, shared ? [{ unit: 'wTheme' }, { count: users.length, unit: 'sharedBy' }] : [{ unit: 'wTheme' }], {
+                ...at(COLUMN.leaf, (partsAt?.first ?? 0) + leaf++ * LEAF.step),
+                swatches: parts.swatches[theme] ?? []
+            }),
+            href: m2Url.theme(orgId, theme),
+            usedBy: users.map((app) => app.name)
+        });
+        sharedWith(id, users);
+    }
+    for (const module of making ? [] : usedLogic) {
+        const users = parts.apps.filter((app) => app.logic.includes(module.name));
+        const id = `logic:${module.name}`;
+        const counts: Piece[] = [...(module.rules > 0 ? [{ count: module.rules, unit: 'rule' as const }] : []), ...(module.machines > 0 ? [{ count: module.machines, unit: 'machine' as const }] : [])];
+        placed.push({
+            card: { ...card(id, 'branch:parts', users.length > 1 ? 'shared' : 'leaf', 'logic', module.name, [{ unit: 'wLogic' }, ...counts], at(COLUMN.leaf, (partsAt?.first ?? 0) + leaf++ * LEAF.step)), separators: ['', 'dot', 'comma'] },
+            href: m2Url.logic(orgId, module.name),
+            usedBy: users.map((app) => app.name)
+        });
+        sharedWith(id, users);
+    }
+    // Locale: its languages as chips
+    const languageLine: Piece[] = languages === undefined ? [] : [{ count: languages.languages.length, unit: 'language' }, { count: languages.percent, unit: 'percent' }];
+    placed.push({ card: card('branch:locale', ROOT_ID, 'branch', 'locale', '', languageLine, at(COLUMN.branch, localeAt?.branch ?? 0)), href: m2Url.locale(orgId) });
+    if (!making) {
+        (languages?.languages ?? []).forEach((language, index) => {
+            const look = !language.base && language.percent < WARN_BELOW ? 'chipWarn' : 'chip';
+            placed.push({
+                card: { ...card(`language:${language.code}`, 'branch:locale', look, 'language', language.name, language.base ? [] : [{ count: language.percent, unit: 'percent' }], { wrap: true, ...(index === 0 && at(COLUMN.leaf, localeAt?.first ?? 0)) }), separators: ['space'] },
+                href: m2Url.locale(orgId)
+            });
+        });
+    }
+    if (making) return boardOf(placed, links);
+    // Data: its datasets as chips
+    placed.push({ card: card('branch:data', ROOT_ID, 'branch', 'data', '', [{ count: parts.datasets.length, unit: 'dataset' }, { count: parts.models.length, unit: 'model' }], at(COLUMN.branch, dataAt?.branch ?? 0)), href: m2Url.data(orgId) });
+    parts.datasets.forEach((dataset, index) => {
+        const users = parts.apps.filter((app) => app.datasets.includes(dataset.name));
         const id = `dataset:${dataset.name}`;
-        placed.push({ card: card(id, 'branch:data', users.length > 1 ? 'shared' : 'plain', 'dataset', dataset.name, [{ count: dataset.records, unit: 'record' }], { uses: users.length }), href: `${m2Url.data(orgId)}?sel=${encodeURIComponent(id)}`, usedBy: users.map((app) => app.name) });
-        shared(id, users);
-    }
+        const shared = users.length > 1;
+        placed.push({
+            card: { ...card(id, 'branch:data', shared ? 'chipShared' : 'chipData', 'dataset', dataset.name, shared ? [{ count: users.length, unit: 'app' }] : [], { wrap: true, ...(index === 0 && at(COLUMN.leaf, dataAt?.first ?? 0)) }), separators: ['dot'] },
+            href: `${m2Url.data(orgId)}?sel=${encodeURIComponent(id)}`,
+            usedBy: users.map((app) => app.name)
+        });
+    });
     return boardOf(placed, links);
 }
+
+/** Where the Data board's leaves stand: models from 64px, datasets from 376px, connections from 624px, each group at least 32px below the last */
+const DATA_STARTS = [64, 376, 624] as const;
+/** A Data board leaf's width (px) */
+const DATA_LEAF = 200;
+/** The models' steps (S9): 58, 58, 60, then 60 */
+const modelY = (index: number): number => [0, 58, 116, 176][index] ?? 176 + (index - 3) * 60;
 
 /** The Data board (S9): the org that owns the data, and its Models, Datasets (with the apps that use each) and Connections */
 export function dataBoardOf(scope: OrgScope, parts: OrgParts, connections: readonly { readonly name: string; readonly host: string; readonly endpoints: number }[]): OrgBoard {
     const orgId = scope.orgId;
-    const root = 'org:root';
     const placed: Placed[] = [];
     const links: BoardLink[] = [];
     const here = (id: string): string => `${m2Url.data(orgId)}?sel=${encodeURIComponent(id)}`;
     const records = parts.datasets.reduce((sum, dataset) => sum + dataset.records, 0);
-    placed.push({ card: card(root, '', 'plain', 'org', scope.name, [{ count: parts.datasets.length, unit: 'dataset' }, { count: parts.models.length, unit: 'model' }]), href: '' });
-    placed.push({ card: card('branch:models', root, 'branch', 'models', '', [{ count: parts.models.length, unit: 'model' }]), href: '' });
-    for (const model of parts.models) placed.push({ card: card(`model:${model.name}`, 'branch:models', 'plain', 'model', model.name, [{ count: model.fields.length, unit: 'field' }]), href: here(`model:${model.name}`) });
-    placed.push({ card: card('branch:datasets', root, 'branch', 'datasets', '', [{ count: parts.datasets.length, unit: 'dataset' }, { count: records, unit: 'record' }]), href: '' });
-    for (const dataset of parts.datasets) {
-        const users = appCards(parts.apps, (app) => app.datasets.includes(dataset.name));
+    const at = (x: number, y: number): Partial<OrgCardInput> => ({ x, y });
+    // Each group of leaves, and its branch level with the group's middle
+    const modelsEnd = DATA_STARTS[0] + (parts.models.length === 0 ? 0 : modelY(parts.models.length - 1) + LEAF.height);
+    const datasetsFirst = Math.max(DATA_STARTS[1], modelsEnd + 32);
+    const datasetsEnd = datasetsFirst + Math.max(parts.datasets.length * LEAF.step - 16, 0);
+    const connectionsFirst = Math.max(DATA_STARTS[2], datasetsEnd + 32);
+    const middleOf = (first: number, end: number): number => (end > first ? (first + end) / 2 : first + LEAF.height / 2) - 32;
+    placed.push({ card: card(ROOT_ID, '', 'root', 'org', scope.name, [{ unit: 'ownsData' }], at(COLUMN.root, ROOT_Y)), href: '' });
+    placed.push({ card: card('branch:models', ROOT_ID, 'branch', 'models', '', [{ count: parts.models.length, unit: 'shape' }], at(COLUMN.branch, middleOf(DATA_STARTS[0], modelsEnd))), href: '' });
+    parts.models.forEach((model, index) => {
+        placed.push({ card: card(`model:${model.name}`, 'branch:models', 'leaf', 'model', model.name, [{ unit: 'wModel' }, { count: model.fields.length, unit: 'field' }], at(COLUMN.leaf, DATA_STARTS[0] + modelY(index))), href: here(`model:${model.name}`) });
+    });
+    placed.push({ card: card('branch:datasets', ROOT_ID, 'branch', 'datasets', '', [{ count: parts.datasets.length }, { count: records, unit: 'record' }], at(COLUMN.branch, middleOf(datasetsFirst, datasetsEnd))), href: '' });
+    parts.datasets.forEach((dataset, index) => {
+        const users = parts.apps.filter((app) => app.datasets.includes(dataset.name));
         const id = `dataset:${dataset.name}`;
         placed.push({
-            card: card(id, 'branch:datasets', users.length > 1 ? 'shared' : 'plain', 'dataset', dataset.name, [{ count: dataset.records, unit: 'record' }], { uses: users.length, note: users.map((app) => app.name).join(', ') }),
+            card: card(id, 'branch:datasets', users.length > 1 ? 'shared' : 'leaf', 'dataset', dataset.name, [{ count: dataset.records }, ...(users.length === 0 ? [] : [{ text: users.map((app) => app.name).join(', ') }])], at(COLUMN.leaf, datasetsFirst + index * LEAF.step)),
             href: here(id),
             usedBy: users.map((app) => app.name)
         });
-        if (dataset.model !== '' && parts.models.some((model) => model.name === dataset.model)) links.push({ from: `model:${dataset.model}`, to: id, kind: 'records', label: dataset.model });
-    }
-    placed.push({ card: card('branch:connections', root, 'branch', 'connections', '', [{ count: connections.length, unit: 'service' }]), href: '' });
-    for (const connection of connections) placed.push({ card: card(`connection:${connection.name}`, 'branch:connections', 'plain', 'connection', connection.name, [{ count: connection.endpoints, unit: 'call' }], { note: connection.host }), href: here(`connection:${connection.name}`) });
+        const model = `model:${dataset.model}`;
+        const target = parts.models.findIndex((each) => each.name === dataset.model);
+        if (target < 0) return;
+        links.push({ from: id, to: model, kind: 'records' });
+        // The link's words ('records of Order'), where its label goes: 8px beyond its trunk (24px past the leaves), 20px above the trunk's middle; no edge to it
+        const middle = (datasetsFirst + index * LEAF.step + DATA_STARTS[0] + modelY(target)) / 2 + LEAF.height / 2;
+        placed.push({ card: { ...card(`label:${id}`, id, 'label', 'model', '', [{ unit: 'recordsOf' }, { text: dataset.model }], { ...at(COLUMN.leaf + DATA_LEAF + 24 + 8, Math.round(middle - 20)), edge: 'none' }), separators: ['', 'space'] }, href: '' });
+    });
+    placed.push({ card: card('branch:connections', ROOT_ID, 'branch', 'connections', '', [{ count: connections.length, unit: 'service' }], at(COLUMN.branch, middleOf(connectionsFirst, connectionsFirst + Math.max(connections.length * LEAF.step - 16, 0)))), href: '' });
+    connections.forEach((connection, index) => {
+        placed.push({ card: card(`connection:${connection.name}`, 'branch:connections', 'leaf', 'connection', connection.name, [{ unit: 'wConnection' }, { count: connection.endpoints, unit: 'call' }], at(COLUMN.leaf, connectionsFirst + index * LEAF.step)), href: here(`connection:${connection.name}`) });
+    });
     return boardOf(placed, links);
 }
 

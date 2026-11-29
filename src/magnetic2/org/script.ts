@@ -22,13 +22,15 @@ async function loadBoard(url, force) {
 }
 /** The selected card's id in the board, or '' */
 const selectionOf = (place) => (board.details[(place.query && place.query.sel) || ''] ? place.query.sel : '');
-/** Marks the selected card and writes its details for the panel */
+/** Marks the selected card (and shows its link's words) and writes its details for the panel; the org's own card ('org') shows the page's own panel */
 function showSelection(id) {
-    page.write(D + '.nodes', board.nodes.map((node) => ({ ...node, selected: node.id === id })));
-    page.write(D + '.list', board.list.map((node) => ({ ...node, selected: node.id === id })));
+    // a link's words (a label card) show beside the selected card only, as its link does
+    const mark = (node) => ({ ...node, selected: node.id === id, notSelected: node.id !== id, ...(node.look === 'label' && { lookNot_label: node.parent !== id }) });
+    page.write(D + '.nodes', board.nodes.map(mark));
+    page.write(D + '.list', board.list.map(mark));
     page.write(D + '.selected', id);
     page.write(D + '.selection', id === '' ? {} : board.details[id]);
-    page.write(D + '.noSelection', id === '');
+    page.write(D + '.noSelection', id === '' || id === 'org');
 }
 /** Where a card opens, if anywhere */
 const hrefOf = (id) => (board.details[id] && board.details[id].href) || '';

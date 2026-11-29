@@ -52,7 +52,7 @@ const magnetic = await startMagnetic({
     runtimePort: port + 1,
     report: { info: quiet },
     // frank and gina spend all their agent use, one for each project of the suite
-    devUsers: ['alice', 'bob', 'carol', 'dan', 'erin', 'frank', 'gina'],
+    devUsers: ['alice', 'bob', 'carol', 'dan', 'dave', 'erin', 'frank', 'gina'],
     // erin runs the server once POST /verify gives her this email (dev users have none)
     admins: ['admin@example.test'],
     starter: 'none',

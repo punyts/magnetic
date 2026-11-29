@@ -4,7 +4,7 @@ import type { Hearing } from '../../http/raised.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { PageSpec } from '../../pages/PageSpec.js';
 import { ORG_ROLES } from '../../orgs/Orgs.js';
-import { field, narrow, wide, PANEL_WIDTH } from '../board/pages.js';
+import { field, narrow, wide, FLAT_PANELS, PANEL_WIDTH } from '../board/pages.js';
 import { choice } from '../board/words.js';
 import { m2En } from '../texts.js';
 import { M2_PAGE_THEME } from '../theme.js';
@@ -21,10 +21,18 @@ export const FRAME_HEARING: Hearing = {
     ...railHearing('menu'),
     'railToggle.press': { name: 'railOpen' },
     'menuDrawer.close': { name: 'railClose' },
-    'crumbs.select': { name: 'crumb' },
+    'crumbYou.press': { name: 'crumbYou' },
+    'crumbData.press': { name: 'crumbData' },
+    'crumbOrg.press': { name: 'crumbOrg' },
+    'crumbOwn.press': { name: 'crumbOrg' },
+    'crumbApp.press': { name: 'crumbApp' },
+    'crumbParts.press': { name: 'crumbOrg' },
     'find.search': { name: 'find' },
     'newApp.press': { name: 'newApp' },
     'preview.press': { name: 'preview' },
+    'publish.press': { name: 'publish' },
+    'addLanguage.press': { name: 'addLanguage' },
+    'newDataset.press': { name: 'newDataset' },
     'ask.send': { name: 'send' },
     'ask.stop': { name: 'stop' },
     'threadOpen.press': { name: 'threadOpen' },
@@ -32,12 +40,13 @@ export const FRAME_HEARING: Hearing = {
     'notice.close': { name: 'dismiss' }
 };
 
-/** What a rail's buttons raise, by the prefix of their ids: the rail beside the board, or its copy in the phone's menu */
+/** What a rail's entries raise, by the prefix of their ids: the rail beside the board, or its copy in the phone's menu. An org's entries carry its id */
 function railHearing(prefix: string): Hearing {
     return {
         [`${prefix}Me.press`]: { name: 'me' },
         [`${prefix}Org.press`]: { name: 'org', from: 'row.id' },
-        [`${prefix}Board.press`]: { name: 'board' },
+        [`${prefix}OpenOrg.press`]: { name: 'openOrg' },
+        [`${prefix}Board.press`]: { name: 'openOrg' },
         [`${prefix}People.press`]: { name: 'people' },
         [`${prefix}Plan.press`]: { name: 'plan' },
         [`${prefix}SignIn.press`]: { name: 'signIn' },
@@ -53,159 +62,314 @@ const LOGO = `data:image/svg+xml;base64,${Buffer.from(LOGO_SVG).toString('base64
 
 const ROLE_WORDS = Object.fromEntries(ORG_ROLES.map((role) => [role, m2En(`m2.frame.role.${role}`)]));
 
+/** The last crumb's fixed words, by the level's code (`F.level`); the levels that end in a name show `F.names.level` */
+const LEVEL_WORDS: Readonly<Record<string, string>> = {
+    yourData: m2En('m2.frame.crumb.yourData'),
+    newApp: m2En('m2.frame.crumb.newApp'),
+    people: m2En('m2.frame.crumb.people'),
+    plan: m2En('m2.frame.crumb.plan'),
+    signIn: m2En('m2.frame.crumb.signIn'),
+    appSettings: m2En('m2.frame.crumb.settings'),
+    turn: m2En('m2.frame.crumb.turn'),
+    data: m2En('m2.frame.crumb.data'),
+    locale: m2En('m2.frame.crumb.locale')
+};
+/** The codes of the last crumb's fixed words (`choiceFlags('level', …)`) */
+export const FRAME_LEVEL_CODES: readonly string[] = Object.keys(LEVEL_WORDS);
+
 const t = m2En;
 const hidden = (name: string): Json => ({ 'own:hidden': `${F}.${name}` });
-const railButton = (id: string, words: string, extra: Json = {}): Json => ({ component: 'button', variant: 'ghost', fill: true, _title: words, '@id': id, ...extra });
 
-/** The top bar: the logo, the breadcrumb as the address, Find and the level's actions */
+/**
+ * The frame's edges, as the artboards draw them: 1px lines of the edge colour, `color.neutral.soft` set as the
+ * divider's own border colour, so nothing inside a frame part takes it
+ */
+const EDGE: Json = { color: { border: { base: '{color.neutral.soft}' } } };
+const edge = (orientation: 'horizontal' | 'vertical', placement: Json, extra: Json = {}): Json => ({ component: 'divider', orientation, theme: EDGE, placement, ...extra });
+
+/** The selected rail entry: the accent's soft fill, the body's words, no mark */
+const SELECTED: Json = { fill: '{color.accent.soft}', color: '{color.text.base}', mark: '0px' };
+/** An org's page in the rail: 7px by 10px, 24px in, 13px muted words */
+const SUB_ITEM: Json = { menuitem: { height: '0px', padding: { block: '7px', start: '24px', end: '10px' }, size: '13px', color: '{color.text.muted}', selected: SELECTED } };
+/** A row of the rail: 8px by 10px */
+const ROW_ITEM: Json = { menuitem: { height: '0px', padding: { block: '8px', start: '10px', end: '10px' }, selected: SELECTED } };
+const subItem = (id: string, words: string, selected: string, extra: Json = {}): Json => ({ component: 'menuItem', _label: words, '<-selected': selected, theme: SUB_ITEM, '@id': id, ...extra });
+
+/** A breadcrumb's link: the muted words of a level above */
+const crumbLink = (id: string, extra: Json): Json => ({ component: 'link', plain: true, tone: 'neutral', theme: { color: { neutral: { base: '{color.text.muted}' } } }, '@id': id, ...extra });
+/** The breadcrumb's last crumb, the level shown: the body's colour, 14px 600 */
+const LAST: Json = { textRole: 'label', theme: { text: { label: { size: '14px' } } } };
+const SEP: Json = { component: 'text', muted: true, _text: '›' };
+
+/** A level's action: 36px, 16px in, 600 13px */
+const ACTION: Json = { button: { padding: { inline: '16px' }, font: { size: '13px', weight: '600' } } };
+/** An outlined action: 14px in, 500 13px, the controls' border and the body's words */
+const ACTION_OUTLINE: Json = { button: { padding: { inline: '14px' }, font: { size: '13px', weight: '500' } }, color: { neutral: { base: '{color.text.base}' } } };
+
+/** The top bar (56px, 24px in): the logo and the wordmark (196px), the breadcrumb, Find (260 by 36) and the level's actions. On a phone the breadcrumb is a second row */
 function topBar(): Json {
     return {
-        component: 'panel',
-        padding: 'sm',
-        elevation: 'flat',
-        bordered: true,
-        placement: { x: narrow('44px', '0px'), y: '0px', right: '0px', height: '56px' },
-        layout: { type: 'row', gap: 'md', align: 'center' },
-        children: {
-            logo: { component: 'image', src: LOGO, decorative: true, ratio: '1:1', fit: 'contain', placement: { height: '28px' } },
-            crumbs: { component: 'breadcrumb', _label: t('m2.frame.where'), '<-items': `${F}.crumbs`, '<-current': `${F}.crumb`, placement: { grow: 1 }, '@id': 'crumbs' },
-            find: { component: 'searchBox', _label: t('m2.frame.find'), _placeholder: t('m2.frame.findPlaceholder'), '@id': 'find' },
-            newApp: { component: 'button', variant: 'solid', _title: t('m2.frame.newApp'), '@id': 'newApp', ...hidden('noNewApp') },
-            preview: { component: 'button', variant: 'outline', _title: t('m2.frame.preview'), '@id': 'preview', ...hidden('noPreview') }
-        }
+        brand: {
+            component: 'panel',
+            padding: 'none',
+            theme: { space: { gap: { md: '10px' } } },
+            placement: { x: wide('-1000px', '24px'), y: '0px', width: '196px', height: '56px' },
+            layout: { type: 'row', gap: 'md', align: 'center' },
+            children: {
+                logo: { component: 'image', src: LOGO, decorative: true, ratio: '1:1', fit: 'contain', placement: { height: '28px' } },
+                name: { component: 'text', textRole: 'heading', _text: t('m2.frame.title'), theme: { text: { heading: { size: '17px' } } } }
+            }
+        },
+        // On a phone (artboard Phone) the top row is the logo and the level's name (20px), then the profile button
+        phoneBrand: {
+            component: 'panel',
+            padding: 'none',
+            theme: { space: { gap: { md: '10px' } } },
+            placement: { x: narrow('16px', '-1000px'), y: '14px', width: narrow('calc(100vw - 82px)', '0px'), height: '40px' },
+            layout: { type: 'row', gap: 'md', align: 'center' },
+            children: {
+                logo: { component: 'image', src: LOGO, decorative: true, ratio: '1:1', fit: 'contain', placement: { height: '28px' } },
+                name: { component: 'text', textRole: 'heading', '<-_text': `${F}.title`, theme: { text: { heading: { size: '20px' } } } }
+            }
+        },
+        crumbs: {
+            component: 'panel',
+            padding: 'none',
+            landmark: 'navigation',
+            _label: t('m2.frame.where'),
+            placement: { x: wide('16px', '240px'), y: narrow('64px', '0px'), right: wide('16px', '660px'), height: wide('16px', '56px') },
+            layout: { type: 'row', gap: 'md', align: 'center' },
+            children: {
+                you: crumbLink('crumbYou', { _text: t('m2.frame.crumb.you'), ...hidden('cYouLink') }),
+                youLast: { component: 'text', ...LAST, _text: t('m2.frame.crumb.you'), ...hidden('cYouLast') },
+                sepData: { ...SEP, ...hidden('cSepData') },
+                yourData: crumbLink('crumbData', { _text: t('m2.frame.crumb.yourData'), ...hidden('cDataLink') }),
+                org: crumbLink('crumbOrg', { '<-_text': `${F}.names.org`, ...hidden('cOrgLink') }),
+                own: crumbLink('crumbOwn', { _text: t('m2.frame.ownSpace'), ...hidden('cOwnLink') }),
+                orgLast: { component: 'text', ...LAST, '<-_text': `${F}.names.org`, ...hidden('cOrgLast') },
+                ownLast: { component: 'text', ...LAST, _text: t('m2.frame.ownSpace'), ...hidden('cOwnLast') },
+                sepApp: { ...SEP, ...hidden('cSepApp') },
+                app: crumbLink('crumbApp', { '<-_text': `${F}.names.app`, ...hidden('cAppLink') }),
+                appLast: { component: 'text', ...LAST, '<-_text': `${F}.names.app`, ...hidden('cAppLast') },
+                sepParts: { ...SEP, ...hidden('cSepParts') },
+                parts: crumbLink('crumbParts', { _text: t('m2.frame.crumb.parts'), ...hidden('cParts') }),
+                sepLevel: { ...SEP, ...hidden('cSepLevel') },
+                levelName: { component: 'text', ...LAST, '<-_text': `${F}.names.level`, ...hidden('cLevelName') },
+                levelWords: {
+                    component: 'panel',
+                    padding: 'none',
+                    layout: { type: 'row', gap: 'none', align: 'center' },
+                    ...hidden('cLevelWords'),
+                    children: Object.fromEntries(Object.entries(LEVEL_WORDS).map(([code, words]) => [`level_${code}`, { component: 'text', ...LAST, _text: words, ...hidden(`levelNot_${code}`) }]))
+                }
+            }
+        },
+        actions: {
+            component: 'panel',
+            padding: 'none',
+            theme: { space: { gap: { lg: '20px' } } },
+            placement: { right: narrow('2000px', '24px'), y: '10px', height: '36px' },
+            layout: { type: 'row', gap: 'lg', align: 'center' },
+            children: {
+                find: { component: 'searchBox', _label: t('m2.frame.find'), _placeholder: t('m2.frame.findPlaceholder'), theme: { color: { surface: { base: '{color.surface.overlay}' } } }, '@id': 'find' },
+                preview: { component: 'button', variant: 'outline', tone: 'neutral', _title: t('m2.frame.preview'), theme: ACTION_OUTLINE, '@id': 'preview', ...hidden('noPreview') },
+                newApp: { component: 'button', variant: 'solid', _title: t('m2.frame.newApp'), theme: ACTION, '@id': 'newApp', ...hidden('noNewApp') },
+                publish: { component: 'button', variant: 'solid', _title: t('m2.frame.publish'), theme: ACTION, '@id': 'publish', ...hidden('noPublish') },
+                addLanguage: { component: 'button', variant: 'outline', tone: 'neutral', _title: t('m2.frame.addLanguage'), theme: ACTION_OUTLINE, '@id': 'addLanguage', ...hidden('noAddLanguage') },
+                newDataset: { component: 'button', variant: 'solid', _title: t('m2.frame.newDataset'), theme: ACTION, '@id': 'newDataset', ...hidden('noNewDataset') }
+            }
+        },
+        topEdge: edge('horizontal', { x: '0px', y: narrow('92px', '55px'), right: '0px', height: '1px' })
     };
 }
 
-/** The rail: the person, their orgs with their role, the current org's pages, and agent use */
+/** The boards' lavender, of the person's initials and the agent box's chip: no semantic token has it, so it is the one literal colour of the frame */
+const LAVENDER = { fill: '#2e2a4f', on: '#d4ceff' } as const;
+/** The person's initials on the boards' lavender: 28px */
+/** The phone's profile button: 40px round, 600 14px initials on the boards' lavender */
+const PROFILE_BUTTON: Json = { color: { accent: { base: LAVENDER.fill, on: LAVENDER.on } }, radius: { md: '20px' }, button: { padding: { inline: '0px' }, font: { size: '14px', weight: '600' } } };
+const AVATAR: Json = { color: { surface: { sunken: LAVENDER.fill }, text: { base: LAVENDER.on } }, size: { control: { sm: '28px', md: '28px' } } };
+/** The meter's figures: the label's size in the regular weight */
+const METER_WORDS: Json = { text: { label: { weight: '400' } } };
+/** The meter's amber, a literal beside the lavender: the theme's warning is the amber of words (#f2d58a) */
+const METER_FILL = '#f2c14e';
+
+/**
+ * The rail (240px, 20px by 12px, 4px apart): the person, the orgs with their role, the open org's pages (its board,
+ * and for an owner or admin its people, plan and sign-in), a new org, and agent use at the foot
+ */
 function rail(prefix: string, outer: Json): Json {
     return {
         component: 'panel',
-        padding: 'sm',
-        layout: { type: 'column', gap: 'md' },
+        padding: 'md',
+        theme: { panel: { padding: '20px 12px' }, space: { gap: { sm: '4px' } } },
+        layout: { type: 'column', gap: 'sm' },
         ...outer,
         children: {
             me: {
                 component: 'panel',
                 padding: 'none',
-                layout: { type: 'row', gap: 'sm', align: 'center' },
+                layout: { type: 'adhoc' },
+                placement: { height: '50px' },
                 children: {
-                    avatar: { component: 'avatar', '<-_name': `${F}.person.name`, '<-src': `${F}.person.picture` },
-                    name: railButton(`${prefix}Me`, t('m2.frame.yourProfile'))
+                    row: {
+                        component: 'menuItem',
+                        _label: ' ',
+                        '<-selected': `${F}.atPerson`,
+                        theme: { menuitem: { ...(ROW_ITEM['menuitem'] as Json), height: '50px', padding: { block: '8px', start: '48px', end: '10px' } } },
+                        placement: { x: '0px', y: '0px', right: '0px', height: '50px' },
+                        '@id': `${prefix}Me`
+                    },
+                    avatar: { component: 'avatar', size: 'sm', '<-_name': `${F}.person.name`, '<-src': `${F}.person.picture`, theme: AVATAR, placement: { x: '10px', y: '11px', width: '28px', height: '28px', z: 1 } },
+                    name: { component: 'text', textRole: 'label', '<-_text': `${F}.person.name`, theme: { text: { label: { weight: '700', leading: '1.31' } } }, placement: { x: '48px', y: '8px', z: 1 } },
+                    profile: { component: 'text', textRole: 'caption', muted: true, _text: t('m2.frame.yourProfile'), theme: { text: { caption: { leading: '1.42' } } }, placement: { x: '48px', y: '25px', z: 1 } }
                 }
             },
-            org: {
+            heading: {
+                component: 'panel',
+                padding: 'md',
+                theme: { panel: { padding: '16px 10px 6px' } },
+                layout: { type: 'column', gap: 'none' },
+                children: { words: { component: 'text', textRole: 'caption', caps: true, _text: t('m2.frame.orgs'), theme: { text: { caption: { size: '11px', leading: '1.28' } }, color: { text: { muted: '{color.border.strong}' } } }, muted: true } }
+            },
+            // The open org with its pages, then the others, one 37px row each (a list's rows are one height)
+            open: {
                 component: 'panel',
                 padding: 'none',
                 layout: { type: 'column', gap: 'sm' },
-                ...hidden('noOrg'),
+                ...hidden('noOpen'),
                 children: {
-                    current: {
-                        component: 'list',
-                        key: 'id',
-                        '<-items': `${F}.current`,
-                        row: {
-                            component: 'panel',
-                            padding: 'none',
-                            layout: { type: 'column', gap: 'none' },
-                            children: {
-                                name: { component: 'text', textRole: 'label', '<-_text': '$row.name' },
-                                role: choice('$row', 'role', ROLE_WORDS, { textRole: 'caption', muted: true })
-                            }
-                        }
-                    },
-                    board: railButton(`${prefix}Board`, t('m2.frame.board')),
-                    admin: {
+                    head: {
+                    component: 'panel',
+                    padding: 'none',
+                    layout: { type: 'adhoc' },
+                    placement: { height: '37px' },
+                    children: {
+                        name: { component: 'menuItem', '<-_label': `${F}.open.name`, theme: { ...ROW_ITEM, text: { body: { weight: '600' } } }, placement: { x: '0px', y: '0px', right: '0px', height: '37px' }, '@id': `${prefix}OpenOrg` },
+                        role: { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'none', align: 'center' }, placement: { right: '10px', y: '10px', z: 1 }, children: Object.fromEntries(Object.entries(ROLE_WORDS).map(([code, word]) => [`role_${code}`, { component: 'text', textRole: 'caption', muted: true, _text: word, ...hidden(`open.roleNot_${code}`) }])) }
+                    }
+                },
+                    board: subItem(`${prefix}Board`, t('m2.frame.board'), `${F}.open.onBoard`),
+                    people: subItem(`${prefix}People`, t('m2.frame.people'), `${F}.open.onPeople`, { ...hidden('open.notAdmin'), '<-shortcut': `${F}.open.people` }),
+                    plan: subItem(`${prefix}Plan`, t('m2.frame.plan'), `${F}.open.onPlan`, hidden('open.notAdmin')),
+                    signIn: subItem(`${prefix}SignIn`, t('m2.frame.signIn'), `${F}.open.onSignIn`, hidden('open.notAdmin'))
+                }
+            },
+            orgs: {
+                component: 'list',
+                key: 'id',
+                fit: true,
+                theme: { recordlist: { row: '41px' } },
+                '<-items': `${F}.orgs`,
+                ...hidden('noOrgs'),
+                row: {
+                    component: 'panel',
+                    padding: 'none',
+                    layout: { type: 'adhoc' },
+                    children: {
+                        name: { component: 'menuItem', '<-_label': '$row.name', theme: { ...ROW_ITEM, text: { body: { weight: '600' } } }, placement: { x: '0px', y: '0px', right: '0px', height: '37px' }, '@id': `${prefix}Org` },
+                        role: { ...choice('$row', 'role', ROLE_WORDS, { textRole: 'caption', muted: true }), placement: { right: '10px', y: '10px', z: 1 } }
+                    }
+                }
+            },
+            newOrg: { component: 'menuItem', _label: t('m2.frame.newOrg'), theme: { menuitem: { ...(ROW_ITEM['menuitem'] as Json), color: '{color.text.muted}' } }, '@id': `${prefix}NewOrg` },
+            rest: { component: 'panel', padding: 'none', placement: { grow: 1 }, layout: { type: 'column', gap: 'none' }, children: {} },
+            use: {
+                component: 'card',
+                padding: 'md',
+                elevation: 'flat',
+                theme: { card: { padding: '14px', radius: '12px' }, space: { gap: { md: '8px' } } },
+                layout: { type: 'column', gap: 'md' },
+                ...hidden('noMeter'),
+                children: {
+                    head: {
                         component: 'panel',
                         padding: 'none',
-                        layout: { type: 'column', gap: 'sm' },
-                        ...hidden('noOrgAdmin'),
+                        layout: { type: 'row', gap: 'sm', align: 'center' },
                         children: {
-                            people: railButton(`${prefix}People`, t('m2.frame.people')),
-                            plan: railButton(`${prefix}Plan`, t('m2.frame.plan')),
-                            signIn: railButton(`${prefix}SignIn`, t('m2.frame.signIn'))
+                            label: { component: 'text', textRole: 'label', _text: t('m2.frame.agentUse'), theme: { text: { label: { weight: '700' } } }, placement: { grow: 1 } },
+                            spent: { component: 'text', textRole: 'label', muted: true, '<-_text': `${F}.meter.spent`, theme: METER_WORDS },
+                            of: { component: 'text', textRole: 'label', muted: true, _text: '/', theme: METER_WORDS },
+                            limit: { component: 'text', textRole: 'label', muted: true, '<-_text': `${F}.meter.limit`, theme: METER_WORDS }
+                        }
+                    },
+                    meter: {
+                        component: 'meter',
+                        _label: t('m2.frame.agentUse'),
+                        '<-value': `${F}.meter.value`,
+                        '<-max': `${F}.meter.max`,
+                        theme: { meter: { gap: '0px', height: '6px', good: METER_FILL, warning: METER_FILL, track: '{color.border.base}' }, text: { caption: { size: '0px' } } }
+                    },
+                    resets: {
+                        component: 'panel',
+                        padding: 'none',
+                        layout: { type: 'row', gap: 'sm', align: 'center' },
+                        ...hidden('noResets'),
+                        children: {
+                            words: { component: 'text', textRole: 'caption', muted: true, _text: t('m2.frame.resetsOn') },
+                            date: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${F}.meter.resets` }
                         }
                     }
                 }
             },
-            orgs: {
-                component: 'panel',
-                padding: 'none',
-                layout: { type: 'column', gap: 'sm' },
-                children: {
-                    heading: { component: 'text', textRole: 'caption', caps: true, muted: true, _text: t('m2.frame.otherOrgs') },
-                    list: {
-                        component: 'list',
-                        key: 'id',
-                        '<-items': `${F}.orgs`,
-                        row: {
-                            component: 'panel',
-                            padding: 'none',
-                            layout: { type: 'row', gap: 'sm', align: 'center' },
-                            children: {
-                                name: { component: 'button', variant: 'ghost', '<-_title': '$row.name', '<-pressed': '$row.current', '@id': `${prefix}Org` },
-                                role: choice('$row', 'role', ROLE_WORDS, { textRole: 'caption', muted: true })
-                            }
-                        }
-                    },
-                    newOrg: railButton(`${prefix}NewOrg`, t('m2.frame.newOrg'))
-                }
-            },
-            use: {
-                component: 'panel',
-                padding: 'none',
-                placement: { grow: 1 },
-                layout: { type: 'column', gap: 'sm' },
-                children: {
-                    meter: { component: 'meter', _label: t('m2.frame.agentUse'), format: 'currency', currency: 'USD', showValue: true, '<-value': `${F}.meter.value`, '<-max': `${F}.meter.max`, ...hidden('noMeter') },
-                    noLimit: { component: 'text', textRole: 'caption', muted: true, _text: t('m2.frame.noLimit'), ...hidden('noLimit') }
-                }
-            }
+            noLimit: { component: 'text', textRole: 'caption', muted: true, _text: t('m2.frame.noLimit'), ...hidden('noLimit') }
         }
     };
 }
 
-/** Where the boards are: the current page, an embedded site page the frame's script serves by name */
+/** Where the boards are: the current page, an embedded site page the frame's script serves by name, under the top bar and right of the rail */
 function boardArea(): Json {
     return {
         component: 'panel',
         padding: 'none',
-        // Short of the agent box below it, so nothing on a board or a plain page sits under the box
-        placement: { x: wide('0px', '240px'), y: '56px', right: '0px', bottom: '152px' },
+        placement: { x: wide('0px', '240px'), y: narrow('93px', '56px'), right: '0px', bottom: '0px' },
         layout: { type: 'column', gap: 'none' },
         children: {
-            [FRAME_KEYS.board]: { component: 'embeddedApp', live: true, fill: true, _label: t('m2.frame.board.label'), '<-app': `${F}.page`, placement: { grow: 1 } }
+            [FRAME_KEYS.board]: { component: 'embeddedApp', live: true, fill: true, _label: t('m2.frame.board.label'), '<-app': `${F}.page`, theme: { embed: { border: 'transparent', radius: '0px', fill: '{color.surface.sunken}' } }, placement: { grow: 1 } }
         }
     };
 }
 
-/** The agent box: the chip of what it asks about and the composer; at the bottom of the board, short of the panel */
+/** The agent box's chip: on the boards' lavender, 12px 600, 10px in */
+const CHIP: Json = { color: { neutral: { soft: LAVENDER.fill, base: LAVENDER.on } }, text: { label: { size: '12px', weight: '600' } }, space: { inset: { md: '10px' } } };
+
+/**
+ * The agent box (56px, 32px in from the board's sides and foot, 14px corners): the chip of what it asks about, then
+ * the ask and its send button (40px). On a phone it spans the foot
+ */
 function agentBox(): Json {
     return {
-        component: 'card',
-        padding: 'sm',
-        elevation: 'overlay',
-        placement: { x: wide('12px', '256px'), right: wide('12px', `calc(${PANEL_WIDTH} + 16px)`), bottom: '16px', z: 2 },
-        layout: { type: 'column', gap: 'sm' },
+        component: 'panel',
+        padding: 'md',
+        bordered: true,
+        elevation: 'raised',
+        theme: { panel: { padding: '0px 8px 0px 12px', radius: '14px', border: { width: '{border.width.thin}' } }, elevation: { raised: { shadow: '{elevation.overlay.shadow}' } }, space: { gap: { lg: '10px' } } },
+        placement: { x: wide('12px', '272px'), right: wide('12px', `calc(${PANEL_WIDTH} + 32px)`), bottom: wide('24px', '32px'), height: wide('54px', '56px'), z: 2 },
+        layout: { type: 'row', gap: 'lg', align: 'center', wrap: false },
+        ...hidden('noAgent'),
         children: {
-            head: {
-                component: 'panel',
-                padding: 'none',
-                layout: { type: 'row', gap: 'sm', align: 'center' },
-                children: {
-                    scope: { component: 'chip', '<-_text': `${F}.scope`, ...hidden('noApp') },
-                    noApp: { component: 'text', textRole: 'caption', muted: true, _text: t('m2.frame.noApp'), ...hidden('hasApp') },
-                    thread: { component: 'button', variant: 'ghost', size: 'sm', _title: t('m2.frame.thread'), '@id': 'threadOpen', ...hidden('noApp') }
-                }
-            },
+            scope: { component: 'chip', '<-_text': `${F}.scope`, theme: CHIP, ...hidden('noScope') },
+            you: { component: 'chip', _text: t('m2.frame.crumb.you'), theme: CHIP, ...hidden('noScopeYou') },
             ask: {
                 component: 'composer',
+                attach: false,
                 _label: t('m2.frame.askAgent'),
                 _placeholder: t('m2.frame.askPlaceholder'),
                 '<-value': `${F}.ask`,
                 '<-streaming': `${F}.streaming`,
                 '<-disabled': `${F}.askOff`,
+                placement: { grow: 1 },
+                theme: {
+                    composer: { border: 'transparent', fill: 'transparent', padding: '0px', radius: '0px' },
+                    // The send button keeps the accent while the ask is empty, as the artboards draw it
+                    color: { surface: { sunken: '{color.accent.base}' }, text: { disabled: '{color.accent.on}' } },
+                    size: { control: { md: '40px' } },
+                    radius: { full: '10px' },
+                    space: { inset: { sm: '0px' } }
+                },
                 '@id': 'ask'
-            }
+            },
+            thread: { component: 'button', variant: 'ghost', size: 'sm', _title: t('m2.frame.thread'), '@id': 'threadOpen', ...hidden('noThreadButton') }
         }
     };
 }
@@ -214,18 +378,21 @@ function agentBox(): Json {
 function thread(): Json {
     return {
         component: 'card',
-        padding: 'sm',
+        padding: 'md',
         elevation: 'overlay',
-        placement: { x: wide('12px', '256px'), right: wide('12px', `calc(${PANEL_WIDTH} + 16px)`), bottom: '128px', height: narrow('50vh', '360px'), z: 2 },
+        theme: { card: { radius: '14px' } },
+        placement: { x: wide('8px', '272px'), right: wide('8px', `calc(${PANEL_WIDTH} + 32px)`), bottom: '100px', height: narrow('50vh', '360px'), z: 2 },
         layout: { type: 'column', gap: 'sm' },
         ...hidden('noThread'),
         children: {
             head: {
                 component: 'panel',
                 padding: 'none',
+                // flat, so without this it paints the base surface as a dark bar on the card
+                theme: { color: { surface: { base: 'transparent' } } },
                 layout: { type: 'row', gap: 'sm', align: 'center' },
                 children: {
-                    title: { component: 'text', textRole: 'label', _text: t('m2.frame.thread') },
+                    title: { component: 'text', textRole: 'label', _text: t('m2.frame.thread'), placement: { grow: 1 } },
                     close: { component: 'button', variant: 'ghost', size: 'sm', _title: t('m2.frame.closeThread'), '@id': 'threadClose' }
                 }
             },
@@ -249,10 +416,12 @@ function thread(): Json {
 }
 
 /**
- * The frame around every page of magnetic2 (docs/design/magnetic-boards.md): the top bar, the rail, the board area
- * where the current page is mounted, the agent box and its thread, and a notice. Below 760px the rail moves off the
- * screen, the breadcrumb stays on top and the agent box spans the bottom. Its script is magnetic2's core
- * (src/magnetic2/client.ts), which writes `$.data.frame` from the server's frame data (src/magnetic2/frame/frameData.ts)
+ * The frame around every page of magnetic2 (docs/design/magnetic-boards.md), placed as the artboards place it at
+ * 1440 by 900: the top bar (56px), the rail (240px), the board area where the current page is mounted (its right
+ * panel, 384px, is the page's own), the agent box and its thread, and a notice. Below 760px the rail is a drawer the
+ * top bar's menu button opens, the breadcrumb is a second row and the agent box spans the foot. Its script is
+ * magnetic2's core (src/magnetic2/client.ts), which writes `$.data.frame` from the server's frame data
+ * (src/magnetic2/frame/frameData.ts): names, codes and flags; every word is here
  */
 export const FRAME: PageSpec = pageSpec({
     records: [{ path: F, model: M2_FRAME }],
@@ -264,21 +433,43 @@ export const FRAME: PageSpec = pageSpec({
     keys: [FRAME_KEYS.board],
     sample: {
         [F]: {
-            person: { name: 'Avery', picture: '' },
-            current: [{ id: 'o0', name: 'Acme', roleNot_owner: false, roleNot_admin: true, roleNot_builder: true, roleNot_member: true }],
-            orgs: [{ id: 'o1', name: 'Bobco', current: false, roleNot_owner: true, roleNot_admin: true, roleNot_builder: true, roleNot_member: false }],
-            crumbs: { you: { _label: 'Avery' }, org: { _label: 'Acme' } },
-            crumb: 'org',
-            meter: { value: 2.4, max: 5 },
-            scope: 'Field notes',
-            noOrg: false,
-            noOrgAdmin: false,
+            person: { name: 'Avery', initials: 'AV', picture: '' },
+            open: { id: 'o0', name: 'Northwind', people: '6', notAdmin: false, onBoard: true, onPeople: false, onPlan: false, onSignIn: false, roleNot_owner: false, roleNot_admin: true, roleNot_builder: true, roleNot_member: true },
+            orgs: [{ id: 'o1', name: 'Beta lab', roleNot_owner: true, roleNot_admin: true, roleNot_builder: false, roleNot_member: true }],
+            noOpen: false,
+            noOrgs: false,
+            names: { org: 'Northwind', app: 'Orders desk', level: 'Home' },
+            meter: { value: 412, max: 500, spent: '$412', limit: '$500', resets: '1 December' },
+            scope: 'Orders desk',
+            atPerson: false,
+            cYouLink: true,
+            cYouLast: true,
+            cSepData: true,
+            cDataLink: true,
+            cOrgLink: false,
+            cOwnLink: true,
+            cOrgLast: true,
+            cOwnLast: true,
+            cSepApp: false,
+            cAppLink: false,
+            cAppLast: true,
+            cSepParts: true,
+            cParts: true,
+            cSepLevel: false,
+            cLevelName: false,
+            cLevelWords: true,
             noMeter: false,
+            noResets: false,
             noLimit: true,
-            noNewApp: false,
-            noPreview: true,
-            noApp: false,
-            hasApp: true,
+            noNewApp: true,
+            noPreview: false,
+            noPublish: false,
+            noAddLanguage: true,
+            noNewDataset: true,
+            noAgent: false,
+            noScope: false,
+            noScopeYou: true,
+            noThreadButton: false,
             noThread: true,
             noNotice: true
         }
@@ -288,28 +479,36 @@ export const FRAME: PageSpec = pageSpec({
             field('page', 'string', ''),
             field('title', 'string', ''),
             field('appId', 'string', ''),
-            field('crumbs', 'object', {}),
-            field('crumb', 'string', ''),
             field('crumbLinks', 'object', {}),
+            field('names', 'object', { org: '', app: '', level: '' }),
+            ...FRAME_LEVEL_CODES.map((code) => field(`levelNot_${code}`, 'boolean', true)),
             field('words', 'object', {}),
-            field('person', 'object', { name: '', picture: '' }),
-            field('current', 'array', []),
+            field('person', 'object', { name: '', initials: '', picture: '' }),
+            field('open', 'object', { id: '', name: '', people: '', notAdmin: true, onBoard: false, onPeople: false, onPlan: false, onSignIn: false, ...Object.fromEntries(ORG_ROLES.map((role) => [`roleNot_${role}`, true])) }),
             field('orgs', 'array', []),
-            field('meter', 'object', { value: 0, max: 0 }),
+            field('noOpen', 'boolean', true),
+            field('noOrgs', 'boolean', true),
+            field('atPerson', 'boolean', false),
+            field('meter', 'object', { value: 0, max: 0, spent: '', limit: '', resets: '' }),
             field('scope', 'string', ''),
             field('ask', 'string', ''),
             field('askOff', 'boolean', true),
             field('streaming', 'boolean', false),
             field('messages', 'array', []),
             field('notice', 'string', ''),
-            field('noOrg', 'boolean', true),
-            field('noOrgAdmin', 'boolean', true),
+            ...['cYouLink', 'cYouLast', 'cSepData', 'cDataLink', 'cOrgLink', 'cOwnLink', 'cOrgLast', 'cOwnLast', 'cSepApp', 'cAppLink', 'cAppLast', 'cSepParts', 'cParts', 'cSepLevel', 'cLevelName', 'cLevelWords'].map((name) => field(name, 'boolean', true)),
             field('noMeter', 'boolean', true),
+            field('noResets', 'boolean', true),
             field('noLimit', 'boolean', false),
             field('noNewApp', 'boolean', true),
             field('noPreview', 'boolean', true),
-            field('noApp', 'boolean', true),
-            field('hasApp', 'boolean', false),
+            field('noPublish', 'boolean', true),
+            field('noAddLanguage', 'boolean', true),
+            field('noNewDataset', 'boolean', true),
+            field('noAgent', 'boolean', false),
+            field('noScope', 'boolean', true),
+            field('noScopeYou', 'boolean', true),
+            field('noThreadButton', 'boolean', true),
             field('noThread', 'boolean', true),
             field('noNotice', 'boolean', true),
             field('railOpen', 'boolean', false)
@@ -321,6 +520,7 @@ export const FRAME: PageSpec = pageSpec({
         home: {
             component: 'panel',
             padding: 'none',
+            theme: FLAT_PANELS,
             layout: { type: 'column', gap: 'none' },
             children: {
                 stage: {
@@ -330,10 +530,12 @@ export const FRAME: PageSpec = pageSpec({
                     layout: { type: 'adhoc' },
                     children: {
                         area: boardArea(),
-                        top: topBar(),
-                        rail: rail('rail', { bordered: true, elevation: 'flat', placement: { x: wide('-240px', '0px'), y: '56px', width: '240px', bottom: '0px' } }),
+                        ...topBar(),
+                        rail: rail('rail', { placement: { x: wide('-240px', '0px'), y: '56px', width: '239px', bottom: '0px' } }),
+                        railEdge: edge('vertical', { x: wide('-240px', '239px'), y: '56px', width: '1px', bottom: '0px' }),
                         // Below 760px the rail is off the screen: a menu button opens the same rail in a drawer
-                        railToggle: { component: 'button', variant: 'ghost', size: 'sm', icon: 'menu-2', iconPosition: 'only', _title: t('m2.frame.menu'), placement: { x: narrow('8px', '-200px'), y: '12px', z: 4 }, '@id': 'railToggle' },
+                        // On a phone the profile button (40px, the person's initials on lavender) opens the rail in a drawer
+                        railToggle: { component: 'button', variant: 'solid', '<-_title': `${F}.person.initials`, theme: PROFILE_BUTTON, placement: { x: narrow('calc(100vw - 56px)', '-200px'), y: '14px', width: '40px', height: '40px', z: 4 }, '@id': 'railToggle' },
                         menu: { component: 'drawer', side: 'start', _title: t('m2.frame.menu'), '<-open': `${F}.railOpen`, body: rail('menu', {}), '@id': 'menuDrawer' },
                         thread: thread(),
                         agent: agentBox(),

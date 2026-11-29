@@ -110,22 +110,35 @@ page.on('turnUndo', async () => {
 `;
 
 /** The screen (S4, Phone2): the preview's controls, the outline, and the selected node's fields saved with Undo and Redo */
-export const SCREEN_SCRIPT = `${COMMON_JS}${HISTORY_JS}let shown = { revision: 0, node: '', labelProp: '', nodeValue: null, record: {}, links: { screens: {} } };
+export const SCREEN_SCRIPT = `${COMMON_JS}${HISTORY_JS}let shown = { revision: 0, node: '', labelProp: '', valueProp: '', localePath: '', nodeValue: null, record: {}, links: { screens: {} } };
 let history = { undo: [], redo: [] };
+let edits = {};
+/** Shows what can be saved, undone and redone */
+function showEdits() {
+    const dirty = Object.keys(edits).length > 0;
+    page.write(D + '.noSave', !dirty);
+    page.write(D + '.noUndo', history.undo.length === 0);
+    page.write(D + '.noRedo', history.redo.length === 0);
+    page.write(D + '.noHistory', !dirty && history.undo.length === 0 && history.redo.length === 0);
+}
 async function load() {
     const place = page.place;
     const q = place.query || {};
     const params = new URLSearchParams({ name: place.params.screen || '', node: q.node || '', device: q.device || '', mode: q.mode || '', lang: q.lang || '' });
     shown = await page.get(api('screen') + '?' + params.toString());
     links = shown.links;
+    edits = {};
     writeAll(shown.record);
     page.write(D + '.selected', shown.node);
+    showEdits();
+    const screenTitle = shown.record.title || '';
+    page.focus(shown.node ? [shown.node] : ['$.screens.' + (place.params.screen || '')], shown.node ? screenTitle + ' › ' + shown.record.node.title : screenTitle);
 }
 /** Sends each write of a step in order, at the revision last read; a refusal reloads the screen */
 async function send(writes) {
     try {
         for (const write of writes) {
-            const answer = await page.post(edit('nodes'), { operations: write.operations, revision: shown.revision });
+            const answer = await page.post(write.url === 'text' ? api('text') : edit('nodes'), { ...write.body, revision: shown.revision });
             shown.revision = answer.revision;
         }
         return true;
@@ -134,9 +147,47 @@ async function send(writes) {
         return false;
     }
 }
+const nodeWrite = (operations) => ({ url: 'nodes', body: { operations } });
+const setOrRemove = (path, value) => (value === undefined || value === null ? { op: 'remove', path } : { op: 'set', path, value });
+/** The writes of the fields changed since the screen was read, and the writes that put them back */
+function editSteps() {
+    const node = shown.node;
+    const was = shown.record;
+    const forward = [];
+    const back = [];
+    if ('label' in edits && shown.labelProp) { forward.push(nodeWrite([{ op: 'set', path: node + '.' + shown.labelProp, value: edits.label }])); back.push(nodeWrite([{ op: 'set', path: node + '.' + shown.labelProp, value: was.label }])); }
+    if ('value' in edits && shown.valueProp) { forward.push(nodeWrite([{ op: 'set', path: node + '.' + shown.valueProp, value: edits.value }])); back.push(nodeWrite([{ op: 'set', path: node + '.' + shown.valueProp, value: was.value }])); }
+    if ('press' in edits && !was.noPressEdit) {
+        const old = shown.nodeValue && shown.nodeValue.on ? shown.nodeValue.on.press : undefined;
+        const to = String(edits.press).startsWith('go_') ? { command: 'navigate', target: String(edits.press).slice(3) } : undefined;
+        forward.push(nodeWrite([setOrRemove(node + '.on.press', to)]));
+        back.push(nodeWrite([setOrRemove(node + '.on.press', old)]));
+    }
+    for (const name of ['tone', 'size']) {
+        if (!(name in edits)) continue;
+        const old = shown.nodeValue ? shown.nodeValue[name] : undefined;
+        forward.push(nodeWrite([setOrRemove(node + '.' + name, edits[name] === 'none' ? undefined : edits[name])]));
+        back.push(nodeWrite([setOrRemove(node + '.' + name, old)]));
+    }
+    const screen = page.place.params.screen || '';
+    for (const row of was.texts || []) {
+        const key = 'text_' + row.code;
+        if (!(key in edits) || !shown.labelProp) continue;
+        const path = shown.localePath + '.' + shown.labelProp;
+        forward.push({ url: 'text', body: { screen, path, language: row.code, text: edits[key] } });
+        back.push({ url: 'text', body: { screen, path, language: row.code, text: row.text } });
+    }
+    return { what: 'fields', forward, back: back.reverse() };
+}
+const edited = (name) => (value) => {
+    const text = value && typeof value === 'object' && 'value' in value ? value.value : value;
+    if (text === shown.record[name]) delete edits[name];
+    else edits[name] = text;
+    showEdits();
+};
 page.on('route', load);
 page.on('turnDone', load);
-page.on('strip', (value) => { const name = String(value && typeof value === 'object' ? value.value : value).replace(/^s_/, ''); if (shown.links.screens[name]) page.go(shown.links.screens[name]); });
+page.on('strip', (payload) => { const id = idOf(payload); if (shown.links.screens[id]) page.go(shown.links.screens[id]); });
 page.on('goes', (payload) => { const id = idOf(payload); if (shown.links.screens[id]) page.go(shown.links.screens[id]); });
 page.on('node', (payload) => page.query('node', idOf(payload)));
 page.on('device', (value) => page.query('device', value === 'phone' ? 'phone' : ''));
@@ -144,16 +195,28 @@ page.on('mode', (value) => page.query('mode', value === 'dark' ? 'dark' : ''));
 page.on('lang', (value) => page.query('lang', typeof value === 'string' ? value : ''));
 page.on('nodeDone', () => page.query('node', ''));
 page.on('localeOpen', () => { if (links.locale) page.go(links.locale); });
+page.on('labelEdit', edited('label'));
+page.on('valueEdit', edited('value'));
+page.on('pressEdit', edited('press'));
+page.on('toneEdit', edited('tone'));
+page.on('sizeEdit', edited('size'));
+page.on('textEdit', (row) => {
+    if (!row || typeof row !== 'object') return;
+    const was = (shown.record.texts || []).find((each) => each.id === row.id);
+    if (!was) return;
+    if (row.text === was.text) delete edits['text_' + was.code];
+    else edits['text_' + was.code] = String(row.text || '');
+    showEdits();
+});
 page.on('nodeSave', async () => {
-    const value = page.known(D + '.label');
-    if (!shown.node || !shown.labelProp || typeof value !== 'string' || value === shown.record.label) return;
-    const path = shown.node + '.' + shown.labelProp;
-    const step = { what: 'label', forward: [{ operations: [{ op: 'set', path, value }] }], back: [{ operations: [{ op: 'set', path, value: shown.record.label }] }] };
+    if (!shown.node || Object.keys(edits).length === 0) return;
+    const step = editSteps();
+    if (step.forward.length === 0) return;
     if (await send(step.forward)) { history = recorded(history, step, UNDO_STEPS); await load(); }
 });
 page.on('nodeRemove', async () => {
     if (!shown.node || shown.record.noRemove || !shown.nodeValue) return;
-    const step = { what: 'remove', forward: [{ operations: [{ op: 'remove', path: shown.node }] }], back: [{ operations: [{ op: 'set', path: shown.node, value: shown.nodeValue }] }] };
+    const step = { what: 'remove', forward: [nodeWrite([{ op: 'remove', path: shown.node }])], back: [nodeWrite([{ op: 'set', path: shown.node, value: shown.nodeValue }])] };
     if (await send(step.forward)) { history = recorded(history, step, UNDO_STEPS); page.query('node', ''); }
 });
 page.on('nodeUndo', async () => {

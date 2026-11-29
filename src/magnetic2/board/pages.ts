@@ -22,6 +22,38 @@ export const wide = (phone: string, desktop: string): string => `clamp(${phone},
 export const narrow = (phone: string, desktop: string): string => `clamp(${desktop}, (${PHONE} - 100vw) * 1000, ${phone})`;
 /** The right panel's width beside a board */
 export const PANEL_WIDTH = '384px';
+/** The board's dot grid: a dot of #2a2c36 every 24px on the board's fill (color.surface.sunken) */
+export const BOARD_GRID = { viewport: { dot: '#2a2c36', grid: '24px', height: '100%' } } as const;
+/**
+ * A page's layout panels without the panel's 1px transparent border, which would move every part placed inside them
+ * by a pixel a level: set on a page's root (and a stage); `PANEL_BORDERS` gives the parts inside that draw borders theirs back
+ */
+export const FLAT_PANELS = { panel: { border: { width: '0px' } } } as const;
+/** The panel's own border width again, under `FLAT_PANELS` */
+export const PANEL_BORDERS = { panel: { border: { width: '{border.width.thin}' } } } as const;
+/** The right panel's edge: 1px of the frame's edge colour (color.neutral.soft) on its left */
+export const PANEL_EDGE = { color: { border: { base: '{color.neutral.soft}' } } } as const;
+/** The right panel's spacing: 24px in, its parts 18px apart (the md gap of panelColumn) */
+export const PANEL_SPACE = { panel: { padding: '24px', border: { width: '{border.width.thin}' } }, space: { gap: { md: '18px' } } } as const;
+/**
+ * The right panel of a page and its edge, as children of the page's adhoc stage: 384px at the right (on a phone the
+ * full width from `phoneY` down), 24px in, its parts 18px apart, and 1px of the frame's edge colour on its left
+ */
+export function sidePanel(phoneY: string, body: Json): Json {
+    const width = `calc(${PANEL_WIDTH} - 1px)`;
+    return {
+        sideEdge: { component: 'divider', orientation: 'vertical', theme: PANEL_EDGE, placement: { right: narrow('100%', width), y: '0px', width: narrow('0px', '1px'), bottom: '0px' } },
+        side: {
+            component: 'panel',
+            padding: 'none',
+            elevation: 'flat',
+            theme: PANEL_SPACE,
+            placement: { right: '0px', y: narrow(phoneY, '0px'), width: narrow('100%', width), bottom: '0px' },
+            layout: { type: 'column', gap: 'none' },
+            children: { body }
+        }
+    };
+}
 /** The height of the board area: the window less the frame's top bar */
 export const AREA_HEIGHT = 'calc(100vh - 56px)';
 
@@ -156,6 +188,7 @@ export function boardPage(options: BoardPageOptions): BoardPage {
             home: {
                 component: 'panel',
                 padding: 'none',
+                theme: FLAT_PANELS,
                 layout: { type: 'column', gap: 'none' },
                 children: {
                     stage: {
@@ -167,6 +200,7 @@ export function boardPage(options: BoardPageOptions): BoardPage {
                             canvas: {
                                 component: 'viewport',
                                 grid: true,
+                                theme: { ...BOARD_GRID, ...PANEL_BORDERS },
                                 _label: options.label ?? m2En('m2.board.canvas'),
                                 placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
                                 '@id': 'canvas',
@@ -184,16 +218,8 @@ export function boardPage(options: BoardPageOptions): BoardPage {
                                     '@id': 'tree'
                                 }
                             },
-                            cards: phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }),
-                            side: {
-                                component: 'panel',
-                                padding: 'none',
-                                bordered: true,
-                                elevation: 'flat',
-                                placement: { right: '0px', y: narrow('45%', '0px'), width: narrow('100%', PANEL_WIDTH), bottom: '0px' },
-                                layout: { type: 'column', gap: 'none' },
-                                children: { body: panelColumn(options.panel) }
-                            }
+                            cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: PANEL_BORDERS },
+                            ...sidePanel('45%', panelColumn(options.panel))
                         }
                     }
                 }
