@@ -1767,7 +1767,10 @@ function drawLogic() {
         chosen: unitId(unit) === chosenUnit,
         fixed: !unit.own,
         noServer: !unit.own || unit.runs !== 'browser',
-        noBrowser: !unit.own || unit.runs === 'browser' || serverOnly(unit)
+        noBrowser: !unit.own || unit.runs === 'browser' || serverOnly(unit),
+        // Its last run in the test run failed: said on the card, with the engine's reason
+        failure: typeof unit.failed === 'string' ? fill(T['views.unitFailed'], { reason: unit.failed }) : '',
+        noFailure: typeof unit.failed !== 'string'
     }));
     const handlers = logic.handlers.map((handler, index) => ({ id: 'h' + index, screen: handler.screen, does: handler.node.replace(/^\$\.screens\.[^.]+\.root/, '') + ' · ' + handler.event + ' → ' + commandsText(handler.commands) }));
     pageWrite({ units, handlers, hasUnits: units.length > 0, noHandlers: handlers.length === 0 });

@@ -1,4 +1,4 @@
-import { layoutOf, modesOf, ownerTreeOf, rootOf, screenInfoOf, themeTokensOf, TREE_RECORDS, unitsOf } from './viewInfo.js';
+import { layoutOf, modesOf, ownerTreeOf, rootOf, screenInfoOf, themeTokensOf, TREE_RECORDS, unitFailures, unitsOf } from './viewInfo.js';
 
 /** The shapes of the components the app places: which properties are content, and which the component keeps while it runs */
 const SHAPES = {
@@ -375,5 +375,23 @@ describe("The editor's views of an app", () => {
         expect(tokens.filter((token) => token.group === 'elevation').every((token) => token.moded)).toBe(true);
         expect(moded('palette.neutral.50')).toBe(false);
         expect(tokens.filter((token) => token.group !== 'color' && token.group !== 'elevation').some((token) => token.moded)).toBe(false);
+    });
+});
+
+describe('unitFailures', () => {
+    it('should keep the last failure of each unit until it fires or a guard refuses again', () => {
+        // Arrange: oldest run first
+        const runs = [
+            { events: [{ kind: 'rule', name: 'save', outcome: 'failed', reason: 'first' }, { kind: 'rule', name: 'count', outcome: 'failed', reason: 'gone' }] },
+            { events: [{ kind: 'rule', name: 'save', outcome: 'condition' }, { kind: 'rule', name: 'count', outcome: 'fired' }] },
+            { events: [{ kind: 'machine', name: 'save', outcome: 'failed', reason: 'machine' }] }
+        ];
+
+        // Act
+        const failures = unitFailures(runs);
+
+        // Assert
+        expect(failures).toEqual({ 'rule:save': 'first', 'machine:save': 'machine' });
+        expect(unitFailures(undefined)).toEqual({});
     });
 });

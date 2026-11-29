@@ -7,7 +7,7 @@ import { isKeptView, keptPlaceOf } from '../editor/EditorViews.js';
 import type { EditorViews } from '../editor/EditorViews.js';
 import { LOGIC_GROUPS as GROUPS } from '../logic/LogicPage.js';
 import { THEME_PRESETS } from '../theme/ThemePage.js';
-import { ownerTreeOf, screenInfoOf, themeTokensOf, unitsOf } from '../inspector/viewInfo.js';
+import { ownerTreeOf, screenInfoOf, themeTokensOf, unitFailures, unitsOf } from '../inspector/viewInfo.js';
 import type { GraphConnection, ThemeBody } from '../inspector/viewInfo.js';
 import { heldContent, logicDataProblems, scopePartsFor } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
@@ -461,9 +461,18 @@ export function viewRoutes(context: ViewRouteContext) {
         const document = await documentOf(place);
         const own = isRecord((app.body as unknown as JsonRecord)['logic']) ? ((app.body as unknown as JsonRecord)['logic'] as JsonRecord) : {};
         const assembled = isRecord(document['logic']) ? document['logic'] : {};
+        // The test run's last failure of each unit, so the view shows it on the card: logic that never ran has no trace
+        const trace = await call(place.services, 'ui_logic_trace', { app: app.name, limit: 25 }).catch(() => ({}) as JsonRecord);
+        const failures = unitFailures(trace['runs']);
         const units = unitsOf(document).map((unit) => {
             const records = assembled[unit.group];
-            return { ...unit, value: isRecord(records) ? (records[unit.name] ?? null) : null, own: isRecord(own[unit.group]) && unit.name in (own[unit.group] as JsonRecord) };
+            const failed = failures[`${unit.kind}:${unit.name}`];
+            return {
+                ...unit,
+                value: isRecord(records) ? (records[unit.name] ?? null) : null,
+                own: isRecord(own[unit.group]) && unit.name in (own[unit.group] as JsonRecord),
+                ...(failed !== undefined && { failed })
+            };
         });
         // Units the run order leaves out (an invalid one is not run) are still the app's to edit
         for (const [group, records] of Object.entries(own)) {

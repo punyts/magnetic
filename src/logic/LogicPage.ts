@@ -48,7 +48,7 @@ const action = (icon: string, title: string, hidden: string, id: string, tone?: 
 
 /**
  * One unit's card in its lane, drawn for each record of `units`: its name as the card's title, its kind, what it does in a
- * line and the paths it reads and writes. Pressing it opens it; its buttons move it to the other lane and delete it. They
+ * line and the paths it reads and writes, and why its last run failed when it did. Pressing it opens it; its buttons move it to the other lane and delete it. They
  * sit in the card's row itself, since a panel that does not grow sizes to nothing there. A unit from a logic module the
  * app uses has neither (`fixed`); one that must stay on the server cannot go to the browser
  */
@@ -70,7 +70,8 @@ function unitCard(t: ReturnType<typeof textsOf>): Record<string, unknown> {
                 children: {
                     kind: { component: 'text', textRole: 'caption', tone: 'accent', caps: true, '<-_text': '$row.kind' },
                     does: { component: 'text', textRole: 'caption', truncate: 1, '<-_text': '$row.does' },
-                    paths: { component: 'text', textRole: 'caption', muted: true, truncate: 1, '<-_text': '$row.paths' }
+                    paths: { component: 'text', textRole: 'caption', muted: true, truncate: 1, '<-_text': '$row.paths' },
+                    failed: { component: 'text', textRole: 'caption', tone: 'danger', truncate: 2, '<-_text': '$row.failure', '<-hidden': '$row.noFailure' }
                 }
             },
             toServer: action('chevron-left', t['views.moveToServer'], '$row.noServer', 'toServer'),
@@ -86,7 +87,7 @@ function unitCard(t: ReturnType<typeof textsOf>): Record<string, unknown> {
  * hears it through the ids of its nodes only (`LOGIC_HEARING`):
  *
  * - It writes `units` (one record per unit: `id` its group and name, `runs` its lane, `order` its place in the lane,
- *   `kind`, `title`, `does`, `paths`, `chosen`, `fixed`, `noServer` and `noBrowser`), `handlers` (one record per
+ *   `kind`, `title`, `does`, `paths`, `chosen`, `fixed`, `noServer`, `noBrowser`, and `failure` with `noFailure`), `handlers` (one record per
  *   handler: `id`, `screen` and `does`), `hasUnits`, `noHandlers`, `status`, `refusal` with `noRefusal`, and `noBack`.
  * - It hears `open` with a unit's id, `move` with a unit's id (its button: to the other lane) or with the board's
  *   `{ key, from, to, index }` (a card dragged to a lane), `delete` with a unit's id, `create` with the group of the new
@@ -101,8 +102,8 @@ export const LOGIC: PageSpec = pageSpec({
     sample: {
         [L]: {
             units: [
-                { id: 'machines.checkout', runs: 'server', order: 1, kind: 'Machine', title: 'checkout', does: 'idle → paying when $.data.cart.pay', paths: 'reads $.data.cart', chosen: false, fixed: false, noServer: true, noBrowser: true },
-                { id: 'rules.total', runs: 'browser', order: 1, kind: 'Rule', title: 'total', does: 'when $.data.cart.items → set', paths: 'writes $.data.cart.total', chosen: false, fixed: false, noServer: false, noBrowser: true }
+                { id: 'machines.checkout', runs: 'server', order: 1, kind: 'Machine', title: 'checkout', does: 'idle → paying when $.data.cart.pay', paths: 'reads $.data.cart', chosen: false, fixed: false, noServer: true, noBrowser: true, failure: '', noFailure: true },
+                { id: 'rules.total', runs: 'browser', order: 1, kind: 'Rule', title: 'total', does: 'when $.data.cart.items → set', paths: 'writes $.data.cart.total', chosen: false, fixed: false, noServer: false, noBrowser: true, failure: 'Failed when it last ran: "increment" needs numbers', noFailure: false }
             ],
             handlers: [{ id: 'h1', screen: 'cart', does: '.pay · press → set $.data.cart.paying' }],
             hasUnits: true,

@@ -342,7 +342,9 @@ workspace, and stops when you sign out of that browser.
       language (`themeTaken` on `POST views/theme`'s answer).
     - **Logic:** a page of Magnetic's on the board (`magnetic-logic`): unit cards in a Server lane and a Browser lane,
       dragged or moved with their buttons between them, deleted from the card and opened in the side panel, plus the
-      screens' handlers. A rule a part's press triggers reads "Runs when addBook is pressed", and the screen that holds
+      screens' handlers. A unit whose last run in the test run failed says why on its card ("Failed when it last ran: …",
+      from `ui_logic_trace` read by `GET views/logic`, `unitFailures` in `src/inspector/viewInfo.ts`); it stays said
+      until the unit fires again. A rule a part's press triggers reads "Runs when addBook is pressed", and the screen that holds
       the part shows a pressed badge. New makes a unit of the kind chosen under the name typed beside it.
       `POST /edit/<appId>/views/logic` also takes `{ revision, units }`: 1 to 4 units, each `{ unit, value }` or
       `{ unit, remove: true }`, checked as one logic write. An app unit whose `{{ … }}` or `if` reads `$.data.<name>`

@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The Logic view shows a failing unit's failure on its card.** `GET views/logic` reads the test run's logic trace
+  and gives each unit whose last run failed its `failed` reason (`unitFailures` in `src/inspector/viewInfo.ts`: a
+  later fire or guard refusal clears it); the card says it in a danger caption (new text `views.unitFailed`), not only
+  `/edit/<id>/trace`. Tests: `src/inspector/viewInfo.test.ts` ("should keep the last failure of each unit …"),
+  `src/server/viewRoutes.test.ts` ("should show on a unit of the Logic view why its last run in the test run failed"),
+  `e2e/views.spec.ts` ("the Logic view shows on a rule's card why its last run failed").
 - **A person's Statenet leaves out Magnetic's own page models.** The models the person's copies of Your apps and the
   editor write into their workspace (`magnetic-home-*`, `magnetic-editor-*`) are no longer drawn under `$.models`,
   unless the app being edited binds one, as their own copy of a page does (`pageModels` in `ViewRouteContext`). Tests:

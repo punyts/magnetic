@@ -162,6 +162,25 @@ describe("The editor's view routes", () => {
         expect(answer.body['manages']).toBe(true);
     });
 
+    it("should show on a unit of the Logic view why its last run in the test run failed", async () => {
+        // Arrange: a rule writing under a field the record lacks, so it fails each time a title changes
+        const made = await post('logic', { unit: 'rules.breaks', revision: await appAt(), value: { when: { path: '$.data.notes.{id}.title' }, do: [{ command: 'set', target: '$.data.notes.{id}.extra.deep', value: 1 }] } });
+        expect(made.status, JSON.stringify(made.body)).toBe(200);
+        const before = (await get('logic')).body['units'] as { name: string; failed?: string }[];
+
+        // Act: a title changed in the test run
+        const set = await post('state', { path: '$.data.notes.n1.title', value: 'Broken' });
+        const after = (await get('logic')).body['units'] as { name: string; failed?: string }[];
+
+        // Assert: the failure is on that unit only, in the engine's words
+        expect(set.status, JSON.stringify(set.body)).toBe(200);
+        expect(before.find((unit) => unit.name === 'breaks')?.failed).toBeUndefined();
+        expect(after.find((unit) => unit.name === 'breaks')?.failed).toContain('cannot be written');
+        expect(after.filter((unit) => unit.failed !== undefined).map((unit) => unit.name)).toEqual(['breaks']);
+        await post('logic', { unit: 'rules.breaks', revision: await appAt(), remove: true });
+        await post('state', { path: '$.data.notes.n1.title', value: 'First' });
+    });
+
     it("should leave Magnetic's own page models out of a person's statenet", async () => {
         // Arrange: the models the person's copies of Your apps and the editor write into their workspace
         await ensureModels(tools, HOME.models);

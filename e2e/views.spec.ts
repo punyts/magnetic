@@ -633,6 +633,23 @@ test.describe("The editor's views", () => {
         await expect(logic.getByText('The app has no logic yet.')).toBeVisible();
     });
 
+    test("the Logic view shows on a rule's card why its last run failed", async ({ page }) => {
+        // Arrange: a rule writing under a parent that does not exist, written and then triggered in the test run
+        const views = `/edit/${editor.appId}/views`;
+        const read = (await (await page.request.get(`${views}/logic`)).json()) as { revision: number };
+        const made = await page.request.post(`${views}/logic`, { data: { unit: 'rules.breaks', revision: read.revision, value: { when: { path: '$.data.picked' }, do: [{ command: 'set', target: '$.data.nowhere.deep', value: 1 }] } } });
+        expect(made.status(), await made.text()).toBe(200);
+        const set = await page.request.post(`${views}/state`, { data: { path: '$.data.picked', value: true } });
+        expect(set.status(), await set.text()).toBe(200);
+
+        // Act
+        await pickView(editor, page, 'Logic');
+
+        // Assert: the failure in words on that card
+        const card = viewPage(page).getByRole('group', { name: 'Server', exact: true }).locator('ui-card').filter({ hasText: 'breaks' });
+        await expect(card).toContainText('Failed when it last ran: $.data.nowhere does not exist');
+    });
+
     test('the chat bar shows what the view tells the agent: the view, and in Screens each layer that is on', async ({ page }) => {
         // Arrange
         const told = editor.editor.getByRole('list', { name: 'What the view shown tells the agent' }).getByRole('listitem');

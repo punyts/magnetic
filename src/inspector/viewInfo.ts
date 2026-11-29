@@ -228,6 +228,25 @@ export function unitsOf(document: JsonRecord): UnitInfo[] {
     });
 }
 
+/**
+ * The units whose last run failed, by `<kind>:<name>`, with the engine's reason, from the runs of the logic trace
+ * (`ui_logic_trace`, oldest first). A unit that fired or was refused by a guard after it failed is no longer failing;
+ * one whose trigger matched without running (a false condition, another state) keeps its last failure
+ */
+export function unitFailures(runs: unknown): Record<string, string> {
+    const failures: Record<string, string> = {};
+    for (const run of Array.isArray(runs) ? runs : []) {
+        const events = isRecord(run) && Array.isArray(run['events']) ? run['events'] : [];
+        for (const event of events) {
+            if (!isRecord(event) || typeof event['kind'] !== 'string' || typeof event['name'] !== 'string') continue;
+            const key = `${event['kind']}:${event['name']}`;
+            if (event['outcome'] === 'failed') failures[key] = typeof event['reason'] === 'string' ? event['reason'] : '';
+            else if (event['outcome'] === 'fired' || event['outcome'] === 'refused') delete failures[key];
+        }
+    }
+    return failures;
+}
+
 /** The screens each `navigate` of the app's logic leads to, by unit */
 function logicNavigates(document: JsonRecord): Navigate[] {
     const logic = document['logic'];
