@@ -1,4 +1,4 @@
-import { bindingsOf, copiedTree, heldContent, isUnsafeOperation, linkWrites, nameClashes, nameFrom, nodeAt, scopeOf, slotsOf, treeOf } from './editInfo.js';
+import { appScopeOf, bindingsOf, copiedTree, heldContent, isUnsafeOperation, linkWrites, nameClashes, nameFrom, nodeAt, scopeOf, slotsOf, treeOf } from './editInfo.js';
 
 /** The shapes of the components the app places, as the catalog holds them */
 const SHAPES = {
@@ -640,5 +640,28 @@ describe('What the inspector writes and what a node may name', () => {
 
         // Assert
         expect(slot?.fields).toEqual(['title', 'notes', 'tags']);
+    });
+});
+
+describe('appScopeOf', () => {
+    it('should offer the logic forms every part of the app with its text content, the screens, data, unit names and results, never $.server', () => {
+        // Arrange: a rule that keeps its save's result
+        const document = { ...DOCUMENT, logic: { rules: { ...DOCUMENT.logic.rules, saved: { when: { path: '#addBook.pressed' }, do: [{ command: 'save-data', into: '$.data.books', value: {}, as: 'bookSaved' }] } } } };
+
+        // Act
+        const scope = appScopeOf(document, SHAPES, PARTS);
+
+        // Assert
+        expect(scope.screens.map((screen) => screen.name)).toEqual(['home', 'about']);
+        expect(scope.datasets.map((dataset) => dataset.path)).toEqual(['$.data.books', '$.data.draft']);
+        const banner = scope.parts.find((part) => part.name === 'banner');
+        expect(banner).toMatchObject({ named: true, unique: true, path: '$.app.children.banner', component: 'text' });
+        expect(banner?.properties.map((property) => property.name)).toEqual(['hidden', 'tone', '_text']);
+        // Both screens hold a textField, so #textField reaches neither alone
+        expect(scope.parts.filter((part) => part.name === 'textField').map((part) => part.unique)).toEqual([false, false]);
+        expect(scope.parts.find((part) => part.name === 'textField')?.properties.map((property) => property.name)).toEqual(['value', 'error', '_label']);
+        expect(scope.unitNames).toEqual(['rules.addBookPressed', 'rules.tidy', 'rules.saved']);
+        expect(scope.results).toEqual([{ name: 'bookSaved', unit: 'rules.saved' }]);
+        expect(JSON.stringify(scope)).not.toContain('never shown');
     });
 });

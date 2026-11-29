@@ -389,6 +389,23 @@ describe("The editor's inspector routes", () => {
         await write([{ op: 'remove', path: '$.screens.home.children.echo' }, { op: 'remove', path: '$.screens.home.children.entry' }]);
     });
 
+    it('should answer what logic may name across the app when the scope is asked for without a path', async () => {
+        // Arrange
+        const start = await revision();
+
+        // Act
+        const scope = await get('/scope');
+
+        // Assert
+        expect(scope.status).toBe(200);
+        expect(scope.body).toMatchObject({ revision: start, screens: [expect.objectContaining({ name: 'about' }), expect.objectContaining({ name: 'home' })] });
+        const parts = scope.body['parts'] as { name: string; path: string; properties: { name: string }[] }[];
+        expect(parts.find((part) => part.path === '$.screens.home.children.title')?.properties.map((property) => property.name)).toContain('_text');
+        expect(scope.body['unitNames']).toEqual(expect.any(Array));
+        expect(scope.body['results']).toEqual(expect.any(Array));
+        expect(scope.body).not.toHaveProperty('takenNames');
+    });
+
     it('should take the writes Save a record makes, its guard on the empty title included, and answer them back as the save of the button, then as units once removed', async () => {
         // Arrange: a field and a button with no names, as placed
         const home = '$.screens.home.children';

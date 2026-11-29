@@ -7,6 +7,14 @@
   error came from the inspector drawing its fields anew while the Set to text had the focus (stateui now drops the
   write-back of a field removed with its state). Test: `e2e/inspector.spec.ts` ("the editor logs no error to the
   console as it loads and while a Set a value text is typed and left").
+- **Logic units as forms: what the server answers.** `GET /edit/<id>/scope` without `path` answers what a logic
+  unit may name across the app (`appScopeOf` in `src/inspector/editInfo.ts`): every screen with its route params, the
+  data bindings with their fields, the parts of every tree with their nameable properties and text content (`_text`,
+  `_label`) and whether `#name` reaches them alone, the unit names, and each `as` result with the unit that names it.
+  Nothing under `$.server`. `GET views/logic` gains `functions`: each compute and effect function with its path,
+  kind, summary, sides and schemas, never its code. Tests: editInfo.test.ts "should offer the logic forms every part of
+  the app …", inspectRoutes.test.ts "should answer what logic may name across the app …", viewRoutes.test.ts "should
+  list in the Logic view the functions …".
 - **Logic units as forms: the core.** `src/http/logicForms.ts` turns a rule, machine, lookup table, compute or effect
   into a flat list of lines (`unitForm`, `unitLines`) and back (`unitValue`). A unit fits when the round trip gives it
   back; otherwise `fitsNot` names the part the form does not hold (a query, a condition with several values, an object

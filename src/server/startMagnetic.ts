@@ -62,7 +62,7 @@ import type { ServerOrg } from '../orgs/ServerOrgs.js';
 import { Stripe } from '../billing/Stripe.js';
 import type { StripeOptions } from '../billing/Stripe.js';
 import { orgTextsOf } from '../http/orgText.js';
-import { bindingsOf, childPlacements, copiedTree, isUnsafeOperation, scopePartsFor, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
+import { bindingsOf, childPlacements, copiedTree, isUnsafeOperation, scopePartsFor, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, appScopeOf, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
 import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { COMPONENT_CATEGORIES, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
@@ -2203,7 +2203,13 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         // What the node may name: the app's screens, the other parts of its tree, the names taken and what names it
         if (what === '/scope' && method === 'GET') {
             const [{ document }, parts] = await Promise.all([services.instanceViews.message(app, 'attach'), scopePartsOf(services, app)]);
-            const scope = scopeOf(document as Record<string, unknown>, url.searchParams.get('path') ?? '', shapes, parts);
+            const path = url.searchParams.get('path');
+            // Without a path, what a logic unit may name across the app
+            if (path === null) {
+                sendJson(response, 200, { revision: app.revision, ...appScopeOf(document as Record<string, unknown>, shapes, parts) });
+                return;
+            }
+            const scope = scopeOf(document as Record<string, unknown>, path, shapes, parts);
             if (scope === undefined) sendJson(response, 404, { message: 'No node at this path.' });
             else sendJson(response, 200, { revision: app.revision, ...scope });
             return;

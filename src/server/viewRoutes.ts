@@ -485,7 +485,11 @@ export function viewRoutes(context: ViewRouteContext) {
         const screens = isRecord(document['screens']) ? Object.keys(document['screens']) : [];
         const handlers = screens.flatMap((screen) => (screenInfoOf(document, screen, context.shapes)?.handlers ?? []).map((handler) => ({ screen, ...handler })));
         const connections = (await context.connections.list(place.workspaceId)).map((connection) => ({ name: connection.name, endpoints: connection.endpoints.map((endpoint) => endpoint.name) }));
-        return { revision: app.revision, units, handlers, screens, connections };
+        // The functions a compute or an effect may run, for the forms' choice lists: path, kind, summary and schemas, never code
+        const functions = place.services.functions
+            .filter((entry) => entry.kind === 'compute' || entry.kind === 'effect')
+            .map((entry) => ({ path: entry.path, kind: entry.kind, summary: entry.summary, runs: [...entry.runs], inputs: entry.inputs, outputs: entry.outputs }));
+        return { revision: app.revision, units, handlers, screens, connections, functions };
     }
 
     /** The Locale view's read: the app's texts and translations at the app's revision */

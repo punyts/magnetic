@@ -852,6 +852,86 @@ export function scopeOf(document: JsonRecord, path: string, shapes: Shapes, part
     };
 }
 
+/** A part of the app as a logic form offers it (`GET /edit/<id>/scope` without a path) */
+export interface AppScopePart {
+    /** Its `@id`, otherwise its key */
+    readonly name: string;
+    readonly named: boolean;
+    /** Whether no other node of the app goes by its name, so `#name` reaches it alone from logic */
+    readonly unique: boolean;
+    readonly path: string;
+    readonly component: string;
+    readonly label: string;
+    /** The properties logic may read or write by `#name`: the nameable ones, and the text content (`_text`) */
+    readonly properties: readonly { readonly name: string; readonly type: unknown; readonly values?: readonly string[] }[];
+    readonly commands: readonly string[];
+}
+
+/** What the logic forms may name across the app: its screens, data bindings, parts, unit names and command results */
+export interface AppScope {
+    readonly screens: readonly ScopeScreen[];
+    readonly datasets: readonly ScopeDataset[];
+    readonly parts: readonly AppScopePart[];
+    readonly unitNames: readonly string[];
+    /** Each `as` of a rule's or a machine transition's commands, with the unit that names it (`rules.addBook`) */
+    readonly results: readonly { readonly name: string; readonly unit: string }[];
+}
+
+/** The text content properties of a component logic may write: `_` properties of type string */
+function contentProperties(shapes: Shapes, component: unknown): { name: string; type: unknown }[] {
+    return Object.entries(shapeProperties(shapes, component))
+        .filter(([name, property]) => name.startsWith('_') && isRecord(property) && property['type'] === 'string')
+        .map(([name]) => ({ name, type: 'string' }));
+}
+
+/** The results the app's commands name (`as`), each once, with the first unit that names it */
+function resultsOf(document: JsonRecord): { name: string; unit: string }[] {
+    const logic = isRecord(document['logic']) ? document['logic'] : {};
+    const found: { name: string; unit: string }[] = [];
+    const take = (commands: unknown, unit: string): void => {
+        if (!Array.isArray(commands)) return;
+        for (const command of commands) {
+            const name = isRecord(command) ? command['as'] : undefined;
+            if (typeof name === 'string' && name !== '' && !found.some((each) => each.name === name)) found.push({ name, unit });
+        }
+    };
+    const rules = isRecord(logic['rules']) ? logic['rules'] : {};
+    for (const [name, rule] of Object.entries(rules)) if (isRecord(rule)) take(rule['do'], `rules.${name}`);
+    const machines = isRecord(logic['machines']) ? logic['machines'] : {};
+    for (const [name, machine] of Object.entries(machines)) {
+        const transitions = isRecord(machine) && Array.isArray(machine['transitions']) ? machine['transitions'] : [];
+        for (const transition of transitions) if (isRecord(transition)) take(transition['do'], `machines.${name}`);
+    }
+    return found;
+}
+
+/**
+ * What a logic unit may name across the app, read from the assembled document and the library's shapes: every screen
+ * with its route params, the data bindings with their fields, the parts of every tree, the unit names and the results
+ * commands name. `$.server` and state values are never part of it
+ */
+export function appScopeOf(document: JsonRecord, shapes: Shapes, parts: ScopeParts): AppScope {
+    const nodes = appNodes(document);
+    const held = new Map<string, number>();
+    for (const placed of nodes) held.set(nameOf(placed), (held.get(nameOf(placed)) ?? 0) + 1);
+    return {
+        screens: screensOf(document).screens.map((screen) => ({ ...screen, ...routeParamsOf(document, screen.name) })),
+        datasets: datasetsOf(document, parts),
+        parts: nodes.map((placed) => ({
+            name: nameOf(placed),
+            named: typeof placed.node['@id'] === 'string',
+            unique: held.get(nameOf(placed)) === 1,
+            path: placed.path,
+            component: String(placed.node['component']),
+            label: labelOf(placed.node),
+            properties: [...nameableProperties(shapes, placed.node['component']), ...contentProperties(shapes, placed.node['component'])],
+            commands: commandsOf(shapes, placed.node['component'])
+        })),
+        unitNames: unitNamesOf(document),
+        results: resultsOf(document)
+    };
+}
+
 /**
  * A Save a record pair read back: the binding path it saves into, each model field's source by the name of its part
  * (or the form whose fields make the record), whether the fields are cleared after, the screen gone to after, and the

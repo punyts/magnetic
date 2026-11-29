@@ -162,6 +162,17 @@ describe("The editor's view routes", () => {
         expect(answer.body['manages']).toBe(true);
     });
 
+    it('should list in the Logic view the functions a compute or an effect may run, with their schemas and no code', async () => {
+        // Act
+        const answer = await get('logic');
+
+        // Assert
+        const functions = answer.body['functions'] as { path: string; kind: string; summary: string; inputs: unknown }[];
+        expect(functions).toContainEqual(expect.objectContaining({ path: '$.functions.host.http', kind: 'effect', summary: expect.any(String), inputs: expect.any(Object) }));
+        expect(functions.every((entry) => entry.kind === 'compute' || entry.kind === 'effect')).toBe(true);
+        expect(functions.every((entry) => !('id' in entry))).toBe(true);
+    });
+
     it("should show on a unit of the Logic view why its last run in the test run failed", async () => {
         // Arrange: a rule writing under a field the record lacks, so it fails each time a title changes
         const made = await post('logic', { unit: 'rules.breaks', revision: await appAt(), value: { when: { path: '$.data.notes.{id}.title' }, do: [{ command: 'set', target: '$.data.notes.{id}.extra.deep', value: 1 }] } });
