@@ -70,7 +70,13 @@ const NAME = /^[a-z][a-z0-9-]*$/;
 
 /** A refusal the view shows: a status and a message (a tool's message, which names paths, never values) */
 class Refused extends Error {
-    constructor(readonly status: number, message: string, readonly errors: unknown = []) {
+    constructor(
+        readonly status: number,
+        message: string,
+        readonly errors: unknown = [],
+        /** Why, for the page to say in the person's words: `{ reason, name }` */
+        readonly why?: JsonRecord
+    ) {
         super(message);
     }
 }
@@ -387,6 +393,10 @@ export function viewRoutes(context: ViewRouteContext) {
         const themes = themesOf(app);
         const action = typeof body['action'] === 'string' ? body['action'] : 'write';
         const name = typeof body['theme'] === 'string' ? body['theme'] : '';
+        /** A theme of that name is the workspace's already: the tool's refusal is in the agent's words, this one the page says in the person's */
+        const free = async (to: string): Promise<void> => {
+            if ((await place.services.parts.findByName('themes', to)) !== undefined) throw new Refused(400, `There is a theme named "${to}" already.`, [], { reason: 'themeTaken', name: to });
+        };
         /** The app's themes written at the revision the change was made at; the revision that left */
         const configure = async (revision: number, next: string[]): Promise<number> => {
             await call(place.services, 'ui_app_configure', { name: app.name, expectedRevision: revision, uses: { ...usesOf(app), themes: next } });
@@ -405,6 +415,7 @@ export function viewRoutes(context: ViewRouteContext) {
                 const to = typeof body['to'] === 'string' ? body['to'] : '';
                 if (!NAME.test(to)) throw new Refused(400, 'A theme name is lower case letters, digits and dashes, starting with a letter.');
                 if (!themes.includes(name)) throw new Refused(404, 'The app does not use that theme.');
+                await free(to);
                 const revision = await madeAt(place, body);
                 await call(place.services, 'ui_theme_create', { name: to, from: name });
                 return { theme: to, appRevision: await configure(revision, themes.map((each) => (each === name ? to : each))) };
@@ -412,6 +423,7 @@ export function viewRoutes(context: ViewRouteContext) {
             case 'create': {
                 const preset = typeof body['preset'] === 'string' && THEME_PRESETS.includes(body['preset']) ? body['preset'] : 'clean';
                 if (!NAME.test(name)) throw new Refused(400, 'A theme name is lower case letters, digits and dashes, starting with a letter.');
+                await free(name);
                 const revision = await madeAt(place, body);
                 await call(place.services, 'ui_theme_create', { name, preset });
                 return { theme: name, appRevision: await configure(revision, [...themes, name]) };
@@ -752,7 +764,7 @@ export function viewRoutes(context: ViewRouteContext) {
             context.sendJson(response, 200, answer);
         } catch (error) {
             if (!(error instanceof Refused)) throw error;
-            context.sendJson(response, error.status, { message: error.message, errors: error.errors });
+            context.sendJson(response, error.status, { message: error.message, errors: error.errors, ...error.why });
         }
         return true;
     };

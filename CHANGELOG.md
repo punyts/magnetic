@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A taken theme name is refused in the person's words.** `POST views/theme` refuses a new theme or a clone under a
+  name a theme of the workspace has, before the revision moves, answering 400 with `reason: 'themeTaken'` and the
+  name; the Theme view says it in four languages (new text `views.themeTaken`) instead of the tool's message. Tests:
+  `src/server/viewRoutes.test.ts` ("should refuse a new theme or a copy under a name a theme has, …"),
+  `e2e/views.spec.ts` ("the Theme view makes a theme and edits a token's value in one mode").
 - **Expressions are checked on the server: functions expressions lack, unbound data and a field a dataset's records
   lack.** stateui-app's `readLogic` now refuses a call of a name outside `LOGIC_FUNCTION_NAMES` (`SUI-LOGIC-EXPRESSION`),
   so every logic write refuses it, the agent's and `POST views/logic` included; the inspector's list is that export.

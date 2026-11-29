@@ -552,6 +552,11 @@ test.describe("The editor's views", () => {
         await pressUntil(viewPage(page).getByRole('button', { name: 'New theme' }), () => expect(viewPage(page).getByRole('alert')).toContainText('Give the theme a name first.', { timeout: 3000 }));
         await newTheme(page, name);
         await expect(viewPage(page).getByRole('alert')).toHaveCount(0);
+        // The same name again is refused in the person's words, not the tool's
+        await newThemeName(page).fill(name);
+        await viewPage(page).getByRole('button', { name: 'New theme' }).click();
+        await expect(viewPage(page).getByRole('alert')).toContainText(`There is a theme named ${name} already. Choose another name, or add that theme to the app.`);
+        await newThemeName(page).fill('');
         const cell = (label: string) => tokenCell(page, `color.accent.base ${label}`);
         // A specimen of the theme for each mode above the tokens
         await expect(viewPage(page).locator('ui-drawing')).toHaveCount(3);

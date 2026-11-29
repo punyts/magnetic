@@ -205,6 +205,8 @@ async function sendChange(what, body, reread, ofApp) {
         if (!response.ok) {
             lastRefusal = Array.isArray(answer.errors) ? answer.errors : [];
             const first = Array.isArray(answer.errors) ? answer.errors.find((error) => error && error.severity !== 'warning') || answer.errors[0] : undefined;
+            // A refusal the server gives a reason for is said in the person's words
+            if (answer.reason === 'themeTaken') { says(fill(T['views.themeTaken'], { name: answer.name }), true); return undefined; }
             says((first && first.message) || answer.message || T['views.refused'], true);
             return undefined;
         }

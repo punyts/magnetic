@@ -268,6 +268,22 @@ describe("The editor's view routes", () => {
         expect(bad.status).toBe(400);
     });
 
+    it('should refuse a new theme or a copy under a name a theme has, with the reason for the page to say', async () => {
+        // Arrange
+        const start = await appAt();
+
+        // Act
+        const made = await post('theme', { action: 'create', theme: 'calm', preset: 'moody', revision: start });
+        const cloned = await post('theme', { action: 'clone', theme: 'calm-notes', to: 'calm', revision: start });
+
+        // Assert: nothing is written, so the app stays at its revision
+        expect(made.status).toBe(400);
+        expect(made.body).toMatchObject({ reason: 'themeTaken', name: 'calm' });
+        expect(cloned.status).toBe(400);
+        expect(cloned.body).toMatchObject({ reason: 'themeTaken', name: 'calm' });
+        expect(await appAt()).toBe(start);
+    });
+
     it('should list the units with where each runs, move one to the browser, and refuse a guard there', async () => {
         // Arrange
         const before = await get('logic');

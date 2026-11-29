@@ -336,6 +336,8 @@ workspace, and stops when you sign out of that browser.
     - **Theme:** a page of Magnetic's on the board (`magnetic-theme`): a specimen per mode and a table of tokens whose value
       for all modes and in each mode is edited in place. A theme other apps use is read-only until Edit for all or Clone
       for this app. A new theme and a clone take the name typed in the page beside the preset; no dialog asks for it.
+      A name a theme of the workspace has is refused before anything is written, and the page says so in the person's
+      language (`themeTaken` on `POST views/theme`'s answer).
     - **Logic:** a page of Magnetic's on the board (`magnetic-logic`): unit cards in a Server lane and a Browser lane,
       dragged or moved with their buttons between them, deleted from the card and opened in the side panel, plus the
       screens' handlers. A rule a part's press triggers reads "Runs when addBook is pressed", and the screen that holds
