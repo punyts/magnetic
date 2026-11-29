@@ -1,6 +1,14 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Logic units as forms: the core.** `src/http/logicForms.ts` turns a rule, machine, lookup table, compute or effect
+  into a flat list of lines (`unitForm`, `unitLines`) and back (`unitValue`). A unit fits when the round trip gives it
+  back; otherwise `fitsNot` names the part the form does not hold (a query, a condition with several values, an object
+  value, a delay that is not whole seconds, …). Places are chosen by group, then place (`logicPlaces`). The edits
+  `unitChosen`, `unitAdded`, `unitMoved` and `unitRemoved` answer the form drawn again. Save a record's `await: applied`
+  is a line, so the rules the inspector writes fit. Not yet drawn: the side panel, `views.ts` and the texts come next.
+  The page script's text is `LOGIC_FORMS_JS`. Tests: `src/http/logicForms.test.ts` (a round trip per kind, each
+  does-not-fit case, forms filled in that `readLogic` takes, and the example app's logic).
 - **The editor says Saved or Not saved for a write whose answer was lost.** A write of the app that fails because the
   connection dropped is remembered with the revision it was sent at; on reconnect (body `data-sync` back to online, or
   the browser's `online`) the page reads the revision from `/screens` and the inspector's line says "Saved" when it
