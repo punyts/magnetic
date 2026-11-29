@@ -398,6 +398,8 @@ export function boardRecord(board: LocaleBoard, filters: BoardFilters, context: 
         }),
         hasRows: rows.length > 0,
         noRows: rows.length === 0,
+        hasTexts: board.texts.length > 0,
+        notFilteredOut: rows.length > 0 || board.texts.length === 0,
         languages,
         noLanguages: languages.length === 0,
         hasLanguages: languages.length > 0,

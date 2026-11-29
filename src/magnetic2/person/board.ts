@@ -4,7 +4,7 @@ import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations, PageSpec } from '../../pages/PageSpec.js';
 import { cardHearing, cardTemplate } from '../board/cards.js';
 import type { CardTemplateOptions } from '../board/cards.js';
-import { AREA_HEIGHT, BOARD_GRID, boardFields, dataOf, FLAT_PANELS, LIST_CARD, LIST_HEARING, listRows, narrow, PANEL_BORDERS, PANEL_WIDTH, phoneHidden, phoneList, sidePanel, wide } from '../board/pages.js';
+import { AREA_HEIGHT, BOARD_GRID, boardFields, dataOf, FLAT_PANELS, LIST_CARD, LIST_HEARING, listRows, narrow, PANEL_BORDERS, phoneHidden, phoneList, sidePanel } from '../board/pages.js';
 import { m2En } from '../texts.js';
 import { M2_PAGE_THEME } from '../theme.js';
 import type { M2PageInfo } from '../urls.js';
@@ -70,33 +70,38 @@ export function personBoard(options: PersonBoardOptions): { spec: PageSpec; hear
                         placement: { height: AREA_HEIGHT },
                         layout: { type: 'adhoc' },
                         children: {
-                            canvas: {
-                                component: 'viewport',
-                                grid: true,
-                                theme: BOARD_GRID,
-                                _label: m2En('m2.board.canvas'),
-                                placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
-                                ...phoneHidden(D),
-                                '@id': 'canvas',
-                                '<-x': `${D}.view.x`,
-                                '<-y': `${D}.view.y`,
-                                '<-zoom': `${D}.view.zoom`
-                            },
-                            // The board's parts over the canvas, from its top left: an adhoc area the canvas's size (a
-                            // part may be no wider than its area), cut at its edges, and pressed through to the canvas
-                            board: {
-                                component: 'panel',
-                                padding: 'none',
-                                passThrough: true,
-                                // Its flat parts (a list's rows, a row of words) draw nothing: the canvas's fill shows through
-                                theme: { color: { surface: { base: 'transparent' } } },
-                                placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
-                                layout: { type: 'adhoc', clip: true },
-                                ...phoneHidden(D),
-                                children: options.board
-                            },
-                            cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(true) } },
-                            ...sidePanel('45%', panelBody(options.panel))
+                            ...sidePanel('45%', panelBody(options.panel), {
+                                data: D,
+                                // The phone list, drawn over the canvas and under the panel
+                                beside: { cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(true) } } },
+                                main: {
+                                    canvas: {
+                                        component: 'viewport',
+                                        grid: true,
+                                        theme: BOARD_GRID,
+                                        _label: m2En('m2.board.canvas'),
+                                        placement: { x: '0px', y: '0px', width: '100%', bottom: '0px' },
+                                        ...phoneHidden(D),
+                                        '@id': 'canvas',
+                                        '<-x': `${D}.view.x`,
+                                        '<-y': `${D}.view.y`,
+                                        '<-zoom': `${D}.view.zoom`
+                                    },
+                                    // The board's parts over the canvas, from its top left: an adhoc area the canvas's size (a
+                                    // part may be no wider than its area), cut at its edges, and pressed through to the canvas
+                                    board: {
+                                        component: 'panel',
+                                        padding: 'none',
+                                        passThrough: true,
+                                        // Its flat parts (a list's rows, a row of words) draw nothing: the canvas's fill shows through
+                                        theme: { color: { surface: { base: 'transparent' } } },
+                                        placement: { x: '0px', y: '0px', width: '100%', bottom: '0px' },
+                                        layout: { type: 'adhoc', clip: true },
+                                        ...phoneHidden(D),
+                                        children: options.board
+                                    }
+                                }
+                            })
                         }
                     }
                 }

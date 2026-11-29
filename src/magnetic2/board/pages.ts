@@ -20,8 +20,15 @@ export const PHONE = '760px';
 export const wide = (phone: string, desktop: string): string => `clamp(${phone}, (100vw - ${PHONE}) * 1000, ${desktop})`;
 /** The same with the phone's length the larger */
 export const narrow = (phone: string, desktop: string): string => `clamp(${desktop}, (${PHONE} - 100vw) * 1000, ${phone})`;
-/** The right panel's width beside a board */
+/** The right panel's width at its widest, beside a board: a page's parts placed beside it leave this much room */
 export const PANEL_WIDTH = '384px';
+/** Below this width the frame's rail is a drawer and the right panel narrows, so the board and the agent box keep room */
+export const MID = '1100px';
+/**
+ * The right panel's width above the phone's breakpoint: 384px above `MID`, 320px below it (one clamp, as a size may
+ * hold no function inside a function; on a phone the panel inside is the screen's width, `sidePanel`)
+ */
+export const SIDE_WIDTH = `clamp(320px, (100vw - ${MID}) * 1000, ${PANEL_WIDTH})`;
 /** The board's dot grid: a dot of #2a2c36 every 24px on the board's fill (color.surface.sunken) */
 export const BOARD_GRID = { viewport: { dot: '#2a2c36', grid: '24px', height: '100%' } } as const;
 /**
@@ -35,25 +42,126 @@ export const PANEL_BORDERS = { panel: { border: { width: '{border.width.thin}' }
 export const PANEL_EDGE = { color: { border: { base: '{color.neutral.soft}' } } } as const;
 /** The right panel's spacing: 24px in, its parts 18px apart (the md gap of panelColumn) */
 export const PANEL_SPACE = { panel: { padding: '24px', border: { width: '{border.width.thin}' } }, space: { gap: { md: '18px' } } } as const;
+/** The width of the strip a shut right panel leaves, with the button that opens it again */
+export const SIDE_STRIP = '44px';
+/** The fields of a page whose right panel shuts (`sidePanel` with `data`): which of the panel and its strip shows */
+export function sideFields(): ModelOperations {
+    return [field('sideShut', 'boolean', false), field('sideOpen', 'boolean', true)];
+}
+/** The ids of the nodes a shuttable right panel shows or hides, each one's `hidden` toggled by its buttons */
+const SIDE_SHUT_IDS = ['side', 'sideWide'] as const;
+const SIDE_OPEN_IDS = ['sideStrip', 'sideThin'] as const;
+
+export interface SidePanelOptions {
+    /**
+     * The page's record (`$.data.<level>`), whose model has `sideFields()` and `onPhone` (`boardFields` has them): the
+     * panel then shuts to a strip at its edge and opens again by a button, on a desktop; on a phone it stays below
+     * the list. `<data>.sideShut` and `<data>.sideOpen` are the nodes' own state, so a page or its client sets them
+     */
+    readonly data: string;
+    /**
+     * The page's parts beside the panel (a board's canvas and what lies over it), each placed in an area of the
+     * width the panel leaves (`x`, `y`, `width: 100%`, `bottom`): the area widens when the panel shuts. Without it
+     * the parts keep their own places and the panel shuts over them
+     */
+    readonly main?: Json;
+    /** Whether `main` shows on a phone too (a page of parts above the panel), not only the list (a board) */
+    readonly mainOnPhone?: boolean;
+    /** Parts of the stage drawn over `main` and under the panel (a board's phone list), in that order in the page */
+    readonly beside?: Json;
+}
+
 /**
- * The right panel of a page and its edge, as children of the page's adhoc stage: 384px at the right (on a phone the
- * full width from `phoneY` down), 24px in, its parts 18px apart, and 1px of the frame's edge colour on its left
+ * The right panel of a page, as children of the page's adhoc stage: `SIDE_WIDTH` at the right (384px, 320px below
+ * 1100px; on a phone the full width from `phoneY` down), 24px in, its parts 18px apart, and 1px of the frame's edge
+ * colour on its left. `side` holds it at that width and the panel inside reaches the screen's left edge on a phone, so no
+ * size needs a function inside a function. With `options` it shuts and opens again (`SidePanelOptions`), and `main`
+ * is laid beside it
  */
-export function sidePanel(phoneY: string, body: Json): Json {
-    const width = `calc(${PANEL_WIDTH} - 1px)`;
+export function sidePanel(phoneY: string, body: Json, options?: SidePanelOptions): Json {
+    const D = options?.data;
+    const own = (field: 'sideShut' | 'sideOpen', id: string): Json => (D === undefined ? {} : { 'own:hidden': `${D}.${field}`, '@id': id });
+    const ids = options?.main === undefined ? [...SIDE_SHUT_IDS, ...SIDE_OPEN_IDS].filter((id) => id !== 'sideWide' && id !== 'sideThin') : [...SIDE_SHUT_IDS, ...SIDE_OPEN_IDS];
+    // Each button flips every node of the panel and its strip, so the page needs no script for it
+    const toggle = { press: ids.map((id) => ({ command: 'toggle', target: `#${id}.hidden` })) };
+    const button = (icon: string, words: string, id: string): Json => ({ component: 'button', variant: 'ghost', size: 'sm', icon, iconPosition: 'only', _title: words, on: toggle, '@id': id });
+    // A part as wide as `pad` and nothing else: the room the panel or its strip takes beside `main`, none on a phone
+    const spacer = (pad: string, field: 'sideShut' | 'sideOpen', id: string): Json => ({
+        component: 'panel',
+        padding: 'none',
+        elevation: 'flat',
+        layout: { type: 'row', gap: 'none', align: 'stretch' },
+        ...(D !== undefined && { 'own:hidden': `${D}.onPhone` }),
+        children: { room: { component: 'panel', padding: 'md', elevation: 'flat', theme: { panel: { padding: `0px 0px 0px ${pad}`, border: { width: '0px' } } }, ...own(field, id) } }
+    });
     return {
-        sideEdge: { component: 'divider', orientation: 'vertical', theme: PANEL_EDGE, placement: { right: narrow('100%', width), y: '0px', width: narrow('0px', '1px'), bottom: '0px' } },
+        ...(options?.main !== undefined && {
+            area: {
+                component: 'panel',
+                padding: 'none',
+                placement: { x: '0px', y: '0px', width: options.mainOnPhone === true ? '100%' : wide('0px', '100%'), bottom: '0px' },
+                layout: { type: 'row', gap: 'none', align: 'stretch' },
+                children: {
+                    main: { component: 'panel', padding: 'none', placement: { grow: 1, height: '100%' }, layout: { type: 'adhoc' }, children: options.main },
+                    wide: spacer(SIDE_WIDTH, 'sideShut', 'sideWide'),
+                    thin: spacer(SIDE_STRIP, 'sideOpen', 'sideThin')
+                }
+            }
+        }),
+        ...options?.beside,
         side: {
             component: 'panel',
             padding: 'none',
             elevation: 'flat',
-            theme: PANEL_SPACE,
-            // On a phone it scrolls by itself and ends above the agent box, so the box never covers its parts
-            scroll: true,
-            placement: { right: '0px', y: narrow(phoneY, '0px'), width: narrow('100%', width), bottom: narrow(PHONE_FOOT, '0px') },
-            layout: { type: 'column', gap: 'none' },
-            children: { body }
-        }
+            theme: { color: { surface: { base: 'transparent' } }, panel: { border: { width: '0px' } } },
+            placement: { right: '0px', y: narrow(phoneY, '0px'), width: SIDE_WIDTH, bottom: narrow(PHONE_FOOT, '0px') },
+            layout: { type: 'adhoc' },
+            ...own('sideShut', 'side'),
+            children: {
+                edge: { component: 'divider', orientation: 'vertical', theme: PANEL_EDGE, placement: { x: '0px', y: '0px', width: wide('0px', '1px'), bottom: narrow('100%', '0px') } },
+                panel: {
+                    component: 'panel',
+                    padding: 'none',
+                    elevation: 'flat',
+                    theme: PANEL_SPACE,
+                    // On a phone it scrolls by itself and ends above the agent box, so the box never covers its parts
+                    scroll: true,
+                    // On a phone it reaches from the screen's left edge: `side` is 320px there and a part may not be wider than its area
+                    placement: { x: wide('calc(320px - 100vw)', '1px'), right: '0px', y: '0px', bottom: '0px' },
+                    layout: { type: 'column', gap: 'none' },
+                    children: { body }
+                },
+                ...(D !== undefined && {
+                    // The button that shuts it, on its edge at the top; none on a phone, where the panel stays below the list
+                    hideAt: {
+                        component: 'panel',
+                        padding: 'none',
+                        elevation: 'flat',
+                        theme: { color: { surface: { base: 'transparent' } } },
+                        placement: { x: '-18px', y: '14px', width: '36px', height: '36px', z: 3 },
+                        layout: { type: 'column', gap: 'none', align: 'center' },
+                        'own:hidden': `${D}.onPhone`,
+                        children: { hide: { component: 'panel', padding: 'none', elevation: 'raised', corners: 'pill', layout: { type: 'column', gap: 'none', align: 'center' }, children: { button: button('chevron-right', m2En('m2.board.hideSide'), 'sideHideButton') } } }
+                    }
+                })
+            }
+        },
+        ...(D !== undefined && {
+            // The strip a shut panel leaves at the right: its edge and the button that opens it again
+            sideStrip: {
+                component: 'panel',
+                padding: 'md',
+                elevation: 'flat',
+                theme: { panel: { padding: '14px 0px 0px 0px', border: { width: '0px' } } },
+                placement: { right: '0px', y: '0px', width: SIDE_STRIP, bottom: '0px' },
+                layout: { type: 'row', gap: 'none', align: 'start' },
+                ...own('sideOpen', 'sideStrip'),
+                children: {
+                    edge: { component: 'divider', orientation: 'vertical', theme: PANEL_EDGE, placement: { height: '100%' } },
+                    show: { component: 'panel', padding: 'none', placement: { grow: 1 }, layout: { type: 'column', gap: 'none', align: 'center' }, children: { button: button('chevron-left', m2En('m2.board.showSide'), 'sideShowButton') } }
+                }
+            }
+        })
     };
 }
 /** The height of the board area: the window less the frame's top bar (93px on a phone, with the breadcrumb's row) */
@@ -99,6 +207,13 @@ export const LIST_HEARING: Hearing = {
  */
 export function phoneList(D: string, card: Json, placement: Json): Json {
     const indent = (hidden: string): Json => ({ component: 'panel', padding: 'sm', '<-hidden': hidden });
+    // A row is the full width of the screen: the card keeps a gap at the right edge, and a branch is a plain card
+    // there (its pill shape is for the canvas's bus), so every row of the list looks alike
+    const unpill = (node: unknown): unknown => {
+        if (Array.isArray(node)) return node.map(unpill);
+        if (node === null || typeof node !== 'object') return node;
+        return Object.fromEntries(Object.entries(node).filter(([key, value]) => !(key === 'corners' && value === 'pill')).map(([key, value]) => [key, unpill(value)]));
+    };
     return {
         component: 'list',
         key: 'id',
@@ -115,21 +230,29 @@ export function phoneList(D: string, card: Json, placement: Json): Json {
                 indent2: indent('$row.shallow2'),
                 unfold: { component: 'button', variant: 'ghost', size: 'sm', icon: 'chevron-right', iconPosition: 'only', _title: m2En('m2.board.unfold'), '<-hidden': '$row.notShut', '@id': 'unfold' },
                 fold: { component: 'button', variant: 'ghost', size: 'sm', icon: 'chevron-down', iconPosition: 'only', _title: m2En('m2.board.fold'), '<-hidden': '$row.notOpen', '@id': 'fold' },
-                card: { component: 'panel', padding: 'none', placement: { grow: 1 }, layout: { type: 'column', gap: 'none' }, '<-hidden': '$row.more', children: { card } },
+                card: { component: 'panel', padding: 'none', placement: { grow: 1 }, layout: { type: 'column', gap: 'none' }, '<-hidden': '$row.more', children: { card: unpill(card) } },
                 more: {
                     component: 'panel',
                     padding: 'sm',
+                    placement: { grow: 1 },
                     '<-hidden': '$row.notMore',
                     layout: { type: 'row', gap: 'sm', align: 'center' },
                     children: {
                         count: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.count' },
                         words: { component: 'button', variant: 'link', size: 'sm', _title: m2En('m2.board.more'), '@id': 'more' }
                     }
-                }
+                },
+                end: { component: 'panel', padding: 'sm' }
             }
         },
         '@id': 'cards'
     };
+}
+
+/** The canvas node of a board's stage children (`boardPage` lays it beside the panel, in `area`) */
+export function boardCanvas(stageChildren: Json): Json {
+    const area = stageChildren['area'] as { children: { main: { children: Json } } } | undefined;
+    return (area === undefined ? stageChildren['canvas'] : area.children.main.children['canvas']) as Json;
 }
 
 /** The id the phone list's card template raises its answers by (the canvas's is `card`) */
@@ -137,7 +260,7 @@ export const LIST_CARD = 'listCard';
 
 /** The fields every board page has in its record, beside its own */
 export function boardFields(): ModelOperations {
-    return [field('onPhone', 'boolean', false), field('nodes', 'array', []), field('links', 'array', []), field('list', 'array', []), field('selected', 'string', ''), field('view', 'object', { x: 0, y: 0, zoom: 1 }), field('title', 'string', '')];
+    return [field('onPhone', 'boolean', false), field('nodes', 'array', []), field('links', 'array', []), field('list', 'array', []), field('selected', 'string', ''), field('view', 'object', { x: 0, y: 0, zoom: 1 }), field('title', 'string', ''), ...sideFields()];
 }
 
 export interface BoardPageOptions {
@@ -175,7 +298,7 @@ export interface BoardPage {
 export const dataOf = (info: M2PageInfo): string => `$.data.${info.level}`;
 
 /**
- * A board page (S1-S9): a canvas that pans and zooms with the branch/bus tree of cards on it, the right panel (384 px)
+ * A board page (S1-S9): a canvas that pans and zooms with the branch/bus tree of cards on it, the right panel (`SIDE_WIDTH`)
  * beside it, and on a phone the cards as a list under the board's place with the panel below. The page's record
  * (`$.data.<level>`) holds `nodes`, `links` (`branchTree`), `list` (`boardList`), `selected`, `view` and `title`, and the
  * page's own fields; the page hears `BOARD_HEARING`, its cards' answers and its own table
@@ -212,30 +335,35 @@ export function boardPage(options: BoardPageOptions): BoardPage {
                         placement: { height: AREA_HEIGHT },
                         layout: { type: 'adhoc' },
                         children: {
-                            canvas: {
-                                component: 'viewport',
-                                grid: true,
-                                theme: { ...BOARD_GRID, ...PANEL_BORDERS },
-                                _label: options.label ?? m2En('m2.board.canvas'),
-                                placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
-                                ...phoneHidden(D),
-                                '@id': 'canvas',
-                                '<-x': `${D}.view.x`,
-                                '<-y': `${D}.view.y`,
-                                '<-zoom': `${D}.view.zoom`,
-                                content: {
-                                    component: 'treeDiagram',
-                                    _label: options.label ?? m2En('m2.board.canvas'),
-                                    '<-nodes': `${D}.nodes`,
-                                    '<-links': `${D}.links`,
-                                    '<-selected': `${D}.selected`,
-                                    ...(options.linksAlways === true && { linksShown: 'always' }),
-                                    card,
-                                    '@id': 'tree'
+                            ...sidePanel('45%', panelColumn(options.panel), {
+                                data: D,
+                                // The phone list, drawn over the canvas and under the panel
+                                beside: { cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(true) } } },
+                                main: {
+                                    canvas: {
+                                        component: 'viewport',
+                                        grid: true,
+                                        theme: { ...BOARD_GRID, ...PANEL_BORDERS },
+                                        _label: options.label ?? m2En('m2.board.canvas'),
+                                        placement: { x: '0px', y: '0px', width: '100%', bottom: '0px' },
+                                        ...phoneHidden(D),
+                                        '@id': 'canvas',
+                                        '<-x': `${D}.view.x`,
+                                        '<-y': `${D}.view.y`,
+                                        '<-zoom': `${D}.view.zoom`,
+                                        content: {
+                                            component: 'treeDiagram',
+                                            _label: options.label ?? m2En('m2.board.canvas'),
+                                            '<-nodes': `${D}.nodes`,
+                                            '<-links': `${D}.links`,
+                                            '<-selected': `${D}.selected`,
+                                            ...(options.linksAlways === true && { linksShown: 'always' }),
+                                            card,
+                                            '@id': 'tree'
+                                        }
+                                    }
                                 }
-                            },
-                            cards: { ...phoneList(D, listCard, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(true) } },
-                            ...sidePanel('45%', panelColumn(options.panel))
+                            })
                         }
                     }
                 }

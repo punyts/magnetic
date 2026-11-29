@@ -2,6 +2,7 @@ import { HttpError } from '@punyts/stateui-mcp';
 import type { Services } from '@punyts/stateui-mcp';
 import type { User } from '../../accounts/Accounts.js';
 import { atLeast } from '../../orgs/Orgs.js';
+import { nameWords } from '../board/words.js';
 import type { M2Context } from '../types.js';
 
 /**
@@ -95,7 +96,7 @@ export async function appsOf(services: Services): Promise<PartUser[]> {
         const part = await services.parts.findById('apps', summary.id);
         if (part === undefined) continue;
         const body = part.body as unknown as JsonRecord;
-        apps.push({ id: part.id, name: part.name, title: typeof body['title'] === 'string' && body['title'] !== '' ? body['title'] : part.name, revision: part.revision, uses: usesOf(body), screens: isRecord(body['screens']) ? Object.keys(body['screens']).length : 0 });
+        apps.push({ id: part.id, name: part.name, title: typeof body['title'] === 'string' && body['title'] !== '' ? body['title'] : nameWords(part.name), revision: part.revision, uses: usesOf(body), screens: isRecord(body['screens']) ? Object.keys(body['screens']).length : 0 });
     }
     return apps.sort((a, b) => a.title.localeCompare(b.title));
 }

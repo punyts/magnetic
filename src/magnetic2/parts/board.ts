@@ -2,7 +2,7 @@ import { hearingIds } from '../../http/raised.js';
 import type { Hearing } from '../../http/raised.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations } from '../../pages/PageSpec.js';
-import { AREA_HEIGHT, BOARD_GRID, boardFields, dataOf, FLAT_PANELS, PANEL_BORDERS, PANEL_WIDTH, sidePanel, wide } from '../board/pages.js';
+import { AREA_HEIGHT, BOARD_GRID, boardFields, dataOf, FLAT_PANELS, PANEL_BORDERS, sidePanel, wide } from '../board/pages.js';
 import type { BoardPage } from '../board/pages.js';
 import { panelColumn } from '../board/panel.js';
 import { M2_PAGE_THEME } from '../theme.js';
@@ -35,7 +35,7 @@ export const CANVAS_HEARING: Hearing = {
 
 /**
  * A parts board (S5, S6): the canvas with its dot grid, the board's own parts laid over it at the artboards' places
- * (a theme's specimen and app cards, a machine's states and its rules), and the right panel (384 px) beside it, which
+ * (a theme's specimen and app cards, a machine's states and its rules), and the right panel (`SIDE_WIDTH`, shutting to its strip) beside it, which
  * grows to the panel's height so a last row of buttons sits at its foot
  */
 export function partsBoardPage(options: PartsBoardOptions): BoardPage {
@@ -66,19 +66,23 @@ export function partsBoardPage(options: PartsBoardOptions): BoardPage {
                         padding: 'none',
                         placement: { height: AREA_HEIGHT },
                         layout: { type: 'adhoc' },
-                        children: {
-                            canvas: {
-                                component: 'viewport',
-                                grid: true,
-                                pannable: false,
-                                theme: { ...BOARD_GRID, ...PANEL_BORDERS },
-                                _label: options.label,
-                                placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
-                                '@id': 'canvas'
-                            },
-                            ...options.board,
-                            ...sidePanel(options.phoneY, panelColumn(options.panel, { placement: { grow: 1 } }))
-                        }
+                        // The canvas and the board's parts lie in the room the panel leaves, which widens while it is shut
+                        children: sidePanel(options.phoneY, panelColumn(options.panel, { placement: { grow: 1 } }), {
+                            data: D,
+                            mainOnPhone: true,
+                            main: {
+                                canvas: {
+                                    component: 'viewport',
+                                    grid: true,
+                                    pannable: false,
+                                    theme: { ...BOARD_GRID, ...PANEL_BORDERS },
+                                    _label: options.label,
+                                    placement: { x: '0px', y: '0px', width: wide('0px', '100%'), bottom: '0px' },
+                                    '@id': 'canvas'
+                                },
+                                ...options.board
+                            }
+                        })
                     }
                 }
             }

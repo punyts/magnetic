@@ -4,7 +4,7 @@ import type { Hearing } from '../../http/raised.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { PageSpec } from '../../pages/PageSpec.js';
 import { ORG_ROLES } from '../../orgs/Orgs.js';
-import { field, narrow, wide, FLAT_PANELS, PANEL_WIDTH } from '../board/pages.js';
+import { field, MID, narrow, wide, FLAT_PANELS, SIDE_STRIP } from '../board/pages.js';
 import { choice } from '../board/words.js';
 import { m2En } from '../texts.js';
 import { M2_PAGE_THEME } from '../theme.js';
@@ -26,6 +26,7 @@ export const FRAME_HEARING: Hearing = {
     ...railHearing('rail'),
     ...railHearing('menu'),
     'railToggle.press': { name: 'railOpen' },
+    'railCollapse.press': { name: 'railCollapse' },
     'menuDrawer.close': { name: 'railClose' },
     'crumbYou.press': { name: 'crumbYou' },
     'crumbData.press': { name: 'crumbData' },
@@ -101,6 +102,28 @@ const LEVEL_WORDS: Readonly<Record<string, string>> = {
 export const FRAME_LEVEL_CODES: readonly string[] = Object.keys(LEVEL_WORDS);
 
 const t = m2En;
+
+/**
+ * Below this width (and on a phone) the rail is not beside the board: the top bar's menu button opens it in the drawer,
+ * so the board keeps room beside its right panel. At or above it the same button hides the rail and shows it again
+ */
+const RAIL_BELOW = '1100px';
+/** `wide` at the rail's width: `below` under `RAIL_BELOW` (and on a phone), `above` from it; `below` must be the smaller */
+const railWide = (below: string, above: string): string => `clamp(${below}, (100vw - ${RAIL_BELOW}) * 1000, ${above})`;
+/** The rail's width where it stands beside the board, 0px where it does not */
+const RAIL_WIDTH = railWide('0px', '240px');
+/** The agent's thread: its height, and the room under the board it takes with the agent box under it (100px from the foot, 12px apart) */
+const THREAD_HEIGHT = 'min(320px, 40vh)';
+const THREAD_ROOM = 'min(432px, calc(40vh + 112px))';
+/**
+ * How far the agent box and its thread keep from the board's right edge: 32px past the page's right panel, which is
+ * 384px above `MID` and 320px below it (`SIDE_WIDTH`), or past its 44px strip while it is shut; 12px on a phone
+ */
+const besidePanel = (shut: boolean): string => wide('12px', shut ? `calc(${SIDE_STRIP} + 32px)` : `clamp(352px, (100vw - ${MID}) * 1000, 416px)`);
+/** Where the agent box sits (56px, 32px in from the board's side and foot), beside the right panel open or shut */
+export const agentAt = (shut: boolean): Json => ({ x: wide('12px', '32px'), right: besidePanel(shut), bottom: wide('24px', '32px'), height: narrow('58px', '56px'), z: 2 });
+/** Where the agent's thread sits, above the agent box */
+export const threadAt = (shut: boolean): Json => ({ x: wide('12px', '32px'), right: besidePanel(shut), bottom: '100px', height: THREAD_HEIGHT, z: 2 });
 const hidden = (name: string): Json => ({ 'own:hidden': `${F}.${name}` });
 
 /**
@@ -120,8 +143,11 @@ const subItem = (id: string, words: string, selected: string, extra: Json = {}):
 
 /** A breadcrumb's link: the muted words of a level above */
 const crumbLink = (id: string, extra: Json): Json => ({ component: 'link', plain: true, tone: 'neutral', theme: { color: { neutral: { base: '{color.text.muted}' } } }, '@id': id, ...extra });
-/** The breadcrumb's last crumb, the level shown: the body's colour, 14px 600 */
-const LAST: Json = { textRole: 'label', theme: { text: { label: { size: '14px' } } } };
+/**
+ * The breadcrumb's last crumb, the level shown: the body's colour, 14px 600. It grows, so it alone takes the squeeze
+ * when the bar is short, on one line with an ellipsis; the crumbs above keep their words
+ */
+const LAST: Json = { textRole: 'label', truncate: 1, placement: { grow: 1 }, theme: { text: { label: { size: '14px' } } } };
 const SEP: Json = { component: 'text', muted: true, _text: '›' };
 
 /** A level's action: 36px, 16px in, 600 13px */
@@ -138,7 +164,7 @@ const PHONE_SQUARE: Json = { color: { neutral: { base: '{color.surface.raised}',
  */
 function crumbNodes(prefix: string): Json {
     const id = (name: string): string => (prefix === '' ? `crumb${name}` : `${prefix}Crumb${name}`);
-    const last: Json = prefix === '' ? LAST : { textRole: 'label', theme: { text: { label: { size: '13px' } } } };
+    const last: Json = prefix === '' ? LAST : { ...LAST, theme: { text: { label: { size: '13px' } } } };
     const link = (name: string, extra: Json): Json => crumbLink(id(name), prefix === '' ? extra : { ...extra, theme: { color: { neutral: { base: '{color.text.muted}' } }, text: { body: { size: '13px' } } } });
     return {
         ...(prefix === '' ? {} : { youOrg: link('YouOrg', { _text: t('m2.frame.crumb.you'), ...hidden('cYouPhone') }), sepYou: { ...SEP, ...hidden('cYouPhone') } }),
@@ -161,7 +187,7 @@ function crumbNodes(prefix: string): Json {
             component: 'panel',
             padding: 'none',
             layout: { type: 'row', gap: 'none', align: 'center' },
-            ...(prefix === '' ? {} : { placement: { grow: 1 } }),
+            placement: { grow: 1 },
             ...hidden('cLevelWords'),
             children: Object.fromEntries(Object.entries(LEVEL_WORDS).map(([code, words]) => [`level_${code}`, { component: 'text', ...last, _text: words, ...hidden(`levelNot_${code}`) }]))
         }
@@ -179,7 +205,10 @@ function topBar(): Json {
             layout: { type: 'row', gap: 'md', align: 'center' },
             children: {
                 logo: { component: 'image', src: LOGO, decorative: true, ratio: '1:1', fit: 'contain', placement: { height: '28px' } },
-                name: { component: 'text', textRole: 'heading', _text: t('m2.frame.title'), theme: { text: { heading: { size: '17px' } } } }
+                name: { component: 'text', textRole: 'heading', _text: t('m2.frame.title'), theme: { text: { heading: { size: '17px' } } } },
+                gap: { component: 'panel', padding: 'none', placement: { grow: 1 }, layout: { type: 'row', gap: 'none' }, children: {} },
+                // Hides the rail and shows it again; below `RAIL_BELOW` it opens the rail in the drawer
+                railCollapse: { component: 'button', variant: 'ghost', tone: 'neutral', size: 'sm', icon: 'layout-sidebar', iconPosition: 'only', _title: t('m2.frame.railToggle'), theme: { color: { neutral: { base: '{color.text.muted}' } } }, '@id': 'railCollapse' }
             }
         },
         // On a phone (artboard Phone) the top row is the logo and the level's name (20px), then search and the profile button
@@ -198,14 +227,31 @@ function topBar(): Json {
         // Search on a phone: 40px, 10px corners, on the raised surface; it opens Find over the breadcrumb's row
         phoneFind: { component: 'button', variant: 'solid', tone: 'neutral', icon: 'search', iconPosition: 'only', _title: t('m2.frame.search'), theme: PHONE_SQUARE, placement: { x: narrow('calc(100vw - 106px)', '-200px'), y: '14px', width: '40px', height: '40px', z: 4 }, '@id': 'phoneFind', ...hidden('atScreen') },
         phoneFindBox: { component: 'searchBox', _label: t('m2.frame.find'), _placeholder: t('m2.frame.findPlaceholder'), theme: { color: { surface: { base: '{color.surface.overlay}' } } }, placement: { x: narrow('16px', '-2000px'), y: '56px', width: narrow('calc(100vw - 32px)', '0px'), height: '32px', z: 5 }, '@id': 'phoneFindBox', ...hidden('findShut') },
-        crumbs: {
+        // The breadcrumb and the level's actions share the bar right of the brand: the actions keep their width, the breadcrumb takes the rest
+        bar: {
             component: 'panel',
             padding: 'none',
-            landmark: 'navigation',
-            _label: t('m2.frame.where'),
-            placement: { x: wide('-2000px', '240px'), y: '0px', width: wide('0px', 'calc(100vw - 900px)'), height: '56px' },
-            layout: { type: 'row', gap: 'md', align: 'center' },
-            children: crumbNodes('')
+            theme: { space: { gap: { lg: '20px' } } },
+            placement: { x: wide('-2000px', '240px'), y: '0px', width: wide('0px', 'calc(100vw - 264px)'), height: '56px' },
+            layout: { type: 'row', gap: 'lg', align: 'center', wrap: false },
+            children: {
+                crumbs: {
+                    component: 'panel',
+                    padding: 'none',
+                    landmark: 'navigation',
+                    _label: t('m2.frame.where'),
+                    placement: { grow: 1 },
+                    layout: { type: 'row', gap: 'md', align: 'center', wrap: false },
+                    children: crumbNodes('')
+                },
+                // The actions sit in the bar itself: a panel here would be a size container, as wide as nothing
+                find: { component: 'searchBox', _label: t('m2.frame.find'), _placeholder: t('m2.frame.findPlaceholder'), theme: { color: { surface: { base: '{color.surface.overlay}' } }, control: { width: { max: railWide('200px', '260px') } } }, '@id': 'find' },
+                preview: { component: 'button', variant: 'outline', tone: 'neutral', _title: t('m2.frame.preview'), theme: ACTION_OUTLINE, '@id': 'preview', ...hidden('noPreview') },
+                newApp: { component: 'button', variant: 'solid', _title: t('m2.frame.newApp'), theme: ACTION, '@id': 'newApp', ...hidden('noNewApp') },
+                publish: { component: 'button', variant: 'solid', _title: t('m2.frame.publish'), theme: ACTION, '@id': 'publish', ...hidden('noPublish') },
+                addLanguage: { component: 'button', variant: 'outline', tone: 'neutral', _title: t('m2.frame.addLanguage'), theme: ACTION_OUTLINE, '@id': 'addLanguage', ...hidden('noAddLanguage') },
+                newDataset: { component: 'button', variant: 'solid', _title: t('m2.frame.newDataset'), theme: ACTION, '@id': 'newDataset', ...hidden('noNewDataset') }
+            }
         },
         // The phone's breadcrumb, the second row: 13px, 6px apart, from You at an org's levels too
         phoneCrumbs: {
@@ -251,21 +297,6 @@ function topBar(): Json {
                     }
                 },
                 publish: { component: 'button', variant: 'solid', _title: t('m2.frame.publish'), theme: { radius: { md: '10px' }, size: { control: { md: '40px' } }, button: { padding: { inline: '14px' }, font: { size: '14px', weight: '600' } } }, '@id': 'phonePublish' }
-            }
-        },
-        actions: {
-            component: 'panel',
-            padding: 'none',
-            theme: { space: { gap: { lg: '20px' } } },
-            placement: { right: narrow('2000px', '24px'), y: '10px', height: '36px' },
-            layout: { type: 'row', gap: 'lg', align: 'center' },
-            children: {
-                find: { component: 'searchBox', _label: t('m2.frame.find'), _placeholder: t('m2.frame.findPlaceholder'), theme: { color: { surface: { base: '{color.surface.overlay}' } }, control: { width: { max: '260px' } } }, '@id': 'find' },
-                preview: { component: 'button', variant: 'outline', tone: 'neutral', _title: t('m2.frame.preview'), theme: ACTION_OUTLINE, '@id': 'preview', ...hidden('noPreview') },
-                newApp: { component: 'button', variant: 'solid', _title: t('m2.frame.newApp'), theme: ACTION, '@id': 'newApp', ...hidden('noNewApp') },
-                publish: { component: 'button', variant: 'solid', _title: t('m2.frame.publish'), theme: ACTION, '@id': 'publish', ...hidden('noPublish') },
-                addLanguage: { component: 'button', variant: 'outline', tone: 'neutral', _title: t('m2.frame.addLanguage'), theme: ACTION_OUTLINE, '@id': 'addLanguage', ...hidden('noAddLanguage') },
-                newDataset: { component: 'button', variant: 'solid', _title: t('m2.frame.newDataset'), theme: ACTION, '@id': 'newDataset', ...hidden('noNewDataset') }
             }
         },
         topEdge: edge('horizontal', { x: '0px', y: narrow('92px', '55px'), right: '0px', height: '1px' })
@@ -406,21 +437,46 @@ function rail(prefix: string, outer: Json): Json {
     };
 }
 
-/** Where the boards are: the current page, an embedded site page the frame's script serves by name, under the top bar and right of the rail */
+/**
+ * Where the boards are, under the top bar: room for the rail where it stands beside the board (none while it is hidden,
+ * below `RAIL_BELOW` and on a phone), then the board, an embedded site page the frame's script serves by name, with
+ * the agent box and its thread over its foot. While the thread is open the board ends above it, so it hides nothing
+ */
 function boardArea(): Json {
     return {
         component: 'panel',
         padding: 'none',
-        placement: { x: wide('0px', '240px'), y: narrow('93px', '56px'), right: '0px', bottom: '0px' },
-        layout: { type: 'column', gap: 'none' },
+        placement: { x: '0px', y: narrow('93px', '56px'), right: '0px', bottom: '0px' },
+        layout: { type: 'row', gap: 'none', align: 'stretch', wrap: false },
         children: {
-            [FRAME_KEYS.board]: { component: 'embeddedApp', live: true, fill: true, _label: t('m2.frame.board.label'), '<-app': `${F}.page`, theme: { embed: { border: 'transparent', radius: '0px', fill: '{color.surface.sunken}' } }, placement: { grow: 1 } }
+            railRoom: { component: 'panel', padding: 'md', theme: { panel: { padding: `0px 0px 0px ${RAIL_WIDTH}` } }, layout: { type: 'column', gap: 'none' }, children: {}, ...hidden('railShut') },
+            main: {
+                component: 'panel',
+                padding: 'none',
+                placement: { grow: 1, height: '100%' },
+                layout: { type: 'adhoc' },
+                children: {
+                    boards: {
+                        component: 'panel',
+                        padding: 'none',
+                        placement: { x: '0px', y: '0px', right: '0px', bottom: '0px' },
+                        layout: { type: 'column', gap: 'none' },
+                        children: {
+                            // While a page loads the embed shows nothing: no label in its middle
+                            [FRAME_KEYS.board]: { component: 'embeddedApp', live: true, fill: true, _label: t('m2.frame.board.label'), '<-app': `${F}.page`, theme: { embed: { border: 'transparent', radius: '0px', fill: '{color.surface.sunken}', label: 'transparent' } }, placement: { grow: 1 } },
+                            threadRoom: { component: 'panel', padding: 'md', theme: { panel: { padding: `${THREAD_ROOM} 0px 0px` } }, layout: { type: 'column', gap: 'none' }, children: {}, ...hidden('noThread') }
+                        }
+                    },
+                    thread: thread(),
+                    agent: agentBox()
+                }
+            }
         }
     };
 }
 
 /** The agent box's chip: on the boards' lavender, 12px 600, 10px in (11px, 8px in on a phone) */
-const CHIP: Json = { color: { neutral: { soft: LAVENDER.fill, base: LAVENDER.on } }, text: { label: { size: wide('11px', '12px'), weight: '600' } }, space: { inset: { md: wide('8px', '10px') } } };
+const CHIP: Json = { color: { neutral: { soft: LAVENDER.fill, base: LAVENDER.on } }, text: { label: { size: wide('11px', '12px'), weight: '600' } }, space: { inset: { md: wide('8px', '10px') } }, chip: { max: railWide('120px', '240px') } };
 
 /** The agent box's ask at one level: the level's placeholder, and a send button of 40px (44px on a phone) with the 18px arrow */
 function ask(code: (typeof ASK_LEVELS)[number]): Json {
@@ -458,7 +514,8 @@ function agentBox(): Json {
         bordered: true,
         elevation: 'raised',
         theme: { panel: { padding: `${narrow('6px', '0px')} ${wide('6px', '8px')} ${narrow('6px', '0px')} 12px`, radius: narrow('16px', '14px'), border: { width: '{border.width.thin}' } }, elevation: { raised: { shadow: '{elevation.overlay.shadow}' } }, space: { gap: { lg: '10px' } } },
-        placement: { x: wide('12px', '272px'), right: wide('12px', `calc(${PANEL_WIDTH} + 32px)`), bottom: wide('24px', '32px'), height: narrow('58px', '56px'), z: 2 },
+        // Its place follows the right panel: magnetic2's client writes `agentAt` when the panel shuts or opens
+        'own:placement': `${F}.agentAt`,
         layout: { type: 'row', gap: 'lg', align: 'center', wrap: false },
         ...hidden('noAgent'),
         children: {
@@ -466,6 +523,7 @@ function agentBox(): Json {
             you: { component: 'chip', _text: t('m2.frame.crumb.you'), theme: CHIP, ...hidden('noScopeYou') },
             // One ask per level, each with the level's placeholder from the document; the level's flag shows its own
             ...Object.fromEntries(ASK_LEVELS.map((code) => [`ask_${code}`, ask(code)])),
+            // The thread's button, only where the rail stands beside the board; narrower a turn sent opens the thread (the frame's script folds that into the flag)
             thread: { component: 'button', variant: 'ghost', size: 'sm', _title: t('m2.frame.thread'), '@id': 'threadOpen', ...hidden('noThreadButton') }
         }
     };
@@ -478,7 +536,7 @@ function thread(): Json {
         padding: 'md',
         elevation: 'overlay',
         theme: { card: { radius: '14px' } },
-        placement: { x: wide('8px', '272px'), right: wide('8px', `calc(${PANEL_WIDTH} + 32px)`), bottom: '100px', height: narrow('50vh', '360px'), z: 2 },
+        'own:placement': `${F}.threadAt`,
         layout: { type: 'column', gap: 'sm' },
         ...hidden('noThread'),
         children: {
@@ -498,14 +556,42 @@ function thread(): Json {
                 key: 'id',
                 '<-records': `${F}.messages`,
                 placement: { grow: 1 },
+                // Each message once, as S15 draws it: the person's on the right on the boards' lavender, the agent's on
+                // the left on the overlay surface, each with its author over its words (the list's own avatar, words and time are dropped)
                 row: {
                     component: 'panel',
                     padding: 'none',
+                    theme: { color: { surface: { base: 'transparent' } } },
                     layout: { type: 'column', gap: 'none' },
                     children: {
-                        author: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.author' },
-                        text: { component: 'text', '<-_text': '$row.text' }
+                        avatar: null,
+                        content: null,
+                        mine: bubble('end', LAVENDER.fill, '$row.notMine'),
+                        theirs: bubble('start', '{color.surface.overlay}', '$row.mine')
                     }
+                }
+            }
+        }
+    };
+}
+
+/** A message of the thread: up to 82% wide at one side, 10px by 14px, 12px corners, 12px under it; its author 11px muted over 13.5px words */
+function bubble(side: 'start' | 'end', fill: string, hiddenBy: string): Json {
+    return {
+        component: 'panel',
+        padding: 'md',
+        theme: { panel: { padding: side === 'end' ? '0px 0px 12px 18%' : '0px 18% 12px 0px' }, color: { surface: { base: 'transparent' } } },
+        layout: { type: 'column', gap: 'none', align: side },
+        '<-hidden': hiddenBy,
+        children: {
+            words: {
+                component: 'panel',
+                padding: 'md',
+                theme: { panel: { padding: '10px 14px', radius: '12px' }, space: { gap: { sm: '2px' } }, color: { surface: { base: fill } } },
+                layout: { type: 'column', gap: 'sm' },
+                children: {
+                    author: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.author', theme: { text: { caption: { size: '11px' } } } },
+                    text: { component: 'text', '<-_text': '$row.text', theme: { text: { body: { size: '13.5px', leading: '1.48' } } } }
                 }
             }
         }
@@ -515,7 +601,7 @@ function thread(): Json {
 /**
  * The frame around every page of magnetic2 (docs/design/magnetic-boards.md), placed as the artboards place it at
  * 1440 by 900: the top bar (56px), the rail (240px), the board area where the current page is mounted (its right
- * panel, 384px, is the page's own), the agent box and its thread, and a notice. Below 760px the rail is a drawer the
+ * panel is the page's own, and the agent box keeps beside it open or shut), the agent box and its thread, and a notice. Below 760px the rail is a drawer the
  * top bar's menu button opens, the breadcrumb is a second row and the agent box spans the foot. Its script is
  * magnetic2's core (src/magnetic2/client.ts), which writes `$.data.frame` from the server's frame data
  * (src/magnetic2/frame/frameData.ts): names, codes and flags; every word is here
@@ -573,7 +659,9 @@ export const FRAME: PageSpec = pageSpec({
             noScopeYou: true,
             noThreadButton: false,
             noThread: true,
-            noNotice: true
+            noNotice: true,
+            railShut: false,
+            panelShut: false
         }
     },
     models: {
@@ -618,7 +706,11 @@ export const FRAME: PageSpec = pageSpec({
             field('noThreadButton', 'boolean', true),
             field('noThread', 'boolean', true),
             field('noNotice', 'boolean', true),
-            field('railOpen', 'boolean', false)
+            field('railOpen', 'boolean', false),
+            field('railShut', 'boolean', false),
+            field('panelShut', 'boolean', false),
+            field('agentAt', 'object', agentAt(false)),
+            field('threadAt', 'object', threadAt(false))
         ]
     },
     definition: () => ({
@@ -638,14 +730,12 @@ export const FRAME: PageSpec = pageSpec({
                     children: {
                         area: boardArea(),
                         ...topBar(),
-                        rail: rail('rail', { placement: { x: wide('-240px', '0px'), y: '56px', width: '239px', bottom: '0px' } }),
-                        railEdge: edge('vertical', { x: wide('-240px', '239px'), y: '56px', width: '1px', bottom: '0px' }),
+                        rail: rail('rail', { placement: { x: railWide('-240px', '0px'), y: '56px', width: '239px', bottom: '0px' }, ...hidden('railShut') }),
+                        railEdge: edge('vertical', { x: railWide('-240px', '239px'), y: '56px', width: '1px', bottom: '0px' }, hidden('railShut')),
                         // Below 760px the rail is off the screen: a menu button opens the same rail in a drawer
                         // On a phone the profile button (40px, the person's initials on lavender) opens the rail in a drawer
                         railToggle: { component: 'button', variant: 'solid', '<-_title': `${F}.person.initials`, theme: PROFILE_BUTTON, placement: { x: narrow('calc(100vw - 56px)', '-200px'), y: '14px', width: '40px', height: '40px', z: 4 }, '@id': 'railToggle', ...hidden('atScreen') },
                         menu: { component: 'drawer', side: 'start', _title: t('m2.frame.menu'), '<-open': `${F}.railOpen`, body: rail('menu', {}), '@id': 'menuDrawer' },
-                        thread: thread(),
-                        agent: agentBox(),
                         notice: { component: 'alert', tone: 'danger', dismissible: true, '<-_text': `${F}.notice`, placement: { center: 'x', y: '64px', width: narrow('calc(100vw - 24px)', '480px'), z: 3 }, '@id': 'notice', ...hidden('noNotice') }
                     }
                 }

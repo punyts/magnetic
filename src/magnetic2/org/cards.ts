@@ -172,6 +172,7 @@ export function orgCard(input: OrgCardInput): Json {
         notTitled: !titled,
         ownSpace,
         notOwnSpace: !ownSpace,
+        noName: titled || ownSpace,
         sw1: swatches[0] ?? 'transparent',
         sw2: swatches[1] ?? 'transparent',
         sw3: swatches[2] ?? 'transparent',
@@ -217,15 +218,16 @@ export function lineOf(base: string, look: Look, pieces: readonly (readonly Unit
 /** A card's name: data, its type's words (a branch), or the own space's words (an org with no name) */
 export function nameOf(base: string, look: Look, codes: readonly OrgCardType[] = TITLED_TYPES): Json {
     const text = { textRole: 'body', theme: textTheme(look) };
-    if (codes.length === 0) return { component: 'text', ...text, '<-_text': `${base}.title` };
+    if (codes.length === 0) return ownOr(base, `${base}.title`, text);
     return {
         component: 'panel',
         padding: 'none',
         theme: clear(textTheme(look)),
         layout: { type: 'row', gap: 'none', align: 'center' },
         children: {
-            name: { component: 'text', ...text, '<-_text': `${base}.title`, '<-hidden': `${base}.titled` },
-            type: { ...typeWords(base, text, codes), '<-hidden': `${base}.notTitled` }
+            name: { component: 'text', ...text, '<-_text': `${base}.title`, '<-hidden': `${base}.noName` },
+            type: { ...typeWords(base, text, codes), '<-hidden': `${base}.notTitled` },
+            own: { component: 'text', ...text, _text: m2En('m2.frame.ownSpace'), '<-hidden': `${base}.notOwnSpace` }
         }
     };
 }
@@ -360,5 +362,34 @@ function noteOf(base: string): Json {
 /** An empty selection: every field a card's record has, the model's default */
 export function emptySelection(): Json {
     return { ...orgCard({ id: '', parent: '', look: 'leaf', type: 'org', title: '' }), href: '', noHref: true, usedBy: '', noUsedBy: true, uses: 0, usesOne: false, usesMany: true, notShared: true };
+}
+
+/**
+ * Data's selection when no card is selected (S9), and the details every card of Data starts from: each part of the
+ * selected card's panel hidden (its fields, who may change it, the changes waiting, its records, its calls)
+ */
+export function emptyDataSelection(): Json {
+    return {
+        ...emptySelection(),
+        kindNot_org: true, kindNot_branch: true, kindNot_model: true, kindNot_dataset: true, kindNot_connection: true,
+        noLine: true,
+        model: '',
+        fields: [],
+        noFields: true,
+        moreFields: 0,
+        noMoreFields: true,
+        rightsNot_write: true, rightsNot_request: true,
+        requestDays: 0,
+        noRights: true,
+        waiting: [],
+        noWaiting: true,
+        hasWaiting: true,
+        records: [],
+        columns: {},
+        noRecords: true,
+        calls: [],
+        noCalls: true,
+        reviewsHref: ''
+    };
 }
 

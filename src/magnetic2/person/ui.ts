@@ -2,7 +2,7 @@ import { hearingIds } from '../../http/raised.js';
 import type { Hearing } from '../../http/raised.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations, PageSpec } from '../../pages/PageSpec.js';
-import { AREA_HEIGHT, dataOf, FLAT_PANELS, narrow, PANEL_WIDTH, sidePanel, wide } from '../board/pages.js';
+import { AREA_HEIGHT, dataOf, field, FLAT_PANELS, narrow, sideFields, sidePanel, wide } from '../board/pages.js';
 import { m2En } from '../texts.js';
 import { M2_PAGE_THEME } from '../theme.js';
 import type { M2PageInfo } from '../urls.js';
@@ -42,7 +42,7 @@ export function plainPage(options: PlainPageOptions): { spec: PageSpec; hearing:
         required: hearingIds(options.hearing),
         keys: ['main', 'side'],
         ...(options.sample !== undefined && { sample: { [D]: options.sample } }),
-        models: { [model]: options.fields },
+        models: { [model]: [...options.fields, field('onPhone', 'boolean', false), ...sideFields()] },
         definition: () => ({
             title: options.title,
             data: { [options.info.level]: { model, scope: 'person' } },
@@ -58,23 +58,28 @@ export function plainPage(options: PlainPageOptions): { spec: PageSpec; hearing:
                         placement: { height: AREA_HEIGHT },
                         layout: { type: 'adhoc' },
                         children: {
-                            main: {
-                                component: 'panel',
-                                padding: 'md',
-                                elevation: 'raised',
-                                theme: {
-                                    color: { surface: { raised: '{color.surface.sunken}', base: '{color.surface.sunken}' } },
-                                    elevation: { raised: { shadow: 'none' } },
-                                    panel: { padding: `24px ${wide('16px', '32px')}`, radius: '0px', border: { width: '0px' } },
-                                    space: { gap: { md: '0px' } }
-                                },
-                                // It scrolls by itself, so the side panel below it on a phone never covers its parts
-                                scroll: true,
-                                placement: { x: '0px', y: '0px', width: narrow('100%', `calc(100% - ${PANEL_WIDTH})`), bottom: narrow('55%', '0px') },
-                                layout: { type: 'column', gap: 'md' },
-                                children: options.main
-                            },
-                            ...sidePanel('45%', panelBody(options.side))
+                            ...sidePanel('45%', panelBody(options.side), {
+                                data: D,
+                                mainOnPhone: true,
+                                main: {
+                                    main: {
+                                        component: 'panel',
+                                        padding: 'md',
+                                        elevation: 'raised',
+                                        theme: {
+                                            color: { surface: { raised: '{color.surface.sunken}', base: '{color.surface.sunken}' } },
+                                            elevation: { raised: { shadow: 'none' } },
+                                            panel: { padding: `24px ${wide('16px', '32px')}`, radius: '0px', border: { width: '0px' } },
+                                            space: { gap: { md: '0px' } }
+                                        },
+                                        // It scrolls by itself, so the side panel below it on a phone never covers its parts
+                                        scroll: true,
+                                        placement: { x: '0px', y: '0px', width: '100%', bottom: narrow('55%', '0px') },
+                                        layout: { type: 'column', gap: 'md' },
+                                        children: options.main
+                                    }
+                                }
+                            })
                         }
                     }
                 }

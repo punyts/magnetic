@@ -4,7 +4,7 @@ import { hiddenBy } from '../../pages/own.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations } from '../../pages/PageSpec.js';
 import { boxTheme, fieldTheme, foot, heading, SPACER, top } from '../app/look.js';
-import { AREA_HEIGHT, field, FLAT_PANELS, narrow, PANEL_BORDERS, PANEL_WIDTH, sidePanel, wide } from '../board/pages.js';
+import { AREA_HEIGHT, field, FLAT_PANELS, narrow, PANEL_BORDERS, sideFields, sidePanel, wide } from '../board/pages.js';
 import { kicker, panelColumn } from '../board/panel.js';
 import { saveBar, saveBarField, saveBarHearing } from '../board/saveBar.js';
 import { choice, coded, countWord } from '../board/words.js';
@@ -62,6 +62,8 @@ const MODEL: ModelOperations = [
     field('rows', 'array', []),
     field('hasRows', 'boolean', false),
     field('noRows', 'boolean', true),
+    field('hasTexts', 'boolean', true),
+    field('notFilteredOut', 'boolean', true),
     field('languages', 'array', []),
     field('noLanguages', 'boolean', true),
     field('hasLanguages', 'boolean', false),
@@ -212,7 +214,7 @@ function filters(): Json {
         },
         '8px',
         // On a phone the chips wrap to a second line, and a third (a long app name) scrolls inside the two
-        { scroll: true, placement: { x: wide('16px', '32px'), y: narrow('14px', '20px'), width: wide('calc(100% - 32px)', 'calc(100% - 64px)'), height: narrow('70px', '36px') }, layout: { type: 'row', gap: 'sm', align: 'center', wrap: true } }
+        { scroll: true, placement: { x: wide('16px', '32px'), y: narrow('14px', '20px'), width: narrow('calc(100% - 32px)', 'calc(100% - 64px)'), height: narrow('70px', '36px') }, layout: { type: 'row', gap: 'sm', align: 'center', wrap: true } }
     );
 }
 
@@ -305,10 +307,15 @@ function tableRow(): Json {
     };
 }
 
-/** A column's heading: words, then " · " and a second part */
+/**
+ * A column's heading on one line: words, then " · " and a second part. It is as wide as its words up to the column's
+ * width; past that the first part (the language's name) ends in an ellipsis
+ */
 function headCell(n: number, children: Json): Json {
-    return { ...line(children), placement: { x: deskOnly(COLUMN_X[n] as string), y: '12px', width: COLUMN_WIDTH } };
+    return { ...line(children), placement: { x: deskOnly(COLUMN_X[n] as string), y: '12px', maxWidth: COLUMN_WIDTH } };
 }
+/** A heading's first part: a name that gives way, cut to one line */
+const headName = (path: string): Json => text(path, { textRole: 'caption', caps: true, muted: true, truncate: 1, placement: { grow: 1 } });
 
 /** The table (S7): a card 14px round with the column headings, then a row a text (55px), the selected one violet */
 function table(): Json {
@@ -319,7 +326,7 @@ function table(): Json {
         bordered: true,
         elevation: 'raised',
         theme: { ...PANEL_BORDERS, panel: { radius: '14px', border: { width: '{border.width.thin}' } }, elevation: { raised: { shadow: 'none' } }, color: { surface: { base: 'transparent' } } },
-        placement: { x: wide('16px', '32px'), y: narrow('94px', '68px'), width: wide('calc(100% - 32px)', 'calc(100% - 64px)'), bottom: wide('0px', '112px') },
+        placement: { x: wide('16px', '32px'), y: narrow('94px', '68px'), width: narrow('calc(100% - 32px)', 'calc(100% - 64px)'), bottom: wide('0px', '112px') },
         layout: { type: 'adhoc', clip: true },
         children: {
             head: {
@@ -330,11 +337,11 @@ function table(): Json {
                 layout: { type: 'adhoc', clip: true },
                 children: {
                     text: { ...words(t('m2.locale.column.text'), { textRole: 'caption', caps: true, muted: true }), placement: { x: COLUMN_X[0], y: '12px' } },
-                    source: headCell(1, { name: text(`${D}.sourceName`, { textRole: 'caption', caps: true, muted: true }), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), source: words(t('m2.locale.source'), { textRole: 'caption', caps: true, muted: true }) }),
-                    lang1: { ...headCell(2, { name: text(`${D}.lang1.name`, { textRole: 'caption', caps: true, muted: true }), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), percent: { ...percent('lang1'), theme: { space: { gap: { sm: '0px' } } } } }), ...hiddenBy(`${D}.noLang1`) },
+                    source: headCell(1, { name: headName(`${D}.sourceName`), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), source: words(t('m2.locale.source'), { textRole: 'caption', caps: true, muted: true }) }),
+                    lang1: { ...headCell(2, { name: headName(`${D}.lang1.name`), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), percent: { ...percent('lang1'), theme: { space: { gap: { sm: '0px' } } } } }), ...hiddenBy(`${D}.noLang1`) },
                     // On a phone the first language's heading sits over the missing tags
                     phoneLang: { ...line({ name: text(`${D}.lang1.name`, { textRole: 'caption', caps: true, muted: true }), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), percent: percent('lang1') }), placement: { x: phoneOnly('calc(100% - 132px)'), y: '12px', width: '118px' }, ...hiddenBy(`${D}.noLang1`) },
-                    lang2: { ...headCell(3, { name: text(`${D}.lang2.name`, { textRole: 'caption', caps: true, muted: true }), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), percent: { ...percent('lang2'), theme: { space: { gap: { sm: '0px' } } } } }), ...hiddenBy(`${D}.noLang2`) }
+                    lang2: { ...headCell(3, { name: headName(`${D}.lang2.name`), dot: words(t('m2.locale.dot'), { textRole: 'caption', muted: true }), percent: { ...percent('lang2'), theme: { space: { gap: { sm: '0px' } } } } }), ...hiddenBy(`${D}.noLang2`) }
                 }
             },
             list: {
@@ -345,10 +352,13 @@ function table(): Json {
                 theme: { recordlist: { row: ROW_HEIGHT }, space: { inset: { md: '0px' } }, color: { surface: { sunken: '{color.accent.soft}' } }, text: { body: { size: '13px', leading: '1.3077' } } },
                 '<-items': `${D}.rows`,
                 '<-selected': `${D}.selected`,
-                _empty: t('m2.locale.noRows'),
+                _empty: '',
                 row: tableRow(),
                 '@id': 'texts'
-            }
+            },
+            // What an empty table says: no texts at all yet, or none that the filters let through
+            noTexts: { ...words(t('m2.locale.noTexts'), { muted: true }), placement: { x: '16px', y: '54px', right: '16px' }, ...hiddenBy(`${D}.hasTexts`) },
+            noMatch: { ...words(t('m2.locale.noRows'), { muted: true }), placement: { x: '16px', y: '54px', right: '16px' }, ...hiddenBy(`${D}.notFilteredOut`) }
         }
     };
 }
@@ -527,7 +537,7 @@ export const LOCALE_SPEC = pageSpec({
     required: hearingIds(LOCALE_HEARING),
     keys: ['main', 'side'],
     sample: { [D]: SAMPLE },
-    models: { [INFO.name]: [...MODEL, saveBarField()] },
+    models: { [INFO.name]: [...MODEL, saveBarField(), field('onPhone', 'boolean', false), ...sideFields()] },
     definition: () => ({
         title: `Magnetic 2: ${t('m2.locale.locale.title')}`,
         data: { locale: { model: INFO.name, scope: 'person' } },
@@ -543,16 +553,21 @@ export const LOCALE_SPEC = pageSpec({
                     placement: { height: AREA_HEIGHT },
                     layout: { type: 'adhoc' },
                     children: {
-                        main: {
-                            component: 'panel',
-                            padding: 'none',
-                            elevation: 'flat',
-                            theme: { color: { surface: { base: '{color.surface.sunken}' } } },
-                            placement: { x: '0px', y: '0px', width: narrow('100%', `calc(100% - ${PANEL_WIDTH})`), height: wide('55%', '100%') },
-                            layout: { type: 'adhoc' },
-                            children: { filters: filters(), texts: table() }
-                        },
-                        ...sidePanel('55%', panel())
+                        ...sidePanel('55%', panel(), {
+                            data: D,
+                            mainOnPhone: true,
+                            main: {
+                                main: {
+                                    component: 'panel',
+                                    padding: 'none',
+                                    elevation: 'flat',
+                                    theme: { color: { surface: { base: '{color.surface.sunken}' } } },
+                                    placement: { x: '0px', y: '0px', width: '100%', height: wide('55%', '100%') },
+                                    layout: { type: 'adhoc' },
+                                    children: { filters: filters(), texts: table() }
+                                }
+                            }
+                        })
                     }
                 }
             }

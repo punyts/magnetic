@@ -26,7 +26,7 @@ test.describe("magnetic2's org board, New app and Data", () => {
         await expect(page.getByText('Make an app')).toBeVisible();
 
         // Act
-        // The app's name is the first words of what it should do
+        // The app's title is the first words of what it should do
         await page.getByLabel('What should it do?').fill(name);
         await page.getByText('Side menu').click();
         await page.getByRole('button', { name: 'By hand' }).click();
@@ -35,7 +35,7 @@ test.describe("magnetic2's org board, New app and Data", () => {
         await expect(page).toHaveURL(/\/m2\/orgs\/me\/apps\/[^/?]+$/);
         const appId = new URL(page.url()).pathname.split('/').pop() as string;
         await page.goto(`/m2/orgs/me?sel=app:${appId}`);
-        await expect(page.getByRole('heading', { name: name.toLowerCase().replace(' ', '-') }).filter({ visible: true }).first()).toBeVisible();
+        await expect(page.getByRole('heading', { name }).filter({ visible: true }).first()).toBeVisible();
         await page.getByRole('button', { name: 'Open', exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`/m2/orgs/me/apps/${appId}$`));
     });

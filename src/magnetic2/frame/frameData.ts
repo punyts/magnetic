@@ -331,8 +331,6 @@ export async function frameOf(context: M2Context, user: User, found: Extract<M2F
         scope,
         ask: '',
         askOff: !hasApp && where.key !== 'newApp',
-        streaming: false,
-        messages: [],
         notice: '',
         noMeter: meter === undefined,
         noResets: meter === undefined || meter['resets'] === '',
@@ -347,9 +345,16 @@ export async function frameOf(context: M2Context, user: User, found: Extract<M2F
         noScopeYou: scope !== '',
         noThreadButton: !hasApp || where.query['agent'] === 'thread',
         noThread: where.query['agent'] !== 'thread',
-        noNotice: true
+        noNotice: true,
+        // Whether the person hid the rail beside the board, kept in their preferences
+        railShut: look.railShut === true,
+        // Whether the person shut the right panel beside the boards to its strip, kept in their preferences
+        panelShut: look.panelShut === true
     };
 }
+
+/** The browser tab's title of a place: the level's name and Magnetic */
+export const tabTitleOf = (where: M2Where): string => `${where.title} · Magnetic`;
 
 /** The address a signed-out person is sent to sign in from */
 export function signInFor(request: IncomingMessage): string {

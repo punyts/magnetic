@@ -4,7 +4,7 @@
  * selected, and its details as the server gave them; no words, layout or styling
  */
 export const BOARD_JS = String.raw`const D = page.data;
-let board = { nodes: [], links: [], list: [], details: {} };
+let board = { nodes: [], links: [], list: [], details: {}, empty: undefined };
 let loadedFor = null;
 /** The id a card's report names: the record's id, or the key itself */
 const idOf = (payload) => (typeof payload === 'string' ? payload : payload && typeof payload === 'object' ? (payload.id || payload.key || '') : '');
@@ -29,7 +29,8 @@ function showSelection(id) {
     page.write(D + '.nodes', board.nodes.map(mark));
     page.write(D + '.list', board.list.map(mark));
     page.write(D + '.selected', id);
-    page.write(D + '.selection', id === '' ? {} : board.details[id]);
+    // No card: the board's empty selection (every part of a card's panel hidden), when it has one
+    page.write(D + '.selection', id === '' ? board.empty || {} : board.details[id]);
     page.write(D + '.noSelection', id === '' || id === 'org');
 }
 /** Where a card opens, if anywhere */

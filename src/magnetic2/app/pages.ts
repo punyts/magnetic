@@ -3,7 +3,7 @@ import { hearingIds } from '../../http/raised.js';
 import { hiddenBy } from '../../pages/own.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations, PageSpec } from '../../pages/PageSpec.js';
-import { AREA_HEIGHT, boardPage, dataOf, field, FLAT_PANELS, narrow, PANEL_BORDERS, PANEL_WIDTH, phoneList, sidePanel, wide } from '../board/pages.js';
+import { AREA_HEIGHT, boardCanvas, boardPage, dataOf, field, FLAT_PANELS, narrow, PANEL_BORDERS, phoneList, sideFields, sidePanel, wide } from '../board/pages.js';
 import { action, actions, kicker, panelColumn, row, section, title, words } from '../board/panel.js';
 import { choice, choiceFlags, countWord } from '../board/words.js';
 import { m2PageScript } from '../client.js';
@@ -62,7 +62,7 @@ function withAppCards(definition: Json, card: Json, D: string, changed?: string)
     const copy = JSON.parse(JSON.stringify(definition)) as Json;
     const stage = ((copy['home'] as Json)['children'] as Json)['stage'] as Json;
     const children = stage['children'] as Json;
-    const canvas = children['canvas'] as Json;
+    const canvas = boardCanvas(children);
     canvas['content'] = canvasContent(canvas['content'] as Json, D, changed);
     const list = children['cards'] as Json;
     children['cards'] = { ...phoneList(D, card, list['placement'] as Json), theme: list['theme'] };
@@ -462,92 +462,98 @@ export function screenPage(): M2Page {
                     padding: 'none',
                     placement: { height: AREA_HEIGHT },
                     layout: { type: 'adhoc' },
-                    children: {
-                        strip: {
-                            component: 'list',
-                            key: 'id',
-                            fit: true,
-                            selectable: 'single',
-                            '<-items': `${D}.strip`,
-                            theme: { recordlist: { row: '72px' }, space: { inset: { md: '0px' } }, ...PANEL_BORDERS },
-                            placement: { x: off('16px'), y: '56px', width: '80px', bottom: '0px' },
-                            row: { component: 'panel', padding: 'none', layout: { type: 'column', gap: 'none' }, children: { picked: stripCard(true), other: stripCard(false) } },
-                            '@id': 'strip'
-                        },
-                        tools: {
-                            component: 'panel',
-                            padding: 'none',
-                            placement: { x: wide('24px', '120px'), y: wide('0px', '12px'), width: 'min(calc(100% - 48px), 560px)', height: wide('28px', '32px') },
-                            theme: { space: { gap: { sm: '8px' } } },
-                            layout: { type: 'row', gap: 'sm', align: 'center' },
-                            children: {
-                                device: segmented('device', t('m2.app.screen.device'), { desktop: t('m2.app.screen.desktop'), phone: t('m2.app.screen.phone') }, `${D}.device`),
-                                mode: segmented('mode', t('m2.app.screen.mode'), { light: t('m2.app.screen.light'), dark: t('m2.app.screen.dark') }, `${D}.mode`),
-                                space: { component: 'panel', padding: 'none', placement: { grow: 1 } },
-                                lang: {
-                                    component: 'selectField',
-                                    _label: t('m2.app.screen.language'),
-                                    titlePosition: 'hidden',
-                                    variant: 'ghost',
-                                    optionValue: 'code',
-                                    optionLabel: 'name',
-                                    '<-options': `${D}.languages`,
-                                    '<-value': `${D}.lang`,
-                                    '@id': 'lang',
-                                    textAlign: 'end',
-                                    theme: { field: { font: { size: '12px', color: '{color.text.muted}' } }, color: { surface: { base: 'transparent' } }, size: { control: { md: '32px' } }, control: { padding: { inline: '0px' } } }
-                                }
-                            }
-                        },
-                        preview: {
-                            component: 'embeddedApp',
-                            _label: t('m2.app.screen.preview'),
-                            fill: true,
-                            '<-app': `${D}.previewApp`,
-                            '<-appScreen': `${D}.previewScreen`,
-                            ...hiddenBy(`${D}.phone`),
-                            theme: { embed: { border: 'transparent', radius: '12px', fill: '#f4f1ea' }, ...PANEL_BORDERS },
-                            placement: { x: wide('24px', '120px'), y: wide('28px', '56px'), width: 'min(calc(100% - 48px), 560px)', height: wide('380px', '640px') }
-                        },
-                        phonePreview: {
-                            component: 'embeddedApp',
-                            _label: t('m2.app.screen.preview'),
-                            fill: true,
-                            '<-app': `${D}.previewApp`,
-                            '<-appScreen': `${D}.previewScreen`,
-                            ...hiddenBy(`${D}.desktop`),
-                            theme: { embed: { border: 'transparent', radius: '12px', fill: '#f4f1ea' }, ...PANEL_BORDERS },
-                            placement: { x: wide('24px', '212px'), y: wide('28px', '56px'), width: 'min(calc(100% - 48px), 375px)', height: wide('380px', '640px') }
-                        },
-                        goes: {
-                            component: 'list',
-                            key: 'id',
-                            fit: true,
-                            selectable: 'single',
-                            '<-items': `${D}.goes`,
-                            theme: { recordlist: { row: '120px' }, space: { inset: { md: '0px' } }, ...PANEL_BORDERS },
-                            placement: { x: off('676px'), y: '148px', width: '124px', bottom: '0px' },
-                            row: {
+                    // The parts beside the panel lie in the room it leaves, which widens while it is shut
+                    children: sidePanel('432px', side, {
+                        data: D,
+                        mainOnPhone: true,
+                        main: {
+                            strip: {
+                                component: 'list',
+                                key: 'id',
+                                fit: true,
+                                selectable: 'single',
+                                '<-items': `${D}.strip`,
+                                theme: { recordlist: { row: '72px' }, space: { inset: { md: '0px' } }, ...PANEL_BORDERS },
+                                placement: { x: off('16px'), y: '56px', width: '80px', bottom: '0px' },
+                                row: { component: 'panel', padding: 'none', layout: { type: 'column', gap: 'none' }, children: { picked: stripCard(true), other: stripCard(false) } },
+                                '@id': 'strip'
+                            },
+                            tools: {
                                 component: 'panel',
                                 padding: 'none',
-                                layout: { type: 'adhoc' },
+                                placement: { x: wide('24px', '120px'), y: wide('0px', '12px'), width: 'min(calc(100% - 48px), 560px)', height: wide('28px', '32px') },
+                                theme: { space: { gap: { sm: '8px' } } },
+                                layout: { type: 'row', gap: 'sm', align: 'center' },
                                 children: {
-                                    arrow: { ...GOES_ARROW, placement: { x: '0px', y: '24px', width: '39px', height: '8px' } },
-                                    card: {
-                                        component: 'panel',
-                                        elevation: 'raised',
-                                        bordered: true,
-                                        placement: { x: '36px', y: '0px', width: '88px', height: '56px' },
-                                        theme: { elevation: { raised: { shadow: 'none' } }, panel: { padding: '6px 14px', radius: '12px', border: { width: '1px' } }, text: { label: { size: '13px', weight: '700', leading: '1.3077' }, caption: { leading: '1.4167' } } },
-                                        layout: { type: 'column', gap: 'none' },
-                                        children: { space: SPACER, title: { component: 'text', textRole: 'label', '<-_text': '$row.title' }, note: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.note' }, end: SPACER }
+                                    device: segmented('device', t('m2.app.screen.device'), { desktop: t('m2.app.screen.desktop'), phone: t('m2.app.screen.phone') }, `${D}.device`),
+                                    mode: segmented('mode', t('m2.app.screen.mode'), { light: t('m2.app.screen.light'), dark: t('m2.app.screen.dark') }, `${D}.mode`),
+                                    space: { component: 'panel', padding: 'none', placement: { grow: 1 } },
+                                    lang: {
+                                        component: 'selectField',
+                                        _label: t('m2.app.screen.language'),
+                                        titlePosition: 'hidden',
+                                        variant: 'ghost',
+                                        optionValue: 'code',
+                                        optionLabel: 'name',
+                                        '<-options': `${D}.languages`,
+                                        '<-value': `${D}.lang`,
+                                        '@id': 'lang',
+                                        textAlign: 'end',
+                                        theme: { field: { font: { size: '12px', color: '{color.text.muted}' } }, color: { surface: { base: 'transparent' } }, size: { control: { md: '32px' } }, control: { padding: { inline: '0px' } } }
                                     }
                                 }
                             },
-                            '@id': 'goes'
-                        },
-                        ...sidePanel('432px', side)
-                    }
+                            preview: {
+                                component: 'embeddedApp',
+                                _label: t('m2.app.screen.preview'),
+                                fill: true,
+                                '<-app': `${D}.previewApp`,
+                                '<-appScreen': `${D}.previewScreen`,
+                                '<-active': `${D}.showDesktop`,
+                                ...hiddenBy(`${D}.phone`),
+                                theme: { embed: { border: 'transparent', radius: '12px', fill: '#f4f1ea' }, ...PANEL_BORDERS },
+                                placement: { x: wide('24px', '120px'), y: wide('28px', '56px'), width: 'min(calc(100% - 48px), 560px)', height: wide('380px', '640px') }
+                            },
+                            phonePreview: {
+                                component: 'embeddedApp',
+                                _label: t('m2.app.screen.preview'),
+                                fill: true,
+                                '<-app': `${D}.previewApp`,
+                                '<-appScreen': `${D}.previewScreen`,
+                                '<-active': `${D}.showPhone`,
+                                ...hiddenBy(`${D}.desktop`),
+                                theme: { embed: { border: 'transparent', radius: '12px', fill: '#f4f1ea' }, ...PANEL_BORDERS },
+                                placement: { x: wide('24px', '212px'), y: wide('28px', '56px'), width: 'min(calc(100% - 48px), 375px)', height: wide('380px', '640px') }
+                            },
+                            goes: {
+                                component: 'list',
+                                key: 'id',
+                                fit: true,
+                                selectable: 'single',
+                                '<-items': `${D}.goes`,
+                                theme: { recordlist: { row: '120px' }, space: { inset: { md: '0px' } }, ...PANEL_BORDERS },
+                                placement: { x: off('676px'), y: '148px', width: '124px', bottom: '0px' },
+                                row: {
+                                    component: 'panel',
+                                    padding: 'none',
+                                    layout: { type: 'adhoc' },
+                                    children: {
+                                        arrow: { ...GOES_ARROW, placement: { x: '0px', y: '24px', width: '39px', height: '8px' } },
+                                        card: {
+                                            component: 'panel',
+                                            elevation: 'raised',
+                                            bordered: true,
+                                            placement: { x: '36px', y: '0px', width: '88px', height: '56px' },
+                                            theme: { elevation: { raised: { shadow: 'none' } }, panel: { padding: '6px 14px', radius: '12px', border: { width: '1px' } }, text: { label: { size: '13px', weight: '700', leading: '1.3077' }, caption: { leading: '1.4167' } } },
+                                            layout: { type: 'column', gap: 'none' },
+                                            children: { space: SPACER, title: { component: 'text', textRole: 'label', '<-_text': '$row.title' }, note: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.note' }, end: SPACER }
+                                        }
+                                    }
+                                },
+                                '@id': 'goes'
+                            },
+                        }
+                    })
                 }
             }
         }
@@ -583,6 +589,8 @@ export function screenPage(): M2Page {
         field('device', 'string', 'desktop'),
         field('desktop', 'boolean', true),
         field('phone', 'boolean', false),
+        field('showDesktop', 'boolean', true),
+        field('showPhone', 'boolean', false),
         field('mode', 'string', 'light'),
         field('languages', 'object', {}),
         field('lang', 'string', ''),
@@ -620,7 +628,7 @@ export function screenPage(): M2Page {
         theme: M2_PAGE_THEME,
         required: hearingIds(hearing),
         keys: ['side', 'preview'],
-        models: { [model]: fields },
+        models: { [model]: [...fields, field('onPhone', 'boolean', false), ...sideFields()] },
         definition
     });
     return { spec, hearing, script: m2PageScript(info.name, SCREEN_SCRIPT) };
@@ -782,10 +790,11 @@ export function settingsPage(): M2Page {
                     padding: 'none',
                     placement: { height: narrow('1560px', AREA_HEIGHT) },
                     layout: { type: 'adhoc' },
-                    children: {
-                        main: { component: 'panel', padding: 'none', placement: { x: '0px', y: '0px', right: wide('0px', PANEL_WIDTH), height: narrow('1000px', '100%') }, layout: { type: 'column', gap: 'none' }, children: { body: main } },
-                        ...sidePanel('1000px', share)
-                    }
+                    children: sidePanel('1000px', share, {
+                        data: D,
+                        mainOnPhone: true,
+                        main: { main: { component: 'panel', padding: 'none', placement: { x: '0px', y: '0px', width: '100%', height: narrow('1000px', '100%') }, layout: { type: 'column', gap: 'none' }, children: { body: main } } }
+                    })
                 }
             }
         }
@@ -840,7 +849,7 @@ export function settingsPage(): M2Page {
         theme: M2_PAGE_THEME,
         required: hearingIds(hearing),
         keys: ['main', 'side'],
-        models: { [model]: fields },
+        models: { [model]: [...fields, field('onPhone', 'boolean', false), ...sideFields()] },
         definition
     });
     return { spec, hearing, script: m2PageScript(info.name, SETTINGS_SCRIPT) };

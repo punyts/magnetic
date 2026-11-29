@@ -131,6 +131,7 @@ async function load() {
     writeAll(shown.record);
     page.write(D + '.selected', shown.node);
     showEdits();
+    page.markPreview(shown.node);
     const screenTitle = shown.record.title || '';
     page.focus(shown.node ? [shown.node] : ['$.screens.' + (place.params.screen || '')], shown.node ? screenTitle + ' › ' + shown.record.node.title : screenTitle);
 }
@@ -189,11 +190,33 @@ page.on('route', load);
 page.on('turnDone', load);
 page.on('strip', (payload) => { const id = idOf(payload); if (shown.links.screens[id]) page.go(shown.links.screens[id]); });
 page.on('goes', (payload) => { const id = idOf(payload); if (shown.links.screens[id]) page.go(shown.links.screens[id]); });
-page.on('node', (payload) => page.query('node', idOf(payload)));
+/** Saves the fields changed since the screen was read, as one step of the history; true when nothing is left unsaved */
+async function saveEdits() {
+    if (!shown.node || Object.keys(edits).length === 0) return true;
+    const step = editSteps();
+    if (step.forward.length === 0) return true;
+    if (!(await send(step.forward))) return false;
+    history = recorded(history, step, UNDO_STEPS);
+    edits = {};
+    return true;
+}
+/** Selects a node (or none), saving the selected one's changes first */
+async function selectNode(path) {
+    if (!(await saveEdits())) return;
+    if (path === (page.place.query.node || '') || path === shown.node) await load();
+    else page.query('node', path);
+}
+page.on('node', (payload) => { void selectNode(idOf(payload)); });
+// A press on a part in the preview (the frame's previewPick, innermost first): the first part of the screen's outline
+page.on('previewPick', (paths) => {
+    const ids = new Set((shown.record.nodes || []).map((row) => row.id));
+    const path = (paths || []).find((each) => ids.has(each));
+    if (path) void selectNode(path);
+});
 page.on('device', (value) => page.query('device', value === 'phone' ? 'phone' : ''));
 page.on('mode', (value) => page.query('mode', value === 'dark' ? 'dark' : ''));
 page.on('lang', (value) => page.query('lang', typeof value === 'string' ? value : ''));
-page.on('nodeDone', () => page.query('node', ''));
+page.on('nodeDone', () => { void selectNode(''); });
 page.on('localeOpen', () => { if (links.locale) page.go(links.locale); });
 page.on('labelEdit', edited('label'));
 page.on('valueEdit', edited('value'));
@@ -210,9 +233,7 @@ page.on('textEdit', (row) => {
 });
 page.on('nodeSave', async () => {
     if (!shown.node || Object.keys(edits).length === 0) return;
-    const step = editSteps();
-    if (step.forward.length === 0) return;
-    if (await send(step.forward)) { history = recorded(history, step, UNDO_STEPS); await load(); }
+    if (await saveEdits()) await load();
 });
 page.on('nodeRemove', async () => {
     if (!shown.node || shown.record.noRemove || !shown.nodeValue) return;

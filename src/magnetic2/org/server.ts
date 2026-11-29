@@ -292,18 +292,26 @@ const LEAF = { height: 48, step: 64 } as const;
 /**
  * The org board's places (S2, S14): the leaves of each branch from 72px down, 64px apart, the next branch's 32px
  * below; a branch level with its leaves (three leaves: its top 64px below the first's); a branch of chips 64px below
- * the last leaves, the next 80px below it, its chips 12px down
+ * the last leaves, the next 80px below it, its chips 12px down; a branch with no leaves 80px above the next, as a branch of chips
  */
 function orgPlaces(groups: readonly { readonly leaves: number; readonly chips: boolean }[]): { branch: number; first: number }[] {
     let cursor = 72;
     let chipAt: number | undefined;
+    let lastEmpty = false;
     return groups.map((group) => {
         if (group.chips) {
-            chipAt = chipAt === undefined ? cursor + 64 : chipAt + 80;
+            chipAt = chipAt === undefined ? cursor + (lastEmpty ? -8 : 64) : chipAt + 80;
             return { branch: chipAt, first: chipAt + 12 };
         }
         const first = cursor;
-        const n = Math.max(group.leaves, 1);
+        if (group.leaves === 0) {
+            // A branch with no leaves stands alone, as a branch of chips does: the next branch 80px below it
+            cursor = first + 80;
+            lastEmpty = true;
+            return { branch: first - 8, first };
+        }
+        lastEmpty = false;
+        const n = group.leaves;
         const branch = n === 1 ? first - 8 : first + (LEAF.step * n - 16) / 2 - 24;
         cursor = first + LEAF.step * n + 32;
         return { branch, first };
@@ -459,7 +467,7 @@ export function dataBoardOf(scope: OrgScope, parts: OrgParts, connections: reado
     parts.models.forEach((model, index) => {
         placed.push({ card: card(`model:${model.name}`, 'branch:models', 'leaf', 'model', nameWords(model.name), [{ unit: 'wModel' }, { count: model.fields.length, unit: 'field' }], at(COLUMN.leaf, DATA_STARTS[0] + modelY(index))), href: here(`model:${model.name}`) });
     });
-    placed.push({ card: card('branch:datasets', ROOT_ID, 'branch', 'datasets', '', [{ count: parts.datasets.length }, { count: records, unit: 'record' }], at(COLUMN.branch, middleOf(datasetsFirst, datasetsEnd))), href: '' });
+    placed.push({ card: card('branch:datasets', ROOT_ID, 'branch', 'datasets', '', [{ count: parts.datasets.length, unit: 'dataset' }, ...(parts.datasets.length === 0 ? [] : [{ count: records, unit: 'record' as const }])], at(COLUMN.branch, middleOf(datasetsFirst, datasetsEnd))), href: '' });
     parts.datasets.forEach((dataset, index) => {
         const users = parts.apps.filter((app) => app.datasets.includes(dataset.name));
         const id = `dataset:${dataset.name}`;

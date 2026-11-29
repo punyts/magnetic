@@ -1,4 +1,5 @@
 import { HttpError, loadCatalogFile, loadComponentOverlay } from '@punyts/stateui-mcp';
+import { KIND_GROUPS, startTheme, themeSource, themeTokens } from '@punyts/stateui-app/core';
 import type { Services, UiPart } from '@punyts/stateui-mcp';
 import type { User } from '../../accounts/Accounts.js';
 import { nodeAt, screensOf, treeOf } from '../../inspector/editInfo.js';
@@ -77,10 +78,10 @@ export async function callTool(context: M2Context, services: Services, name: str
     return body;
 }
 
-/** The app's title: its own, or its part name */
+/** The app's title: its own, or its part name in words */
 export const appTitle = (part: UiPart<'apps'>): string => {
     const title = (part.body as unknown as JsonRecord)['title'];
-    return typeof title === 'string' && title !== '' ? title : part.name;
+    return typeof title === 'string' && title !== '' ? title : nameWords(part.name);
 };
 
 /** The owner's parts an app body names, by kind */
@@ -255,15 +256,31 @@ export async function appRecord(context: M2Context, user: User, app: ReachedApp,
     };
 }
 
-/** The node rows of a screen's outline: each part by its path, its key, its component and the keys down to it */
-export function outlineOf(layout: LayoutBox, selected: string): JsonRecord[] {
+/** The longest text a part's name shows of its words */
+const NAME_TEXT = 48;
+
+/**
+ * A part as people read it: its component's name with its words ('Text: Plan your customer visits'), or the component's
+ * name alone when it holds none
+ */
+export function partName(node: unknown): string {
+    if (!isRecord(node)) return '';
+    const component = nameWords(typeof node['component'] === 'string' ? node['component'] : '');
+    const said = ['_label', '_title', '_text', '_placeholder'].map((key) => node[key]).find((value): value is string => typeof value === 'string' && value.trim() !== '');
+    if (said === undefined) return component;
+    const text = said.trim().replace(/\s+/g, ' ');
+    return `${component}: ${text.length > NAME_TEXT ? `${text.slice(0, NAME_TEXT - 1)}…` : text}`;
+}
+
+/** The node rows of a screen's outline: each part by its path, its readable name, and the name of the part it is in */
+export function outlineOf(layout: LayoutBox, selected: string, document: JsonRecord): JsonRecord[] {
     const rows: JsonRecord[] = [];
-    const visit = (box: LayoutBox, trail: readonly string[]): void => {
-        const keys = [...trail, box.key];
-        rows.push({ id: box.path, label: box.key, component: box.component, trail: keys.slice(1).join(' › '), selected: box.path === selected });
-        for (const child of box.children) visit(child, keys);
+    const visit = (box: LayoutBox, parent: string): void => {
+        const label = partName(nodeAt(document, box.path)) || nameWords(box.component);
+        rows.push({ id: box.path, label, component: parent, selected: box.path === selected });
+        for (const child of box.children) visit(child, label);
     };
-    visit(layout, []);
+    visit(layout, '');
     return rows;
 }
 
@@ -343,13 +360,15 @@ export function screenRecord(app: ReachedApp, screen: string, node: string, look
         strip: screens.map((each) => ({ id: each.name, title: each.title, selected: each.name === screen, notSelected: each.name !== screen })),
         goes: goes.map((to) => ({ id: to, title: titles.get(to) as string, note: '' })),
         noGoes: goes.length === 0,
-        nodes: outlineOf(info.layout, nodePath),
+        nodes: outlineOf(info.layout, nodePath, app.document),
         device: phone ? 'phone' : 'desktop',
         mode,
         languages: Object.fromEntries(codes.map((code) => [`l_${code}`, { code, name: nameOf(code) }])),
         lang,
         langName: nameOf(lang),
         desktop: !phone,
+        showDesktop: !phone,
+        showPhone: phone,
         phone,
         previewApp: `m2-app:${app.part.id}:${screen}:${mode}:${lang}:${app.part.revision}`,
         previewScreen: screen,
@@ -434,7 +453,7 @@ function nodeFields(
         labelProp,
         valueProp,
         record: {
-            node: { key, title: label === '' ? key : label, component: String(node['component']), value, pressTarget: target, look, ...choiceFlags('press', press, PRESS_KINDS) },
+            node: { key, title: label === '' ? partName(node) || key : label, component: nameWords(String(node['component'])), value, pressTarget: target, look, ...choiceFlags('press', press, PRESS_KINDS) },
             label,
             value,
             press: pressChoice,
@@ -460,16 +479,32 @@ export function deepMerge(base: unknown, overlay: unknown): unknown {
 }
 
 /**
- * The app's document as a preview shows one screen of it: that screen first, in a mode (the theme's mode overlay, when
- * it has one, merged into its tokens) and a language (each tree's overlay of that language merged into it)
+ * The theme of a document held in one mode: its colours and elevations as that mode shows them, written into its tokens
+ * and into both its light and dark overlays, so the preview shows that mode whichever mode the page around it is in (the
+ * page mounts its previews in its own mode). The keys of the document to replace; none when the theme cannot be read
+ */
+function pinnedMode(document: JsonRecord, mode: 'light' | 'dark'): JsonRecord {
+    try {
+        const name = startTheme(document as never);
+        const source = themeSource(document as never, name);
+        const resolved = themeTokens(source, { mode }) as JsonRecord;
+        const pinned = Object.fromEntries(KIND_GROUPS.mode.filter((group) => resolved[group] !== undefined).map((group) => [group, resolved[group]]));
+        const tokens = deepMerge(source.tokens, pinned);
+        const overlays = { ...(source.overlays ?? {}), light: { kind: 'mode', tokens: pinned }, dark: { kind: 'mode', tokens: pinned } };
+        const own = isRecord(document['appThemes']) ? document['appThemes'] : undefined;
+        if (name !== undefined && own !== undefined && isRecord(own[name])) return { appThemes: { ...own, [name]: { ...own[name], tokens, overlays } } };
+        return { theme: { ...(isRecord(document['theme']) ? document['theme'] : {}), tokens }, themes: overlays };
+    } catch {
+        return {};
+    }
+}
+
+/**
+ * The app's document as a preview shows one screen of it: that screen first, held in a mode (`pinnedMode`) and in a
+ * language (each tree's overlay of that language merged into it)
  */
 export function previewDocument(document: JsonRecord, screen: string, mode: string, lang: string): JsonRecord {
-    const out: JsonRecord = { ...document, start: screen };
-    const theme = isRecord(document['theme']) ? document['theme'] : undefined;
-    const themes = isRecord(document['themes']) ? document['themes'] : {};
-    const modes = Object.entries(themes).filter(([, entry]) => isRecord(entry) && entry['kind'] === 'mode');
-    const overlay = mode === 'dark' ? (modes.find(([name]) => name === 'dark') ?? modes[0])?.[1] : undefined;
-    if (theme !== undefined && isRecord(overlay)) out['theme'] = { ...theme, tokens: deepMerge(theme['tokens'], overlay['tokens']) };
+    const out: JsonRecord = { ...document, start: screen, ...pinnedMode(document, mode === 'dark' ? 'dark' : 'light') };
     const screens = isRecord(document['screens']) ? document['screens'] : {};
     out['screens'] = Object.fromEntries(
         Object.entries(screens).map(([name, entry]) => {

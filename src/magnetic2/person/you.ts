@@ -10,9 +10,11 @@ import { fieldsOf } from './fields.js';
 import {
     across,
     AMBER,
+    arrowhead,
     arrowShapes,
     at,
     LAVENDER,
+    LINE,
     avatar,
     block,
     box,
@@ -25,6 +27,7 @@ import {
     DOT,
     down,
     fact,
+    FLAT,
     foot,
     footButton,
     hide,
@@ -72,6 +75,9 @@ const DEFAULTS = {
     noInvite: true,
     noData: true,
     noSignIn: true,
+    noNewOrg: true,
+    newOrgName: '',
+    newOrgSlug: '',
     name: '',
     initials: '',
     orgCount: '0',
@@ -98,7 +104,10 @@ const DEFAULTS = {
     noPassNote: true,
     passDate: '',
     byOrg: [],
+    noByOrg: true,
     byApp: [],
+    noByApp: true,
+    hasSpend: true,
     noBuy: true,
     limitOrg: '',
     noSetLimit: true,
@@ -284,7 +293,49 @@ function useCard(): Json {
             },
             days: across({ from: show(`${D}.barFrom`, { size: 12, muted: true }, { placement: { grow: 1 } }), today: say(t('m2.person.use.today'), { size: 12, muted: true }) })
         },
-        { ...at(48, 544, 528, 176), ...hide(`${D}.hasWaiting`) }
+        { placement: { height: '176px' } }
+    );
+}
+
+/** A flat panel that draws nothing: `padding` holds it open (its parts placed over it, an adhoc one) */
+const room = (padding: string, layout: Json, children: Json, extra: Json = {}): Json => ({ component: 'panel', padding: 'md', elevation: 'flat', theme: { panel: { padding, border: { width: '0px' } }, color: { surface: { base: 'transparent' } } }, layout, children, ...extra });
+
+/**
+ * The agent use (S1) under the person, below the stack however many cards it has: a column from 96px down whose first
+ * row is as tall as the stack (an empty list of its rows, 104px each) or 448px, whichever is taller, so the chart is at
+ * 544px or 32px under the stack's last card. The line from the person runs down that row to the chart
+ */
+function useColumn(): Json {
+    return down(
+        {
+            above: {
+                component: 'panel',
+                padding: 'none',
+                theme: FLAT(0),
+                layout: { type: 'row', gap: 'md', align: 'stretch' },
+                children: {
+                    // The line from the person's foot (432px) down to the chart: a 2px stem that grows with the row, at least
+                    // 104px, centred in 8px above the arrowhead, 96px in; a column of no wider parts than those 8px
+                    line: room('336px 0px 0px 96px', { type: 'column', gap: 'none', align: 'stretch' }, {
+                        stem: room('0px 3px', { type: 'row', gap: 'none', align: 'stretch' }, { stem: box({ fill: LINE, radius: 0, padding: '104px 0px 0px 2px' }, 'row', {}) }, { placement: { grow: 1 } }),
+                        head: { ...lines(t('m2.person.board.lines'), 0, 0, 8, 8, { head: arrowhead([4, 0], [4, 4]) }), placement: { height: '8px' } }
+                    }),
+                    stack: {
+                        component: 'list',
+                        key: 'id',
+                        fit: true,
+                        '<-items': `${D}.stack`,
+                        _empty: '',
+                        theme: { recordlist: { row: '104px' }, color: { surface: { base: 'transparent' } } },
+                        placement: { grow: 1 },
+                        row: room('0px 0px 104px 0px', { type: 'column', gap: 'none' }, {})
+                    }
+                }
+            },
+            use: useCard()
+        },
+        0,
+        { placement: { x: '48px', y: '96px', width: '528px' }, ...hide(`${D}.hasWaiting`) }
     );
 }
 
@@ -293,7 +344,8 @@ function board(): Json {
     const name: TextLook = { size: 17, weight: 600, face: 'heading', leading: '22px' };
     return {
         toStack: lines(t('m2.person.board.lines'), 244, 376, 48, 8, { line: polyline([[4, 4], [44, 4]]) }),
-        toUse: lines(t('m2.person.board.lines'), 144, 432, 8, 115, arrowShapes([[4, 4], [4, 111]]), hide(`${D}.hasWaiting`)),
+        // Under the rest, so its empty rows never take a press meant for a card
+        use: useColumn(),
         person: pressable(
             'personCard',
             14,
@@ -312,8 +364,7 @@ function board(): Json {
             at(48, 324, 200, 112)
         ),
         stack: stack(),
-        waiting: waiting(),
-        use: useCard()
+        waiting: waiting()
     };
 }
 
@@ -334,8 +385,9 @@ function panel(): Json {
                     across({ spent: show(`${D}.spent`, TITLE, { element: 'h2' }), of: say(`${SP}${t('m2.person.use.of')}${SP}`, TITLE, hide(`${D}.noLimit`)), limit: show(`${D}.limitText`, TITLE, hide(`${D}.noLimit`)) }),
                     sentence({ resets: say(`${t('m2.person.use.resets')} `, SUB), date: show(`${D}.resetDate`, SUB), pace: sentence({ about: say(`${SP}· ${t('m2.person.use.about')} `, SUB), projected: show(`${D}.projected`, SUB), at: say(`${SP}${t('m2.person.use.atPace')}`, SUB) }, hide(`${D}.noPace`)) })
                 ),
-                byOrg: block(t('m2.person.use.byOrg'), { list: boxRows(`${D}.byOrg`, spendName()) }),
-                byApp: block(t('m2.person.use.byApp'), { list: boxRows(`${D}.byApp`, spendName()) }),
+                noUseYet: say(t('m2.person.use.none'), SUB, hide(`${D}.hasSpend`)),
+                byOrg: block(t('m2.person.use.byOrg'), { list: boxRows(`${D}.byOrg`, spendName()) }, `${D}.noByOrg`),
+                byApp: block(t('m2.person.use.byApp'), { list: boxRows(`${D}.byApp`, spendName()) }, `${D}.noByApp`),
                 pass: noteBox(
                     { words: sentence({ a: say(`${t('m2.person.use.passA')} `, NOTE('amber')), limit: show(`${D}.limitText`, NOTE('amber')), b: say(`${SP}${t('m2.person.use.passB')} `, NOTE('amber')), date: show(`${D}.passDate`, NOTE('amber')), c: say(`. ${t('m2.person.use.passC')}`, NOTE('amber')) }) },
                     'amber',
@@ -422,6 +474,17 @@ function panel(): Json {
                 foot: foot({ signInDevices: footButton('signInDevices', t('m2.person.profile.devices'), false) })
             },
             `${D}.noSignIn`
+        ),
+        newOrg: panelGroup(
+            {
+                top: top(t('m2.person.newOrg.kicker'), say(t('m2.person.newOrg.title'), TITLE, { element: 'h2' })),
+                about: words(t('m2.person.newOrg.about'), { muted: true }),
+                name: { component: 'textField', _label: t('m2.person.newOrg.name'), '<-value': `${D}.newOrgName`, '@id': 'newOrgName' },
+                slug: { component: 'textField', _label: t('m2.person.newOrg.slug'), _placeholder: 'acme', '<-value': `${D}.newOrgSlug`, '@id': 'newOrgSlug' },
+                spacer: SPACER,
+                foot: foot({ makeOrg: footButton('makeOrg', t('m2.person.newOrg.make'), true), cancelOrg: footButton('cancelOrg', t('m2.person.newOrg.cancel'), false) })
+            },
+            `${D}.noNewOrg`
         )
     };
 }
@@ -460,7 +523,11 @@ const page = personBoard({
         'openPlan.press': { name: 'openAdmin', send: 'plan' },
         'openSignIn.press': { name: 'openAdmin', send: 'sign-in' },
         'orgApps.select': { name: 'openApp' },
-        'openData.press': { name: 'openData' }
+        'openData.press': { name: 'openData' },
+        'newOrgName.change': { keep: `${D}.newOrgName` },
+        'newOrgSlug.change': { keep: `${D}.newOrgSlug` },
+        'makeOrg.press': { name: 'makeOrg' },
+        'cancelOrg.press': { name: 'cancelOrg' }
     },
     sample: DEFAULTS
 });
@@ -512,6 +579,14 @@ page.on('openAdmin', (where) => {
     const orgId = page.known(page.data + '.orgId');
     if (orgId && orgId !== 'me') page.go('/m2/orgs/' + encodeURIComponent(orgId) + '/' + where);
 });
+// New org (the rail's + New org): POST /orgs as /settings/orgs does, then the new org's board
+page.on('makeOrg', async () => {
+    const name = String(page.known(page.data + '.newOrgName') || '').trim();
+    const slug = String(page.known(page.data + '.newOrgSlug') || '').trim();
+    const org = await page.post('/orgs', { name, slug }).catch(() => undefined);
+    if (org && org.id) page.go('/m2/orgs/' + encodeURIComponent(org.id));
+});
+page.on('cancelOrg', () => page.query('panel', ''));
 page.on('openApp', (key) => {
     const orgId = page.known(page.data + '.orgId') || 'me';
     const appId = one(key);

@@ -1817,7 +1817,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             if (who === undefined) throw new HttpError(401, 'Sign in first', 'unauthorized');
             const body = await readJsonBody(request, MAX_FORM_BYTES);
             const record = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
-            const change: { mode?: Preferences['mode']; language?: Preferences['language'] } = {};
+            const change: { mode?: Preferences['mode']; language?: Preferences['language']; railShut?: boolean; panelShut?: boolean } = {};
             if (record['mode'] !== undefined) {
                 if (!isMode(record['mode'])) throw new HttpError(400, 'Unknown mode', 'invalid_request');
                 change.mode = record['mode'];
@@ -1825,6 +1825,14 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             if (record['language'] !== undefined) {
                 if (!isLanguage(record['language'])) throw new HttpError(400, 'Unknown language', 'invalid_request');
                 change.language = record['language'];
+            }
+            if (record['railShut'] !== undefined) {
+                if (typeof record['railShut'] !== 'boolean') throw new HttpError(400, 'railShut is true or false', 'invalid_request');
+                change.railShut = record['railShut'];
+            }
+            if (record['panelShut'] !== undefined) {
+                if (typeof record['panelShut'] !== 'boolean') throw new HttpError(400, 'panelShut is true or false', 'invalid_request');
+                change.panelShut = record['panelShut'];
             }
             sendJson(response, 200, await preferences.write(who.user.id, request.headers['accept-language'], change));
             return true;

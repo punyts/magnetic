@@ -3,7 +3,7 @@ import { HttpError } from '@punyts/stateui-mcp';
 import { appPage } from '../http/appPage.js';
 import { m2Js } from './client.js';
 import { FRAME, FRAME_HEARING, F } from './frame/FramePage.js';
-import { findPlace, frameOf, signInFor } from './frame/frameData.js';
+import { findPlace, frameOf, signInFor, tabTitleOf } from './frame/frameData.js';
 import { dataOf } from './board/pages.js';
 import { M2_FONTS_CSS, M2_FONTS_CSS_PATH, sendM2Font } from './fonts.js';
 import { M2_GROUPS, m2PageOf } from './registry.js';
@@ -70,7 +70,7 @@ export function magnetic2Routes(context: M2Context, groups: readonly M2Group[] =
             const look = await context.lookOf(request, who.user.id);
             const found = await findPlace(context, who.user, target.pathname, target.searchParams, look);
             if (found === undefined || 'missing' in found) throw new HttpError(404, 'There is nothing here', 'not_found');
-            context.sendJson(response, 200, { place: found.where, frame: await frameOf(context, who.user, found, look) });
+            context.sendJson(response, 200, { place: found.where, frame: await frameOf(context, who.user, found, look), title: tabTitleOf(found.where) });
             return true;
         }
         const api = /^\/m2\/api\/(person|org|app|parts|locale)(\/.*)?$/.exec(path);
@@ -110,7 +110,7 @@ export function magnetic2Routes(context: M2Context, groups: readonly M2Group[] =
             response,
             appPage({
                 look,
-                title: `${found.where.title} · Magnetic`,
+                title: tabTitleOf(found.where),
                 runtimeUrl: context.runtimeUrl(request),
                 pageBundle: context.pageBundle,
                 app: { document: frameApp.document, icons: frameApp.icons },

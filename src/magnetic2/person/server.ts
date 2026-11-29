@@ -35,8 +35,6 @@ export const RIGHTS = ['use', 'view', 'remix'] as const;
 /** The languages and modes an instance may keep */
 export const LANGUAGES: readonly string[] = ['en', 'de', 'fr', 'es'];
 export const MODES: readonly string[] = ['light', 'dark', 'system'];
-/** A payment's kind, as `agent_credit` keeps it */
-export const CREDIT_KINDS = ['payment', 'refund', 'gift'] as const;
 
 const ROUTES = {
     you: /^\/m2\/api\/person\/you$/,
@@ -253,7 +251,7 @@ export function personRoutes(context: M2Context): M2RouteHandler {
         const share = kind === 'share' ? shares.find((each) => each.appId === id) : undefined;
         const invite = kind === 'invite' ? invites.find((each) => each.id === id) : undefined;
         const open =
-            sel === 'person' ? 'profile' : org !== undefined || (kind === 'org' && id === 'me') ? 'org' : share !== undefined ? 'share' : invite !== undefined ? 'invite' : kind === 'data' || sel === 'group:data' ? 'data' : kind === 'signIn' || sel === 'group:signIn' ? 'signIn' : 'use';
+            sel === '' && query['panel'] === 'newOrg' ? 'newOrg' : sel === 'person' ? 'profile' : org !== undefined || (kind === 'org' && id === 'me') ? 'org' : share !== undefined ? 'share' : invite !== undefined ? 'invite' : kind === 'data' || sel === 'group:data' ? 'data' : kind === 'signIn' || sel === 'group:signIn' ? 'signIn' : 'use';
         const adminOrg = memberships.find((each) => each.role === 'owner' || each.role === 'admin');
         const appsHere = org !== undefined ? (orgApps.get(org.id) ?? []) : ownApps;
         const titles: Record<string, string> = { profile: user.name, org: org?.name ?? '', share: share?.name ?? '', invite: invite?.org.name ?? '' };
@@ -263,7 +261,9 @@ export function personRoutes(context: M2Context): M2RouteHandler {
             ...tree,
             title: titles[open] ?? '',
             ...codeFlags('titleCode', titleCodes[open] ?? '', TITLE_CODES),
-            ...panels(['use', 'profile', 'org', 'share', 'invite', 'data', 'signIn'], open),
+            ...panels(['use', 'profile', 'org', 'share', 'invite', 'data', 'signIn', 'newOrg'], open),
+            newOrgName: '',
+            newOrgSlug: '',
             // The board
             name: user.name,
             initials: initialsOf(user.name),
@@ -292,7 +292,10 @@ export function personRoutes(context: M2Context): M2RouteHandler {
             noPassNote: limit === undefined || projected <= limit || passAt === undefined || passAt >= nextMonth,
             passDate: passAt === undefined ? '' : dayMonth(language, passAt),
             byOrg: byOrg.map(({ dollars: _dollars, ...rest }) => rest),
+            noByOrg: byOrg.length === 0,
             byApp: byApp.slice(0, 6).map(({ dollars: _dollars, ...rest }) => rest),
+            noByApp: byApp.length === 0,
+            hasSpend: byOrg.length + byApp.length > 0,
             noBuy: budgets.limits.canBuy !== true,
             limitOrg: adminOrg?.id ?? '',
             noSetLimit: adminOrg === undefined,
@@ -530,7 +533,6 @@ export function personRoutes(context: M2Context): M2RouteHandler {
         const names = new Map((await orgs.members(user.id, orgId)).map((member) => [member.userId, member.name]));
         const byPerson = new Map<string, number>();
         for (const row of await budgets.workspaceSpend(org.workspaceId)) byPerson.set(row.userId, (byPerson.get(row.userId) ?? 0) + row.dollars);
-        const credits = (await db.query<{ id: string; kind: (typeof CREDIT_KINDS)[number]; dollars: number; at: Date }>('SELECT id::text AS id, kind, dollars, at FROM agent_credit WHERE user_id = $1 ORDER BY at DESC LIMIT 20', [user.id])).rows;
         const mine = await budgets.spent(user.id);
         const allowance = await budgets.allowanceOf(user.id);
         // A person's bar is their share of the org's limit, or of the most anyone used when there is none
@@ -550,8 +552,11 @@ export function personRoutes(context: M2Context): M2RouteHandler {
             byPerson: [...byPerson.entries()]
                 .sort((a, b) => b[1] - a[1])
                 .map(([userId, dollars]) => ({ id: `u${userId.replaceAll('-', '')}`, name: names.get(userId) ?? '', ...codeFlags('nameCode', names.has(userId) ? '' : 'formerMember', NAME_CODES), amount: usd(language, dollars), bar: bar(dollars, PERSON_BAR) })),
-            payments: credits.map((credit) => ({ id: `c${credit.id.replaceAll('-', '')}`, name: day(language, credit.at), amount: usd(language, Number(credit.dollars)), ...choiceFlags('kind', credit.kind, CREDIT_KINDS) })),
-            hasPayments: credits.length > 0,
+            // The org's payments: none, as what a person buys is theirs in every org (agent_credit is kept by person), so
+            // an admin's own credits never show as the open org's; their balance is the buy panel's `yoursText`
+            payments: [],
+            hasPayments: false,
+            hasUse: byPerson.size > 0,
             yoursText: usd(language, Math.max(0, (allowance ?? 0) + mine.bought - mine.total)),
             noYours: allowance === undefined,
             noBuy: budgets.limits.canBuy !== true,

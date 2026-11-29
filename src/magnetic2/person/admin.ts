@@ -483,6 +483,7 @@ const plan = plainPage({
         gap2: space(16),
         byPerson: card('0px', 0, {
             head: box({ fill: 'transparent', radius: 0, padding: '12px 16px' }, 'row', { words: say(t('m2.person.plan.useByPerson'), { weight: 600 }) }),
+            empty: box({ fill: 'transparent', radius: 0, padding: '10px 16px' }, 'row', { words: say(t('m2.person.use.none'), { ...CELL, muted: true }) }, hide(`${L}.hasUse`)),
             list: rows(
                 `${L}.byPerson`,
                 37,
@@ -544,7 +545,7 @@ const plan = plainPage({
             `${L}.noBuyPanel`
         )
     },
-    fields: fieldsOf({ ...PLAN_DEFAULTS, hasPayments: false }),
+    fields: fieldsOf({ ...PLAN_DEFAULTS, hasPayments: false, hasUse: false }),
     hearing: {
         'budgetValue.change': { keep: `${L}.budgetValue` },
         'saveBudget.press': { name: 'saveBudget', from: `${L}.budgetValue` },
@@ -556,12 +557,12 @@ const plan = plainPage({
         'tileC.press': { name: 'tileC' },
         'closeBuy.press': { name: 'closeBuy' }
     },
-    sample: { ...PLAN_DEFAULTS, hasPayments: false }
+    sample: { ...PLAN_DEFAULTS, hasPayments: false, hasUse: false }
 });
 
 /**
  * Plan and billing (S11), for an org's admins: the agent's use in the org this month against its monthly limit (the
- * agent stops in the org's apps when it is reached), use by person, the admin's own payments, and the limit set
+ * agent stops in the org's apps when it is reached), use by person, the org's payments (none: what a person buys is theirs in every org), and the limit set
  * through `POST /orgs/<id>/policy`. Buying agent use picks one of the amounts `/settings/billing/offer` lists and goes to
  * the Stripe Checkout that `POST /settings/billing/checkout` starts
  */

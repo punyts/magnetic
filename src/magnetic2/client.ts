@@ -1,6 +1,7 @@
 import { HEARING_JS } from '../http/raised.js';
 import { CARD_KINDS } from './board/cards.js';
 import { foldedList, LIST_SHOWN } from './board/layout.js';
+import { agentAt, threadAt } from './frame/FramePage.js';
 
 /** The name a screen's preview asks the frame's pages provider for (`previewApp` in src/magnetic2/app/server.ts) */
 export const M2_PREVIEW = /^m2-app:([A-Za-z0-9-]{1,64}):([a-z][a-z0-9-]{0,63}):([a-z][a-z0-9-]{0,31}):([A-Za-z-]{2,12}):\d+$/;
@@ -22,7 +23,9 @@ export const M2_PREVIEW = /^m2-app:([A-Za-z0-9-]{1,64}):([a-z][a-z0-9-]{0,63}):(
  * - `page.go(url, { replace })`, `page.select(sel)` (`?sel=`), `page.query(name, value)`: change the address;
  * - `page.get(url)`, `page.post(url, body, method)`: JSON endpoints; a refusal shows as the frame's notice and throws;
  * - `page.say(text)`: the frame's notice; `page.focus(paths, label)`: what the agent box asks about (at most 5 state
- *   paths of the app, as the turns endpoint takes them), with the chip's words; `page.agent(text)`: sends a turn.
+ *   paths of the app, as the turns endpoint takes them), with the chip's words; `page.agent(text)`: sends a turn;
+ * - a screen's preview (`M2_PREVIEW`): a press on it runs `previewPick` with the node paths at that point, innermost
+ *   first; `page.markPreview(path)` outlines that node in the previews ('' for none).
  *
  * A board's phone list (`phoneList`) is folded here: a write of `<data>.list` is kept whole and shown folded
  * (`foldedList` in src/magnetic2/board/layout.ts), and its `fold` / `more` reports change the folds.
@@ -34,6 +37,52 @@ const M2 = (() => {
     const CARD_KINDS = ${JSON.stringify(CARD_KINDS)};
     /** A screen's preview (S4): an app's document the app group serves, 'm2-app:<id>:<screen>:<mode>:<lang>:<revision>' */
     const PREVIEW = ${M2_PREVIEW.toString()};
+    /**
+     * The previews mounted now, each { panel, element }, and the node path marked in them. A press on a preview (inert,
+     * so its embed's frame takes the press) asks the preview which nodes are at that point and runs the page's
+     * previewPick with their paths, innermost first; the marked node gets a focus-coloured outline that follows it
+     */
+    const previews = [];
+    let marked = '';
+    function markIn(preview) {
+        const frame = preview.element.parentElement;
+        if (!frame) return;
+        if (marked === '') {
+            if (preview.mark) preview.mark.style.display = 'none';
+            preview.panel.watch([], () => undefined);
+            return;
+        }
+        if (!preview.mark) {
+            preview.mark = document.createElement('div');
+            preview.mark.style.cssText = 'position: absolute; pointer-events: none; display: none; box-sizing: border-box; border: 2px solid var(--ui-color-focus); border-radius: 4px; z-index: 1;';
+            frame.append(preview.mark);
+        }
+        const path = marked;
+        preview.panel.watch([path], (nodes) => {
+            const node = nodes.find((each) => each.path === path);
+            if (!node || path !== marked) { preview.mark.style.display = 'none'; return; }
+            const holder = preview.panel.frame().getBoundingClientRect();
+            const box = frame.getBoundingClientRect();
+            Object.assign(preview.mark.style, { display: 'block', left: holder.x - box.x + node.rect.x - 2 + 'px', top: holder.y - box.y + node.rect.y - 2 + 'px', width: node.rect.width + 4 + 'px', height: node.rect.height + 4 + 'px' });
+        });
+    }
+    function previewMounted(panel, element) {
+        const preview = { panel, element };
+        previews.push(preview);
+        const frame = element.parentElement;
+        if (frame) frame.addEventListener('click', async (event) => {
+            const holder = panel.frame();
+            const box = holder.getBoundingClientRect();
+            const zoom = holder.offsetWidth > 0 ? box.width / holder.offsetWidth : 1;
+            const inert = element.inert;
+            element.inert = false;
+            const answer = await panel.inspect({ at: { x: (event.clientX - box.x) / zoom, y: (event.clientY - box.y) / zoom } }).finally(() => { element.inert = inert; });
+            const paths = answer && Array.isArray(answer.nodes) ? answer.nodes.map((node) => node.path) : [];
+            if (paths.length > 0) run(place.page, 'previewPick', paths);
+        });
+        panel.frame().addEventListener('scroll', () => markIn(preview), { passive: true });
+        markIn(preview);
+    }
     const read = (id) => JSON.parse(document.getElementById(id).textContent);
     const F = '$.data.frame';
     let frameOwn = {};
@@ -111,6 +160,7 @@ const M2 = (() => {
                 const writes = ownWrites(served[name].own, [{ path, value }]);
                 if (entry.ready && entry.panel) entry.panel.write(writes);
                 else entry.queued.push(...writes);
+                if (entry.reveal && !entry.routing) entry.reveal();
             },
             known: (path) => entry.hearing.known(path),
             command: (target, command, value) => entry.panel && entry.panel.command(target, command, value),
@@ -127,7 +177,11 @@ const M2 = (() => {
                 writeFrame(F + '.noScope', scope === '');
                 writeFrame(F + '.noScopeYou', scope !== '');
             },
-            agent: (text) => send(text)
+            agent: (text) => send(text),
+            markPreview(path) {
+                marked = typeof path === 'string' ? path : '';
+                for (const preview of previews) markIn(preview);
+            }
         };
     }
 
@@ -137,7 +191,36 @@ const M2 = (() => {
         const page = served[name];
         if (page && Object.hasOwn(page.own || {}, page.data + '.onPhone')) pages[name].api.write(page.data + '.onPhone', PHONE.matches);
     }
-    PHONE.addEventListener('change', () => { for (const name of Object.keys(pages)) writePhone(name); });
+    PHONE.addEventListener('change', () => { for (const name of Object.keys(pages)) { writePhone(name); writeSide(name); } });
+    // The right panel beside a board (sidePanel's <data>.sideShut and .sideOpen), shut or open as the person left it,
+    // kept in their preferences; on a phone it stays open below the list. The agent box and its thread keep beside it
+    const AGENT_AT = { open: ${JSON.stringify(agentAt(false))}, shut: ${JSON.stringify(agentAt(true))} };
+    const THREAD_AT = { open: ${JSON.stringify(threadAt(false))}, shut: ${JSON.stringify(threadAt(true))} };
+    function writeSide(name) {
+        const page = served[name];
+        if (!page || !pages[name] || !Object.hasOwn(page.own || {}, page.data + '.sideShut')) return;
+        const shut = frameData.panelShut === true && !PHONE.matches;
+        pages[name].api.write(page.data + '.sideShut', shut);
+        pages[name].api.write(page.data + '.sideOpen', !shut);
+    }
+    function writeAgentAt() {
+        const shut = frameData.panelShut === true ? 'shut' : 'open';
+        writeFrame(F + '.agentAt', AGENT_AT[shut]);
+        writeFrame(F + '.threadAt', THREAD_AT[shut]);
+    }
+    function panelShut(shut) {
+        if (frameData.panelShut === shut) return;
+        frameData.panelShut = shut;
+        writeFrame(F + '.panelShut', shut);
+        writeAgentAt();
+        for (const name of Object.keys(pages)) writeSide(name);
+        json('/prefs', { method: 'POST', body: JSON.stringify({ panelShut: shut }) }).catch(() => undefined);
+    }
+    // Where the rail stands beside the board (the frame's RAIL_BELOW): there its button hides and shows it, kept in the person's preferences; below, it opens the drawer
+    const RAIL = window.matchMedia('(min-width: 1100px)');
+    // The agent box's thread button only where the rail stands beside the board: narrower, the ask needs the room, and a turn sent opens the thread
+    const writeThreadButton = () => writeFrame(F + '.noThreadButton', frameData.noThreadButton !== false || !RAIL.matches);
+    RAIL.addEventListener('change', writeThreadButton);
 
     function ensurePage(name) {
         if (!pages[name]) {
@@ -145,6 +228,34 @@ const M2 = (() => {
             pages[name].api = apiOf(name);
         }
         return pages[name];
+    }
+
+    /**
+     * A page's first route, the page kept out of sight until its data comes: the first write after the route's own
+     * synchronous part, the route's promises settled, or 3 seconds, whichever is first. So a board never shows its
+     * empty lists' words before the first data
+     */
+    function routeFirst(name, element) {
+        const entry = pages[name];
+        let shown = false;
+        const reveal = () => {
+            if (shown) return;
+            shown = true;
+            entry.reveal = undefined;
+            element.style.visibility = '';
+        };
+        entry.reveal = reveal;
+        setTimeout(reveal, 3000);
+        const handlers = entry.handlers.route || [];
+        if (handlers.length === 0) { reveal(); return; }
+        entry.routing = true;
+        const results = [];
+        for (const handler of handlers) {
+            try { results.push(handler(place)); } catch (error) { console.error(error); }
+        }
+        entry.routing = false;
+        const waits = results.filter((result) => result && typeof result.then === 'function');
+        if (waits.length > 0) Promise.allSettled(waits).then(reveal);
     }
 
     function routeAll() {
@@ -167,6 +278,7 @@ const M2 = (() => {
             place = answer.place;
             if (!popped) history[replace ? 'replaceState' : 'pushState']({}, '', place.path + (target.search || ''));
             else if (place.path !== target.pathname) history.replaceState({}, '', place.path + target.search);
+            if (typeof answer.title === 'string') document.title = answer.title;
             applyFrame(answer.frame);
             if (same) routeAll();
         } catch (error) {
@@ -204,13 +316,16 @@ const M2 = (() => {
     function applyFrame(data) {
         frameData = data;
         for (const [key, value] of Object.entries(data)) writeFrame(F + '.' + key, value);
+        writeThreadButton();
+        writeAgentAt();
         listen(data.appId || '');
     }
 
     // The agent
+    // The thread's messages are the client's alone: the frame's data never carries them, so a route on the same app keeps them
     function show(list) {
         messages = list;
-        writeFrame(F + '.messages', messages.map((message, index) => ({ ...message, id: 'm' + index })));
+        writeFrame(F + '.messages', messages.map((message, index) => ({ ...message, id: 'm' + index, notMine: !message.mine })));
     }
     function listen(appId) {
         if (appId === eventsApp) return;
@@ -218,6 +333,7 @@ const M2 = (() => {
         events = undefined;
         eventsApp = appId;
         show([]);
+        writeFrame(F + '.streaming', false);
         if (appId === '') return;
         events = new EventSource('/edit/' + encodeURIComponent(appId) + '/events');
         events.onmessage = (message) => {
@@ -226,9 +342,9 @@ const M2 = (() => {
             const T = frameData.words || {};
             if (event.type === 'state') {
                 writeFrame(F + '.streaming', event.running === true);
-                show((event.history || []).map((entry) => ({ author: entry.role === 'person' ? T.you : T.agent, text: entry.text, time: entry.at, streaming: false })));
+                show((event.history || []).map((entry) => ({ author: entry.role === 'person' ? T.you : T.agent, mine: entry.role === 'person', text: entry.text, streaming: false })));
             } else if (event.type === 'person') {
-                show([...messages, { author: T.you, text: event.text, time: event.at, streaming: false }, { author: T.agent, text: '', time: event.at, streaming: true }]);
+                show([...messages, { author: T.you, mine: true, text: event.text, streaming: false }, { author: T.agent, mine: false, text: '', streaming: true }]);
                 writeFrame(F + '.streaming', true);
             } else if (event.type === 'say') {
                 const last = messages[messages.length - 1];
@@ -267,7 +383,7 @@ const M2 = (() => {
         people: () => go('/m2/orgs/' + encodeURIComponent(openOrg()) + '/people'),
         plan: () => go('/m2/orgs/' + encodeURIComponent(openOrg()) + '/plan'),
         signIn: () => go('/m2/orgs/' + encodeURIComponent(openOrg()) + '/sign-in'),
-        newOrg: () => location.assign('/settings/orgs'),
+        newOrg: () => go('/m2?panel=newOrg'),
         crumbYou: () => crumb('you'),
         crumbData: () => crumb('data'),
         crumbOrg: () => crumb('org'),
@@ -293,6 +409,12 @@ const M2 = (() => {
         send: (value) => send(value && typeof value === 'object' ? value.text : value),
         stop: () => { if (frameData.appId) json('/edit/' + encodeURIComponent(frameData.appId) + '/stop', { method: 'POST', body: '{}' }).catch(() => undefined); },
         railOpen: () => writeFrame(F + '.railOpen', true),
+        railCollapse: () => {
+            if (!RAIL.matches) { writeFrame(F + '.railOpen', true); return; }
+            frameData.railShut = !frameData.railShut;
+            writeFrame(F + '.railShut', frameData.railShut);
+            json('/prefs', { method: 'POST', body: JSON.stringify({ railShut: frameData.railShut }) }).catch(() => undefined);
+        },
         railClose: () => writeFrame(F + '.railOpen', false),
         threadOpen: () => setQuery('agent', 'thread'),
         threadClose: () => setQuery('agent', ''),
@@ -332,13 +454,19 @@ const M2 = (() => {
                 });
             },
             mounted(name, panel, element) {
-                if (PREVIEW.test(name)) return;
+                if (PREVIEW.test(name)) { previewMounted(panel, element); return; }
                 const entry = ensurePage(name);
                 entry.panel = panel;
                 entry.element = element;
                 entry.ready = false;
+                // Out of sight until its first data (routeFirst); the embed's own surface shows meanwhile
+                element.style.visibility = 'hidden';
+                // Shown after 3 seconds whatever happens, so a page whose ready or first route never comes is not left hidden
+                setTimeout(() => { element.style.visibility = ''; }, 3000);
                 element.addEventListener('stateui:raised', (event) => {
                     event.stopPropagation();
+                    const report = event.detail || {};
+                    if (report.event === 'press' && (report.id === 'sideHideButton' || report.id === 'sideShowButton')) panelShut(report.id === 'sideHideButton');
                     const heard = entry.hearing.heard(event.detail);
                     if (heard && (heard.name === 'fold' || heard.name === 'more') && typeof heard.payload === 'string') {
                         const head = entry.list.find((row) => row.id === heard.payload);
@@ -354,8 +482,10 @@ const M2 = (() => {
                     if (entry.panel !== panel) return;
                     entry.ready = true;
                     writePhone(name);
+                    writeSide(name);
                     panel.write(entry.queued.splice(0));
-                    if (place.page === name) run(name, 'route', place);
+                    if (place.page === name) routeFirst(name, element);
+                    else element.style.visibility = '';
                 });
                 if (scripts[name] && !entry.started) {
                     entry.started = true;
@@ -363,7 +493,11 @@ const M2 = (() => {
                 }
             },
             disposed(name, panel) {
-                if (PREVIEW.test(name)) return;
+                if (PREVIEW.test(name)) {
+                    const at = previews.findIndex((preview) => preview.panel === panel);
+                    if (at >= 0) previews.splice(at, 1);
+                    return;
+                }
                 const entry = pages[name];
                 if (!entry || entry.panel !== panel) return;
                 entry.panel = undefined;

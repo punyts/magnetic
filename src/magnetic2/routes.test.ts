@@ -104,7 +104,7 @@ describe("magnetic2's frame and routes", () => {
         // Assert
         expect(page.status).toBe(200);
         expect(page.place).toMatchObject({ key: 'app', appId, orgId: 'me', query: { sel: 'screen:home' }, permission: 'manage' });
-        expect(page.frame).toMatchObject({ appId, scope: 'field-notes', names: { app: 'field-notes' }, cAppLast: false, askOff: false, noPreview: false, noPublish: false, noNewApp: true, noThreadButton: false });
+        expect(page.frame).toMatchObject({ appId, scope: 'Field notes', names: { app: 'Field notes' }, cAppLast: false, askOff: false, noPreview: false, noPublish: false, noNewApp: true, noThreadButton: false });
         expect(moved.status).toBe(303);
         expect(moved.location).toBe(`/m2/orgs/me/apps/${appId}`);
         expect(forBob.status).toBe(404);

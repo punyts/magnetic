@@ -2,7 +2,7 @@ import { hearingIds } from '../../http/raised.js';
 import type { Hearing } from '../../http/raised.js';
 import { pageSpec } from '../../pages/PageSpec.js';
 import type { ModelOperations } from '../../pages/PageSpec.js';
-import { AREA_HEIGHT, BOARD_GRID, BOARD_HEARING, boardFields, dataOf, FLAT_PANELS, LIST_HEARING, listRows, narrow, PANEL_BORDERS, PANEL_WIDTH, phoneHidden, phoneList, sidePanel, wide } from '../board/pages.js';
+import { AREA_HEIGHT, BOARD_GRID, BOARD_HEARING, boardFields, dataOf, FLAT_PANELS, LIST_HEARING, listRows, narrow, PANEL_BORDERS, phoneHidden, phoneList, sidePanel } from '../board/pages.js';
 import type { BoardPage } from '../board/pages.js';
 import { panelColumn } from '../board/panel.js';
 import { m2En } from '../texts.js';
@@ -101,37 +101,42 @@ export function orgBoardPage(options: OrgBoardOptions): BoardPage {
                         placement: { height: AREA_HEIGHT },
                         layout: { type: 'adhoc' },
                         children: {
-                            canvas: {
-                                component: 'viewport',
-                                grid: true,
-                                theme: options.tree.dim === true ? DIM_GRID : BOARD_GRID,
-                                _label: m2En('m2.board.canvas'),
-                                placement: { x: '0px', y: '0px', width: wide('0px', `calc(100% - ${PANEL_WIDTH})`), bottom: '0px' },
-                                ...phoneHidden(D),
-                                '@id': 'canvas',
-                                '<-x': `${D}.view.x`,
-                                '<-y': `${D}.view.y`,
-                                '<-zoom': `${D}.view.zoom`,
-                                content: {
-                                    component: 'treeDiagram',
-                                    _label: m2En('m2.board.canvas'),
-                                    edgeStyle: 'bus',
-                                    xField: 'x',
-                                    yField: 'y',
-                                    edgeField: 'edge',
-                                    leafBlock: 600,
-                                    blockGap: 8,
-                                    linksShown: options.tree.links,
-                                    theme: treeTheme(options.tree),
-                                    '<-nodes': `${D}.nodes`,
-                                    '<-links': `${D}.links`,
-                                    '<-selected': `${D}.selected`,
-                                    card,
-                                    '@id': 'tree'
+                            ...sidePanel('45%', panelColumn(options.panel, { placement: { grow: 1 }, theme: PANEL_FIT }), {
+                                data: D,
+                                // The phone list, drawn over the canvas and under the panel
+                                beside: { cards: { ...phoneList(D, card, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(false) } } },
+                                main: {
+                                    canvas: {
+                                        component: 'viewport',
+                                        grid: true,
+                                        theme: options.tree.dim === true ? DIM_GRID : BOARD_GRID,
+                                        _label: m2En('m2.board.canvas'),
+                                        placement: { x: '0px', y: '0px', width: '100%', bottom: '0px' },
+                                        ...phoneHidden(D),
+                                        '@id': 'canvas',
+                                        '<-x': `${D}.view.x`,
+                                        '<-y': `${D}.view.y`,
+                                        '<-zoom': `${D}.view.zoom`,
+                                        content: {
+                                            component: 'treeDiagram',
+                                            _label: m2En('m2.board.canvas'),
+                                            edgeStyle: 'bus',
+                                            xField: 'x',
+                                            yField: 'y',
+                                            edgeField: 'edge',
+                                            leafBlock: 600,
+                                            blockGap: 8,
+                                            linksShown: options.tree.links,
+                                            theme: treeTheme(options.tree),
+                                            '<-nodes': `${D}.nodes`,
+                                            '<-links': `${D}.links`,
+                                            '<-selected': `${D}.selected`,
+                                            card,
+                                            '@id': 'tree'
+                                        }
+                                    }
                                 }
-                            },
-                            cards: { ...phoneList(D, card, { x: '0px', y: '0px', width: narrow('100%', '0px'), height: narrow('45%', '0px') }), theme: { ...PANEL_BORDERS, ...listRows(false) } },
-                            ...sidePanel('45%', panelColumn(options.panel, { placement: { grow: 1 }, theme: PANEL_FIT }))
+                            })
                         }
                     }
                 }

@@ -11,6 +11,7 @@ import { OwnerNumbers } from '../../statenet/OwnerNumbers.js';
 import { choiceFlags, countFlags, nameWords } from '../board/words.js';
 import type { M2Context, M2RouteHandler } from '../types.js';
 import { m2Url } from '../urls.js';
+import { emptyDataSelection } from './cards.js';
 import { connectionsOf, dataBoardOf, dayOf, languagesOf, orgBoardOf, partsOf, scopeOf } from './server.js';
 import type { OrgParts, OrgScope } from './server.js';
 
@@ -228,7 +229,7 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
         const askers = await askersOf(waiting.map((each) => each.subject));
         const built = dataBoardOf(scope, parts, connections);
         const details: Record<string, Json> = {};
-        for (const [id, detail] of Object.entries(built.details)) details[id] = { ...detail, noFields: true, noCalls: true, noWaiting: true, noRecords: true, noRights: true, ...choiceFlags('kind', id.slice(0, id.indexOf(':')), ['org', 'branch', 'model', 'dataset', 'connection']) };
+        for (const [id, detail] of Object.entries(built.details)) details[id] = { ...emptyDataSelection(), ...detail, ...choiceFlags('kind', id.slice(0, id.indexOf(':')), ['org', 'branch', 'model', 'dataset', 'connection']) };
         const fieldRows = (model: string) =>
             (parts.models.find((each) => each.name === model)?.fields ?? []).map((field) => ({ id: `f_${field.name}`, name: field.name, type: field.type, required: field.required, optional: !field.required }));
         for (const id of Object.keys(details)) Object.assign(details[id] as Json, { noLine: id.startsWith('dataset:'), moreFields: 0, noMoreFields: true });
@@ -272,7 +273,7 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
             });
         }
         return {
-            board: { ...built, details },
+            board: { ...built, details, empty: emptyDataSelection() },
             record: {
                 title: scope.name,
                 orgName: scope.name,
@@ -283,6 +284,7 @@ export function orgRoutes(context: M2Context): M2RouteHandler {
                 datasetCount: parts.datasets.length,
                 modelCount: parts.models.length,
                 connectionCount: connections.length,
+                hasData: parts.datasets.length + parts.models.length + connections.length > 0,
                 connectionsHref: '/settings/connections'
             }
         };

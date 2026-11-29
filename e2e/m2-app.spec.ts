@@ -37,7 +37,7 @@ test.describe("magnetic2's app, screen, turn and settings boards", () => {
         await expect(page.getByText('Parts of the screen').filter({ visible: true }).first()).toBeVisible();
 
         // Act
-        await page.getByText('add', { exact: true }).filter({ visible: true }).first().click();
+        await page.getByText('Button: Add order', { exact: true }).filter({ visible: true }).first().click();
         await expect(page.getByLabel('Label')).toHaveValue('Add order');
         await page.getByLabel('Label').fill('New order');
         await page.getByRole('button', { name: 'Save', exact: true }).click();

@@ -7,7 +7,7 @@ import { m2En } from '../texts.js';
 import type { M2Page } from '../types.js';
 import { M2_PAGES } from '../urls.js';
 import { orgBoardPage } from './board.js';
-import { allPieces, emptySelection, lineOf, typeWords } from './cards.js';
+import { allPieces, emptyDataSelection, lineOf, typeWords } from './cards.js';
 import type { Unit } from './cards.js';
 import { box, clear, flow, halves, INK, say, show, SPACER, textTheme } from './look.js';
 import { footButton, head, HEADING, KICKER, label, orgTitle, rowOf, sectionOf, SUBTITLE, TITLE, value, VALUE } from './panel.js';
@@ -103,6 +103,7 @@ function dataPanel(): Json {
                     models: rowOf(label(t('m2.org.data.models')), value(`${D}.modelCount`)),
                     connections: rowOf(label(t('m2.org.data.connections')), value(`${D}.connectionCount`))
                 }, { theme: { space: { gap: { md: '6px' } } } }),
+                none: say(t('m2.org.data.nothingYet'), VALUE, hiddenBy(`${D}.hasData`)),
                 manage: say(t('m2.org.data.manageOnly'), VALUE, hiddenBy(`${D}.manages`))
             },
             hiddenBy(`${D}.someSelected`)
@@ -113,30 +114,6 @@ function dataPanel(): Json {
     };
 }
 
-/** An empty selection of Data: a card's details with the fields of each kind (`GET /m2/api/org/<org>/data`) */
-const DATA_SELECTION: Json = {
-    ...emptySelection(),
-    kindNot_org: true, kindNot_branch: true, kindNot_model: true, kindNot_dataset: true, kindNot_connection: true,
-    noLine: false,
-    model: '',
-    fields: [],
-    noFields: true,
-    moreFields: 0,
-    noMoreFields: true,
-    rightsNot_write: true, rightsNot_request: true,
-    requestDays: 0,
-    noRights: true,
-    waiting: [],
-    noWaiting: true,
-    hasWaiting: false,
-    records: [],
-    columns: {},
-    noRecords: true,
-    calls: [],
-    noCalls: true,
-    reviewsHref: ''
-};
-
 const page = orgBoardPage({
     info: INFO,
     title: t('m2.org.data.title'),
@@ -145,7 +122,7 @@ const page = orgBoardPage({
     cards: {
         looks: {
             root: { units: [['ownsData']] },
-            branch: { units: [['shape', 'service'], ['record']], types: ['models', 'datasets', 'connections'] },
+            branch: { units: [['shape', 'service', 'dataset'], ['record']], types: ['models', 'datasets', 'connections'] },
             leaf: { units: [['wModel', 'wConnection'], ['field', 'call']] },
             shared: { units: [[]] },
             label: { units: [['recordsOf']] }
@@ -153,7 +130,7 @@ const page = orgBoardPage({
     },
     tree: { leafWidth: 200, ring: true, links: 'selectedOnly', linkColor: INK.draftEdge },
     fields: [
-        field('selection', 'object', DATA_SELECTION),
+        field('selection', 'object', emptyDataSelection()),
         field('noSelection', 'boolean', true),
         field('someSelected', 'boolean', false),
         field('recordsShown', 'boolean', false),
@@ -166,6 +143,7 @@ const page = orgBoardPage({
         field('datasetCount', 'number', 0),
         field('modelCount', 'number', 0),
         field('connectionCount', 'number', 0),
+        field('hasData', 'boolean', true),
         field('connectionsHref', 'string', '')
     ],
     sample: { orgName: 'Northwind', manages: true, noManage: false, datasetCount: 3, modelCount: 4, connectionCount: 1, connectionsHref: '/settings/connections' }

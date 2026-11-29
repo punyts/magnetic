@@ -83,7 +83,7 @@ describe("magnetic2's org group", () => {
         // Assert
         expect(made.status).toBe(201);
         expect(body['href']).toBe(`/m2/orgs/${orgId}/apps/${String(body['id'])}`);
-        expect(board.board.details[`app:${String(body['id'])}`]).toMatchObject({ title: body['name'], href: body['href'] });
+        expect(board.board.details[`app:${String(body['id'])}`]).toMatchObject({ title: 'Field visits', href: body['href'] });
         expect(refused.status).toBe(403);
         expect(badStarter.status).toBe(400);
     }, 60_000);

@@ -1,6 +1,43 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **magnetic2: the rail and the right panel collapse.** The top bar's sidebar button hides the rail and shows it
+  again at 1100px and wider (below, it opens the rail in the drawer); the right panel of every desktop board shuts to
+  a 44px strip with a button that opens it again (`sidePanel` with `data`, `board/pages.ts`), and the board, its
+  canvas and the agent box widen into the room. Both are kept in the person's preferences (`railShut`, `panelShut`,
+  `POST /prefs`; 400 for a value that is not a boolean). Tests: `src/prefs/Preferences.test.ts` ("should keep
+  magnetic2's rail and right panel shut only while the person leaves them shut"), `e2e/m2-frame.spec.ts` ("should
+  hide the rail and shut the right panel, and keep both so after a reload").
+- **magnetic2: mid widths.** From 760px to 1100px the rail is a drawer and the right panel is 320px (384px above),
+  the breadcrumb's last crumb takes the squeeze with an ellipsis, and the agent box's chip is capped (stateui-components'
+  `chip.max`). No test of its own.
+- **magnetic2: the agent's thread.** Each message is drawn once, the person's on the right and the agent's on the
+  left, and replies stream: the frame's data no longer carries the messages, so a route on the same app keeps them.
+  While the thread is open the board ends above it. The thread button shows only where the rail stands beside the
+  board; narrower, a turn sent opens the thread. Test: `e2e/m2-frame.spec.ts` ("should open the agent thread as an
+  address of its own").
+- **magnetic2: no loading flashes, and the tab's title follows the page.** A page stays out of sight until its first
+  data (or its route's promises settle, or 3 seconds; the 3 seconds count from the mount, so a page whose ready or route never comes is still shown), so a board never shows "No items" or its placeholder title
+  first; the embed draws no label while it loads. A route answers `title`, which the client sets as the tab's title.
+  Covered by the m2 e2e specs, which wait for each board's words.
+- **magnetic2: the screen editor saves, picks from the preview and holds its mode.** Done and choosing another part
+  save the part's edits first. A press on the preview selects the innermost part of the outline at that point and
+  outlines it in the preview. The preview shows Light or Dark whatever mode the page is in (`previewDocument` writes the
+  mode's tokens into the theme and both mode overlays). Parts read as their component and words ("Text: Plan your
+  visits"). Tests: `src/magnetic2/app/app.test.ts`, `e2e/m2-app.spec.ts`.
+- **Apps get a readable title from what was typed.** `createApp` gives a new app a title from the first clause of what
+  the person typed, without "make an app to" and cut before "for", "to" and the like, at most four words, capitalised
+  (`appTitleOf` in `src/apps/createApp.ts`); its name is still the slug. An app with no title shows its name as words.
+  Tests: `src/magnetic2/org/org.test.ts`, `src/magnetic2/app/app.test.ts`.
+- **magnetic2: empty states and words.** Data with nothing selected shows the org's counts, and says so when it holds
+  no data; the datasets branch counts datasets. Locale tells "no texts yet" from "no text matches these filters", and
+  its column headings keep to one line. You says when there is no agent use and draws the use chart below the card
+  stack however many cards it has. Plan's Use by person says when no one used the agent, and its payments say that
+  bought agent use is the person's own (an admin's own credits no longer show as the org's). The own space's root card
+  reads "Your own apps", its line "Only you see them". The phone list's cards are full width and plain. Tests:
+  `src/magnetic2/org/org.test.ts`, `src/magnetic2/pages.test.ts`.
+- **magnetic2: New org.** The rail's New org opens a form on You (`/m2?panel=newOrg`) that makes the org through
+  `POST /orgs` and opens its board, in place of the settings page. No test of its own.
 - **magnetic2: the person boards match their artboards in data and words.** You (S1) lists orgs by role, then
   name; an org with no apps reads empty. Your data (S10) shows each instance and the screen's route values ("Order
   detail #1042"), and its subtitle and note wrap as one sentence (panel `flow`). People (S8) draws an invite's

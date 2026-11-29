@@ -86,7 +86,7 @@ describe("magnetic2's app group", () => {
         // The phone's list keeps the branches
         expect(board.list.map((node) => node['id'])).toEqual(expect.arrayContaining(['branch:screens', 'branch:parts']));
         expect(board.list.find((node) => node['id'] === 'screen:home')).toMatchObject({ notStart: false, kind: 'plain' });
-        expect(body['record']).toMatchObject({ title: 'orders', screenCount: '2', screensMany: true, notPersonal: false, noEdit: false });
+        expect(body['record']).toMatchObject({ title: 'Orders', screenCount: '2', screensMany: true, notPersonal: false, noEdit: false });
         expect((body['board'] as { details: Record<string, { href: string }> }).details['screen:home']?.href).toBe(`/m2/orgs/me/apps/${appId}/screens/home`);
         expect(other.status).toBe(404);
     }, 60_000);
@@ -100,9 +100,9 @@ describe("magnetic2's app group", () => {
         const record = body['record'] as Json;
         expect((record['strip'] as Json[]).map((each) => [each['id'], each['selected']])).toEqual([['home', true], ['settings', false]]);
         expect(record['goes']).toEqual([{ id: 'settings', title: 'Settings', note: '' }]);
-        expect(record).toMatchObject({ device: 'phone', mode: 'dark', phone: true, desktop: false, noNode: false, label: 'Open settings', press: 'go_settings', pressEditable: true, pressOptions: { none: { _label: '' }, go_settings: { _label: 'Settings' } }, noRemove: false, node: { key: 'go', component: 'button', pressTarget: 'Settings', pressNot_navigate: false } });
+        expect(record).toMatchObject({ device: 'phone', mode: 'dark', phone: true, desktop: false, noNode: false, label: 'Open settings', press: 'go_settings', pressEditable: true, pressOptions: { none: { _label: '' }, go_settings: { _label: 'Settings' } }, noRemove: false, node: { key: 'go', component: 'Button', pressTarget: 'Settings', pressNot_navigate: false } });
         expect(body['labelProp']).toBe('_title');
-        expect((record['nodes'] as Json[]).map((node) => node['label'])).toEqual(['home', 'title', 'go']);
+        expect((record['nodes'] as Json[]).map((node) => node['label'])).toEqual(['Panel', 'Text: Orders', 'Button: Open settings']);
     }, 60_000);
 
     it("should save a node's label through the editor's checked write at the screen's revision, and refuse a stale one", async () => {
@@ -145,7 +145,7 @@ describe("magnetic2's app group", () => {
         const after = await get(`/m2/api/app/${appId}/settings`);
 
         // Assert
-        expect(body['record']).toMatchObject({ name: 'orders', personal: true, noOrgAccess: true, noManage: false, languages: [{ id: 'l_en' }] });
+        expect(body['record']).toMatchObject({ name: 'Orders', personal: true, noOrgAccess: true, noManage: false, languages: [{ id: 'l_en' }] });
         expect(renamed.status).toBe(200);
         expect(stale.status).toBe(409);
         expect(member.status).toBe(400);
