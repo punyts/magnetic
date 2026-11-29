@@ -107,6 +107,15 @@ export async function seedModule(seed: { user: string; app: string; module: stri
     expect(response.status, await response.text()).toBe(204);
 }
 
+/**
+ * Gives a dev user's app a person binding, as the agent would make it: a model of the fields ({ name: type }), bound as
+ * $.data.<binding>, where each person keeps their own records
+ */
+export async function seedPersonData(seed: { user: string; app: string; binding: string; fields: Record<string, string> }): Promise<void> {
+    const response = await fetch(`${CONTROL}/person-data`, { method: 'POST', body: JSON.stringify(seed) });
+    expect(response.status, await response.text()).toBe(204);
+}
+
 /** A dev user changes a node of their own copy of the editor (path below its home screen), as they would in the editor */
 export async function changeEditor(change: { user: string; path: string; value: unknown }): Promise<void> {
     const response = await fetch(`${CONTROL}/editor-node`, { method: 'POST', body: JSON.stringify(change) });

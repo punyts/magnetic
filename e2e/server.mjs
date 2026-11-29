@@ -121,6 +121,22 @@ async function seedModule({ user, app, module, dataset }) {
 }
 
 /**
+ * POST /person-data: a dev user's app gets a person binding, as the agent would make it: { user, app, binding, fields }
+ * with the app's name, the binding's name and its model's fields ({ name: type }). Each person who uses the app keeps
+ * their own records at $.data.<binding>.<key>, which the views route POST state writes
+ */
+async function seedPersonData({ user, app, binding, fields }) {
+    const id = await devUserId(user);
+    if (id === undefined) throw new Error(`${user} has not signed in`);
+    const run = await toolsOf(id);
+    const model = `${app}-${binding}`;
+    await run('ui_model_write', { model, operations: Object.entries(fields).map(([field, type]) => ({ op: 'set', field, type })) });
+    const read = await run('ui_get', { kind: 'apps', name: app, depth: 8 });
+    const uses = read.value.uses ?? {};
+    await run('ui_app_configure', { name: app, expectedRevision: read.revision, uses: { ...uses, data: { ...uses.data, [binding]: { model, scope: 'person' } } } });
+}
+
+/**
  * POST /data-app: a dev user's app on one of their datasets (POST /dataset), as the agent would make it: { user, app,
  * dataset, key, field, value } makes the app `app` with the dataset bound as $.data.menu, a heading showing the
  * record `key`'s `field`, a button "Change it" that sets it to `value`, and the toasts that tell of a request.
@@ -267,7 +283,8 @@ async function stripeSends(type, object) {
 const checkouts = new Map();
 
 // For the tests only, on loopback: who the mock provider signs in next (POST /person with the person's claims), the
-// invites emailed so far (GET /mail), a dev user's dataset (POST /dataset), logic module (POST /module) and app with
+// invites emailed so far (GET /mail), a dev user's dataset (POST /dataset), logic module (POST /module), person binding
+// (POST /person-data) and app with
 // translations (POST /locale-app) or none, written in German (POST /locale-plain), with translations whose texts are gone (POST /locale-stale) or of a toast the agent
 // removed (POST /locale-toast), and a node of
 // their copy of the editor (POST /editor-node)
@@ -344,8 +361,8 @@ const control = createServer((request, response) => {
                 () => response.writeHead(204).end(),
                 (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
             );
-        } else if (request.method === 'POST' && request.url === '/module') {
-            seedModule(JSON.parse(body)).then(
+        } else if (request.method === 'POST' && (request.url === '/module' || request.url === '/person-data')) {
+            (request.url === '/module' ? seedModule : seedPersonData)(JSON.parse(body)).then(
                 () => response.writeHead(204).end(),
                 (error) => response.writeHead(400, { 'Content-Type': 'text/plain' }).end(String(error))
             );

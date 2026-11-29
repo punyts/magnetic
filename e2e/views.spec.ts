@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { BOARD, EditorPage, canvasPage, changeEditor, expect, seedDataset, seedModule, signIn, test, uniqueName } from './fixtures.js';
+import { BOARD, EditorPage, canvasPage, changeEditor, expect, seedDataset, seedModule, seedPersonData, signIn, test, uniqueName } from './fixtures.js';
 
 const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 1440) < 760;
 
@@ -636,12 +636,16 @@ test.describe("The editor's views", () => {
     });
 
     test("the Logic view shows on a rule's card why its last run failed", async ({ page }) => {
-        // Arrange: a rule writing under a parent that does not exist, written and then triggered in the test run
+        // Arrange: a rule writing under a parent that does not exist, written and then triggered in the test run on a
+        // person binding's record
         const views = `/edit/${editor.appId}/views`;
+        await seedPersonData({ user: 'alice', app: appName, binding: 'form', fields: { picked: 'any' } });
+        const record = await page.request.post(`${views}/state`, { data: { path: '$.data.form.main', value: {} } });
+        expect(record.status(), await record.text()).toBe(200);
         const read = (await (await page.request.get(`${views}/logic`)).json()) as { revision: number };
-        const made = await page.request.post(`${views}/logic`, { data: { unit: 'rules.breaks', revision: read.revision, value: { when: { path: '$.data.picked' }, do: [{ command: 'set', target: '$.data.nowhere.deep', value: 1 }] } } });
+        const made = await page.request.post(`${views}/logic`, { data: { unit: 'rules.breaks', revision: read.revision, value: { when: { path: '$.data.form.main.picked' }, do: [{ command: 'set', target: '$.data.nowhere.deep', value: 1 }] } } });
         expect(made.status(), await made.text()).toBe(200);
-        const set = await page.request.post(`${views}/state`, { data: { path: '$.data.picked', value: true } });
+        const set = await page.request.post(`${views}/state`, { data: { path: '$.data.form.main.picked', value: true } });
         expect(set.status(), await set.text()).toBe(200);
 
         // Act
