@@ -434,3 +434,8 @@ const stop = () => {
 };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
+// e2e/shards.mjs stops its servers by ending their stdin: a signal on Windows ends the process before the schema is dropped
+if (process.env.MAGNETIC_E2E_STOP_ON_STDIN) {
+    process.stdin.on('end', stop);
+    process.stdin.resume();
+}
