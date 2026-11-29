@@ -632,6 +632,39 @@ test.describe('The inspector', () => {
         await expect(editor.app.getByRole('switch', { name: 'Done', exact: true })).not.toBeChecked();
     });
 
+    test('the editor logs no error to the console as it loads and while a Set a value text is typed and left', async ({ page }) => {
+        // Arrange: a button and a field beside One, and every console error from the editor's load on
+        const parent = await withAbout(page, {
+            go: { component: 'button', _title: 'Go' },
+            who: { component: 'textField', _label: 'Name' },
+            done: { component: 'switchField', '@id': 'done', _label: 'Done' }
+        });
+        const errors: string[] = [];
+        page.on('console', (message) => {
+            if (message.type() === 'error') errors.push(message.text());
+        });
+        page.on('pageerror', (error) => errors.push(error.message));
+        await page.reload();
+        await editor.ready();
+        await editor.closeLibrary();
+        await selectPart(page, editor.app.getByRole('button', { name: 'Go', exact: true }));
+
+        // Act: Set a value on Name › Value, a text typed, then another action added while the text keeps the focus
+        await choice('Add…').selectOption({ label: 'Set a value' });
+        await actField('Where').selectOption({ label: 'Name › Value' });
+        const setTo = panel().getByRole('textbox', { name: 'Set to, action 1 of When pressed', exact: true });
+        await setTo.click();
+        await setTo.pressSequentially('Ada');
+        await expect.poll(() => onOf(page, `${parent}.children.go`)).toEqual({ press: { command: 'set', target: '#name.value', value: 'Ada' } });
+        await choice('Add…').selectOption({ label: 'Switch a value on or off' });
+        await expect(actField('Where', 2)).toBeVisible();
+        await panel().getByText('When pressed', { exact: true }).click();
+
+        // Assert
+        await expect(setTo).toHaveValue('Ada');
+        expect(errors).toEqual([]);
+    });
+
     test('Show or hide a part names the part chosen, writes how it is shown, and the part hides and shows when the app is used', async ({ page }) => {
         // Arrange: a button and a text with no name beside One
         const parent = await withAbout(page, { go: { component: 'button', _title: 'Go' }, secret: { component: 'text', _text: 'Secret' } });

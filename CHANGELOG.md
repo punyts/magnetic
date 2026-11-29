@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The editor logs no error as it loads or while a Set a value text is typed.** Fix: the 84 select-controller errors
+  on every load came from the frame-size choice, whose options map the page replaces when the device changes
+  (stateui-components now gives an option the new map lacks its key and an empty label); the "could not write value"
+  error came from the inspector drawing its fields anew while the Set to text had the focus (stateui now drops the
+  write-back of a field removed with its state). Test: `e2e/inspector.spec.ts` ("the editor logs no error to the
+  console as it loads and while a Set a value text is typed and left").
 - **Logic units as forms: the core.** `src/http/logicForms.ts` turns a rule, machine, lookup table, compute or effect
   into a flat list of lines (`unitForm`, `unitLines`) and back (`unitValue`). A unit fits when the round trip gives it
   back; otherwise `fitsNot` names the part the form does not hold (a query, a condition with several values, an object
