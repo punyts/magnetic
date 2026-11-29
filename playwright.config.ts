@@ -6,6 +6,9 @@ import { defineConfig } from '@playwright/test';
  * provider and the scripted agent. Each spec runs at desktop size and at a phone's.
  */
 const port = Number(process.env['MAGNETIC_E2E_PORT'] ?? 4390);
+/** Set by `e2e/shards.mjs` for each shard it runs: the shard's results and report go to a folder of its own */
+const shard = process.env['MAGNETIC_E2E_SHARD'];
+const own = (folder: string): string => (shard === undefined ? folder : `${folder}/shard-${shard}`);
 
 export default defineConfig({
     testDir: './e2e',
@@ -15,8 +18,8 @@ export default defineConfig({
     fullyParallel: false,
     workers: 1,
     retries: 0,
-    reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]],
-    outputDir: 'e2e-results',
+    reporter: [['list'], ['html', { open: 'never', outputFolder: own('e2e-report') }]],
+    outputDir: own('e2e-results'),
     use: {
         baseURL: `http://127.0.0.1:${port}`,
         trace: 'retain-on-failure',
@@ -29,7 +32,8 @@ export default defineConfig({
     webServer: {
         command: 'node e2e/server.mjs',
         url: `http://127.0.0.1:${port}/privacy`,
-        reuseExistingServer: !process.env['CI'],
+        // A shard always starts its own server: one left on its port would serve an old dist
+        reuseExistingServer: !process.env['CI'] && shard === undefined,
         timeout: 60_000,
         stderr: 'pipe'
     }
