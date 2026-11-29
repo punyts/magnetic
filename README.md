@@ -570,6 +570,12 @@ workspace, and stops when you sign out of that browser.
       its selected part again, so no setting is built from what the part was. A write made before the page has read
       a change made elsewhere answers 409: what is shown is read again and the page says "This changed somewhere
       else. It was read again; try once more."
+    - **A write whose answer was lost.** When the connection drops while a write of the app is sent, the page cannot
+      tell from the answer whether it was made. On reconnect (the live view's sync back online, or the browser back
+      online) the page asks the server for the app's revision (`/screens`): past the revision the write was sent at,
+      the inspector's line says "Saved", else "Not saved" (`src/http/lostWrite.ts`). Save a record waits for
+      `await: 'applied'`; the durable result a save waited for was lost when a test run's read restarted the app's
+      other instances, which stateui-mcp no longer does.
   - The activity drawer, at the foot of the chat, opens the chat and itself when a turn starts. It shows the model's progress notes and one line per tool call
     with its outcome, and has Stop and "Keep open". It closes 4 s after the turn ends, unless the pointer or the
     focus is in it, or it is kept open.

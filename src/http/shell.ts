@@ -10,6 +10,7 @@ import { STATENET_APP } from '../statenet/StatenetPage.js';
 import { THEME_APP } from '../theme/ThemePage.js';
 import { ZOOM_CSS } from './zoom.js';
 import { EDITOR, EDITOR_FIELDS, EDITOR_HEARING } from '../editor/EditorApp.js';
+import { LOST_WRITE_JS } from './lostWrite.js';
 import { HEARING_JS, hearingJs } from './raised.js';
 import { SCRIPT_TEXTS, textBlock, textsOf } from './text.js';
 
@@ -181,7 +182,7 @@ export const LAYERS_CSS = `.inspect-layer { position: absolute; left: 0; top: 0;
  * (`onHeard`, or `onRaised` for the report itself). `/assets/inspect.js` adds the selection, the
  * properties, the component library and the state, through the same editor (`magneticShell.editor`)
  */
-export const SHELL_JS = String.raw`${SCRIPT_TEXTS}${HEARING_JS}${hearingJs('editorHearing', EDITOR_HEARING)}const appId = document.body.dataset.appId;
+export const SHELL_JS = String.raw`${SCRIPT_TEXTS}${HEARING_JS}${hearingJs('editorHearing', EDITOR_HEARING)}${LOST_WRITE_JS}const appId = document.body.dataset.appId;
 const base = '/edit/' + encodeURIComponent(appId);
 const host = window.stateuiHost;
 const holder = document.getElementById('editor');
@@ -1172,10 +1173,51 @@ async function readRevision() {
 // send(revision) makes the request; before the first one the revision is read
 let appWrites = Promise.resolve();
 function writeApp(send) {
-    const sent = appWrites.then(async () => send(appRevision === null ? await readRevision() : appRevision));
+    const sent = appWrites.then(async () => {
+        const revision = appRevision === null ? await readRevision() : appRevision;
+        try {
+            return await send(revision);
+        } catch (error) {
+            // The connection dropped while the write was sent (fetch refuses with a TypeError): its answer is lost
+            if (error instanceof TypeError && typeof revision === 'number') {
+                lostWrite = lostWrite === null ? revision : Math.min(lostWrite, revision);
+                void checkLostWrite();
+            }
+            throw error;
+        }
+    });
     appWrites = sent.catch(() => undefined);
     return sent;
 }
+// The revision the first write whose answer was lost was sent at, until the server's revision says whether it was made
+let lostWrite = null;
+/**
+ * Asks the server for the app's revision. With a write whose answer was lost, the inspector's line then says Saved when
+ * the revision moved past the one it was sent at, else Not saved; while the server cannot be read the write stays lost
+ * and the next reconnect asks again
+ */
+async function checkLostWrite() {
+    if (lostWrite === null) { if (editing()) void readRevision(); return; }
+    let now = null;
+    try {
+        const response = await fetch(base + '/screens');
+        if (response.ok) now = (await response.json()).revision;
+    } catch { /* still offline */ }
+    const saved = lostWriteSaved(lostWrite, typeof now === 'number' ? now : null);
+    if (saved === null) return;
+    lostWrite = null;
+    revised(now, true);
+    ed({ inspectorStatus: T[saved ? 'inspect.saved' : 'inspect.notSaved'] });
+}
+// On reconnect (the live view's sync status, body[data-sync], back to online, or the browser back online) the page asks
+// the server for the latest revision, and says whether a write whose answer was lost was made
+let viewSync = document.body.dataset.sync;
+new MutationObserver(() => {
+    const next = document.body.dataset.sync;
+    if (next === 'online' && viewSync !== undefined && viewSync !== 'online') void checkLostWrite();
+    viewSync = next;
+}).observe(document.body, { attributes: true, attributeFilter: ['data-sync'] });
+addEventListener('online', () => void checkLostWrite());
 // The page holds a revision from the start, so its first write is never sent without one
 if (document.body.classList.contains('editing')) void readRevision();
 

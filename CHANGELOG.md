@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The editor says Saved or Not saved for a write whose answer was lost.** A write of the app that fails because the
+  connection dropped is remembered with the revision it was sent at; on reconnect (body `data-sync` back to online, or
+  the browser's `online`) the page reads the revision from `/screens` and the inspector's line says "Saved" when it
+  moved past that one, else "Not saved" (four languages, `inspect.notSaved`). Test: "should say Saved when the
+  revision moved past the one the write was sent at, and Not saved when it did not" in `src/http/lostWrite.test.ts`.
 - **The run page speaks the visitor's browser language when the app lacks theirs.** `/apps/<id>` runs an app in the
   person's interface language when the app holds it, else in the one their browser asks for of those the app holds;
   the editor keeps the person's language, and `<html lang>` stays the interface's (`ShellPageOptions.locale`). Test:
