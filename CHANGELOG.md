@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Fix: a token set for all modes in the Theme view shows in every mode the theme writes.** Since the runtime lays a
+  mode's own value over the base, a base value written for all modes was hidden wherever the theme's own light or dark
+  set the token (every preset does for the accent), so the app did not change and no contrast notice came.
+  `writeToken` in `src/http/views.ts` now also removes the token from each mode overlay the theme writes; a shipped
+  mode the theme leaves alone (high contrast) keeps its shipped value, as the by-hand Theme step now expects. Test:
+  `e2e/build-by-hand.spec.ts` ("Theme: a theme is made from a preset…": the accent #aa0055 on the Clean preset's dark
+  `color.accent.on`, neutral 950, is hard to read and named; the button takes the accent).
 - **Fix: an inspector translation refused for a conflict shows what the app holds.** Text kept across a redraw
   (`typedFields`) drew the refused text over the part read again, so the French field still showed "Commandes" after
   its save got a conflict. `sendLocale` in `src/http/inspect.ts` now drops the typed text on a conflict or a refusal

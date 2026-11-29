@@ -1386,10 +1386,12 @@ async function tokenChanged(record) {
  * Writes a token for all modes or in one. The runtime lays the base over light and over each mode the theme writes
  * itself, a mode's own value over the base, and leaves a shipped mode the theme does not write (dark without its own,
  * high contrast) as shipped. So a value for one mode of a token the base sets moves the base's value into light and
- * each mode the theme writes that has no value of its own: the others keep what they showed
+ * each mode the theme writes that has no value of its own: the others keep what they showed. A value for all modes
+ * takes the token out of each mode the theme writes, whose own value would hide it there; a shipped mode the theme
+ * leaves alone keeps its shipped value
  */
 async function writeToken(token, mode, value) {
-    if (mode === null) return writeTheme([{ op: 'set', path: token.path, value }]);
+    if (mode === null) return writeTheme([{ op: 'set', path: token.path, value }, ...Object.keys(token.modes).map((other) => ({ op: 'remove', path: token.path, overlay: other }))]);
     const operations = [];
     const overlay = (name) => { if (!theme.overlays[name] && !operations.some((each) => each.op === 'add-overlay' && each.overlay === name)) operations.push({ op: 'add-overlay', overlay: name, kind: 'mode' }); };
     if ('own' in token) {

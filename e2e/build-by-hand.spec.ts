@@ -422,10 +422,11 @@ test.describe('An app built by hand', () => {
         await (await cell('Dark')).fill(DARK_ACCENT);
         await (await cell('Dark')).blur();
 
-        // Assert: dark has its own value, and light keeps the one it showed
+        // Assert: dark has its own value, light keeps the one it showed, and high contrast, which the theme does not
+        // write, stays as shipped
         await expect(await cell('Dark')).toHaveValue(DARK_ACCENT);
         await expect(await cell('Light')).toHaveValue(ACCENT);
-        await expect(await cell('High contrast')).toHaveValue(ACCENT);
+        await expect(await cell('High contrast')).toHaveValue('');
         await expect(await cell('All modes')).toHaveValue('');
         await pickView('Screens');
         await expect.poll(() => background(button)).toBe(ACCENT_RGB);
