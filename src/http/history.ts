@@ -3,8 +3,9 @@
  *
  * Undo is a stack of the inspector's last setting writes, each with the writes that take it back (`back`) and the
  * writes that make it again (`forward`), which Redo sends. A write is a node write (`operations`, through
- * `POST /edit/<id>/nodes`) or one language's translations (`language` and `writes`, through
- * `POST /edit/<id>/views/locale`). The page script keeps the stacks; these functions only say what they hold next.
+ * `POST /edit/<id>/nodes`), one language's translations (`language` and `writes`, through
+ * `POST /edit/<id>/views/locale`) or logic units set or removed (`units`, through `POST /edit/<id>/views/logic`, as the
+ * Logic view's forms save them). The page script keeps the stacks; these functions only say what they hold next.
  *
  * These functions are also the page script's own: `HISTORY_JS` is their text. So each must stay self-contained, using
  * only its arguments, the language and the others of this file by name
@@ -21,11 +22,19 @@ export interface HistoryOperation {
     readonly tree?: string;
 }
 
-/** One write of a step: a node write, or the translations of one language */
+/** A logic unit (`<group>.<name>`) set to a value or removed */
+export interface HistoryUnit {
+    readonly unit: string;
+    readonly value?: unknown;
+    readonly remove?: true;
+}
+
+/** One write of a step: a node write, the translations of one language, or logic units */
 export interface HistoryWrite {
     readonly operations?: readonly HistoryOperation[];
     readonly language?: string;
     readonly writes?: readonly HistoryOperation[];
+    readonly units?: readonly HistoryUnit[];
 }
 
 /** A step: what Undo and Redo say it is, the writes that make it, and the writes that take it back, each in order */
@@ -85,5 +94,15 @@ export function linkBack(operations: readonly HistoryOperation[], translations: 
     return [{ operations }, ...held.map(([language, value]) => ({ language, writes: [{ tree, op: 'set' as const, path, value }] }))];
 }
 
+/**
+ * The step of a logic unit saved: set to value (null removes it), and back to what the app held before (held,
+ * undefined for a unit that was not there)
+ */
+export function unitStep(what: string, unit: string, value: unknown, held: unknown): HistoryStep {
+    const forward = value === null || value === undefined ? { unit, remove: true as const } : { unit, value };
+    const back = held === null || held === undefined ? { unit, remove: true as const } : { unit, value: held };
+    return { what, forward: [{ units: [forward] }], back: [{ units: [back] }] };
+}
+
 /** The functions' text, for the page script */
-export const HISTORY_JS = `const UNDO_STEPS = ${UNDO_STEPS};\n${[recorded, undone, redone, overlayPath, translationStep, linkBack].map((each) => each.toString()).join('\n')}\n`;
+export const HISTORY_JS = `const UNDO_STEPS = ${UNDO_STEPS};\n${[recorded, undone, redone, overlayPath, translationStep, linkBack, unitStep].map((each) => each.toString()).join('\n')}\n`;

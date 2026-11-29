@@ -1193,7 +1193,7 @@ async function replay(again) {
     const step = list[list.length - 1];
     if (!step) return;
     for (const write of again ? step.forward : step.back) {
-        const done = await shell.write((revision) => (write.operations ? sendNodes(write.operations, REPLAY, revision) : sendLocale(write.language, write.writes, revision, null, REPLAY)));
+        const done = await shell.write((revision) => (write.operations ? sendNodes(write.operations, REPLAY, revision) : write.units ? sendUnits(write.units, revision, REPLAY) : sendLocale(write.language, write.writes, revision, null, REPLAY)));
         if (!done) { forgetUndo(); return; }
     }
     // A write of the page between them empties the stacks, and the step is gone with them
@@ -1725,7 +1725,8 @@ async function writeUnits(units) {
 /** The code of the error the last refused write of logic units was refused with */
 let unitsRefused = null;
 
-async function sendUnits(units, revision) {
+/** Logic units written, with what the write does to Undo and Redo (keepStep): an Undo or Redo of a unit is REPLAY */
+async function sendUnits(units, revision, step) {
     says(T['inspect.saving']);
     unitsRefused = null;
     const response = await fetch(base + '/views/logic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision, units }) });
@@ -1744,7 +1745,11 @@ async function sendUnits(units, revision) {
         await reread(false, true);
         return undefined;
     }
+    if (step !== undefined) keepStep(step, body.appRevision);
     shell.revised(body.appRevision);
+    if (step !== undefined) showUndo();
+    // The Logic view draws its units again when Undo or Redo wrote one
+    if (step === REPLAY && shell.logicReplayed) shell.logicReplayed();
     says(T['inspect.saved']);
     shell.editorChanged();
     shell.appChanged();
@@ -3206,6 +3211,10 @@ document.addEventListener('keydown', (event) => {
         if (next !== stackRevision) forgetUndo();
         if (read && selected && selected.info.revision !== next) void reread(true);
     });
+    // A logic unit saved from the Logic view's forms is the next step of Undo, kept before the revision moves on
+    shell.keepLogicStep = (step, revision) => { keepStep(step, revision); showUndo(); };
+    // The part an inspector-made rule is about, selected from the Logic view
+    shell.inspectPart = (path) => { void select(path); };
     // The editor writes again what it shows each time it (re)loads
     editor.onReady(() => { showLibrary(); showFeed(); if (selected) showProperties(selected.info); else clearProperties(); });
     try {
