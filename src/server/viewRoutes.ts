@@ -43,6 +43,11 @@ export interface ViewRouteContext {
     readonly sharedDatasets: (workspaceId: string) => Promise<readonly { readonly owner: string; readonly ownerName: string; readonly dataset: string; readonly fields: readonly string[] }[]>;
     /** The apps of a workspace a person (an owner id) has state in, the most recently used first */
     readonly personApps: (workspaceId: string, person: string) => Promise<readonly { readonly id: string; readonly updatedAt: string }[]>;
+    /**
+     * The models of Magnetic's own pages that a person's copies of them (Your apps, the editor) write into their
+     * workspace: the person's Statenet leaves them out, unless the app being edited binds one
+     */
+    readonly pageModels: ReadonlySet<string>;
     /** How many links the app is shared through */
     readonly sharedCount: (workspaceId: string, appId: string) => Promise<number>;
     /** Where each person left a view of the editor */
@@ -198,6 +203,14 @@ export function viewRoutes(context: ViewRouteContext) {
             appRead.then((found) => appNamesOf(usesOf(found)))
         ]);
         const uses = usesOf(app);
+        // Magnetic's page models are not the person's to build with: shown only when this app binds one (their copy of a page)
+        const bindings = isRecord(uses['data']) ? Object.values(uses['data']).filter(isRecord) : [];
+        const boundModels = new Set(bindings.flatMap((use) => {
+            if (typeof use['model'] === 'string') return [use['model']];
+            const dataset = datasets.find((each) => each.name === use['dataset']);
+            return dataset?.model === undefined ? [] : [dataset.model];
+        }));
+        const ownModels = models.filter((model) => !context.pageModels.has(model.name) || boundModels.has(model.name));
         const ownerNames: Record<string, string> = {};
         for (const each of shared) ownerNames[each.owner] = each.ownerName;
         // Hosts and endpoint paths only: never a key, a token or a query secret
@@ -212,7 +225,7 @@ export function viewRoutes(context: ViewRouteContext) {
             apps,
             themes,
             datasets,
-            models,
+            models: ownModels,
             modules,
             components,
             patterns,

@@ -318,7 +318,8 @@ workspace, and stops when you sign out of that browser.
     **Statenet**, **Theme**, **Logic** and **Locale** each have their tools in a head and an editor at the side:
     - **Statenet:** the owner's tree by state path (`$.components` with the owner's apps, `$.themes`, `$.data`, `$.models`, `$.logic`,
       `$.patterns`, `$.connections`, `$.functions`, `$.people` with only you, at your own id), every part with what this app does not use dimmed and one level
-      below each. It is a page of Magnetic's (`magnetic-statenet`, a canvas that pans and zooms around a tree of
+      below each. The models Magnetic's own pages keep in the workspace (its copies of Your apps and the editor) are left
+      out, unless the app being edited binds one (`pageModels` of `viewRoutes`). It is a page of Magnetic's (`magnetic-statenet`, a canvas that pans and zooms around a tree of
       cards) shown over the board in place of the screens; the editor's zoom and Fit drive its canvas, and its view is
       kept per app. A + on each branch
       makes what it holds (an app, a screen, a binding, a theme, a dataset, a model, a module or one of its units) and

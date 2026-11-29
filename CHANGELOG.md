@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A person's Statenet leaves out Magnetic's own page models.** The models the person's copies of Your apps and the
+  editor write into their workspace (`magnetic-home-*`, `magnetic-editor-*`) are no longer drawn under `$.models`,
+  unless the app being edited binds one, as their own copy of a page does (`pageModels` in `ViewRouteContext`). Tests:
+  `src/server/viewRoutes.test.ts` ("should leave Magnetic's own page models out of a person's statenet"),
+  `e2e/views.spec.ts`.
 - **The dataset panel calls a record by its first text field.** A record's row, its fields' labels, its Remove button
   and the question before removing it name the record by the model's first `string` field with a value (or, with no
   model fields, its first text value), and by its generated key only when it has none (`recordLabel`,

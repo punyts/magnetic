@@ -224,8 +224,9 @@ test.describe("The editor's views", () => {
         await side.getByRole('textbox', { name: 'Name' }).fill('second');
         await side.getByRole('button', { name: 'Create' }).click();
 
-        // Assert
+        // Assert: and none of the models Magnetic's own pages keep in the workspace
         await expect(node(page, `${appPath}.screens.second`)).toBeVisible();
+        await expect(graph(page).locator('[role="treeitem"][data-id^="$.models.magnetic-"]')).toHaveCount(0);
 
         // Act: the dataset bound in the app
         await add(graph(page).getByRole('button', { name: `Add to ${appPath}.uses.data` }));

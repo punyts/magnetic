@@ -949,6 +949,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const localeTexts = localeLibrary(loadCatalogFile(), loadComponentOverlay);
     // The editor's views: Screens, Statenet, Theme, Logic and Locale (docs/design/magnetic-show-views.md)
     const handleViews = viewRoutes({
+        pageModels: new Set([...Object.keys(HOME.models), ...Object.keys(EDITOR.models)]),
         toolsOf: (services) => toolsOf(services),
         readJson: (request) => readJsonBody(request, MAX_FORM_BYTES),
         sendJson,

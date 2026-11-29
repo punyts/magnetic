@@ -3,6 +3,9 @@ import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
 import type { Database } from '@punyts/stateui-pg';
 import type { TestDatabase } from '@punyts/stateui-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { EDITOR } from '../editor/EditorApp.js';
+import { HOME } from '../home/HomeApp.js';
+import { ensureModels } from '../pages/PageSpec.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
@@ -157,6 +160,23 @@ describe("The editor's view routes", () => {
         expect(answer.body['edges']).toContainEqual({ from: '$.components.notes.uses.data.notes', to: '$.data.notes', kind: 'binding', label: '$.data.notes' });
         expect(answer.body['app']).toBe('notes');
         expect(answer.body['manages']).toBe(true);
+    });
+
+    it("should leave Magnetic's own page models out of a person's statenet", async () => {
+        // Arrange: the models the person's copies of Your apps and the editor write into their workspace
+        await ensureModels(tools, HOME.models);
+        await ensureModels(tools, EDITOR.models);
+        const pageModels = [...Object.keys(HOME.models), ...Object.keys(EDITOR.models)];
+
+        // Act
+        const answer = await get('graph');
+
+        // Assert: their own model is there, none of Magnetic's
+        expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+        const ids = (answer.body['nodes'] as { id: string }[]).map((node) => node.id);
+        expect(pageModels.length).toBeGreaterThan(0);
+        expect(ids).toContain('$.models.note');
+        expect(ids.filter((id) => pageModels.some((model) => id === `$.models.${model}` || id.startsWith(`$.models.${model}.`)))).toEqual([]);
     });
 
     it("should change a dataset's records and a model's fields through the person's tools", async () => {
