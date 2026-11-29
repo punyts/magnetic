@@ -1,6 +1,12 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The Locale view's e2e counts the texts left at their components' defaults.** The seeded app lists 20 texts, not 6:
+  each screen's panel's Toggle section and the text field's password and error texts, which the components translate
+  into German and French, so German shows "16 of 20 translated" and French "15 of 20" (21 and 25 with the toast
+  region). A part's texts share their field's name, so the spec finds the app node's title and the field's label by
+  the text they translate (`translationOf`), and the by-hand Locale step checks German's count between 1 and the total.
+  Tests: `e2e/locale-view.spec.ts`, `e2e/build-by-hand.spec.ts` ("Locale: a second language is added…").
 - **Fix: the views say Saved or Not saved after a write whose answer the connection lost.** A change of the app from
   the Logic, Theme, Locale and Statenet views and the tree's + screen (`sendChange` and `addScreen` in
   `src/http/views.ts`) lets the fetch's `TypeError` reach the shell's `write`, which notes the lost write and asks the

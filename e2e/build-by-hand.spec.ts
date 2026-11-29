@@ -767,8 +767,13 @@ test.describe('An app built by hand', () => {
         await translation.fill('Buch hinzufügen');
         await translation.press('Tab');
 
-        // Assert: German is the app's, with one text translated
-        await expect(localePage().getByText(/^1 of \d+ translated$/)).toBeVisible();
+        // Assert: German is the app's, with its count: the label and the texts the components translate themselves
+        // (Toggle section, Show password…), not every text
+        const count = localePage().getByText(/^\d+ of \d+ translated$/);
+        await expect(count).toBeVisible();
+        const [done, total] = ((await count.textContent()) ?? '').match(/\d+/g)!.map(Number);
+        expect(done).toBeGreaterThan(1);
+        expect(done).toBeLessThan(total!);
         await expect(localePage().getByText('Saved with its first translation')).toHaveCount(0);
 
         // Act and Assert: Only missing hides it, and shows it again once off
