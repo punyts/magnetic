@@ -72,6 +72,26 @@ test.describe('An app built by hand', () => {
         await expect(page.locator('body')).toHaveAttribute('data-view', name.toLowerCase());
     }
 
+    /**
+     * A control of the side panel's logic form: its list draws only the lines in view, so the list is scrolled down a
+     * screen at a time until the line is drawn
+     */
+    async function formControl(control: Locator): Promise<Locator> {
+        for (let step = 0; step < 20 && (await control.count()) === 0; step += 1) {
+            await side().locator('ui-list').evaluate((list) => {
+                const walk = (root: Element | ShadowRoot): void => {
+                    for (const each of Array.from(root.querySelectorAll('*'))) {
+                        if (each.scrollHeight > each.clientHeight + 1 && getComputedStyle(each).overflowY !== 'visible' && getComputedStyle(each).overflowY !== 'hidden') each.scrollTop += each.clientHeight;
+                        if (each.shadowRoot) walk(each.shadowRoot);
+                    }
+                };
+                walk(list.shadowRoot ?? list);
+            });
+            await page.waitForTimeout(50);
+        }
+        return control;
+    }
+
     /** Types a value into a field of the inspector and commits it with Enter */
     async function type(name: string, value: string): Promise<void> {
         await field(name).fill(value);
@@ -583,13 +603,20 @@ test.describe('An app built by hand', () => {
         await expect(lane('Server', 'text2Text')).toContainText(`$.data.${binding}`);
         await expect(lane('Server', 'text2Text')).toContainText('#text2._text');
 
-        // Act: another rule, its body typed as JSON in the side panel (the Logic view has no form for one)
+        // Act: another rule, made with the side panel's form: when a value changes, set another to a value
         await logicPage().getByRole('combobox', { name: 'Kind' }).selectOption({ label: 'Rule' });
         await logicPage().getByRole('textbox', { name: 'Its name' }).fill('scratch');
         await logicPage().getByRole('button', { name: 'New', exact: true }).click();
-        await side().getByRole('textbox', { name: 'rules.scratch' }).fill(JSON.stringify({ when: { path: '$.data.picked' }, do: [{ command: 'set', target: '$.data.seen', value: true }] }));
+        await (await formControl(side().getByRole('combobox', { name: 'When', exact: true }))).selectOption({ label: 'A value changes' });
+        await (await formControl(side().getByRole('combobox', { name: 'Which value', exact: true }).first())).selectOption({ label: 'A path typed' });
+        await (await formControl(side().getByRole('textbox', { name: 'Path', exact: true }).first())).fill('$.data.picked');
+        await (await formControl(side().getByRole('button', { name: 'Add a sentence', exact: true }))).click();
+        await (await formControl(side().getByRole('combobox', { name: 'Which value', exact: true }).last())).selectOption({ label: 'A path typed' });
+        await (await formControl(side().getByRole('textbox', { name: 'Path', exact: true }).last())).fill('$.data.seen');
+        await (await formControl(side().getByRole('textbox', { name: 'Value', exact: true }))).fill('yes');
         await side().getByRole('button', { name: 'Save', exact: true }).click();
         await expect(lane('Server', 'scratch')).toBeVisible();
+        await expect(lane('Server', 'scratch')).toContainText('$.data.seen');
 
         // Act and Assert: it is moved to the browser, then deleted once confirmed
         await lane('Server', 'scratch').getByRole('button', { name: 'Move to the browser', exact: true }).click();

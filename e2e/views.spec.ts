@@ -609,12 +609,14 @@ test.describe("The editor's views", () => {
         const card = (lane: string) => logic.getByRole('group', { name: lane, exact: true }).locator('ui-card').filter({ hasText: 'remember' });
         await expect(logic.getByText('The app has no logic yet.')).toBeVisible();
 
-        // Act: a rule, written in the side panel
+        // Act: a rule, written as JSON in the side panel
         await logic.getByRole('combobox', { name: 'Kind' }).selectOption({ label: 'Rule' });
         await pressUntil(logic.getByRole('button', { name: 'New', exact: true }), () => expect(logic.getByRole('alert')).toContainText('Give it a name first.', { timeout: 3000 }));
         await logic.getByRole('textbox', { name: 'Its name' }).fill('remember');
         await logic.getByRole('button', { name: 'New', exact: true }).click();
         await expect(logic.getByRole('alert')).toHaveCount(0);
+        // A new rule opens as a form; Edit as JSON shows the JSON the form would write, which is typed over here
+        await sidePanel(page).getByRole('button', { name: 'Edit as JSON', exact: true }).click();
         await sidePanel(page).getByRole('textbox', { name: 'rules.remember' }).fill(JSON.stringify({ when: { path: '$.data.picked' }, do: [{ command: 'set', target: '$.data.seen', value: true }] }));
         await sidePanel(page).getByRole('button', { name: 'Save', exact: true }).click();
 
