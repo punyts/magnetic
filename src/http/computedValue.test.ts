@@ -3,7 +3,7 @@ import type { CatalogSource } from '@punyts/stateui-app/core';
 import { loadCatalogFile } from '@punyts/stateui-mcp';
 import { scopeOf } from '../inspector/editInfo.js';
 import type { ScopeParts, Shapes } from '../inspector/editInfo.js';
-import { computedChoices, computedOf, computedRule, computedTakes, expressionCalls, expressionPaths, expressionProblem, expressionTrigger } from './computedValue.js';
+import { computedChoices, computedOf, computedRule, computedTakes, expressionCalls, expressionFieldMiss, expressionPaths, expressionProblem, expressionTrigger } from './computedValue.js';
 import type { ComputedChoice } from './computedValue.js';
 
 type Json = Record<string, unknown>;
@@ -158,6 +158,21 @@ describe('Shows a computed value', () => {
         expect(expressionProblem('size($.data.bookz)', known)).toBe('data');
         expect(expressionProblem("sum($.data.books, 'pages') * 2", known)).toBeNull();
         expect(expressionCalls("sum($.data.books, 'size(') + string(1)")).toEqual(['sum', 'string']);
+    });
+
+    it("should catch a field a dataset's records lack, in a path after a record's key and as the field of sum, min, max or count", () => {
+        // Arrange: the books' records are known, the draft binds a model whose records are the person's
+        const fields = { '$.data.books': ['title', 'pages'] };
+        const known = { functions: ['size', 'sum', 'max', 'string'], data: ['$.data.books', '$.data.draft'], fields };
+
+        // Act and Assert
+        expect(expressionProblem("sum($.data.books, 'pagse')", known)).toBe('field');
+        expect(expressionFieldMiss("max($.data.books, 'pagse') + 1", fields)).toEqual({ path: '$.data.books', field: 'pagse' });
+        expect(expressionFieldMiss('size($.data.books.b1.titel)', fields)).toEqual({ path: '$.data.books', field: 'titel' });
+        expect(expressionProblem("sum($.data.books, 'pages')", known)).toBeNull();
+        expect(expressionProblem('size($.data.books.b1.title)', known)).toBeNull();
+        expect(expressionProblem('size($.data.draft.anything.at)', known)).toBeNull();
+        expect(expressionFieldMiss("sum($.data.books, 'pages') + size('$.data.books.b1.x')", fields)).toBeNull();
     });
 
     it('should read a dash in a path as a subtraction, except in a screen name right after $.screens', () => {

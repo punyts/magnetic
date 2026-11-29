@@ -123,20 +123,45 @@ export function expressionTrigger(expression: string): string | null {
     return common.join('.');
 }
 
-/** What the app has that an expression may name: the functions of logic expressions, and the paths of its data bindings */
+/**
+ * What the app has that an expression may name: the functions of logic expressions, the paths of its data bindings,
+ * and the fields of the records of each binding to a dataset (its model's), by the binding's path
+ */
 export interface ExpressionKnown {
     readonly functions?: readonly string[];
     readonly data?: readonly string[];
+    readonly fields?: Readonly<Record<string, readonly string[]>>;
+}
+
+/**
+ * The first field an expression names of a dataset's records that its model lacks, given the fields of each binding
+ * whose records are known (`fields`, by the binding's path): the step after a record's key in a path
+ * (`$.data.books.b1.pagse`), or the quoted field of `sum`, `min`, `max` or `count` of the binding
+ * (`sum($.data.books, 'pagse')`). Null when it names none amiss
+ */
+export function expressionFieldMiss(expression: string, fields: Readonly<Record<string, readonly string[]>>): { readonly path: string; readonly field: string } | null {
+    const lacks = (path: string, field: string): boolean => Object.prototype.hasOwnProperty.call(fields, path) && (fields[path] || []).length > 0 && !(fields[path] || []).includes(field);
+    for (const path of expressionPaths(expression)) {
+        const steps = path.split('.');
+        const binding = steps.slice(0, 3).join('.');
+        const field = steps[4];
+        if (steps[1] === 'data' && field !== undefined && lacks(binding, field)) return { path: binding, field };
+    }
+    for (const found of expression.matchAll(/(?<![\w$.])(?:sum|min|max|count)\s*\(\s*(\$\.data\.[A-Za-z_][\w-]*)\s*,\s*'([^'\\]*)'/g)) {
+        if (lacks(found[1] as string, found[2] as string)) return { path: found[1] as string, field: found[2] as string };
+    }
+    return null;
 }
 
 /**
  * What a typed expression lacks, null when a rule can be made of it: `empty`, `braces` (it may not hold `{{` or `}}`),
  * `brackets` (its brackets do not pair up, which could close the `string()` around it early), `function` (it calls a
- * function `known.functions` lacks), `reads` (no trigger, see expressionTrigger) or `data` (it reads `$.data.<name>`
- * where the app binds no data of that name, given `known.data`). The page passes what the app has; without it only the
- * text is checked
+ * function `known.functions` lacks), `reads` (no trigger, see expressionTrigger), `data` (it reads `$.data.<name>`
+ * where the app binds no data of that name, given `known.data`) or `field` (it names a field of a dataset's records
+ * its model lacks, given `known.fields`, see expressionFieldMiss). The page passes what the app has; without it only
+ * the text is checked
  */
-export function expressionProblem(expression: string, known?: ExpressionKnown): 'empty' | 'braces' | 'brackets' | 'function' | 'reads' | 'data' | null {
+export function expressionProblem(expression: string, known?: ExpressionKnown): 'empty' | 'braces' | 'brackets' | 'function' | 'reads' | 'data' | 'field' | null {
     const typed = expression.trim();
     if (typed === '') return 'empty';
     if (typed.includes('{{') || typed.includes('}}')) return 'braces';
@@ -146,7 +171,9 @@ export function expressionProblem(expression: string, known?: ExpressionKnown): 
     if (expressionTrigger(typed) === null) return 'reads';
     const data = known && known.data;
     const bound = (path: string): boolean => !path.startsWith('$.data.') || (data || []).some((each) => path === each || path.startsWith(each + '.'));
-    return data && !expressionPaths(typed).every(bound) ? 'data' : null;
+    if (data && !expressionPaths(typed).every(bound)) return 'data';
+    const fields = known && known.fields;
+    return fields && expressionFieldMiss(typed, fields) !== null ? 'field' : null;
 }
 
 /**
@@ -208,4 +235,4 @@ export function computedOf(rule: unknown, name: string): ComputedReadBack | unde
 }
 
 /** The functions of this file in the inspector script, each by its own name */
-export const COMPUTED_VALUE_JS = `${[computedTakes, computedChoices, expressionBare, expressionPaths, expressionCalls, expressionBalanced, expressionTrigger,expressionProblem, computedFormula, computedRule, computedOf].map((each) => each.toString()).join('\n')}\n`;
+export const COMPUTED_VALUE_JS = `${[computedTakes, computedChoices, expressionBare, expressionPaths, expressionCalls, expressionBalanced, expressionTrigger, expressionFieldMiss, expressionProblem, computedFormula, computedRule, computedOf].map((each) => each.toString()).join('\n')}\n`;

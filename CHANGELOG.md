@@ -1,6 +1,18 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Expressions are checked on the server: functions expressions lack, unbound data and a field a dataset's records
+  lack.** stateui-app's `readLogic` now refuses a call of a name outside `LOGIC_FUNCTION_NAMES` (`SUI-LOGIC-EXPRESSION`),
+  so every logic write refuses it, the agent's and `POST views/logic` included; the inspector's list is that export.
+  `POST views/logic` also refuses, with `SUI-LOGIC-EXPRESSION`, an app unit whose `{{ … }}` or `if` reads
+  `$.data.<name>` the app binds no data at, or names a field the model of a bound dataset lacks, after a record's key
+  (`$.data.books.b1.pagse`) or as the field of `sum`, `min`, `max` or `count` (`logicDataProblems` in
+  `src/inspector/editInfo.ts`, `expressionFieldMiss` in `src/http/computedValue.ts`); a binding to a model holds the
+  person's records, whose fields are not checked. The expression field of Shows a computed value says a field the
+  records lack in words (new text `inspect.expressionNoField`). `scopePartsFor` (editInfo) reads the parts a scope
+  needs for both. Tests: `src/http/computedValue.test.ts` ("should catch a field a dataset's records lack, …"),
+  `src/server/inspectRoutes.test.ts` ("should refuse a logic unit that calls a function expressions lack, …"),
+  `e2e/inspector.spec.ts` ("a text shows a computed value: …").
 - **Removing a computed value drops the text its rule wrote into the running app.** The text a removed rule last
   wrote stayed in the person's test-run instance and survived a reload. `POST views/logic` now reads, before the write,
   the content properties each removed app rule holds (`heldContent` in `src/inspector/editInfo.ts`: a rule `computedOf`

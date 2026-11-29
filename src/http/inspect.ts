@@ -9,7 +9,7 @@ import { SAVE_RECORD_JS } from './saveRecord.js';
 import { COMPUTED_VALUE_JS } from './computedValue.js';
 import { HISTORY_JS } from './history.js';
 import { TYPED_FIELDS_JS } from './typedFields.js';
-import { LOGIC_FUNCTIONS } from '@punyts/stateui-app/core';
+import { LOGIC_FUNCTION_NAMES } from '@punyts/stateui-app/core';
 import { localeRefusal } from '../locale/localeFields.js';
 
 /**
@@ -302,7 +302,7 @@ async function getJson(path) {
 const MAX_NODE_OPERATIONS = ${MAX_NODE_OPERATIONS};
 
 /** The functions a logic expression may call by name: the fixed library and the logic engine's lookup */
-const EXPRESSION_FUNCTIONS = ${JSON.stringify([...Object.keys(LOGIC_FUNCTIONS), 'lookup'])};
+const EXPRESSION_FUNCTIONS = ${JSON.stringify(LOGIC_FUNCTION_NAMES)};
 
 /**
  * One checked write of nodes, after the page's writes before it (the inspector's, the Screens panel's, a view's): each
@@ -1104,13 +1104,20 @@ async function applyComputed(choice, expression) {
  * calls and the data it reads against what the app has
  */
 function expressionWords(expression, scope) {
-    const known = { functions: EXPRESSION_FUNCTIONS, data: (scope.datasets || []).map((each) => each.path) };
+    const datasets = scope.datasets || [];
+    const fields = Object.fromEntries(datasets.filter((each) => each.kind === 'dataset').map((each) => [each.path, each.fields.map((field) => field.name)]));
+    const known = { functions: EXPRESSION_FUNCTIONS, data: datasets.map((each) => each.path), fields };
     const problem = expressionProblem(expression, known);
     if (problem === null) return null;
     if (problem === 'braces') return T['inspect.expressionBraces'];
     if (problem === 'brackets') return T['inspect.expressionBrackets'];
     if (problem === 'function') return fill(T['inspect.expressionFunction'], { name: expressionCalls(expression).find((each) => !EXPRESSION_FUNCTIONS.includes(each)) || '' });
     if (problem === 'data') return fill(T['inspect.expressionData'], { path: expressionPaths(expression).find((each) => each.startsWith('$.data.') && !known.data.some((bound) => each === bound || each.startsWith(bound + '.'))) || '' });
+    if (problem === 'field') {
+        const miss = expressionFieldMiss(expression, fields);
+        const dataset = miss && datasets.find((each) => each.path === miss.path);
+        return fill(T['inspect.expressionNoField'], { field: miss ? miss.field : '', dataset: dataset ? dataset.name || dataset.binding : '' });
+    }
     return fill(T['inspect.expressionReads'], { example: expressionExample(scope) });
 }
 

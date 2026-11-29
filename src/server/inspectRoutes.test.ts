@@ -467,6 +467,31 @@ describe("The editor's inspector routes", () => {
         await write([{ op: 'remove', path: `${home}.text` }]);
     });
 
+    it('should refuse a logic unit that calls a function expressions lack, reads data the app does not bind or a field its records lack', async () => {
+        // Arrange
+        const rule = (value: string): Record<string, unknown> => ({ when: { path: '$.data.notes' }, do: [{ command: 'set', target: '$.screens.home.children.title.hidden', value }] });
+        const at = await revision();
+
+        // Act
+        const unknown = await send('views/logic', { revision: at, units: [{ unit: 'rules.typo', value: rule('{{ sizee($.data.notes) > 0 }}') }] });
+        const unbound = await send('views/logic', { revision: at, units: [{ unit: 'rules.typo', value: rule('{{ size($.data.notez) > 0 }}') }] });
+        const field = await send('views/logic', { revision: at, units: [{ unit: 'rules.typo', value: rule("{{ count($.data.notes, 'dnoe', true) > 0 }}") }] });
+        const fine = await send('views/logic', { revision: at, units: [{ unit: 'rules.typo', value: rule("{{ count($.data.notes, 'done', true) > 0 }}") }] });
+
+        // Assert
+        const codes = (answer: { body: Record<string, unknown> }): unknown[] => ((answer.body['errors'] ?? []) as { code: string }[]).map((error) => error.code);
+        expect(unknown.status).toBe(400);
+        expect(codes(unknown)).toContain('SUI-LOGIC-EXPRESSION');
+        expect(unbound.status).toBe(400);
+        expect(unbound.body['message']).toBe('Expression at $.logic.rules.typo.do.0.value reads $.data.notez, which the app binds no data at');
+        expect(field.status).toBe(400);
+        expect(field.body['message']).toBe('Expression at $.logic.rules.typo.do.0.value names the field dnoe, which the records of notes lack');
+        expect(fine.status).toBe(200);
+
+        // Afterwards
+        await send('views/logic', { revision: fine.body['appRevision'], units: [{ unit: 'rules.typo', remove: true }] });
+    });
+
     it("should answer the app's datasets, the row a node lies in, its own properties and links, and take a link to the row chosen in a list", async () => {
         // Arrange: a list of the notes with a row that shows each title, and a field
         const home = '$.screens.home.children';

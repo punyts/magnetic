@@ -1,7 +1,7 @@
 import { ownState } from '@punyts/stateui-app/core';
 import { logicRunOrder } from '@punyts/stateui-mcp';
 import type { LogicDocument } from '@punyts/stateui-mcp';
-import { computedOf } from '../http/computedValue.js';
+import { computedOf, expressionFieldMiss, expressionPaths } from '../http/computedValue.js';
 import type { ComputedChoice } from '../http/computedValue.js';
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -627,6 +627,66 @@ function modelFields(body: unknown): ScopeField[] {
         type: isRecord(field) && typeof field['type'] === 'string' ? field['type'] : 'any',
         required: isRecord(field) && field['required'] === true
     }));
+}
+
+/**
+ * The parts a scope reads for an app's body: its `uses.data`, the datasets the bindings name and the models of the
+ * bindings and of those datasets, each found by `find` (the person's parts; one missing is left out)
+ */
+export async function scopePartsFor(body: JsonRecord, find: (kind: 'data' | 'models', name: string) => Promise<unknown>): Promise<ScopeParts> {
+    const uses = isRecord(body['uses']) && isRecord(body['uses']['data']) ? body['uses']['data'] : {};
+    const bodyOf = async (kind: 'data' | 'models', name: string): Promise<readonly [string, unknown] | undefined> => {
+        const found = await find(kind, name);
+        return found === undefined ? undefined : [name, found];
+    };
+    const named = (key: 'dataset' | 'model'): string[] => [...new Set(Object.values(uses).flatMap((use) => (isRecord(use) && typeof use[key] === 'string' ? [use[key]] : [])))];
+    const datasets = Object.fromEntries((await Promise.all(named('dataset').map((name) => bodyOf('data', name)))).filter((entry) => entry !== undefined));
+    const models = new Set(named('model'));
+    for (const dataset of Object.values(datasets)) if (isRecord(dataset) && typeof dataset['model'] === 'string') models.add(dataset['model']);
+    const modelBodies = Object.fromEntries((await Promise.all([...models].map((name) => bodyOf('models', name)))).filter((entry) => entry !== undefined));
+    return { uses, datasets, models: modelBodies };
+}
+
+/** A logic unit's expression that names data the app lacks: the path of the value it is in, and what it names */
+export interface LogicDataProblem {
+    readonly path: string;
+    /** A `$.data` path no binding of the app holds, or else a field the dataset's records lack */
+    readonly data?: string;
+    readonly field?: string;
+    readonly dataset?: string;
+}
+
+/**
+ * The expressions of logic units (each `{{ … }}` of a value, and each `if`) that read `$.data.<name>` the app binds no
+ * data of, or name a field of a dataset's records its model lacks (expressionFieldMiss), the first of each value. The
+ * records of a binding to a dataset are known; a binding to a model holds the person's own, whose fields are not checked
+ */
+export function logicDataProblems(document: JsonRecord, parts: ScopeParts, units: readonly { readonly unit: string; readonly value: unknown }[]): LogicDataProblem[] {
+    const datasets = datasetsOf(document, parts);
+    const bound = Object.keys(parts.uses).map((binding) => `$.data.${binding}`);
+    const fields = Object.fromEntries(datasets.filter((each) => each.kind === 'dataset').map((each) => [each.path, each.fields.map((field) => field.name)]));
+    const problems: LogicDataProblem[] = [];
+    const check = (expression: string, path: string): boolean => {
+        const unbound = expressionPaths(expression).find((each) => each.startsWith('$.data.') && !bound.some((binding) => each === binding || each.startsWith(`${binding}.`)));
+        if (unbound !== undefined) {
+            problems.push({ path, data: unbound });
+            return true;
+        }
+        const miss = expressionFieldMiss(expression, fields);
+        if (miss === null) return false;
+        problems.push({ path, field: miss.field, dataset: datasets.find((each) => each.path === miss.path)?.name ?? miss.path });
+        return true;
+    };
+    const visit = (value: unknown, path: string, key: string): void => {
+        if (typeof value === 'string') {
+            // The expressions of a value, as the logic engine reads them: each `{{ … }}`, or an `if` whole
+            const expressions = key === 'if' ? [/^\s*\{\{([\s\S]*)\}\}\s*$/.exec(value)?.[1] ?? value] : [...value.matchAll(/\{\{([\s\S]+?)\}\}/g)].map((match) => match[1] as string);
+            for (const expression of expressions) if (check(expression, path)) return;
+        } else if (Array.isArray(value)) value.forEach((inner, index) => visit(inner, `${path}.${index}`, String(index)));
+        else if (isRecord(value)) for (const [inner, child] of Object.entries(value)) visit(child, `${path}.${inner}`, inner);
+    };
+    for (const { unit, value } of units) visit(value, `$.logic.${unit}`, '');
+    return problems;
 }
 
 /**

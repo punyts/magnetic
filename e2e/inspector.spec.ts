@@ -1334,11 +1334,12 @@ test.describe("The inspector's Data section", () => {
         await expect(expression).toHaveAttribute('aria-invalid', 'true');
         await expect(expression).toBeFocused();
 
-        // Act and Assert: no state read, an unknown function, data the app lacks, unbalanced brackets, and an operator with nothing after it
+        // Act and Assert: no state read, an unknown function, data the app lacks, a field its records lack, unbalanced brackets, and an operator with nothing after it
         const problems: [string, string][] = [
             ['size(3)', "An expression must read the app’s state, such as size($.data.menu), from one place: $.data, $.app, $.screens or $.route"],
             ['length($.data.menu)', 'There is no function named length: use one such as size, sum, min, max, round or string'],
             ['size($.data.menus)', 'The app has no data at $.data.menus: check its name in Statenet'],
+            ["count($.data.menu, 'nmae', 'Green tea')", `The records of ${dataset} have no field nmae: check its name in Statenet`],
             ['size($.data.menu)) * (1', 'The brackets of this expression do not pair up: each ( needs its ) and each [ its ]'],
             ['size($.data.menu) *', 'This expression cannot be read: check its brackets and operators']
         ];

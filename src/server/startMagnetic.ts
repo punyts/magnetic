@@ -62,7 +62,7 @@ import type { ServerOrg } from '../orgs/ServerOrgs.js';
 import { Stripe } from '../billing/Stripe.js';
 import type { StripeOptions } from '../billing/Stripe.js';
 import { orgTextsOf } from '../http/orgText.js';
-import { bindingsOf, childPlacements, copiedTree, isUnsafeOperation, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
+import { bindingsOf, childPlacements, copiedTree, isUnsafeOperation, scopePartsFor, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
 import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { COMPONENT_CATEGORIES, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
@@ -2140,20 +2140,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
      * scope offers to link to, which the assembled document does not hold. A part they do not hold is left out
      */
     async function scopePartsOf(services: Services, app: AppPart): Promise<ScopeParts> {
-        const body = app.body as unknown as Record<string, unknown>;
-        const uses = isRecord(body['uses']) && isRecord(body['uses']['data']) ? body['uses']['data'] : {};
-        const bodyOf = async (kind: 'data' | 'models', name: string): Promise<readonly [string, unknown] | undefined> => {
-            const found = await services.parts.findByName(kind, name);
-            return found === undefined ? undefined : [name, found.body];
-        };
-        const named = (key: 'dataset' | 'model'): string[] => [
-            ...new Set(Object.values(uses).flatMap((use) => (isRecord(use) && typeof use[key] === 'string' ? [use[key]] : [])))
-        ];
-        const datasets = Object.fromEntries((await Promise.all(named('dataset').map((name) => bodyOf('data', name)))).filter((entry) => entry !== undefined));
-        const models = new Set(named('model'));
-        for (const dataset of Object.values(datasets)) if (isRecord(dataset) && typeof dataset['model'] === 'string') models.add(dataset['model']);
-        const modelBodies = Object.fromEntries((await Promise.all([...models].map((name) => bodyOf('models', name)))).filter((entry) => entry !== undefined));
-        return { uses, datasets, models: modelBodies };
+        return scopePartsFor(app.body as unknown as Record<string, unknown>, async (kind, name) => (await services.parts.findByName(kind, name))?.body);
     }
 
     /**

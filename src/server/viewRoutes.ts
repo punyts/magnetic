@@ -9,7 +9,7 @@ import { LOGIC_GROUPS as GROUPS } from '../logic/LogicPage.js';
 import { THEME_PRESETS } from '../theme/ThemePage.js';
 import { ownerTreeOf, screenInfoOf, themeTokensOf, unitsOf } from '../inspector/viewInfo.js';
 import type { GraphConnection, ThemeBody } from '../inspector/viewInfo.js';
-import { heldContent } from '../inspector/editInfo.js';
+import { heldContent, logicDataProblems, scopePartsFor } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { DEFAULT_LOCALE, isLanguageCode } from '@punyts/stateui-app/core';
 import { APP_TREE, localeInfo, overlayPaths } from '../locale/localeInfo.js';
@@ -601,7 +601,26 @@ export function viewRoutes(context: ViewRouteContext) {
         // A unit of the app: at the revision the person saw, never at whatever the app is at now
         const revision = body['revision'];
         if (typeof revision !== 'number' || !Number.isInteger(revision)) throw new Refused(400, 'Send "revision": the revision of the app the change was made at, a whole number.');
-        const before = operations.some((operation) => operation['op'] === 'remove') ? await documentOf({ ...place, app }) : {};
+        const before = await documentOf({ ...place, app });
+        // An expression that reads data the app lacks, or a field its dataset's records lack, would run and show nothing
+        const sets = operations.filter((operation) => operation['op'] === 'set').map((operation) => ({ unit: String(operation['unit']), value: operation['value'] }));
+        if (sets.length > 0) {
+            const parts = await scopePartsFor(app.body as unknown as JsonRecord, async (kind, name) => (await place.services.parts.findByName(kind, name))?.body);
+            const problems = logicDataProblems(before, parts, sets);
+            if (problems.length > 0) {
+                const errors = problems.map((problem) => ({
+                    code: 'SUI-LOGIC-EXPRESSION',
+                    severity: 'error',
+                    message:
+                        problem.data !== undefined
+                            ? `Expression at ${problem.path} reads ${problem.data}, which the app binds no data at`
+                            : `Expression at ${problem.path} names the field ${problem.field ?? ''}, which the records of ${problem.dataset ?? ''} lack`,
+                    path: problem.path,
+                    statePath: problem.path
+                }));
+                throw new Refused(400, errors[0]!.message, errors);
+            }
+        }
         // What a removed rule held (a computed value's text) stays in the running app's instance: it is dropped after the write
         const removed = operations.filter((operation) => operation['op'] === 'remove').map((operation) => String(operation['unit']));
         const held = removed.length === 0 ? [] : removed.flatMap((unit) => heldContent(before, unit));
