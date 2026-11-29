@@ -1,4 +1,4 @@
-import { bindingsOf, copiedTree, isUnsafeOperation, linkWrites, nameClashes, nameFrom, nodeAt, scopeOf, slotsOf, treeOf } from './editInfo.js';
+import { bindingsOf, copiedTree, heldContent, isUnsafeOperation, linkWrites, nameClashes, nameFrom, nodeAt, scopeOf, slotsOf, treeOf } from './editInfo.js';
 
 /** The shapes of the components the app places, as the catalog holds them */
 const SHAPES = {
@@ -423,6 +423,33 @@ describe('What the inspector writes and what a node may name', () => {
         expect(copy.children.list).toEqual(root.children.list);
         expect(root.children.entry['@id']).toBe('entry');
         expect(clashes).toEqual([]);
+    });
+
+    it("should name the instance paths of the content a computed value's rule holds, and none for other units", () => {
+        // Arrange
+        const document = {
+            app: { component: 'app' },
+            screens: { home: { root: { component: 'panel', children: { total: { component: 'text', '@id': 'count', _text: 'None' } } } } },
+            logic: {
+                rules: {
+                    countText: { when: { path: '$.data.notes' }, do: [{ command: 'set', target: '#count._text', value: '{{ string(size($.data.notes)) }}' }] },
+                    countHidden: { when: { path: '$.data.notes' }, do: [{ command: 'set', target: '#count.hidden', value: true }] },
+                    onPress: { when: { event: 'press', from: '#count' }, do: [{ command: 'set', target: '#count._text', value: 'x' }] }
+                }
+            }
+        };
+
+        // Act
+        const held = heldContent(document, 'rules.countText');
+        const articulation = heldContent(document, 'rules.countHidden');
+        const pressed = heldContent(document, 'rules.onPress');
+        const missing = heldContent(document, 'machines.countText');
+
+        // Assert
+        expect(held).toEqual(['$.screens.home.children.total._text']);
+        expect(articulation).toEqual([]);
+        expect(pressed).toEqual([]);
+        expect(missing).toEqual([]);
     });
 
     it('should answer nothing for a path that is no node, and never anything of $.server', () => {

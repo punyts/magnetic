@@ -443,8 +443,10 @@ describe("The editor's inspector routes", () => {
         const expression = computedRule(placed['suggested'] as string, '_text', { kind: 'expression' }, 'size($.data.notes) * 2');
         const changed = await send('views/logic', { revision: shown.body['appRevision'], units: [{ unit: `rules.${placed['suggested'] as string}Text`, value: expression }] });
         const rewritten = (await get(`/scope?path=${encodeURIComponent(`${home}.text`)}`)).body;
+        const ran = await tool(tools, 'ui_state_get', { app: 'notes', path: `${home}.text._text` });
         const removed = await send('views/logic', { revision: changed.body['appRevision'], units: [{ unit: `rules.${placed['suggested'] as string}Text`, remove: true }] });
         const after = (await get(`/scope?path=${encodeURIComponent(`${home}.text`)}`)).body;
+        const shownAfter = await tool(tools, 'ui_state_get', { app: 'notes', path: `${home}.text._text` });
 
         // Assert: valid with no warning, read back as the count, then as the expression, then gone
         expect(placed['suggested']).toBe('notes');
@@ -457,6 +459,9 @@ describe("The editor's inspector routes", () => {
         expect(rewritten['computed']).toEqual([{ unit: 'rules.notesText', property: '_text', choice: { kind: 'expression' }, expression: 'size($.data.notes) * 2' }]);
         expect(removed.status).toBe(200);
         expect(after['computed']).toEqual([]);
+        // The text the rule wrote into the running app is dropped with it: the part's own text shows again
+        expect(ran).toMatchObject({ source: 'instance', value: '2' });
+        expect(shownAfter).toMatchObject({ source: 'definition', value: 'Notes' });
 
         // Afterwards
         await write([{ op: 'remove', path: `${home}.text` }]);

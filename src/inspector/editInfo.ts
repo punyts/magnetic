@@ -934,6 +934,28 @@ function computedOfNode(document: JsonRecord, name: string): ScopeComputed[] {
     });
 }
 
+/**
+ * The content properties an app rule holds, as state paths of the instance (`$.screens.home.children.total._text`): a
+ * rule computedOf reads as holding a property of a named part, and only its `_` properties, which the running app
+ * keeps in its instance once the rule wrote them. Empty for another unit, a rule of another shape or a name no node has
+ */
+export function heldContent(document: JsonRecord, unit: string): string[] {
+    const [group, name] = unit.split('.');
+    const logic = isRecord(document['logic']) ? document['logic'] : {};
+    const rules = group === 'rules' && isRecord(logic['rules']) ? logic['rules'] : {};
+    const rule = name !== undefined && Object.hasOwn(rules, name) ? rules[name] : undefined;
+    if (!isRecord(rule) || !Array.isArray(rule['do'])) return [];
+    const names = new Set(rule['do'].map((command) => (isRecord(command) ? leadingName(command['target']) : undefined)).filter((each): each is string => each !== undefined));
+    const nodes = appNodes(document);
+    const paths: string[] = [];
+    for (const named of names) {
+        const read = computedOf(rule, named);
+        const placed = nodes.find((each) => nameOf(each) === named);
+        if (read !== undefined && placed !== undefined && read.property.startsWith('_')) paths.push(`${placed.path}.${read.property}`);
+    }
+    return paths;
+}
+
 /** A node's own links, by the property each links (`<-value` gives `value`) */
 function linksOf(node: JsonRecord): Record<string, string> {
     return Object.fromEntries(Object.entries(node).flatMap(([key, value]) => (key.startsWith('<-') && typeof value === 'string' ? [[key.slice(2), value]] : [])));

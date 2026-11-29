@@ -341,7 +341,8 @@ workspace, and stops when you sign out of that browser.
       screens' handlers. A rule a part's press triggers reads "Runs when addBook is pressed", and the screen that holds
       the part shows a pressed badge. New makes a unit of the kind chosen under the name typed beside it.
       `POST /edit/<appId>/views/logic` also takes `{ revision, units }`: 1 to 4 units, each `{ unit, value }` or
-      `{ unit, remove: true }`, checked as one logic write.
+      `{ unit, remove: true }`, checked as one logic write. Removing an app rule that holds a part's text (a computed
+      value) also drops the text it wrote from the running app's instance, so the part's own text shows again.
     - **Locale:** a page of Magnetic's on the board (`magnetic-locale`, docs/design/magnetic-editor-locale.md) where a
       person translates their app. Languages lists the app's default language first, marked Default, then each language it holds with how
       many of its texts are translated ("2 of 5 translated"); a text counts when the app translates it or the component

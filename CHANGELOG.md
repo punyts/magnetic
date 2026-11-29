@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Removing a computed value drops the text its rule wrote into the running app.** The text a removed rule last
+  wrote stayed in the person's test-run instance and survived a reload. `POST views/logic` now reads, before the write,
+  the content properties each removed app rule holds (`heldContent` in `src/inspector/editInfo.ts`: a rule `computedOf`
+  reads, its `_` properties of the named part) and afterwards removes each from the instance with `ui_state_set` and
+  `remove: true` (stateui-mcp), so the part's own text shows again. Tests: `src/inspector/editInfo.test.ts` ("should
+  name the instance paths of the content …"), `src/server/inspectRoutes.test.ts` ("should take the writes Shows a
+  computed value makes …").
 - **Copying a screen gives its named parts free names; every route that writes nodes checks names.** A copy's
   `@id`s are renamed by Rename's rule (the name without its number, then the first number free in the app), and the
   links and `on` targets of the copy that name them follow (`copiedTree` in `src/inspector/editInfo.ts`); logic keeps

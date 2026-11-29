@@ -9,6 +9,7 @@ import { LOGIC_GROUPS as GROUPS } from '../logic/LogicPage.js';
 import { THEME_PRESETS } from '../theme/ThemePage.js';
 import { ownerTreeOf, screenInfoOf, themeTokensOf, unitsOf } from '../inspector/viewInfo.js';
 import type { GraphConnection, ThemeBody } from '../inspector/viewInfo.js';
+import { heldContent } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { DEFAULT_LOCALE, isLanguageCode } from '@punyts/stateui-app/core';
 import { APP_TREE, localeInfo, overlayPaths } from '../locale/localeInfo.js';
@@ -600,7 +601,13 @@ export function viewRoutes(context: ViewRouteContext) {
         // A unit of the app: at the revision the person saw, never at whatever the app is at now
         const revision = body['revision'];
         if (typeof revision !== 'number' || !Number.isInteger(revision)) throw new Refused(400, 'Send "revision": the revision of the app the change was made at, a whole number.');
+        const before = operations.some((operation) => operation['op'] === 'remove') ? await documentOf({ ...place, app }) : {};
+        // What a removed rule held (a computed value's text) stays in the running app's instance: it is dropped after the write
+        const removed = operations.filter((operation) => operation['op'] === 'remove').map((operation) => String(operation['unit']));
+        const held = removed.length === 0 ? [] : removed.flatMap((unit) => heldContent(before, unit));
         const written = await call(place.services, 'ui_logic_write', { app: app.name, expectedRevision: revision, operations });
+        // The rule is gone either way: a text the instance cannot drop (its part since unnamed, say) is left as it is
+        for (const path of held) await call(place.services, 'ui_state_set', { app: app.name, path, remove: true }).catch(() => undefined);
         return { revision: written['revision'], appRevision: written['revision'], units: written['units'] ?? [], warnings: written['warnings'] ?? [] };
     }
 
