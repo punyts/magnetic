@@ -289,7 +289,8 @@ const M2 = (() => {
         addLanguage: () => run(place.page, 'addLanguage'),
         newDataset: () => run(place.page, 'newDataset'),
         preview: () => { if (frameData.appId) window.open('/apps/' + encodeURIComponent(frameData.appId), '_blank', 'noopener'); },
-        send: (text) => send(text),
+        // The composer raises send with { text, attachments }
+        send: (value) => send(value && typeof value === 'object' ? value.text : value),
         stop: () => { if (frameData.appId) json('/edit/' + encodeURIComponent(frameData.appId) + '/stop', { method: 'POST', body: '{}' }).catch(() => undefined); },
         railOpen: () => writeFrame(F + '.railOpen', true),
         railClose: () => writeFrame(F + '.railOpen', false),
