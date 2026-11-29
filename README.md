@@ -171,7 +171,7 @@ from the aggregate). Magnetic's own categories, all off by default:
 |---|---|
 | `magnetic.http` | Each request: method, route (the path with ids, codes and tokens as `:id`, no query string), status, duration |
 | `magnetic.signin` | A sign-in: the provider's name and the outcome (started, signed-in, refused, unreachable, no-org, link-used, signed-out) |
-| `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), the server's own check of an app at the end of a turn (ok, valid, round, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a node write refused for an image on a host the person did not name (the tool name only), a retry of broken tool JSON |
+| `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), the server's own check of an app at the end of a turn (ok, valid, round, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a write refused after a web call for an image on a host the person did not name (the tool name only), a retry of broken tool JSON |
 | `magnetic.budget` | Each check of a person's budget (user id, decision: allowed, daily, monthly, allowance-used, bought-used, no-allowance) and each charge (user id, model) |
 | `magnetic.pages` | A page's code version remade (page, duration) and a person's copy made (page, user id, duration) |
 | `magnetic.statenet` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
@@ -632,24 +632,29 @@ workspace, and stops when you sign out of that browser.
     (never run) and its server tool calls that have no result. In an org's app the org's `agentWeb` policy may turn
     the tools off, and `agentWebDomains` narrows them to its sites (`allowed_domains`); a stored site that is not a
     host name is dropped, and a list with none left turns the tools off.
-  - **Images after a web call** (`src/agent/imageHosts.ts`). In a turn in which the API ran `web_fetch` or
-    `web_search` (in any answer of the turn), a write is refused when it could have a page load an image from a host
-    the person did not name in this turn's request, so a page cannot have the agent place an image whose URL carries
-    data out. The checked tools are the node writes (`ui_app_create`, `ui_screen_create`, `ui_nodes_write`,
-    `ui_composed_write`, `ui_pattern_write`) and the writes that reach an image without one (`ui_logic_write`,
-    `ui_data_write`, `ui_state_set`, `ui_app_configure`). Any string in them that the browser reads as a URL on an
-    unnamed host is refused, whatever its key, as a link can carry it to an image; text that only mentions a URL
-    passes. Where a value reaches an image property (`src`, `poster`, `tiles`, the list a catalog test keeps in step
-    with the catalog's `url` properties; a string-typed one such as `tiles` is listed by hand), a value whose host
-    cannot be known when written is refused too: a `{{ }}` template (also in pattern params), a `<-` link to a node
-    (`#name.path`, `.path`; links to `$.data` and `$row` pass, as those writes are checked) and a command (`on` or
-    a logic rule) that sets it from a path or template. A named host is the host of a URL in the request, or a bare
-    host name outside its URLs taken whole (`my_blog.blogspot.com` names nothing) and as punycode; its subdomains
-    count, and a leading `www.` is ignored. A `data:` URL and a path of the app itself pass, as the app page allows
-    them. The refusal is a tool error naming the property path and why, never the URL, and is reported as
-    `Tool refused` with the tool name only. Turns without a web call are unchanged. Limit: a template that builds a
-    URL from parts and is written to a data field or node property an image links to (a command whose target is not
-    an image property) is not caught.
+  - **Images after a web call** (`src/agent/imageHosts.ts`, `TurnImageHosts`). In a turn in which the API ran
+    `web_fetch` or `web_search` (in any answer of the turn), a write is refused when it would have a page load an
+    image from a host the person did not name in this turn's request, so a page cannot have the agent place an image
+    whose URL carries data out. Only the ways to an image are checked: an image property (`src`, `poster`, `tiles`,
+    the list a catalog test keeps in step with the catalog's `url` properties; a string-typed one such as `tiles` is
+    listed by hand) in the node writes (`ui_app_create`, `ui_screen_create`, `ui_nodes_write`, `ui_composed_write`,
+    `ui_pattern_write`), any string of pattern params and of an app's logic params (`ui_app_configure`), and a
+    command (`on` or a `ui_logic_write` rule) that sets an image property. A link's `href`, a field's value and the
+    URLs that `ui_data_write` and `ui_state_set` keep as data pass, so the agent can save the websites a search
+    found. Where a value reaches an image, a value whose host cannot be known when written is refused too: a `{{ }}`
+    template, a `<-` link to a node or a row (`#name.path`, `.path`) and a command that sets it from a path or
+    template. The turn notes what its writes that ran put where: an image linked (`<-`) to a `$` path that a data
+    write, state write or command of this turn gave a URL on an unnamed host is refused, and so is that data write
+    when an image of this turn already links to it (a dataset's records are matched under any binding name, as an app
+    may bind the dataset under another name). A named host is the host of a URL in the request, or a bare host name
+    outside its URLs taken whole (`my_blog.blogspot.com` names nothing) and as punycode, except a name with a file's
+    ending (`readme.md`, `index.ts`, `photo.png`; a closed list) without a scheme or a leading `www.`. Only that
+    host and its `www.` form count, not its subdomains, so naming `blogspot.com` or `s3.amazonaws.com` does not name
+    a host anyone can make under it. A `data:` URL and a path of the app itself pass, as the app page allows them. The
+    refusal is a tool error naming the property path and why, never the URL, and is reported as `Tool refused` with
+    the tool name only. Turns without a web call are unchanged. Limits: an image linked to data that already held a URL
+    on an unnamed host before this turn, or that a write of this turn fills through a template or an outside call, is
+    not caught.
   - The browser tools (`ui_preview`, `ui_screenshot`, `ui_interact`) run in one headless Chromium per server, a
     context per workspace that signs in with an agent session (`src/agent/AgentSessions.ts`): a token in this
     server's memory, set as the `magnetic_agent` cookie, good only for the views of that workspace's apps and only

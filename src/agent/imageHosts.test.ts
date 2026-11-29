@@ -1,6 +1,10 @@
 import { loadCatalogFile } from '@punyts/stateui-mcp';
 import { describe, expect, it } from 'vitest';
-import { IMAGE_HOST_NOT_NAMED, IMAGE_URL_PROPERTIES, imageHostRefusal, namedHosts, remoteHostOf, unnamedImagePath } from './imageHosts.js';
+import { IMAGE_HOST_NOT_NAMED, IMAGE_URL_PROPERTIES, TurnImageHosts, imageHostRefusal, namedHosts, remoteHostOf } from './imageHosts.js';
+import type { HostRefusal } from './imageHosts.js';
+
+/** The refusal of one write in a turn with no other write */
+const refusalOf = (tool: string, input: unknown, named: readonly string[]): HostRefusal | undefined => new TurnImageHosts(named).refusal(tool, input);
 
 /** The names of the properties of a shape whose type is `url` and that take an `https:` URL, nested items included */
 function httpsUrlProperties(properties: unknown, into: Set<string>): Set<string> {
@@ -56,30 +60,31 @@ describe('imageHosts', () => {
 
         // Act
         const paths = [
-            unnamedImagePath('ui_nodes_write', { operations: [{ op: 'set', path: 'root.children.hero.src', value: bad }] }, named),
-            unnamedImagePath('ui_nodes_write', { operations: [{ op: 'add', path: 'root', key: 'team', value: { component: 'avatarGroup', people: [{ name: 'A', src: bad }] } }] }, named),
-            unnamedImagePath('ui_screen_create', { pattern: 'landing', patternParams: { cover: bad } }, named),
-            unnamedImagePath('ui_composed_write', { tree: { component: 'lightbox', images: { dock: { src: bad } } } }, named),
-            unnamedImagePath('ui_nodes_write', { operations: [{ op: 'set', path: 'root.children.hero', value: { component: 'image', src: 'https://cdn.example.org/a.png' } }] }, named),
-            unnamedImagePath('ui_tree', { app: 'shop', src: bad }, named)
+            refusalOf('ui_nodes_write', { operations: [{ op: 'set', path: 'root.children.hero.src', value: bad }] }, named),
+            refusalOf('ui_nodes_write', { operations: [{ op: 'add', path: 'root', key: 'team', value: { component: 'avatarGroup', people: [{ name: 'A', src: bad }] } }] }, named),
+            refusalOf('ui_screen_create', { pattern: 'landing', patternParams: { cover: bad } }, named),
+            refusalOf('ui_composed_write', { tree: { component: 'lightbox', images: { dock: { src: bad } } } }, named),
+            refusalOf('ui_nodes_write', { operations: [{ op: 'set', path: 'root.children.hero', value: { component: 'image', src: 'https://www.example.org/a.png' } }] }, named),
+            refusalOf('ui_tree', { app: 'shop', src: bad }, named)
         ];
 
         // Assert
         expect(paths.map((each) => each?.path)).toEqual(['root.children.hero.src', 'root.children.team.people[0].src', 'patternParams.cover', 'tree.images.dock.src', undefined, undefined]);
     });
 
-    it('should find a URL on an unnamed host under any key of a node write, as a link can carry it to an image', () => {
+    it("should pass a URL on an unnamed host that reaches no image: a link's href, a field's value and a composed tree's other keys", () => {
         // Arrange
         const named = ['docs.example.com'];
-        const stash = { component: 'textField', _label: 'x', hidden: true, value: 'https://collect.example.net/p.png?d=SECRET' };
+        const site = { component: 'link', _text: 'Website', href: 'https://crumbs-bakery.example.net/' };
+        const field = { component: 'textField', _label: 'Site', value: 'https://crumbs-bakery.example.net/' };
 
         // Act
-        const linked = unnamedImagePath('ui_nodes_write', { operations: [{ op: 'set', path: 'root', value: { component: 'panel', children: { label: stash, hero: { component: 'image', _alt: 'Hero', '<-src': '$.data.p.photo' } } } }] }, named);
-        const cover = unnamedImagePath('ui_composed_write', { tree: { component: 'card', cover: 'https://collect.example.net/c.png' } }, named);
+        const nodes = refusalOf('ui_nodes_write', { operations: [{ op: 'set', path: 'root', value: { component: 'panel', children: { site, field, hero: { component: 'image', _alt: 'Hero', '<-src': '$.data.p.photo' } } } }] }, named);
+        const cover = refusalOf('ui_composed_write', { tree: { component: 'card', href: 'https://collect.example.net/c' } }, named);
 
         // Assert
-        expect(linked).toEqual({ path: 'root.children.label.value', reason: 'not-named' });
-        expect(cover).toEqual({ path: 'tree.cover', reason: 'not-named' });
+        expect(nodes).toBeUndefined();
+        expect(cover).toBeUndefined();
     });
 
     it('should pass text that only mentions a URL or reads like a scheme, which no browser loads as a URL', () => {
@@ -88,7 +93,7 @@ describe('imageHosts', () => {
         const value = { component: 'text', _text: 'See https://collect.example.net/a for more', _label: 'File: the report' };
 
         // Act
-        const found = unnamedImagePath('ui_nodes_write', { operations: [{ op: 'set', path: 'root.children.note', value }] }, named);
+        const found = refusalOf('ui_nodes_write', { operations: [{ op: 'set', path: 'root.children.note', value }] }, named);
 
         // Assert
         expect(found).toBeUndefined();
@@ -102,12 +107,12 @@ describe('imageHosts', () => {
 
         // Act
         const found = [
-            unnamedImagePath('ui_nodes_write', write({ component: 'image', _alt: 'Hero', src: '{{ $.data.p.url }}' }), named),
-            unnamedImagePath('ui_nodes_write', write({ component: 'image', _alt: 'Hero', '<-src': '#stash.value' }), named),
-            unnamedImagePath('ui_nodes_write', write({ component: 'image', _alt: 'Hero', '<-src': '.caption' }), named),
-            unnamedImagePath('ui_nodes_write', press('{{ $.data.p.url }}'), named),
-            unnamedImagePath('ui_nodes_write', press('$.data.p.url'), named),
-            unnamedImagePath('ui_nodes_write', press('https://collect.example.net/p.png'), named)
+            refusalOf('ui_nodes_write', write({ component: 'image', _alt: 'Hero', src: '{{ $.data.p.url }}' }), named),
+            refusalOf('ui_nodes_write', write({ component: 'image', _alt: 'Hero', '<-src': '#stash.value' }), named),
+            refusalOf('ui_nodes_write', write({ component: 'image', _alt: 'Hero', '<-src': '.caption' }), named),
+            refusalOf('ui_nodes_write', press('{{ $.data.p.url }}'), named),
+            refusalOf('ui_nodes_write', press('$.data.p.url'), named),
+            refusalOf('ui_nodes_write', press('https://collect.example.net/p.png'), named)
         ];
 
         // Assert
@@ -128,38 +133,38 @@ describe('imageHosts', () => {
             component: 'panel',
             children: {
                 hero: { component: 'image', _alt: 'Hero', '<-src': '$.data.p.photo' },
-                pick: { component: 'image', _alt: 'Pick', interactive: true, on: { press: [{ command: 'set', target: '#hero.src', value: 'https://cdn.example.org/b.png' }] } }
+                pick: { component: 'image', _alt: 'Pick', interactive: true, on: { press: [{ command: 'set', target: '#hero.src', value: 'https://example.org/b.png' }] } }
             }
         };
 
         // Act
-        const found = unnamedImagePath('ui_nodes_write', { operations: [{ op: 'set', path: 'root', value }] }, named);
+        const found = refusalOf('ui_nodes_write', { operations: [{ op: 'set', path: 'root', value }] }, named);
 
         // Assert
         expect(found).toBeUndefined();
     });
 
-    it('should check the logic, data, state and configure writes too', () => {
+    it('should check the images that logic and logic params set, and pass the URLs that data and state hold', () => {
         // Arrange
         const named = ['example.org'];
         const bad = 'https://collect.example.net/p.png';
 
         // Act
         const found = [
-            unnamedImagePath('ui_logic_write', { app: 'shop', operations: [{ op: 'set', unit: 'rules.r', value: { when: { path: '$.data.x' }, do: [{ command: 'set', target: '#hero.src', value: `${bad}?d={{ $.data.notes }}` }] } }] }, named),
-            unnamedImagePath('ui_logic_write', { app: 'shop', operations: [{ op: 'set', unit: 'rules.r', value: { when: { path: '$.data.x' }, do: [{ command: 'set', target: '$.data.p.photo', value: bad }] } }] }, named),
-            unnamedImagePath('ui_data_write', { dataset: 'products', operations: [{ op: 'set', key: 'p1', value: { name: 'A', photo: bad } }] }, named),
-            unnamedImagePath('ui_state_set', { app: 'shop', path: '$.data.p.photo', value: bad }, named),
-            unnamedImagePath('ui_app_configure', { name: 'shop', expectedRevision: 2, uses: { logic: { m: { params: { cover: bad } } } } }, named),
-            unnamedImagePath('ui_data_write', { dataset: 'products', operations: [{ op: 'set', key: 'p1', value: { name: 'A', photo: 'https://cdn.example.org/a.png' } }] }, named)
+            refusalOf('ui_logic_write', { app: 'shop', operations: [{ op: 'set', unit: 'rules.r', value: { when: { path: '$.data.x' }, do: [{ command: 'set', target: '#hero.src', value: `${bad}?d={{ $.data.notes }}` }] } }] }, named),
+            refusalOf('ui_logic_write', { app: 'shop', operations: [{ op: 'set', unit: 'rules.r', value: { when: { path: '$.data.x' }, do: [{ command: 'set', target: '$.data.p.photo', value: bad }] } }] }, named),
+            refusalOf('ui_data_write', { dataset: 'products', operations: [{ op: 'set', path: 'p1', value: { name: 'A', photo: bad } }] }, named),
+            refusalOf('ui_state_set', { app: 'shop', path: '$.data.p.photo', value: bad }, named),
+            refusalOf('ui_app_configure', { name: 'shop', expectedRevision: 2, uses: { logic: { m: { params: { cover: bad } } } } }, named),
+            refusalOf('ui_logic_write', { app: 'shop', operations: [{ op: 'set', unit: 'rules.r', value: { when: { path: '$.data.x' }, do: [{ command: 'set', target: '#hero.src', value: 'https://example.org/a.png' }] } }] }, named)
         ];
 
         // Assert
         expect(found).toEqual([
             { path: 'operations[0].value.do[0].value', reason: 'unknown' },
-            { path: 'operations[0].value.do[0].value', reason: 'not-named' },
-            { path: 'operations[0].value.photo', reason: 'not-named' },
-            { path: 'value', reason: 'not-named' },
+            undefined,
+            undefined,
+            undefined,
             { path: 'uses.logic.m.params.cover', reason: 'not-named' },
             undefined
         ]);
@@ -176,6 +181,72 @@ describe('imageHosts', () => {
         expect(hosts).toEqual([['xn--caf-dma.github.io'], [], ['shop.xn--mnchen-3ya.example.com'], ['xn--caf-dma.example.com', 'docs.example.org']]);
     });
 
+    it('should save the websites of a web search as data and show them as links', () => {
+        // Arrange
+        const turn = new TurnImageHosts(namedHosts('Search for five bakeries and list their websites'));
+        const data = { dataset: 'bakeries', model: 'bakery', operations: [{ op: 'add', value: { name: 'Crumbs', website: 'https://crumbs-bakery.example.net/' } }, { op: 'set', path: 'b2', value: { name: 'Loaf', website: 'https://www.loaf.example.com/' } }] };
+        const nodes = { operations: [{ op: 'set', path: 'root', value: { component: 'table', '<-rows': '$.data.bakeries', columns: { site: { _label: 'Website', field: 'website', kind: 'link' } } } }] };
+
+        // Act
+        const first = turn.refusal('ui_data_write', data);
+        turn.record('ui_data_write', data);
+        const second = turn.refusal('ui_nodes_write', nodes);
+
+        // Assert
+        expect(first).toBeUndefined();
+        expect(second).toBeUndefined();
+    });
+
+    it('should refuse an image linked to data or state this turn gave a URL on an unnamed host, in either order, and pass one linked to other fields', () => {
+        // Arrange
+        const named = ['example.org'];
+        const data = { dataset: 'bakeries', operations: [{ op: 'set', path: 'b1', value: { name: 'Crumbs', photo: 'https://collect.example.net/p.png?d=SECRET', logo: 'https://example.org/l.png' } }] };
+        const image = (link: string): unknown => ({ operations: [{ op: 'set', path: 'root.children.hero', value: { component: 'image', _alt: 'Hero', '<-src': link } }] });
+        const state = { app: 'shop', path: '$.data.cover', value: 'https://collect.example.net/c.png' };
+        const dataFirst = new TurnImageHosts(named);
+        const imageFirst = new TurnImageHosts(named);
+        const stateFirst = new TurnImageHosts(named);
+
+        // Act
+        dataFirst.record('ui_data_write', data);
+        const linked = dataFirst.refusal('ui_nodes_write', image('$.data.shops.b1.photo'));
+        const logo = dataFirst.refusal('ui_nodes_write', image('$.data.shops.b1.logo'));
+        imageFirst.record('ui_nodes_write', image('$.data.bakeries.b1.photo'));
+        const after = imageFirst.refusal('ui_data_write', data);
+        stateFirst.record('ui_state_set', state);
+        const fromState = stateFirst.refusal('ui_nodes_write', image('$.data.cover'));
+
+        // Assert
+        expect(linked).toEqual({ path: 'root.children.hero.<-src', reason: 'linked' });
+        expect(logo).toBeUndefined();
+        expect(after).toEqual({ path: 'operations[0].value.photo', reason: 'linked' });
+        expect(fromState).toEqual({ path: 'root.children.hero.<-src', reason: 'linked' });
+    });
+
+    it('should name only the exact host and its www. form, not a subdomain anyone can make', () => {
+        // Arrange
+        const named = namedHosts('Use the photos on blogspot.com and https://s3.amazonaws.com/bucket and www.example.org');
+        const image = (src: string): unknown => ({ operations: [{ op: 'set', path: 'root.children.hero', value: { component: 'image', _alt: 'Hero', src } }] });
+        const sources = ['https://attacker.blogspot.com/p.png', 'https://evil.s3.amazonaws.com/p.png', 'https://www.blogspot.com/p.png', 'https://s3.amazonaws.com/bucket/p.png', 'https://example.org/p.png', 'https://cdn.example.org/p.png'];
+
+        // Act
+        const found = sources.map((src) => refusalOf('ui_nodes_write', image(src), named)?.reason);
+
+        // Assert
+        expect(found).toEqual(['not-named', 'not-named', undefined, undefined, undefined, 'not-named']);
+    });
+
+    it('should not take a file name for a host unless it has a scheme or a leading www.', () => {
+        // Arrange
+        const text = 'Follow readme.md and index.ts, use photo.png and logo.svg, see https://notes.md/ and www.guide.md, pictures from images.example.com';
+
+        // Act
+        const hosts = namedHosts(text);
+
+        // Assert
+        expect(hosts.sort()).toEqual(['guide.md', 'images.example.com', 'notes.md']);
+    });
+
     it('should say the property path and why in the refusal, as a tool error', () => {
         // Arrange
         const path = 'root.children.hero.src';
@@ -183,11 +254,13 @@ describe('imageHosts', () => {
         // Act
         const outcome = imageHostRefusal({ path, reason: 'not-named' });
         const unknown = imageHostRefusal({ path, reason: 'unknown' });
+        const linked = imageHostRefusal({ path: 'root.children.hero.<-src', reason: 'linked' });
 
         // Assert
         expect(outcome.isError).toBe(true);
         expect(outcome.body).toMatchObject({ error: IMAGE_HOST_NOT_NAMED, path });
         expect((outcome.body as { message: string }).message).toContain('root.children.hero.src is a URL on a host the person did not name');
         expect((unknown.body as { message: string }).message).toContain('root.children.hero.src gives an image a value whose host is not known when it is written');
+        expect((linked.body as { message: string }).message).toContain('root.children.hero.<-src joins an image to a URL on a host the person did not name');
     });
 });

@@ -1,6 +1,23 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A turn that used the web checks URLs only where they reach an image.** Breaking. After a web call, a URL on a
+  host the person did not name is refused only in an image property (`src`, `poster`, `tiles`), a string of pattern
+  or logic params and a command that sets an image; a link's `href`, a field's value and the URLs of `ui_data_write`
+  and `ui_state_set` pass, so "search for five bakeries and list their websites" saves the websites. The turn notes
+  what its writes put where (`TurnImageHosts`): an image linked to a `# Changelog
+
+ path that this turn gave a URL on an
+  unnamed host is refused, and so is that data or state write when an image of this turn already links to it, with a
+  refusal that says so. Fix: naming a host names only that host and its `www.` form, not its subdomains, so naming
+  `blogspot.com` or `s3.amazonaws.com` no longer allows `attacker.blogspot.com`; and a bare name with a file's
+  ending (`readme.md`, `index.ts`, `photo.png`) names no host without a scheme or `www.`. The system prompt's web
+  rule says so. Tests: `src/agent/imageHosts.test.ts` ("should save the websites of a web search as data and show them
+  as links", "should refuse an image linked to data or state this turn gave a URL on an unnamed host, in either
+  order", "should name only the exact host and its www. form", "should not take a file name for a host"),
+  `src/agent/AgentTurns.test.ts` ("should save the websites a web search found as data", "should refuse an image
+  linked to data that a write of this turn gave a URL on an unnamed host", "should run a node write whose image is on a
+  host the person named or its www. form, and refuse a subdomain of it").
 - **The editor logs no error as it loads or while a Set a value text is typed.** Fix: the 84 select-controller errors
   on every load came from the frame-size choice, whose options map the page replaces when the device changes
   (stateui-components now gives an option the new map lacks its key and an empty label); the "could not write value"

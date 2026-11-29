@@ -7,23 +7,37 @@ import type { ToolOutcome } from '@punyts/stateui-mcp';
 export const NODE_WRITE_TOOLS: ReadonlySet<string> = new Set(['ui_app_create', 'ui_screen_create', 'ui_nodes_write', 'ui_composed_write', 'ui_pattern_write']);
 
 /**
- * The tools whose input is checked after a web call: the node writes, and the writes that reach an image without one
- * (a logic rule or an app's logic params that set it, and the data or state an image links to). Themes, texts and
- * icons hold no URL a page loads
+ * The tools whose input is checked after a web call: the node writes, a logic rule or an app's logic params that set
+ * an image, and the data and state writes, whose URLs are refused only where an image of this turn links to them.
+ * Themes refuse `url(` and icons are path data, so neither holds a URL a page loads
  */
 export const CHECKED_TOOLS: ReadonlySet<string> = new Set([...NODE_WRITE_TOOLS, 'ui_logic_write', 'ui_data_write', 'ui_state_set', 'ui_app_configure']);
 
 /**
  * The property names a library component loads from a URL by itself, without a press: `src` (image, avatar, the people
- * of avatarGroup, mediaPlayer and its tracks, the images of lightbox), `poster` (mediaPlayer) and `tiles` (map). A
- * URL anywhere in a checked write is checked whatever its key; this list says where a value whose host cannot be
- * known when written (a template, a link to a node, a command) is refused. The catalog test in `imageHosts.test.ts`
- * fails when a `url` property is missing from it; a string property that loads an image, as `tiles`, is added by hand
+ * of avatarGroup, mediaPlayer and its tracks, the images of lightbox), `poster` (mediaPlayer) and `tiles` (map). Only
+ * these, the strings of pattern and logic params, and the commands that set them are checked: a link's `href` or a
+ * plain data field loads nothing by itself. A composed component's overrides keep the library's keys, so its images
+ * are found by the same names. The catalog test in `imageHosts.test.ts` fails when a `url` property is missing from
+ * it; a string property that loads an image, as `tiles`, is added by hand
  */
 export const IMAGE_URL_PROPERTIES: ReadonlySet<string> = new Set(['src', 'poster', 'tiles']);
 
-/** Inputs whose every string may reach an image of the nodes the pattern places, so a template in them is refused */
+/** Inputs whose every string may reach an image of the nodes the pattern places or the logic sets, so they are checked */
 const PARAM_KEYS: ReadonlySet<string> = new Set(['params', 'patternParams']);
+
+/**
+ * The endings of file names that a bare name in a request may have (`readme.md`, `index.ts`, `photo.png`): such a name
+ * counts as a host only with a scheme or a leading `www.`
+ */
+const FILE_ENDINGS: ReadonlySet<string> = new Set([
+    'md', 'mdx', 'txt', 'rtf', 'log', 'csv', 'tsv', 'json', 'jsonl', 'xml', 'yml', 'yaml', 'toml', 'ini', 'env', 'lock',
+    'ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'html', 'htm', 'css', 'scss', 'sass', 'less', 'vue', 'svelte',
+    'py', 'rb', 'go', 'rs', 'java', 'kt', 'swift', 'php', 'sh', 'bat', 'ps1', 'sql', 'exe', 'dll', 'dmg', 'apk',
+    'png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'avif', 'ico', 'bmp', 'tif', 'tiff', 'heic',
+    'mp3', 'mp4', 'm4a', 'mov', 'wav', 'webm', 'ogg', 'avi', 'mkv',
+    'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'zip', 'gz', 'tgz', 'tar', 'rar', '7z'
+]);
 
 /** Where a relative URL resolves to: the app's own origin, which the page's policy allows as `'self'` */
 const OWN_ORIGIN = 'https://own-origin.invalid/';
@@ -33,12 +47,13 @@ const OWN_HOST = new URL(OWN_ORIGIN).hostname;
 export const IMAGE_HOST_NOT_NAMED = 'image-host-not-named';
 
 /**
- * A refused write: the property path, and whether its URL is on a host the person did not name (`not-named`) or it
- * gives an image a value whose host cannot be known when written (`unknown`)
+ * A refused write: the property path, and whether its image URL is on a host the person did not name (`not-named`),
+ * it gives an image a value whose host cannot be known when written (`unknown`), or it joins an image to data or state
+ * that holds a URL on such a host through a link written in this turn (`linked`)
  */
 export interface HostRefusal {
     readonly path: string;
-    readonly reason: 'not-named' | 'unknown';
+    readonly reason: 'not-named' | 'unknown' | 'linked';
 }
 
 /** A host as it is compared: lower case, without a leading `www.` */
@@ -62,9 +77,12 @@ function hostOfUrl(text: string): string | undefined {
     }
 }
 
+/** Whether a bare name reads as a file name (`readme.md`): its ending is a file's, and it has no leading `www.` */
+const isFileName = (name: string): boolean => FILE_ENDINGS.has(name.split('.').at(-1)?.toLowerCase() ?? '') && !/^www\./i.test(name);
+
 /**
  * The hosts the person named in the text of their request: the hosts of its URLs, and the bare host names in the
- * text outside them
+ * text outside them that are not file names
  */
 export function namedHosts(text: string): string[] {
     const hosts = new Set<string>();
@@ -74,6 +92,7 @@ export function namedHosts(text: string): string[] {
     }
     const rest = text.replace(URL_PATTERN, ' ');
     for (const match of rest.matchAll(HOST_PATTERN)) {
+        if (isFileName(match[0])) continue;
         const host = hostOfUrl(`https://${match[0]}/`);
         if (host !== undefined) hosts.add(host);
     }
@@ -97,10 +116,13 @@ export function remoteHostOf(value: string): string | null | undefined {
     return url.hostname.toLowerCase();
 }
 
-/** Whether a host is one the person named, or a subdomain of one (a person who names example.com names images.example.com) */
+/**
+ * Whether a host is one the person named: the same host, with or without `www.`. A subdomain is not named, so naming
+ * `blogspot.com` or `s3.amazonaws.com` does not name a host anyone can make under it
+ */
 export function isNamedHost(host: string, named: readonly string[]): boolean {
     const own = normalHost(host);
-    return named.some((name) => own === name || own.endsWith(`.${name}`));
+    return named.some((name) => own === name);
 }
 
 const isTemplate = (value: string): boolean => value.includes('{{');
@@ -116,67 +138,202 @@ function unnamed(value: string, image: boolean, named: readonly string[]): boole
     return !isNamedHost(host, named);
 }
 
+/** Whether a string is a URL on a host the person did not name, as data or state may hold one */
+const unnamedUrl = (value: string, named: readonly string[]): boolean => {
+    const host = remoteHostOf(value);
+    return typeof host === 'string' && !isNamedHost(host, named);
+};
+
 /** Whether a command target (`.src`, `#hero.src`, `$.screens.home.children.hero.src`) is an image property */
 const targetsImage = (target: string): boolean => IMAGE_URL_PROPERTIES.has(target.split('.').at(-1) ?? '');
 
 /** Whether a command value is a written string, not a path (`$…`, `#…`, `.…`) or a template the command reads */
 const isLiteral = (value: unknown): value is string => typeof value === 'string' && !isTemplate(value) && !/^[$#.]/.test(value.trim());
 
+/** The segments of a state path (`$.data.p.photo`, `$.data.list[0].src`) */
+const segmentsOf = (path: string): string[] => path.trim().split(/[.[\]]+/).filter((part) => part !== '');
+
 /**
- * The first refusal under `value`: a URL on a host the person did not name anywhere, or a value whose host cannot be
- * known where it reaches an image. `params` is set inside pattern params, whose strings may reach any property
+ * Whether two state paths overlap, one inside the other. `*` stands for any one segment: the binding of a dataset,
+ * which an app may name apart from the dataset, and the key `add` makes
  */
-function walk(value: unknown, path: string, key: string, params: boolean, named: readonly string[]): HostRefusal | undefined {
+function overlaps(one: readonly string[], other: readonly string[]): boolean {
+    const length = Math.min(one.length, other.length);
+    for (let index = 0; index < length; index++) {
+        if (one[index] !== other[index] && one[index] !== '*' && other[index] !== '*') return false;
+    }
+    return true;
+}
+
+/** The paths under `prefix` of the strings in `value` that are URLs on a host the person did not name */
+function unnamedLeaves(value: unknown, prefix: readonly string[], named: readonly string[], into: string[][] = []): string[][] {
+    if (typeof value === 'string') {
+        if (unnamedUrl(value, named)) into.push([...prefix]);
+    } else if (Array.isArray(value)) {
+        for (const [index, item] of value.entries()) unnamedLeaves(item, [...prefix, String(index)], named, into);
+    } else if (typeof value === 'object' && value !== null) {
+        for (const [name, item] of Object.entries(value)) unnamedLeaves(item, [...prefix, name], named, into);
+    }
+    return into;
+}
+
+/** A data or state write's URL on an unnamed host: where the input holds it, and the state path it writes */
+interface UrlWrite {
+    readonly at: string;
+    readonly state: readonly string[];
+}
+
+/** The commands under `value` (in a logic rule or a node's `on`) that write a value to a `$` path, with their input path */
+function* stateCommands(value: unknown, path: string): Generator<{ readonly path: string; readonly target: string; readonly value: unknown }> {
+    if (Array.isArray(value)) {
+        for (const [index, item] of value.entries()) yield* stateCommands(item, `${path}[${index}]`);
+        return;
+    }
+    if (typeof value !== 'object' || value === null) return;
+    const record = value as Record<string, unknown>;
+    if (typeof record['command'] === 'string' && typeof record['target'] === 'string' && record['target'].trim().startsWith('$') && 'value' in record) {
+        yield { path, target: record['target'], value: record['value'] };
+    }
+    for (const [name, item] of Object.entries(record)) yield* stateCommands(item, path === '' ? name : `${path}.${name}`);
+}
+
+/**
+ * The URLs on unnamed hosts that a write puts into data or state: a `ui_data_write` record or field (under
+ * `$.data.*.<path>`, as the app may bind the dataset under another name), a `ui_state_set` value, and a command of a
+ * logic rule or a node's `on` that sets a `$` path
+ */
+function urlWrites(tool: string, input: Record<string, unknown>, named: readonly string[]): UrlWrite[] {
+    const found: UrlWrite[] = [];
+    const add = (value: unknown, at: string, state: readonly string[]): void => {
+        for (const leaf of unnamedLeaves(value, [], named)) found.push({ at: [at, ...leaf].filter((part) => part !== '').join('.'), state: [...state, ...leaf] });
+    };
+    if (tool === 'ui_data_write' && Array.isArray(input['operations'])) {
+        for (const [index, operation] of (input['operations'] as unknown[]).entries()) {
+            if (typeof operation !== 'object' || operation === null) continue;
+            const { op, path, value } = operation as { op?: unknown; path?: unknown; value?: unknown };
+            const below = op === 'add' || typeof path !== 'string' ? ['*'] : segmentsOf(path);
+            add(value, `operations[${index}].value`, ['$', 'data', '*', ...below]);
+        }
+    } else if (tool === 'ui_state_set' && typeof input['path'] === 'string') {
+        add(input['value'], 'value', segmentsOf(input['path']));
+    }
+    if (tool !== 'ui_data_write' && tool !== 'ui_state_set') {
+        for (const command of stateCommands(input, '')) add(command.value, `${command.path}.value`, segmentsOf(command.target));
+    }
+    return found;
+}
+
+/** What the walk of a write reads: the hosts named, the state paths given URLs on unnamed hosts in this turn, and the image links it finds */
+interface WalkContext {
+    readonly named: readonly string[];
+    readonly written: readonly (readonly string[])[];
+    readonly links: string[][];
+    /** Set to walk the whole write, noting every link, rather than stop at its first refusal */
+    readonly all?: boolean;
+}
+
+/**
+ * The first refusal under `value`: an image URL on a host the person did not name, a value whose host cannot be known
+ * where it reaches an image, or an image linked to state this turn gave such a URL. `params` is set inside pattern and
+ * logic params, whose strings may reach an image. Every `<-` link of an image to a `$` path is noted in the context
+ */
+function walk(value: unknown, path: string, key: string, params: boolean, context: WalkContext): HostRefusal | undefined {
     if (typeof value === 'string') {
         const link = key.startsWith('<-');
         const image = IMAGE_URL_PROPERTIES.has(link ? key.slice(2) : key);
-        // A link to an image takes its value from data or a row, which checked writes put there, never from a node
-        if (link) return image && /^[#.]/.test(value.trim()) ? { path, reason: 'unknown' } : undefined;
-        if ((image || params) && isTemplate(value)) return { path, reason: 'unknown' };
-        return unnamed(value, image, named) ? { path, reason: 'not-named' } : undefined;
+        if (link) {
+            if (!image) return undefined;
+            // A link to a node or a row takes a value no write of this turn can be followed to
+            if (/^[#.]/.test(value.trim())) return { path, reason: 'unknown' };
+            const target = segmentsOf(value);
+            context.links.push(target);
+            return context.written.some((each) => overlaps(each, target)) ? { path, reason: 'linked' } : undefined;
+        }
+        if (!image && !params) return undefined;
+        if (isTemplate(value)) return { path, reason: 'unknown' };
+        return unnamed(value, image, context.named) ? { path, reason: 'not-named' } : undefined;
     }
     if (typeof value !== 'object' || value === null) return undefined;
     if (Array.isArray(value)) {
         for (const [index, item] of value.entries()) {
-            const found = walk(item, `${path}[${index}]`, key, params, named);
-            if (found !== undefined) return found;
+            const found = walk(item, `${path}[${index}]`, key, params, context);
+            if (found !== undefined && context.all !== true) return found;
         }
         return undefined;
     }
     const record = value as Record<string, unknown>;
     // A command that sets an image (in a node's `on` or a logic rule) writes only a URL whose host is checked here
-    if (typeof record['command'] === 'string' && typeof record['target'] === 'string' && targetsImage(record['target']) && 'value' in record && !isLiteral(record['value'])) {
-        return { path: path === '' ? 'value' : `${path}.value`, reason: 'unknown' };
+    if (typeof record['command'] === 'string' && typeof record['target'] === 'string' && targetsImage(record['target']) && 'value' in record) {
+        const at = path === '' ? 'value' : `${path}.value`;
+        const refused: HostRefusal | undefined = !isLiteral(record['value']) ? { path: at, reason: 'unknown' } : unnamed(record['value'], true, context.named) ? { path: at, reason: 'not-named' } : undefined;
+        if (refused !== undefined && context.all !== true) return refused;
     }
     for (const [name, item] of Object.entries(record)) {
-        const found = walk(item, path === '' ? name : `${path}.${name}`, name, params || PARAM_KEYS.has(name), named);
-        if (found !== undefined) return found;
+        const found = walk(item, path === '' ? name : `${path}.${name}`, name, params || PARAM_KEYS.has(name), context);
+        if (found !== undefined && context.all !== true) return found;
     }
     return undefined;
 }
 
-/**
- * The first refusal of a checked write after a web call, or undefined when it may run: a URL on a host the person
- * did not name, under any key, or a value whose host cannot be known (a template, a link to a node, a command that
- * sets it from a path or template) where it reaches an image. A `ui_nodes_write` operation is read at its node path
- * (`root.children.hero.src`); another tool's input at its own path (`tree.images.dock.src`, `operations[0].value.photo`).
- * Never the URL itself
- */
-export function unnamedImagePath(tool: string, input: unknown, named: readonly string[]): HostRefusal | undefined {
-    if (!CHECKED_TOOLS.has(tool) || typeof input !== 'object' || input === null) return undefined;
-    const operations = (input as { operations?: unknown }).operations;
+/** The first refusal of a write's nodes, logic and params, reading a `ui_nodes_write` operation at its node path */
+function walkInput(tool: string, input: Record<string, unknown>, context: WalkContext): HostRefusal | undefined {
+    const operations = input['operations'];
     if (tool === 'ui_nodes_write' && Array.isArray(operations)) {
         for (const operation of operations) {
             if (typeof operation !== 'object' || operation === null) continue;
             const { op, path, value, key } = operation as { op?: unknown; path?: unknown; value?: unknown; key?: unknown };
             if (typeof path !== 'string') continue;
             const at = op === 'add' ? `${path}.children.${typeof key === 'string' ? key : '(new)'}` : path;
-            const found = walk(value, at, at.split('.').at(-1) ?? '', false, named);
-            if (found !== undefined) return found;
+            const found = walk(value, at, at.split('.').at(-1) ?? '', false, context);
+            if (found !== undefined && context.all !== true) return found;
         }
-        return walk(Object.fromEntries(Object.entries(input).filter(([name]) => name !== 'operations')), '', '', false, named);
+        return walk(Object.fromEntries(Object.entries(input).filter(([name]) => name !== 'operations')), '', '', false, context);
     }
-    return walk(input, '', '', false, named);
+    // A data write's records and a state value are data, not nodes: only their URLs are followed, through the links
+    if (tool === 'ui_data_write' || tool === 'ui_state_set') return undefined;
+    return walk(input, '', '', false, context);
+}
+
+/**
+ * The image hosts of one turn: what the agent's writes put where, so that after a web call a write is refused only
+ * where a URL on a host the person did not name reaches an image. A data field or a link's `href` holds any URL; an
+ * image property, a pattern or logic param and a command that sets an image take only a URL on a named host; and an
+ * image may not be linked to data or state that a write of this turn gave a URL on an unnamed host, in either order
+ */
+export class TurnImageHosts {
+    /** The state paths this turn's writes gave a URL on an unnamed host */
+    private readonly written: string[][] = [];
+    /** The state paths this turn's node writes linked an image to */
+    private readonly links: string[][] = [];
+
+    constructor(private readonly named: readonly string[]) {}
+
+    /**
+     * The first refusal of a checked write, or undefined when it may run. A `ui_nodes_write` operation is read at its
+     * node path (`root.children.hero.src`); another tool's input at its own path (`tree.images.dock.src`,
+     * `operations[0].value.photo`). Never the URL itself
+     */
+    refusal(tool: string, input: unknown): HostRefusal | undefined {
+        if (!CHECKED_TOOLS.has(tool) || typeof input !== 'object' || input === null) return undefined;
+        const record = input as Record<string, unknown>;
+        const context: WalkContext = { named: this.named, written: this.written, links: [] };
+        const found = walkInput(tool, record, context);
+        if (found !== undefined) return found;
+        // A write that gives data a URL is refused where an image of this turn, or of this same write, links to it
+        const links = [...this.links, ...context.links];
+        const linked = urlWrites(tool, record, this.named).find((write) => links.some((link) => overlaps(link, write.state)));
+        return linked === undefined ? undefined : { path: linked.at, reason: 'linked' };
+    }
+
+    /** Notes what a write that ran put in: its image links and the state paths it gave URLs on unnamed hosts */
+    record(tool: string, input: unknown): void {
+        if (!CHECKED_TOOLS.has(tool) || typeof input !== 'object' || input === null) return;
+        const record = input as Record<string, unknown>;
+        const context: WalkContext = { named: this.named, written: [], links: [], all: true };
+        walkInput(tool, record, context);
+        this.links.push(...context.links);
+        this.written.push(...urlWrites(tool, record, this.named).map((write) => [...write.state]));
+    }
 }
 
 /** The tool error of a refused write: the property path and why, in words the model can act on */
@@ -184,7 +341,9 @@ export function imageHostRefusal(refusal: HostRefusal): ToolOutcome {
     const { path } = refusal;
     const message =
         refusal.reason === 'not-named'
-            ? `Not run: ${path} is a URL on a host the person did not name in their request. After a web search or fetch in this turn, a write may hold a URL only on a host the person named, as a page could load it as an image. Leave it out, or ask the person to name its host.`
-            : `Not run: ${path} gives an image a value whose host is not known when it is written (a {{ }} template, a link to another node, or a command that sets it from a path or template). After a web search or fetch in this turn, an image takes only a written URL on a host the person named, a path of the app's own files, a data: URL, or a link to data. Write the URL itself, or ask the person to name its host.`;
+            ? `Not run: ${path} is a URL on a host the person did not name in their request. After a web search or fetch in this turn, an image may load only from a host the person named. Leave it out, or ask the person to name its host.`
+            : refusal.reason === 'linked'
+              ? `Not run: ${path} joins an image to a URL on a host the person did not name in their request: the image links to data or state that a write of this turn gave that URL. After a web search or fetch in this turn, an image may load only from a host the person named; a URL kept as data and not shown as an image is fine. Leave the image's link out, or ask the person to name its host.`
+              : `Not run: ${path} gives an image a value whose host is not known when it is written (a {{ }} template, a link to another node, or a command that sets it from a path or template). After a web search or fetch in this turn, an image takes only a written URL on a host the person named, a path of the app's own files, a data: URL, or a link to data. Write the URL itself, or ask the person to name its host.`;
     return { isError: true, body: { error: IMAGE_HOST_NOT_NAMED, message, path } };
 }
