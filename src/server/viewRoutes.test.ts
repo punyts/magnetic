@@ -454,7 +454,7 @@ describe("The editor's view routes", () => {
         expect(noView.status).toBe(400);
     });
 
-    it("should list the texts of the app node and two screens with their translations, the components' own (spelled as the default too) and the stale ones with their counts, leaving out linked texts, handlers, arrays and content maps", async () => {
+    it("should list the texts of the app node and two screens with their translations, the components' own (spelled as the default too) and the stale ones with their counts, content maps text by text and the texts left at their component's default, leaving out linked texts, handlers and arrays", async () => {
         // Arrange
         const created = await tool(tools, 'ui_app_create', {
             name: 'words',
@@ -502,20 +502,38 @@ describe("The editor's view routes", () => {
         const rows = answer['rows'] as Array<Record<string, any>>;
         expect(rows.map((row) => `${row['tree']}:${row['path']}`)).toEqual([
             'app:root._title',
+            'home:root._toggleLabel',
             'home:root.children.title._text',
             'home:root.children.add._title',
             'home:root.children.name._label',
+            'home:root.children.name._errors.required',
+            'home:root.children.name._reveal',
+            'home:root.children.name._conceal',
+            'home:root.children.name._strength.weak',
+            'home:root.children.name._strength.fair',
+            'home:root.children.name._strength.good',
+            'home:root.children.name._strength.strong',
+            'home:root.children.name._errors.minLength',
+            'home:root.children.name._errors.maxLength',
+            'home:root.children.name._errors.min',
+            'home:root.children.name._errors.max',
+            'home:root.children.name._errors.pattern',
             'home:root.children.fruit._label',
+            'home:root.children.fruit._errors.required',
             'home:root.children.notice._text',
             'home:root.children.notice._closeLabel',
+            'more:root._toggleLabel',
             'more:root.children.intro._text'
         ]);
+        const row = (path: string): Record<string, any> | undefined => rows.find((entry) => `${entry['tree']}:${entry['path']}` === path);
         expect(rows[0]).toEqual({ tree: 'app', path: 'root._title', node: '$.app', part: 'root', component: 'app', property: '_title', base: 'Words', values: { de: 'Wörter' }, library: {} });
-        expect(rows[1]).toEqual({ tree: 'home', path: 'root.children.title._text', node: '$.screens.home.children.title', part: 'heading', component: 'text', property: '_text', base: 'Orders', values: { de: 'Bestellungen' }, library: {} });
+        expect(row('home:root.children.title._text')).toEqual({ tree: 'home', path: 'root.children.title._text', node: '$.screens.home.children.title', part: 'heading', component: 'text', property: '_text', base: 'Orders', values: { de: 'Bestellungen' }, library: {} });
         // The library's French for the alert's default text is spelled as the English: a visitor sees it, so it counts
-        expect(rows[5]).toMatchObject({ part: 'notice', component: 'alert', base: 'Message', values: {}, library: { de: 'Nachricht', es: 'Mensaje', fr: 'Message' } });
-        expect(rows[6]).toMatchObject({ part: 'notice', component: 'alert', base: 'Close', values: {}, library: { de: 'Schließen', fr: 'Fermer' } });
-        expect(rows[7]).toMatchObject({ node: '$.screens.more.children.intro', values: { fr: 'Plus de mots' } });
+        expect(row('home:root.children.notice._text')).toMatchObject({ part: 'notice', component: 'alert', base: 'Message', values: {}, library: { de: 'Nachricht', es: 'Mensaje', fr: 'Message' } });
+        expect(row('home:root.children.notice._closeLabel')).toMatchObject({ part: 'notice', component: 'alert', base: 'Close', values: {}, library: { de: 'Schließen', fr: 'Fermer' } });
+        expect(row('more:root.children.intro._text')).toMatchObject({ node: '$.screens.more.children.intro', values: { fr: 'Plus de mots' } });
+        expect(row('home:root.children.name._errors.required')).toMatchObject({ property: '_errors.required', base: 'A name is needed', values: {} });
+        expect(row('home:root.children.fruit._errors.required')).toMatchObject({ part: 'fruit', values: {} });
         expect(answer['stale']).toEqual([
             { tree: 'app', language: 'de', path: 'root.gone', count: 2 },
             { tree: 'more', language: 'fr', path: 'root.children.old', count: 1 }

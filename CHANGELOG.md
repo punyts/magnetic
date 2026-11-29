@@ -1,6 +1,17 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The run page speaks the visitor's browser language when the app lacks theirs.** `/apps/<id>` runs an app in the
+  person's interface language when the app holds it, else in the one their browser asks for of those the app holds;
+  the editor keeps the person's language, and `<html lang>` stays the interface's (`ShellPageOptions.locale`). Test:
+  "should run an app in the browser's language it holds when it lacks the person's, …" in
+  `src/server/agentRoutes.test.ts`.
+- **The Locale view lists content maps and the texts left at their component's default.** A content map such as
+  `_errors` gives a row per text (`_errors.required`), and each non-empty text a node takes from its component (a
+  field's `_errors.min`, a panel's `_toggleLabel`) gets a row with the component's own words, under its node, so the
+  view lists what the language check counts. Breaking: the counts of translated texts grow. Tests:
+  `src/locale/localeInfo.test.ts`, "should list the texts of the app node and two screens …" in
+  `src/server/viewRoutes.test.ts`.
 - **Save a record refuses an empty required field.** The press rule Save a record writes now guards the source of
   each required text or number field (`"if": "!empty(#title.value) && …"`), so neither the app server nor the browser
   saves "" into the record, and a third rule, `<name>Required`, runs in the browser on the same press and sets each

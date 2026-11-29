@@ -192,6 +192,23 @@ describe('Agent turns', () => {
         expect(signIn).toContain('Se connecter à Magnetic');
     });
 
+    it("should run an app in the browser's language it holds when it lacks the person's, and keep the editor in the person's", async () => {
+        // Arrange
+        const choose = (body: unknown): Promise<Response> => fetch(`${magnetic.origin}/prefs`, { method: 'POST', headers: { Cookie: alice, Origin: magnetic.origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        await choose({ language: 'de' });
+        const headers = { Cookie: alice, 'Accept-Language': 'fr, en-US;q=0.8' };
+
+        // Act
+        const run = await (await fetch(`${magnetic.origin}/apps/${appId}`, { headers })).text();
+        const editor = await (await fetch(`${magnetic.origin}/edit/${appId}`, { headers })).text();
+        await choose({ language: 'en' });
+
+        // Assert
+        expect(run).toContain('<html lang="de"');
+        expect(run).toContain('data-locale="en"');
+        expect(editor).toContain('data-locale="de"');
+    });
+
     it('should open an own app with the editor hidden and the zoom chords named, and the editor with it shown', async () => {
         // Act
         const app = await (await fetch(`${magnetic.origin}/apps/${appId}`, { headers: { Cookie: alice } })).text();

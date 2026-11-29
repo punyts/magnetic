@@ -67,7 +67,7 @@ import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { COMPONENT_CATEGORIES, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { SitePages } from '../pages/SitePages.js';
-import { isLanguageCode, LAYOUTS } from '@punyts/stateui-app/core';
+import { appLanguages, isLanguageCode, LAYOUTS, matchLanguage } from '@punyts/stateui-app/core';
 import { EDITOR, EDITOR_APP, EditorApps } from '../editor/EditorApp.js';
 import { isBlankApp, STARTER_APP_LAYOUT, starterScreen } from '../editor/StarterScreen.js';
 import { LINK, LINK_HEARING, PAGE_APPS, PageApps, SIGN_IN, SIGN_IN_HEARING } from '../pages/PageApps.js';
@@ -1904,8 +1904,13 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         workspace?: string,
         org?: string
     ): string {
+        // The run page speaks the person's language when the app holds it, else the one their browser asks for of
+        // those the app holds; the editor keeps the person's language
+        const languages = appLanguages(app.body);
+        const locale = editing || languages.includes(look.language) ? undefined : matchLanguage(request.headers['accept-language'], languages);
         return shellPage({
             look,
+            ...(locale !== undefined && { locale }),
             appId: app.id,
             name: app.name,
             runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`,

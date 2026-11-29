@@ -153,14 +153,47 @@ function strings(value: unknown): number {
     return isRecord(value) ? Object.values(value).reduce<number>((sum, item) => sum + strings(item), 0) : 0;
 }
 
-/** Every string leaf of an overlay, with its keys; a content map (`_errors`) holds no string at its own key and is left out */
-function leaves(overlay: JsonRecord, prefix: readonly string[], into: { segments: string[]; text: string }[]): void {
+/** Every string leaf of an overlay, with its keys: each string content property, and each text of a content map (`_errors.required`) */
+function leaves(overlay: JsonRecord, prefix: readonly string[], into: { segments: string[]; text: string }[], inContent = false): void {
     for (const [key, value] of Object.entries(overlay)) {
         const segments = [...prefix, key];
-        if (key.startsWith('_')) {
-            if (typeof value === 'string') into.push({ segments, text: value });
-        } else if (isRecord(value)) leaves(value, segments, into);
+        const content = inContent || key.startsWith('_');
+        if (content && typeof value === 'string') into.push({ segments, text: value });
+        else if (isRecord(value)) leaves(value, segments, into, content);
     }
+}
+
+/**
+ * The texts the nodes of a tree as written take from their component: each non-empty string content property, or text
+ * of a content map, that the resolved tree holds on a written node and the written tree does not, linked ones aside
+ */
+function defaultTexts(root: JsonRecord, resolved: JsonRecord, written: ReadonlySet<string>, linked: ReadonlySet<string>, base: string): { found: { segments: string[]; text: string }[]; nodes: string[] } {
+    const found: { segments: string[]; text: string }[] = [];
+    const nodes: string[] = [];
+    const visit = (node: JsonRecord, segments: string[]): void => {
+        nodes.push(segments.join('.'));
+        const resolvedNode = at(resolved, segments);
+        if (isRecord(resolvedNode)) {
+            const texts: { segments: string[]; text: string }[] = [];
+            for (const [key, value] of Object.entries(resolvedNode)) {
+                if (!key.startsWith('_')) continue;
+                if (typeof value === 'string') texts.push({ segments: [...segments, key], text: value });
+                else if (isRecord(value)) leaves(value, [...segments, key], texts, true);
+            }
+            for (const text of texts) {
+                if (text.text === '' || written.has(text.segments.join('.')) || linked.has([base, ...text.segments].join('.'))) continue;
+                found.push(text);
+            }
+        }
+        // The nodes below: a key that holds a node (a slot) or a map of nodes (children)
+        for (const [key, value] of Object.entries(node)) {
+            if (key === 'on' || key.startsWith('_') || key.startsWith('<-') || !isRecord(value)) continue;
+            if (typeof value['component'] === 'string') visit(value, [...segments, key]);
+            else for (const [inner, item] of Object.entries(value)) if (isRecord(item) && typeof item['component'] === 'string') visit(item, [...segments, key, inner]);
+        }
+    };
+    visit(root, []);
+    return { found, nodes };
 }
 
 /**
@@ -229,7 +262,7 @@ function textsAt(overlays: Readonly<Record<string, JsonRecord>>, segments: reado
 
 /**
  * The Locale view's answer (docs/design/magnetic-editor-locale.md, Routes): every unlinked string text of the app node
- * and of each screen, with its translations in the app body's overlays and the components' own, the count of linked
+ * and of each screen (content maps such as `_errors` text by text, and the texts left at their component's default), with its translations in the app body's overlays and the components' own, the count of linked
  * texts, and the overlay paths whose base text is gone. `document` is the assembled document (its `app`, `screens` and
  * `composed`), `body` the app part's body (its `locale` and the overlays). With `only`, a tree's name, the rows, the
  * linked count and the stale paths are of that tree alone; the languages are still the whole app's. Pure
@@ -253,6 +286,15 @@ export function localeInfo(document: JsonRecord, body: JsonRecord, library: Loca
         const componentTexts = componentTextsOf(tree, resolved, library, composed);
         const texts: { segments: string[]; text: string }[] = [];
         leaves(extractBaseOverlay(tree.root as unknown as JsonObject, linkedPaths, tree.base) as unknown as JsonRecord, [], texts);
+        if (resolved !== undefined) {
+            const written = new Set(texts.map((text) => text.segments.join('.')));
+            const defaults = defaultTexts(tree.root, resolved.tree as unknown as JsonRecord, written, new Set([...linkedPaths, ...resolved.linkedPaths]), tree.base);
+            texts.push(...defaults.found);
+            // Each node's texts together, in tree order: its written ones, then its defaults
+            const order = new Map(defaults.nodes.map((node, index) => [node, index]));
+            const rank = (segments: readonly string[]): number => order.get(segments.slice(0, holderOf(tree.root, segments).depth).join('.')) ?? order.size;
+            texts.sort((a, b) => rank(a.segments) - rank(b.segments));
+        }
         for (const { segments, text } of texts) {
             const { node, depth } = holderOf(tree.root, segments);
             const nodeSegments = segments.slice(0, depth);
