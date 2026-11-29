@@ -94,6 +94,19 @@ export const SIDE_RECORDS: Readonly<Record<string, Readonly<Record<string, unkno
         noSecond: true,
         noRecord: true
     },
+    // A logic unit as a form: its lines, a note (why it shows as JSON, a refusal), who made it, and the switch to JSON and back
+    unit: {
+        unitLines: [],
+        unitNote: '',
+        noUnitNote: true,
+        madeBy: '',
+        noMadeBy: true,
+        openPartText: '',
+        noJsonSwitch: true,
+        noFormSwitch: true,
+        noUnit: true,
+        noUnitPart: true
+    },
     // JSON to edit, and a function's schemas
     code: { code: '', codeLabel: '', noCode: true, noSave: true, noDelete: true, inputs: '', outputs: '', noInputs: true, noOutputs: true },
     // A dataset's records, and the line under them: that there are more, or what a function is
@@ -168,7 +181,17 @@ export const SIDE_HEARING: Hearing = {
     'second.change': { keep: s('form.second') },
     'recordValue.input': { name: 'recordValue', from: 'row', merge: 'value' },
     'recordValue.change': { name: 'recordValue', from: 'row', merge: 'value' },
-    'submit.press': { name: 'submit', from: s('form') }
+    'submit.press': { name: 'submit', from: s('form') },
+    'unitChoice.change': { name: 'unitChoice', from: 'row', merge: 'value' },
+    'unitLine.change': { name: 'unitLine', from: 'row', merge: 'value' },
+    'unitToggle.change': { name: 'unitToggle', from: 'row', merge: 'value' },
+    'unitAdd.press': { name: 'unitAdd', from: 'row.id' },
+    'unitUp.press': { name: 'unitUp', from: 'row.id' },
+    'unitRemove.press': { name: 'unitRemove', from: 'row.id' },
+    'unitJson.press': { name: 'unitJson' },
+    'unitForm.press': { name: 'unitForm', from: s('code') },
+    'unitSave.press': { name: 'unitSave' },
+    'unitOpenPart.press': { name: 'unitOpenPart' }
 };
 /**
  * The side panel as a page of Magnetic's (docs/design/magnetic-editor-in-page.md, B4c): what Statenet opens beside a
@@ -192,6 +215,13 @@ export const SIDE_HEARING: Hearing = {
  *   name (`removeField`).
  * - A connection: `baseUrl` (`baseUrl`), a new `secret` (`secret`), Connect (`connect`), its `endpoints` (`id`, `name`, `endpoint`,
  *   `does`, `removeText`) with Try (`try`) and Remove (`removeEndpoint`), and what a try answered (`tried`).
+ * - A logic unit as a form (docs/design/magnetic-editor-logic-forms.md): `unitLines`, one record per line (`id`,
+ *   `label`, `text`, `value`, `checked`, `options` of `{ value, label }`, the flags that show one control of
+ *   `noHeading`, `noNote`, `noChoice`, `noLine` and `noToggle`, and the buttons' `addText`/`noAdd`, `upText`/`noUp`,
+ *   `removeText`/`noRemove`), each heard with its row: a choice (`unitChoice`), a text or number (`unitLine`), a switch
+ *   (`unitToggle`), Add, Move up and Remove (`unitAdd`, `unitUp`, `unitRemove` with the row's id). Save (`unitSave`),
+ *   Edit as JSON (`unitJson`), Back to the form (`unitForm`, with the code typed), `unitNote`, and `madeBy` with a
+ *   button that opens the part in the inspector (`unitOpenPart`).
  */
 export const SIDE: PageSpec = pageSpec({
     records: Object.keys(SIDE_RECORDS).map((namespace) => ({ path: `$.data.${namespace}`, model: modelOf(namespace) })),
@@ -208,6 +238,19 @@ export const SIDE: PageSpec = pageSpec({
                 { id: 'bolt/count', key: 'bolt', keyShown: '', field: 'count', value: '12', label: 'Bolt count', noRemove: true, removeText: '' }
             ],
             noRecords: false
+        },
+        '$.data.unit': {
+            ...SIDE_RECORDS['unit'],
+            unitLines: [
+                { id: 'l1', label: 'When', text: '', value: '', checked: false, options: [], noHeading: false, noNote: true, noChoice: true, noLine: true, noToggle: true, addText: '', noAdd: true, upText: '', noUp: true, removeText: '', noRemove: true },
+                { id: 'l2', label: 'When', text: '', value: 'o1', checked: false, options: [{ value: 'o1', label: 'A value changes' }, { value: 'o2', label: 'A part is pressed' }], noHeading: true, noNote: true, noChoice: false, noLine: true, noToggle: true, addText: '', noAdd: true, upText: '', noUp: true, removeText: '', noRemove: true },
+                { id: 'l3', label: 'Only if', text: '', value: '$value > 0', checked: false, options: [], noHeading: true, noNote: true, noChoice: true, noLine: false, noToggle: true, addText: '', noAdd: true, upText: '', noUp: true, removeText: 'Remove', noRemove: false },
+                { id: 'l4', label: 'Value', text: '', value: '', checked: true, options: [], noHeading: true, noNote: true, noChoice: true, noLine: true, noToggle: false, addText: '', noAdd: true, upText: '', noUp: true, removeText: '', noRemove: true },
+                { id: 'l5', label: 'Do', text: '', value: '', checked: false, options: [], noHeading: false, noNote: true, noChoice: true, noLine: true, noToggle: true, addText: 'Add a sentence', noAdd: false, upText: 'Move up', noUp: true, removeText: '', noRemove: true }
+            ],
+            noUnit: false,
+            noUnitPart: false,
+            noJsonSwitch: false
         },
         '$.data.form': {
             ...SIDE_RECORDS['form'],
@@ -269,6 +312,40 @@ export const SIDE: PageSpec = pageSpec({
                             row: { component: 'button', size: 'sm', variant: 'ghost', '<-_title': '$row.label', '@id': 'link' }
                         }
                     }, s('noLinks')),
+                    unitPart: column({
+                        madeByRow: row({
+                            madeBy: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, '<-_text': s('madeBy') },
+                            openPart: { component: 'button', size: 'sm', variant: 'outline', '<-_title': s('openPartText'), '@id': 'unitOpenPart' }
+                        }, s('noMadeBy')),
+                        unitNote: note(s('unitNote'), s('noUnitNote')),
+                        unitLines: {
+                            component: 'list',
+                            rowHeight: 'xl',
+                            placement: { height: '420px' },
+                            '<-items': s('unitLines'),
+                            'own:hidden': s('noUnit'),
+                            row: {
+                                component: 'panel',
+                                padding: 'none',
+                                layout: { type: 'row', gap: 'sm', align: 'end' },
+                                children: {
+                                    heading: { component: 'text', textRole: 'label', element: 'h4', placement: { grow: 1 }, '<-_text': '$row.label', ...hiddenBy('$row.noHeading') },
+                                    note: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, '<-_text': '$row.text', ...hiddenBy('$row.noNote') },
+                                    choice: { component: 'selectField', size: 'sm', placement: { grow: 1 }, '<-_label': '$row.label', '<-options': '$row.options', '<-value': '$row.value', ...hiddenBy('$row.noChoice'), '@id': 'unitChoice' },
+                                    line: { component: 'textField', size: 'sm', placement: { grow: 1 }, '<-_label': '$row.label', '<-value': '$row.value', ...hiddenBy('$row.noLine'), '@id': 'unitLine' },
+                                    toggle: { component: 'switch', size: 'sm', placement: { grow: 1 }, '<-_label': '$row.label', '<-checked': '$row.checked', ...hiddenBy('$row.noToggle'), '@id': 'unitToggle' },
+                                    add: { component: 'button', size: 'sm', variant: 'outline', icon: 'plus', '<-_title': '$row.addText', ...hiddenBy('$row.noAdd'), '@id': 'unitAdd' },
+                                    up: { component: 'button', icon: 'arrow-up', iconPosition: 'only', size: 'sm', variant: 'ghost', '<-_title': '$row.upText', ...hiddenBy('$row.noUp'), '@id': 'unitUp' },
+                                    remove: remove('$row.removeText', 'unitRemove', '$row.noRemove')
+                                }
+                            }
+                        },
+                        unitButtons: row({
+                            unitSave: act(t['views.save'], 'unitSave', s('noUnit'), { variant: 'solid' }),
+                            unitJson: act(t['views.logic.editJson'], 'unitJson', s('noJsonSwitch')),
+                            unitForm: act(t['views.logic.backToForm'], 'unitForm', s('noFormSwitch'))
+                        })
+                    }, s('noUnitPart')),
                     codePart: column({
                         code: { component: 'textarea', rows: 12, '<-_label': s('codeLabel'), '<-value': s('code'), '@id': 'code' },
                         buttons: row({

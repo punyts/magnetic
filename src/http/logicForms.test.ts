@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { readLogic } from '@punyts/stateui-app/core';
-import { logicPlaces, unitAdded, unitChosen, unitForm, unitLines, unitMoved, unitRemoved, unitValue } from './logicForms.js';
+import { VIEWS_JS } from './views.js';
+import { LOGIC_FORMS_JS, logicPlaces, unitAdded, unitChosen, unitForm, unitLines, unitMoved, unitRemoved, unitValue } from './logicForms.js';
 import type { FormLine, LogicGroup, LogicScope, UnitForm } from './logicForms.js';
 
 const SCOPE: LogicScope = {
@@ -369,5 +370,91 @@ describe('the example app\'s logic', () => {
             if (made.fitsNot === null) expect(unitValue(made.form), name).toEqual(unit);
             else expect(made.fitsNot, name).not.toBe('shape');
         }
+    });
+});
+
+/**
+ * A form with every line it needs filled: a choice by its first option that is not a typed path or a field of each record
+ * (whose capture only a trigger on each record has), a text and a number by a sample
+ */
+function filled(start: UnitForm): UnitForm {
+    let form = start;
+    for (let round = 0; round < 60; round += 1) {
+        const open = form.lines.find((each) => each.kind === 'choice' && each.value === null && each.role !== 'addCondition' && each.role !== 'addOption' && (each.options ?? []).length > 0);
+        if (open) {
+            const options = open.options ?? [];
+            const option = options.find((each) => each.value !== 'typed' && !String(each.value).startsWith('each:')) ?? options.find((each) => each.value !== 'typed') ?? options[0];
+            form = unitChosen(form, open.id, option?.value ?? null, SCOPE);
+            continue;
+        }
+        const blank = form.lines.find((each) => (each.kind === 'text' || each.kind === 'number') && (each.value === null || each.value === ''));
+        if (!blank) return form;
+        let value: string | number = 1;
+        if (blank.kind === 'text') value = blank.key.endsWith('.if') ? '$value > 0' : blank.role === 'expression' ? '{{ 1 }}' : blank.key.endsWith('.as') ? 'saved' : 'idle';
+        form = { ...form, lines: form.lines.map((each) => (each.id === blank.id ? { ...each, value } : each)) };
+    }
+    throw new Error('the form did not fill');
+}
+
+/** Every error and warning readLogic finds in one unit, beside the rule whose result the scope names, with its message */
+function findings(group: LogicGroup, unit: unknown): string[] {
+    const saves = { when: { path: '#addBook.pressed' }, do: [{ command: 'save-data', into: '$.data.books', value: { title: 'x' }, as: 'bookSaved' }] };
+    const logic = group === 'rules' ? { rules: { addBookPressed: saves, made: unit } } : { rules: { addBookPressed: saves }, [group]: { made: unit } };
+    return readLogic(logic).errors.map((error) => `${error.code} ${error.statePath ?? ''} ${error.message}`);
+}
+
+describe('every choice of the forms', () => {
+    const rule = (): UnitForm => unitAdded(unitLines('rules', undefined, SCOPE).form, line(unitLines('rules', undefined, SCOPE).form, 'do').id, SCOPE);
+    const choices = (form: UnitForm, key: string): (string | number | boolean)[] => (line(form, key).options ?? []).map((each) => each.value);
+
+    it.each(choices(rule(), 'when#trigger'))('should make a rule on the trigger %s that readLogic takes with no error or warning', (trigger) => {
+        // Act
+        const unit = unitValue(filled(chose(rule(), 'when#trigger', trigger)));
+
+        // Assert
+        expect(findings('rules', unit)).toEqual([]);
+    });
+
+    it.each(choices(chose(rule(), 'when#trigger', 'change'), 'when#addCondition'))('should make a rule with the condition %s that readLogic takes with no error or warning', (condition) => {
+        // Act
+        const unit = unitValue(filled(chose(chose(rule(), 'when#trigger', 'change'), 'when#addCondition', condition)));
+
+        // Assert
+        expect(findings('rules', unit)).toEqual([]);
+    });
+
+    it.each(choices(rule(), 'do.0.command'))('should make a rule with the sentence %s that readLogic takes with no error or warning', (command) => {
+        // Act
+        const onEach = chose(chose(chose(rule(), 'when#trigger', 'change'), 'when.path#group', 'each:$.data.books'), 'when.path', '$.data.books.{id}.pages');
+        const unit = unitValue(filled(chose(onEach, 'do.0.command', command)));
+
+        // Assert
+        expect(findings('rules', unit)).toEqual([]);
+    });
+
+    it('should make a table that Add a row leaves with no gap', () => {
+        // Arrange
+        let form = unitLines('tables', undefined, SCOPE).form;
+        form = unitAdded(form, line(form, 'inputs').id, SCOPE);
+        form = chose(form, 'inputs.0.source#group', 'model:$.data.cart');
+        form = chose(form, 'inputs.0.source', '$.data.cart.paid');
+        form = unitAdded(form, line(form, 'outputs').id, SCOPE);
+        form = chose(form, 'outputs.0.source#group', 'model:$.data.cart');
+        form = chose(form, 'outputs.0.source', '$.data.cart.total');
+
+        // Act
+        form = unitAdded(form, line(form, 'rows').id, SCOPE);
+        const unit = unitValue(filled(form));
+
+        // Assert
+        expect(findings('tables', unit)).toEqual([]);
+    });
+});
+
+describe('LOGIC_FORMS_JS', () => {
+    it("should be part of the views' page script, with the command shapes it reads", () => {
+        // Act and Assert
+        expect(VIEWS_JS).toContain(LOGIC_FORMS_JS);
+        expect(LOGIC_FORMS_JS).toContain('const LOGIC_COMMAND_SHAPES = ');
     });
 });

@@ -1,6 +1,26 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Logic units are made and edited as forms in the Logic view.** A unit of the app's own opens at the side as lines
+  (`unitEditor` in `src/http/views.ts` over `src/http/logicForms.ts`; the side panel's `unit` part in
+  `src/side/SidePage.ts`, a list of rows each showing one choice, text, number or switch, with Add, Move up and
+  Remove): rules with their triggers, conditions and sentences, machines, lookup tables, computes and effects. A choice
+  redraws the lines; typing does not. Edit as JSON and Back to the form switch between the two, Back to the form saying
+  what the form does not show when the JSON no longer fits; a unit the form cannot hold opens as JSON with that note.
+  Save writes the whole unit once at the page's revision, after checking its expressions in the page; a refusal is
+  said on the line its path names. A rule the inspector made says so, with Open in the inspector. A new unit is an
+  empty form, and a taken name is refused in words. Breaking: `UNIT_TEMPLATES` is gone. The sentence keys come from
+  stateui-app's `LOGIC_COMMAND_SHAPES`. The `views.logic.*` texts are in four languages. Tests:
+  `src/http/logicForms.test.ts` ("every choice of the forms": each trigger, condition and sentence built by the form
+  passes `readLogic` with no error or warning, and a table Add a row starts has no gap; "should be part of the views'
+  page script"), `src/side/SidePage.test.ts`, `e2e/logic-forms.spec.ts` (F1 to F5), and `e2e/build-by-hand.spec.ts`,
+  whose Logic step makes its rule with the form.
+- **A logic save from the Logic view is a step of the inspector's Undo and Redo.** `unitStep` (`src/http/history.ts`)
+  records the unit as saved and as it was (a new unit's Undo removes it); the inspector replays a unit step through
+  `POST views/logic` (`sendUnits`) and the Logic view reads its logic again. The views page keeps the step through
+  `shell.keepLogicStep` before the revision moves on. Undo and Redo show where they always have, in the inspector's
+  properties. Tests: `src/http/history.test.ts` ("should set a unit saved again to what it was, and remove a unit that
+  was new", "should replay a unit step through the logic route, and the Logic view keep its saves as steps").
 - **A turn that used the web checks URLs only where they reach an image.** Breaking. After a web call, a URL on a
   host the person did not name is refused only in an image property (`src`, `poster`, `tiles`), a string of pattern
   or logic params and a command that sets an image; a link's `href`, a field's value and the URLs of `ui_data_write`

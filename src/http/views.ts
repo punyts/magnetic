@@ -10,6 +10,10 @@ import { SCRIPT_TEXTS } from './text.js';
 import { HEARING_JS, hearingJs } from './raised.js';
 import { COMMANDS_TEXT_JS } from './pressActions.js';
 import { RECORD_LABEL_JS } from '../side/recordLabel.js';
+import { LOGIC_FORMS_JS } from './logicForms.js';
+import { COMPUTED_VALUE_JS } from './computedValue.js';
+import { unitStep } from './history.js';
+import { LOGIC_FUNCTION_NAMES } from '@punyts/stateui-app/core';
 
 /**
  * `/assets/views.js`: the editor's views (docs/design/magnetic-show-views.md), after `/assets/shell.js`,
@@ -76,7 +80,10 @@ export const VIEWS_LAYERS_CSS = [
 ].join('\n');
 
 export const VIEWS_JS = String.raw`${SCRIPT_TEXTS}(function views() {
-${HEARING_JS}${COMMANDS_TEXT_JS}${LOCALE_FIELDS_JS}${RECORD_LABEL_JS}const NET_OWN = ${JSON.stringify(STATENET.own)};
+${HEARING_JS}${COMMANDS_TEXT_JS}${LOCALE_FIELDS_JS}${RECORD_LABEL_JS}${LOGIC_FORMS_JS}${COMPUTED_VALUE_JS}${unitStep.toString()}
+/** The functions a logic expression may call by name: the fixed library and the logic engine's lookup */
+const EXPRESSION_FUNCTIONS = ${JSON.stringify(LOGIC_FUNCTION_NAMES)};
+const NET_OWN = ${JSON.stringify(STATENET.own)};
 const SIDE_OWN = ${JSON.stringify(SIDE.own)};
 const THEME_OWN = ${JSON.stringify(THEME.own)};
 const LOGIC_OWN = ${JSON.stringify(LOGIC.own)};
@@ -96,14 +103,6 @@ const LAYERS = ['layout', 'data', 'logic'];
 const VIEW_KEY = 'magnetic.editorView.' + appId;
 const LAYERS_KEY = 'magnetic.layers';
 const UNIT_KINDS = { machines: 'machine', rules: 'rule', tables: 'table', computes: 'compute', effects: 'effect' };
-/** What a new unit starts as, by group: the smallest the logic accepts */
-const UNIT_TEMPLATES = {
-    machines: { state: '$.data.status', initial: 'idle', transitions: [] },
-    rules: { when: { path: '$.data.example' }, do: [] },
-    tables: { inputs: [], outputs: [], rows: [] },
-    computes: { inputs: [], run: '', outputs: [] },
-    effects: { request: '$.data.request', run: '$.functions.host.http', status: '$.data.requestStatus' }
-};
 /** The side panel's fields with every section hidden, and the choices its forms offer (src/side/SidePage.ts) */
 const SIDE_BLANK = ${JSON.stringify(SIDE_BLANK)};
 /** The data path of each field of the side panel, in the namespace it belongs to (SIDE_FIELDS: title is $.data.part.title) */
@@ -152,6 +151,7 @@ function closeSide() {
     sideOpen = false;
     editor.set({ sideHidden: true });
     sideActs = {};
+    unitOpen = null;
     unchoose();
     chosenBox = null;
     if (view === 'statenet') netWrite({ selected: '', inset: insetOf() });
@@ -183,14 +183,14 @@ function writesApp(what, body) {
  * window wrote it: 409) is not the person's mistake: what they see is read again (reread, or else the view's own
  * load), with the app's revision, and they are told so in their words, not the tool's, which are written for the agent
  */
-function change(what, body, reread) {
-    if (!writesApp(what, body)) return sendChange(what, body, reread);
-    return shell.write((revision) => sendChange(what, { ...body, revision }, reread, true));
+function change(what, body, reread, step) {
+    if (!writesApp(what, body)) return sendChange(what, body, reread, false, step);
+    return shell.write((revision) => sendChange(what, { ...body, revision }, reread, true, step));
 }
 
 /** The errors of the last change refused, which a view may say in its own words */
 let lastRefusal = [];
-async function sendChange(what, body, reread, ofApp) {
+async function sendChange(what, body, reread, ofApp, step) {
     lastRefusal = [];
     says(T['views.saving']);
     try {
@@ -211,6 +211,8 @@ async function sendChange(what, body, reread, ofApp) {
             says((first && first.message) || answer.message || T['views.refused'], true);
             return undefined;
         }
+        // A logic save is the next step of the inspector's Undo, kept before the revision moves so the steps stay
+        if (step && shell.keepLogicStep) shell.keepLogicStep(step, answer.appRevision);
         // The page's one revision of the app: the answer of a change that wrote the app has the one it left
         shell.revised(answer.appRevision);
         says(T['views.saved']);
@@ -240,6 +242,8 @@ shell.openUnit = (id) => {
     if (view === 'logic' && logic) { openPendingUnit(); return; }
     setView('logic');
 };
+/** A logic unit set back or again by the inspector's Undo or Redo: the Logic view reads the logic again */
+shell.logicReplayed = () => { if (view === 'logic') void loadLogic(); };
 
 function showSelector() {
     editor.set({
@@ -1721,7 +1725,10 @@ function doesText(unit) {
         return (pressed === null ? T['views.when'] + ' ' + triggerText(value.when) : fill(T['views.runsWhenPressed'], { part: pressed })) + ' → ' + commandsText(value.do);
     }
     if (unit.group === 'effects') return triggerText({ path: value.request }) + ' → ' + commandsText(value.run);
-    return shown(value.inputs) + ' → ' + shown(value.outputs);
+    // A table's and a compute's inputs and outputs by name, a compute after the function it runs
+    const names = (map) => (map && typeof map === 'object' && !Array.isArray(map) ? Object.keys(map).join(', ') : shown(map));
+    const run = unit.group === 'computes' && typeof value.run === 'string' ? value.run.slice(value.run.lastIndexOf('.') + 1) + ': ' : '';
+    return run + names(value.inputs) + ' → ' + names(value.outputs);
 }
 
 /** The server keeps what a browser cannot be trusted with: a guard, an effect, a call, a $.server path */
@@ -1751,7 +1758,7 @@ function openPendingUnit() {
     if (unitToOpen === null || !logic) return;
     const unit = logic.units.find((each) => unitId(each) === unitToOpen);
     unitToOpen = null;
-    if (unit) unitEditor(unit);
+    if (unit) void unitEditor(unit);
 }
 
 function drawLogic() {
@@ -1780,7 +1787,7 @@ async function logicHeard(name, payload) {
     const id = typeof payload === 'string' ? payload : payload && typeof payload === 'object' && typeof payload.key === 'string' ? payload.key : '';
     const unit = logic && logic.units.find((each) => unitId(each) === id);
     switch (name) {
-        case 'open': if (unit) unitEditor(unit); return;
+        case 'open': if (unit) void unitEditor(unit); return;
         case 'move': {
             if (!unit) return;
             // The button moves a unit to the other lane; a drag says which lane it was dropped in
@@ -1790,10 +1797,10 @@ async function logicHeard(name, payload) {
             if (to === 'browser' && serverOnly(unit)) { says(T['views.mustServer'], true); drawLogic(); return; }
             const value = JSON.parse(JSON.stringify(unit.value || {}));
             if (to === 'browser') value.runs = 'browser'; else delete value.runs;
-            if (!(await writeUnit(id, value))) drawLogic();
+            if (!(await writeUnit(id, value, unit.value))) drawLogic();
             return;
         }
-        case 'delete': if (unit && unit.own && confirm(fill(T['views.deleteUnitConfirm'], { name: unit.name }))) await writeUnit(id, null); return;
+        case 'delete': if (unit && unit.own && confirm(fill(T['views.deleteUnitConfirm'], { name: unit.name }))) await writeUnit(id, null, unit.value); return;
         case 'create': {
             // The name is the one typed in the page, beside the kind
             const group = Object.hasOwn(UNIT_KINDS, payload) ? payload : 'rules';
@@ -1802,16 +1809,22 @@ async function logicHeard(name, payload) {
             if (!unitName) { says(T['views.unitNameNeeded'], true); return; }
             says('');
             pageWrite({ unitName: '' });
-            unitEditor({ group, kind: UNIT_KINDS[group], name: unitName, value: UNIT_TEMPLATES[group], own: true, isNew: true });
+            // A new unit opens as an empty form and is written on its first Save
+            if (logic && logic.units.some((each) => unitId(each) === group + '.' + unitName)) { says(fill(T['views.unitTaken'], { name: unitName }), true); return; }
+            void unitEditor({ group, kind: UNIT_KINDS[group], name: unitName, own: true, isNew: true });
             return;
         }
         default:
     }
 }
 
-/** Sets a unit, or removes it (value null), through the person's tools; true when it was written */
-async function writeUnit(id, value) {
-    const answer = await change('logic', { unit: id, ...(value === null ? { remove: true } : { value }) });
+/**
+ * Sets a unit, or removes it (value null), through the person's tools; true when it was written. The write is the next
+ * step of the inspector's Undo, which sets the unit back to held (removes it when held is undefined)
+ */
+async function writeUnit(id, value, held) {
+    const step = unitStep(id, id, value, held);
+    const answer = await change('logic', { unit: id, ...(value === null ? { remove: true } : { value }) }, undefined, step);
     if (!answer) return false;
     shell.editorChanged();
     closeSide();
@@ -1819,20 +1832,291 @@ async function writeUnit(id, value) {
     return true;
 }
 
-/** A unit as JSON at the side: saved when it is the app's own, shown when it comes from a logic module */
-function unitEditor(unit) {
+/**
+ * The logic forms (docs/design/magnetic-editor-logic-forms.md, logicForms.ts): a unit of the app's own opens at the side
+ * as a form of lines when the form holds it exactly, else as JSON with a note naming what the form does not show. The
+ * form is kept here (unitOpen), each line's value as typed or chosen; a choice, Add, Move up and Remove draw the lines
+ * again, typing does not. Save sends the whole unit once, at the page's revision
+ */
+let unitOpen = null;
+/** The app scope the forms choose places from (GET /edit/<id>/scope without a path), with the logic read's functions */
+let logicScope = null;
+async function scopeForForms() {
+    let answer = {};
+    try {
+        const response = await fetch('/edit/' + encodeURIComponent(appId) + '/scope');
+        if (response.ok) answer = await response.json();
+    } catch { /* the forms still offer a typed path */ }
+    logicScope = { ...answer, functions: (logic && logic.functions) || [] };
+    return logicScope;
+}
+
+/** A label's words: {word} filled with a line's words (a number, a name); a label without the mark stays as it is */
+function wordsIn(key, words) {
+    const text = T[key] || key;
+    const joined = (words || []).join(', ');
+    if (text.includes('{word}')) return joined ? text.replace('{word}', joined) : text.replace(/\s*\{word\}/, '');
+    return text;
+}
+/** A choice in words: its text key with its name, or the name alone */
+function optionText(option) {
+    if (!option.label) return option.title !== undefined ? String(option.title) : String(option.value);
+    const text = T[option.label] || option.label;
+    if (text.includes('{word}')) return text.replace('{word}', option.title || '');
+    return option.title ? text + ' · ' + option.title : text;
+}
+/** An expression without the {{ }} around it, as it is typed */
+function bareExpression(text) {
+    const found = /^\{\{([\s\S]*)\}\}$/.exec(String(text).trim());
+    return found ? found[1].trim() : String(text);
+}
+function lineLabel(line) { return wordsIn(line.label, line.words); }
+/** A line as a row of the side panel's list: one control shown, its value, its options by generated keys */
+function lineRow(line) {
+    const choice = line.kind === 'choice';
+    const typed = line.kind === 'text' || line.kind === 'number';
+    const options = choice ? [{ value: '', label: T['views.logic.choose'] }, ...(line.options || []).map((option, index) => ({ value: 'o' + (index + 1), label: optionText(option) }))] : [];
+    const chosen = choice ? (line.options || []).findIndex((option) => option.value === line.value) : -1;
+    let value = '';
+    if (choice) value = chosen >= 0 ? 'o' + (chosen + 1) : '';
+    else if (typed && line.value !== null && line.value !== undefined) value = line.role === 'expression' ? bareExpression(line.value) : String(line.value);
+    const noted = line.kind === 'note' ? (line.key === 'states' ? (line.words || []).join(', ') : shown(line.value)) : '';
+    return {
+        id: line.id,
+        label: lineLabel(line),
+        text: line.kind === 'note' ? lineLabel(line) + ': ' + noted : '',
+        value,
+        checked: line.value === true,
+        options,
+        noHeading: line.kind !== 'heading',
+        noNote: line.kind !== 'note',
+        noChoice: !choice,
+        noLine: !typed,
+        noToggle: line.kind !== 'toggle',
+        addText: line.kind === 'heading' && line.add ? T['views.logic.add.' + line.add] || '' : '',
+        noAdd: !(line.kind === 'heading' && line.add),
+        upText: T['views.logic.moveUp'],
+        noUp: !line.up,
+        removeText: T['views.logic.remove'],
+        noRemove: !line.remove
+    };
+}
+/** What a unit holds that the form does not, in words */
+function fitsNotText(fitsNot) { return fill(T['views.logic.fitsNot'], { part: T['views.logic.miss.' + fitsNot] || fitsNot }); }
+
+/** A rule the inspector made: Save a record's press rule, or a computed value; null for any other unit */
+function madeByOf(group, value) {
+    if (group !== 'rules' || !value || typeof value !== 'object') return null;
+    const when = value.when && typeof value.when === 'object' ? value.when : {};
+    const list = Array.isArray(value.do) ? value.do : [];
+    const pressed = typeof when.path === 'string' ? /^#([A-Za-z_][\w-]*)\.pressed$/.exec(when.path) : null;
+    if (pressed && list.some((command) => command && command.command === 'save-data')) return { kind: 'save', part: pressed[1] };
+    const first = list[0];
+    const shows = list.length === 1 && first && first.command === 'set' && typeof first.target === 'string' ? /^#([A-Za-z_][\w-]*)\._text$/.exec(first.target) : null;
+    if (shows && computedOf(value, shows[1]) !== undefined) return { kind: 'computed', part: shows[1] };
+    return null;
+}
+
+/** Draws the unit open at the side: its lines, or its JSON, with a note */
+function drawUnit(note) {
+    const open = unitOpen;
+    if (!open) return;
+    const form = open.mode === 'form';
+    if (!form) sideCode = open.code;
+    sideWrite({
+        unitLines: form ? open.form.lines.map(lineRow) : [],
+        noUnit: !form,
+        noUnitPart: false,
+        unitNote: note || '',
+        noUnitNote: !note,
+        madeBy: open.madeBy ? fill(T[open.madeBy.kind === 'save' ? 'views.logic.madeBySave' : 'views.logic.madeByComputed'], { part: open.madeBy.part }) : '',
+        openPartText: open.madeBy ? fill(T['views.logic.openPart'], { part: open.madeBy.part }) : '',
+        noMadeBy: !open.madeBy,
+        noJsonSwitch: !form,
+        noFormSwitch: form,
+        code: form ? '' : open.code,
+        noCode: form,
+        noSave: form
+    });
+}
+
+/** The form after a change of its lines, drawn again */
+function redrawForm(next) {
+    if (!unitOpen || !next) return;
+    unitOpen.form = next;
+    drawUnit('');
+}
+function unitLine(id) { return unitOpen && unitOpen.mode === 'form' ? unitOpen.form.lines.find((line) => line.id === id) : undefined; }
+/** A line's value set without drawing the form again: what is typed keeps its focus */
+function keepLine(id, value) {
+    unitOpen.form = { ...unitOpen.form, lines: unitOpen.form.lines.map((line) => (line.id === id ? { ...line, value } : line)) };
+}
+/** A choice made: the option behind its key; a choice that reports the value it holds changes nothing */
+function unitChose(row) {
+    const line = row && unitLine(row.id);
+    if (!line || line.kind !== 'choice') return;
+    const at = /^o(\d+)$/.exec(String(row.value || ''));
+    const option = at ? (line.options || [])[Number(at[1]) - 1] : undefined;
+    const value = option ? option.value : null;
+    if (value === line.value) return;
+    redrawForm(unitChosen(unitOpen.form, line.id, value, logicScope));
+}
+/** A text or number typed: a number reads as one, an expression is kept inside {{ }} */
+function unitTyped(row) {
+    const line = row && unitLine(row.id);
+    if (!line || (line.kind !== 'text' && line.kind !== 'number')) return;
+    const text = row.value === null || row.value === undefined ? '' : String(row.value);
+    let value = text;
+    if (line.kind === 'number') value = text.trim() === '' ? null : Number.isFinite(Number(text)) ? Number(text) : text;
+    else if (line.role === 'expression') value = text.trim() === '' ? null : /^\{\{/.test(text.trim()) ? text.trim() : '{{ ' + text.trim() + ' }}';
+    keepLine(line.id, value);
+}
+/** A switch flipped: a value's true or false, else on (Any other value, wait for the write) or left out */
+function unitToggled(row) {
+    const line = row && unitLine(row.id);
+    if (!line || line.kind !== 'toggle') return;
+    const on = row.value === true;
+    keepLine(line.id, line.other || line.key.endsWith('.await') ? (on ? true : null) : on);
+}
+
+/** The first refusal of the last save, on the line it names (its path under the unit), in the person's words where they exist */
+function refusalAtLine(form, id) {
+    const first = lastRefusal.find((error) => error && error.severity !== 'warning') || lastRefusal[0];
+    if (!first) return '';
+    const message = first.code === 'SUI-LOGIC-EXPRESSION' ? T['inspect.expressionInvalid'] : first.message || T['views.refused'];
+    const base = '$.logic.' + id;
+    const path = typeof first.statePath === 'string' ? first.statePath : '';
+    const at = path === base ? '' : path.startsWith(base + '.') ? path.slice(base.length + 1) : null;
+    if (at === null) return message;
+    let found = null;
+    let length = -1;
+    for (const line of form.lines) {
+        if (!line.path) continue;
+        const steps = formSteps(form.lines, line.path);
+        if (!steps) continue;
+        const own = steps.join('.');
+        if ((at === own || at.startsWith(own + '.')) && own.length > length) { found = line; length = own.length; }
+    }
+    return found ? fill(T['views.logic.refusedAt'], { label: lineLabel(found), message }) : message;
+}
+
+/** An expression typed is checked as the inspector checks one: its braces, its brackets, the functions it calls */
+function expressionRefusal(form) {
+    for (const line of form.lines) {
+        if (line.role !== 'expression' || typeof line.value !== 'string') continue;
+        const bare = bareExpression(line.value);
+        if (bare.trim() === '') continue;
+        const problem = expressionProblem(bare, { functions: EXPRESSION_FUNCTIONS });
+        let words = null;
+        if (problem === 'braces') words = T['inspect.expressionBraces'];
+        else if (problem === 'brackets') words = T['inspect.expressionBrackets'];
+        else if (problem === 'function') words = fill(T['inspect.expressionFunction'], { name: expressionCalls(bare).find((name) => !EXPRESSION_FUNCTIONS.includes(name)) || '' });
+        if (words) return fill(T['views.logic.refusedAt'], { label: lineLabel(line), message: words });
+    }
+    return null;
+}
+
+/** Save of the form: the whole unit once; a refusal shows on its line and the lines stay as typed */
+async function saveUnit() {
+    const open = unitOpen;
+    if (!open || open.mode !== 'form') return;
+    const refused = expressionRefusal(open.form);
+    if (refused) { drawUnit(refused); return; }
+    if (!(await writeUnit(open.id, unitValue(open.form), open.held)) && unitOpen === open) drawUnit(refusalAtLine(open.form, open.id));
+}
+/** Save of the JSON: the unit as typed */
+async function saveUnitJson(text) {
+    const open = unitOpen;
+    if (!open) return;
+    const value = codeValue(text);
+    if (value === undefined) return;
+    open.code = typeof text === 'string' ? text : sideCode;
+    if (!(await writeUnit(open.id, value, open.held)) && unitOpen === open) drawUnit(refusalAtLine(open.form, open.id));
+}
+/** Edit as JSON: the JSON the form would write now */
+function unitToJson() {
+    if (!unitOpen || unitOpen.mode !== 'form') return;
+    unitOpen.code = JSON.stringify(unitValue(unitOpen.form), null, 2);
+    unitOpen.mode = 'json';
+    drawUnit('');
+}
+/** Back to the form: drawn from the JSON typed when the form holds it, else the note says why and the text stays */
+function unitToForm(text) {
+    const open = unitOpen;
+    if (!open) return;
+    const typedText = typeof text === 'string' ? text : sideCode;
+    let value;
+    try { value = JSON.parse(typedText); } catch { open.code = typedText; drawUnit(T['views.notJson']); return; }
+    const made = unitForm(open.group, value, logicScope);
+    open.code = typedText;
+    if (made.fitsNot !== null) { drawUnit(fitsNotText(made.fitsNot)); return; }
+    open.form = made.form;
+    open.mode = 'form';
+    drawUnit('');
+}
+/** The part an inspector-made rule is about, opened in the inspector on its screen */
+function openMadeBy() {
+    const made = unitOpen && unitOpen.madeBy;
+    if (!made) return;
+    const part = ((logicScope && logicScope.parts) || []).find((each) => each.name === made.part && each.named !== false);
+    if (!part || typeof part.path !== 'string') return;
+    closeSide();
+    const screen = part.path.startsWith('$.screens.') ? part.path.split('.')[2] : null;
+    if (screen) showScreen(screen); else setView('screens');
+    if (shell.inspectPart) shell.inspectPart(part.path);
+}
+
+/** What the side panel's unit part does, by the names of SIDE_HEARING */
+const unitActs = {
+    unitChoice: (row) => unitChose(row),
+    unitLine: (row) => unitTyped(row),
+    unitToggle: (row) => unitToggled(row),
+    unitAdd: (id) => { if (unitLine(id)) redrawForm(unitAdded(unitOpen.form, id, logicScope)); },
+    unitUp: (id) => { if (unitLine(id)) redrawForm(unitMoved(unitOpen.form, id, logicScope)); },
+    unitRemove: (id) => { if (unitLine(id)) redrawForm(unitRemoved(unitOpen.form, id, logicScope)); },
+    unitJson: () => unitToJson(),
+    unitForm: (text) => unitToForm(text),
+    unitSave: () => saveUnit(),
+    save: (text) => saveUnitJson(text),
+    unitOpenPart: () => openMadeBy()
+};
+
+/**
+ * A unit at the side: one of the app's own as a form, or as JSON when the form does not hold it; one of a logic module
+ * as JSON, shown and not saved here. A new unit opens as an empty form
+ */
+async function unitEditor(unit) {
     const id = unitId(unit);
     const kind = (T['views.unit.' + unit.kind] || unit.kind) + ' · ' + T['views.runs.' + (unit.runs || 'server')];
-    void sideShow(id, {
-        title: unit.name,
-        ...notes(kind, '', unit.own ? '' : fill(T['views.fromModule'], { module: unit.module || '' })),
-        code: JSON.stringify(unit.value, null, 2),
-        codeLabel: unit.group + '.' + unit.name,
-        noCode: false,
-        noSave: !unit.own
-    }, {
-        save: (text) => { const value = codeValue(text); if (value !== undefined) return writeUnit(id, value); return undefined; }
-    });
+    if (!unit.own) {
+        unitOpen = null;
+        await sideShow(id, {
+            title: unit.name,
+            ...notes(kind, '', fill(T['views.fromModule'], { module: unit.module || '' })),
+            code: JSON.stringify(unit.value, null, 2),
+            codeLabel: id,
+            noCode: false,
+            noSave: true
+        }, {});
+        chosenUnit = id;
+        drawLogic();
+        return;
+    }
+    const scope = await scopeForForms();
+    const made = unit.isNew ? unitLines(unit.group, undefined, scope) : unitForm(unit.group, unit.value, scope);
+    const fits = made.fitsNot === null;
+    await sideShow(id, { title: unit.name, ...notes(kind, '', ''), codeLabel: id }, unitActs);
+    unitOpen = {
+        id,
+        group: unit.group,
+        name: unit.name,
+        held: unit.isNew ? undefined : unit.value,
+        form: made.form,
+        mode: fits ? 'form' : 'json',
+        code: JSON.stringify(unit.isNew ? unitValue(made.form) : unit.value, null, 2),
+        madeBy: unit.isNew ? null : madeByOf(unit.group, unit.value)
+    };
+    drawUnit(fits ? '' : fitsNotText(made.fitsNot));
     chosenUnit = unit.isNew ? null : id;
     drawLogic();
 }

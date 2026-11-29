@@ -1,6 +1,7 @@
-import { HISTORY_JS, UNDO_STEPS, linkBack, overlayPath, recorded, redone, translationStep, undone } from './history.js';
+import { HISTORY_JS, UNDO_STEPS, linkBack, overlayPath, recorded, redone, translationStep, undone, unitStep } from './history.js';
 import type { History, HistoryStep } from './history.js';
 import { INSPECT_JS } from './inspect.js';
+import { VIEWS_JS } from './views.js';
 
 /** A step that sets a part's title, and sets it back */
 function step(what: string): HistoryStep {
@@ -103,9 +104,36 @@ describe('linkBack', () => {
     });
 });
 
+describe('unitStep', () => {
+    it('should set a unit saved again to what it was, and remove a unit that was new', () => {
+        // Arrange
+        const before = { when: { path: '$.data.a' }, do: [{ command: 'reset', target: '$.data.b' }] };
+        const after = { when: { path: '$.data.a' }, do: [{ command: 'toggle', target: '$.data.b' }] };
+
+        // Act
+        const changed = unitStep('rules.flip', 'rules.flip', after, before);
+        const made = unitStep('rules.flip', 'rules.flip', after, undefined);
+        const removed = unitStep('rules.flip', 'rules.flip', null, before);
+
+        // Assert
+        expect(changed).toEqual({ what: 'rules.flip', forward: [{ units: [{ unit: 'rules.flip', value: after }] }], back: [{ units: [{ unit: 'rules.flip', value: before }] }] });
+        expect(made.back).toEqual([{ units: [{ unit: 'rules.flip', remove: true }] }]);
+        expect(removed.forward).toEqual([{ units: [{ unit: 'rules.flip', remove: true }] }]);
+        expect(removed.back).toEqual([{ units: [{ unit: 'rules.flip', value: before }] }]);
+    });
+});
+
 describe('HISTORY_JS', () => {
     it("should be part of the inspector's page script", () => {
         // Act and Assert
         expect(INSPECT_JS).toContain(HISTORY_JS);
+    });
+
+    it('should replay a unit step through the logic route, and the Logic view keep its saves as steps', () => {
+        // Act and Assert
+        expect(INSPECT_JS).toContain('write.units ? sendUnits(write.units, revision, REPLAY)');
+        expect(INSPECT_JS).toContain('shell.keepLogicStep = (step, revision)');
+        expect(VIEWS_JS).toContain(unitStep.toString());
+        expect(VIEWS_JS).toContain('shell.keepLogicStep(step, answer.appRevision)');
     });
 });

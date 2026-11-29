@@ -31,7 +31,7 @@ describe("The side panel's data", () => {
         const heard = Object.values(SIDE_HEARING).flatMap((entry) => [entry.keep, entry.from]).filter((path): path is string => path !== undefined && path.startsWith('$.'));
 
         // Assert
-        expect(namespaces).toEqual(['part', 'links', 'form', 'code', 'dataset', 'model', 'connection']);
+        expect(namespaces).toEqual(['part', 'links', 'form', 'unit', 'code', 'dataset', 'model', 'connection']);
         expect(namespaces).toEqual(Object.keys(SIDE_RECORDS));
         expect(linked.filter((name) => definition.data[name] === undefined)).toEqual([]);
         expect(JSON.stringify(definition)).not.toContain('$.data.side');
@@ -51,6 +51,7 @@ describe("The side panel's data", () => {
         expect(heard.sort()).toEqual([
             '$.data.code.code',
             '$.data.code.code',
+            '$.data.code.code',
             '$.data.connection.baseUrl',
             '$.data.connection.baseUrl',
             '$.data.connection.secret',
@@ -61,7 +62,7 @@ describe("The side panel's data", () => {
             '$.data.form.form.name',
             '$.data.form.form.second'
         ]);
-        expect(Object.keys(SIDE.sample ?? {}).filter((path) => path.startsWith('$.data.')).sort()).toEqual(['$.data.dataset', '$.data.form', '$.data.part']);
+        expect(Object.keys(SIDE.sample ?? {}).filter((path) => path.startsWith('$.data.')).sort()).toEqual(['$.data.dataset', '$.data.form', '$.data.part', '$.data.unit']);
     });
 });
 
@@ -101,6 +102,13 @@ describe("The side panel's page", () => {
         expect(Object.keys(root['fields']?.row?.children?.['type']?.options ?? {})).toEqual([...FIELD_TYPES]);
         expect(root['form']?.children?.['submit']).toMatchObject({ '@id': 'submit' });
         expect(SIDE_HEARING['submit.press']).toEqual({ name: 'submit', from: '$.data.form.form' });
+        // A logic unit's lines: one control of each kind in the row, each heard with its row
+        const lines = root['unitPart']?.children?.['unitLines'];
+        expect(lines?.row?.children?.['choice']).toMatchObject({ component: 'selectField', '<-options': '$row.options', '@id': 'unitChoice' });
+        expect(lines?.row?.children?.['line']).toMatchObject({ component: 'textField', '<-value': '$row.value', '@id': 'unitLine' });
+        expect(lines?.row?.children?.['toggle']).toMatchObject({ component: 'switch', '<-checked': '$row.checked', '@id': 'unitToggle' });
+        expect(SIDE_HEARING['unitChoice.change']).toEqual({ name: 'unitChoice', from: 'row', merge: 'value' });
+        expect(SIDE_HEARING['unitAdd.press']).toEqual({ name: 'unitAdd', from: 'row.id' });
         // Every section starts hidden: the blank hides them all
         expect(Object.entries(SIDE_BLANK).filter(([name, value]) => /^no[A-Z]/.test(name) && value !== true)).toEqual([]);
     }, 60_000);

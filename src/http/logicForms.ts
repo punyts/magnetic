@@ -5,8 +5,9 @@
  * answer the form drawn again.
  *
  * These functions are also the page script's own: `LOGIC_FORMS_JS` is their text. So each must stay self-contained,
- * using only its arguments, the language and the others of this file by name
+ * using only its arguments, the language, the others of this file and `LOGIC_COMMAND_SHAPES` by name
  */
+import { LOGIC_COMMAND_SHAPES } from '@punyts/stateui-app/core';
 
 /** The groups of an app's logic a form edits */
 export type LogicGroup = 'rules' | 'machines' | 'tables' | 'computes' | 'effects';
@@ -277,21 +278,16 @@ function formTrigger(b: FormBuilder, path: string, when: unknown, place: { machi
     if (absent.length > 0) formLine(b, { key: path + '#addCondition', kind: 'choice', label: 'views.logic.addCondition', value: null, path: '', role: 'addCondition', options: absent.map((each) => ({ value: each, label: 'views.logic.condition.' + each })) });
 }
 
-/** The keys each sentence of Do holds */
+/**
+ * The keys a sentence of Do holds: every key its command takes (stateui-app's `LOGIC_COMMAND_SHAPES`), but a navigate's
+ * params, which Go to does not show; null for a command with no sentence
+ */
 function sentenceKeys(command: string): string[] | null {
-    const keys: Record<string, string[]> = {
-        set: ['target', 'value'],
-        toggle: ['target'],
-        increment: ['target', 'value'],
-        reset: ['target'],
-        copy: ['from', 'target'],
-        navigate: ['target'],
-        'save-data': ['into', 'value', 'key', 'as', 'await'],
-        'delete-data': ['target', 'as', 'await'],
-        notify: ['target', 'value'],
-        reject: ['reason']
-    };
-    return Object.prototype.hasOwnProperty.call(keys, command) ? ['command', ...(keys[command] as string[])] : null;
+    const sentences = ['set', 'toggle', 'increment', 'reset', 'copy', 'navigate', 'save-data', 'delete-data', 'notify', 'reject'];
+    const shapes = LOGIC_COMMAND_SHAPES as Readonly<Record<string, { readonly takes: readonly string[] }>>;
+    if (!sentences.includes(command) || !Object.prototype.hasOwnProperty.call(shapes, command)) return null;
+    const takes = (shapes[command] as { readonly takes: readonly string[] }).takes;
+    return ['command', ...takes.filter((key) => !(command === 'navigate' && key === 'value'))];
 }
 
 /** The Do lines of a list of commands at `path` */
@@ -299,6 +295,7 @@ function formCommands(b: FormBuilder, path: string, list: unknown, place: { mach
     if (list !== undefined && !Array.isArray(list)) return formMiss(b, 'shape');
     const commands = Array.isArray(list) ? list : [];
     const sentences = place.guard ? ['reject'] : ['set', 'toggle', 'increment', 'reset', 'copy', 'navigate', 'save-data', 'delete-data', 'notify', ...(place.only ? ['reject'] : [])];
+    const numbered = (index: number): string[] => [String(index + 1)];
     commands.forEach((command, index) => {
         const at = path + '.' + index;
         if (!formRecord(command) || typeof command['command'] !== 'string') return formMiss(b, 'shape');
@@ -310,7 +307,7 @@ function formCommands(b: FormBuilder, path: string, list: unknown, place: { mach
         if (name === 'navigate' && 'value' in command) formMiss(b, 'navigateParams');
         if ('await' in command && (command['await'] !== 'applied' || !('as' in command))) formMiss(b, 'await');
         formKeys(b, command, keys);
-        formLine(b, { key: at, kind: 'heading', label: 'views.logic.sentence', value: null, path: '', ...(place.guard ? {} : { up: index > 0, remove: true }) });
+        formLine(b, { key: at, kind: 'heading', label: 'views.logic.sentence', value: null, path: '', words: numbered(index), ...(place.guard ? {} : { up: index > 0, remove: true }) });
         formLine(b, { key: at + '.command', kind: 'choice', label: 'views.logic.does', value: name, path: at + '.command', role: 'sentence', options: sentences.map((each) => ({ value: each, label: 'views.logic.sentence.' + each })) });
         if (name === 'set' || name === 'increment') {
             const target = formPlace(b, 'views.logic.target', at + '.target', command['target'], 'write', at + '.target');
@@ -431,7 +428,7 @@ function formTable(b: FormBuilder, value: Record<string, unknown>): void {
         const input: Record<string, unknown> = typeof raw === 'string' ? { path: raw } : formRecord(raw) ? raw : {};
         if (raw !== undefined && typeof raw !== 'string' && !formRecord(raw)) formMiss(b, 'shape');
         formKeys(b, input, ['path', 'value', 'values', 'breaks']);
-        formLine(b, { key, kind: 'heading', label: 'views.logic.input', value: null, path: '', up: index > 0, remove: true });
+        formLine(b, { key, kind: 'heading', label: 'views.logic.input', value: null, path: '', up: index > 0, remove: true, words: [String(index + 1)] });
         const nameLine = formLine(b, { key: key + '.name', kind: 'text', label: 'views.logic.name', value: name, path: '' });
         nameLines[name] = nameLine.id;
         const at = 'inputs.@' + nameLine.id;
@@ -478,7 +475,7 @@ function formTable(b: FormBuilder, value: Record<string, unknown>): void {
     formLine(b, { key: 'outputs', kind: 'heading', label: 'views.logic.outputs', value: null, path: 'outputs', container: 'map', add: 'output' });
     tableNames(outputs).forEach((name, index) => {
         const key = 'outputs.' + index;
-        formLine(b, { key, kind: 'heading', label: 'views.logic.output', value: null, path: '', up: index > 0, remove: true });
+        formLine(b, { key, kind: 'heading', label: 'views.logic.output', value: null, path: '', up: index > 0, remove: true, words: [String(index + 1)] });
         const nameLine = formLine(b, { key: key + '.name', kind: 'text', label: 'views.logic.name', value: name, path: '' });
         nameLines[name] = nameLine.id;
         formLine(b, { key: key + '#container', kind: 'heading', label: 'views.logic.writes', value: null, path: 'outputs.@' + nameLine.id, container: 'text' });
@@ -500,7 +497,7 @@ function formTable(b: FormBuilder, value: Record<string, unknown>): void {
         const at = 'rows.' + index;
         if (!formRecord(row)) return formMiss(b, 'shape');
         formKeys(b, row, [...columns.filter((column) => column.kind !== 'plain').map((column) => column.name), ...Object.keys(outputs)]);
-        formLine(b, { key: at, kind: 'heading', label: 'views.logic.row', value: null, path: at, container: 'map', up: index > 0, remove: true });
+        formLine(b, { key: at, kind: 'heading', label: 'views.logic.row', value: null, path: at, container: 'map', up: index > 0, remove: true, words: [String(index + 1)] });
         for (const column of columns) {
             if (column.kind === 'plain' || column.kind === 'shape') continue;
             const condition = row[column.name];
@@ -911,7 +908,8 @@ export function unitMoved(form: UnitForm, id: string, scope: LogicScope | null |
 }
 
 /** The page script's text of these functions */
-export const LOGIC_FORMS_JS = `${[
+export const LOGIC_FORMS_JS = `const LOGIC_COMMAND_SHAPES = ${JSON.stringify(LOGIC_COMMAND_SHAPES)};
+${[
     placeType,
     logicPlaces,
     formRecord,
