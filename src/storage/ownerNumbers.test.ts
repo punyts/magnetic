@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { RESERVED_OWNERS, SEED_OWNERS } from '@punyts/statenet';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { Accounts } from '../accounts/Accounts.js';
+import { DEMO_WORKSPACE_ID, PAGES_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 
 let test: TestDatabase;
@@ -37,6 +39,25 @@ describe('owner numbers', () => {
             [first, 'user', ana.id, ana.id],
             [first + 1, 'org', org, workspace],
             [first + 2, 'user', ben.id, ben.id]
+        ]);
+    });
+
+    it('should give the first person a number from the reserved line up, and keep the system, seed and pages owners below it', async () => {
+        // Arrange
+        const accounts = new Accounts(test.db);
+
+        // Act
+        const ana = await accounts.signIn({ provider: 'dev', subject: 'ana' }, { name: 'Ana' });
+
+        // Assert
+        expect(await numberOf('app_user', ana.id)).toBeGreaterThanOrEqual(1_000_000_000);
+        expect(Number(RESERVED_OWNERS)).toBe(1_000_000_000);
+        const fixed = (await test.db.query<{ number: string; id: string }>("SELECT number, id FROM statenet_owner WHERE kind = 'system' ORDER BY number")).rows;
+        expect(fixed.map((owner) => [Number(owner.number), owner.id])).toEqual([
+            [1, SYSTEM_USER_ID],
+            [Number(SEED_OWNERS.demo), DEMO_WORKSPACE_ID],
+            [Number(SEED_OWNERS.showcase), SHOWCASE_WORKSPACE_ID],
+            [100, PAGES_WORKSPACE_ID]
         ]);
     });
 });

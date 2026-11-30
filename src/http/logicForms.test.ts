@@ -355,14 +355,17 @@ describe('a form filled in', () => {
     });
 });
 
-describe('the example app\'s logic', () => {
+describe('the demo apps\' logic', () => {
     it('should hold units that each fit and write themselves back, or name what the form does not hold', () => {
         // Arrange
-        const logic = JSON.parse(readFileSync(new URL('../../../example/src/document/logic.json', import.meta.url), 'utf8')) as Record<string, Record<string, unknown>>;
+        const apps = ['tide-store', 'tide-admin', 'northwind-ops', 'lumen-desktop'].map((app) => ({
+            app,
+            logic: (JSON.parse(readFileSync(new URL(`../../../statenet/seed/2/component/${app}.json`, import.meta.url), 'utf8')) as { logic: Record<string, Record<string, unknown>> }).logic
+        }));
         const groups: LogicGroup[] = ['rules', 'machines', 'tables', 'computes', 'effects'];
 
         // Act
-        const results = groups.flatMap((group) => Object.entries(logic[group] ?? {}).map(([name, unit]) => ({ name: `${group}.${name}`, unit, group, made: unitForm(group, unit, SCOPE) })));
+        const results = apps.flatMap(({ app, logic }) => groups.flatMap((group) => Object.entries(logic[group] ?? {}).map(([name, unit]) => ({ name: `${app} ${group}.${name}`, unit, group, made: unitForm(group, unit, SCOPE) }))));
 
         // Assert
         expect(results.length).toBeGreaterThan(10);

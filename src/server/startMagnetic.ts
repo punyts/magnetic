@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installShowcase, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
+import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installStarters, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
 import type { AppLogicLimits, GrantKeys, HttpTenant, InstanceNamespaceStore, NetworkListener, PartKind, PreviewBrowser, Services, ServicesStorage, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
-import { createAggregate, createLocalNode } from '@punyts/statenet';
+import { createAggregate, createLocalNode, SEED_OWNERS, seedDirOf } from '@punyts/statenet';
 import type { LocalNode, WriteTokenPolicy } from '@punyts/statenet';
 import type { Authority } from '@punyts/state-sync/authority';
 import { isReported, report } from '@punyts/core';
@@ -68,7 +68,7 @@ import { orgTextsOf } from '../http/orgText.js';
 import { bindingsOf, childPlacements, copiedTree, isUnsafeOperation, scopePartsFor, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, appScopeOf, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
 import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
-import { COMPONENT_CATEGORIES, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
+import { COMPONENT_CATEGORIES, DEMO_WORKSPACE_ID, isMadeAppId, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { SitePages } from '../pages/SitePages.js';
 import { appLanguages, isLanguageCode, LAYOUTS, matchLanguage } from '@punyts/stateui-app/core';
 import { EDITOR, EDITOR_APP, EditorApps } from '../editor/EditorApp.js';
@@ -191,8 +191,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A random (version 4) UUID: the id of an app made in a workspace, which no other workspace has */
-const RANDOM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+/** The workspaces no person owns, which never get the starters */
+const FIXED_WORKSPACES: ReadonlySet<string> = new Set([SYSTEM_USER_ID, PAGES_WORKSPACE_ID, DEMO_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID]);
+/** The seed owners' workspaces and the seed each holds */
+const SEED_WORKSPACES: ReadonlyArray<readonly [string, string]> = [[DEMO_WORKSPACE_ID, SEED_OWNERS.demo], [SHOWCASE_WORKSPACE_ID, SEED_OWNERS.showcase]];
 /** The app a request is about: `/apps/<id>…`, or a file of it by its statenet path, `/paths/<owner>/apps/<id>/…` */
 const APP_PATH = /^\/(?:paths\/[^/]+\/)?apps\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
 /** Said when an org's monthly agent budget is spent: turns in its apps wait for next month */
@@ -753,11 +755,12 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                     })
                 });
                 made = services;
-                // A person's own workspace starts with the showcase; an org's starts empty
-                if ((options.starter ?? 'showcase') === 'showcase' && workspaceId !== SYSTEM_USER_ID && workspaceId !== PAGES_WORKSPACE_ID && (await orgs.byWorkspace(workspaceId)) === undefined) {
+                // A person's own workspace starts with copies of the starter seeds (the showcase and the demo apps); an org's starts empty
+                if ((options.starter ?? 'showcase') === 'showcase' && !FIXED_WORKSPACES.has(workspaceId) && (await orgs.byWorkspace(workspaceId)) === undefined) {
                     opening.set(workspaceId, services);
                     try {
-                        await installShowcase({ parts: services.parts, files: services.files, fileStore: services.fileStore, report: options.report });
+                        // two servers opening the same new workspace install it once: the second finds the parts there
+                        await exclusive(`starters:${workspaceId}`, () => installStarters({ parts: services.parts, files: services.files, fileStore: services.fileStore, report: options.report }));
                     } finally {
                         opening.delete(workspaceId);
                     }
@@ -815,6 +818,20 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             throw error;
         }
     };
+    // The seed owners hold their seeds (docs/design/statenet-seed.md): installed once, when they hold nothing
+    if ((options.starter ?? 'showcase') === 'showcase') {
+        await exclusive('seed-owners', async () => {
+            for (const [workspaceId, owner] of SEED_WORKSPACES) {
+                const { services, release } = await fixedWorkspace(workspaceId)();
+                try {
+                    // the showcase's owner gets its files too; a seed that is not valid is reported and the owner opens without it
+                    if (await installStarters({ parts: services.parts, files: services.files, fileStore: services.fileStore, report: options.report, seedDirs: [seedDirOf(owner)] })) options.report.info('Installed a seed owner', { owner });
+                } finally {
+                    release();
+                }
+            }
+        });
+    }
     /** Magnetic's own pages as its code makes them, in the system workspace */
     const pageApps = new PageApps(fixedWorkspace(SYSTEM_USER_ID), toolsOf, stamps, exclusive);
     /** Magnetic's own pages as admins edit and publish them (docs/design/magnetic-editable.md) */
@@ -2198,7 +2215,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 sendJson(response, 400, { message: `Choose what the link gives: ${GRANT_RIGHTS.join(', ')}.` });
                 return;
             }
-            if (!RANDOM_ID.test(appId)) {
+            if (!isMadeAppId(appId)) {
                 // The starter apps have the same id in every workspace, so a link to one would open the person's own
                 sendJson(response, 409, { message: 'Everyone starts with this app already. Ask the agent to make an app of your own from it, and share that.' });
                 return;

@@ -11,9 +11,9 @@ BEGIN
 END;
 $$;
 
--- Every owner has a number from one sequence: people and orgs as they come, after Magnetic's own two
--- (statenet_system_owner)
-CREATE SEQUENCE statenet_owner_number AS bigint START 3;
+-- Every owner has a number from one sequence: people and orgs as they come, above the reserved range of the system
+-- and seed owners (statenet_system_owner; statenet's RESERVED_OWNERS)
+CREATE SEQUENCE statenet_owner_number AS bigint START 1000000000;
 
 -- A person with a Magnetic account. Their own workspace has their id
 CREATE TABLE app_user (
@@ -457,8 +457,9 @@ CREATE TABLE app_move (
     CONSTRAINT app_move_pkey PRIMARY KEY (user_id, app_id)
 );
 
--- Magnetic's two workspaces that are nobody's account: its own pages, and the admins' drafts of them
--- (`src/inspector/constants.ts`). They are owners 1 and 2 on every database
+-- Magnetic's owners that are nobody's account (`src/inspector/constants.ts`), the same numbers on every database:
+-- the system owner 1 and the seed owners demo 2 and showcase 3 (statenet's SEED_OWNERS, 1 to 99 are kept for seeds), and
+-- Magnetic's own pages at 100. People and orgs take numbers from 1,000,000,000 (statenet's RESERVED_OWNERS)
 CREATE TABLE statenet_system_owner (
     id uuid NOT NULL,
     name text NOT NULL,
@@ -676,4 +677,6 @@ UNION ALL
 
 INSERT INTO statenet_system_owner (id, name, owner_number) VALUES
     ('00000000-0000-4000-8000-000000000000', 'Magnetic', 1),
-    ('00000000-0000-4000-8000-000000000001', 'Magnetic pages', 2);
+    ('00000000-0000-4000-8000-000000000002', 'Demo', 2),
+    ('00000000-0000-4000-8000-000000000003', 'Showcase', 3),
+    ('00000000-0000-4000-8000-000000000001', 'Magnetic pages', 100);

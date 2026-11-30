@@ -6,6 +6,7 @@ import { atLeast, audit, OrgError } from './Orgs.js';
 import type { OrgRole } from './Orgs.js';
 import type { StateChanges } from '../statenet/StateNamespaces.js';
 import { appPattern, groupSubject, membersSubject, ownerSubject, Permissions, type Permission, type Right } from '../permissions/Permissions.js';
+import { isMadeAppId } from '../inspector/constants.js';
 
 export const APP_PERMISSIONS = ['view', 'use', 'edit', 'manage'] as const;
 export type AppPermission = (typeof APP_PERMISSIONS)[number];
@@ -254,7 +255,8 @@ interface MoveRow {
  * app (each instance is a namespace of its own, moved after the commit); and the personal app is deleted last. A move
  * cut short is finished from its row when tried again. The owner's own instance becomes their instance as a member: it
  * was already at their own id. The person who moved it manages it in the org, and nobody else has it until they give
- * access. The person must be a builder or above in the org
+ * access. The person must be a builder or above in the org. A starter app (one whose id is not a random UUID, the same in
+ * every workspace) is refused: kept at its id in the org it would clash with the org's own starter
  */
 export async function moveAppToOrg(
     db: Database,
@@ -265,6 +267,7 @@ export async function moveAppToOrg(
 ): Promise<MovedApp> {
     const personal = input.userId.toLowerCase();
     const appId = input.appId.toLowerCase();
+    if (!isMadeAppId(appId)) throw new OrgError(409, 'A starter app stays in your own workspace; copy it to make an app you can move.');
     const org = (
         await db.query<{ id: string; role: OrgRole | null }>(
             "SELECT w.id, m.role FROM workspace w LEFT JOIN org_member m ON m.org_id = w.org_id AND m.user_id = $2 WHERE w.org_id = $1 AND w.kind = 'org'",

@@ -15,3 +15,21 @@ export const MAX_NODE_OPERATIONS = 50;
 
 /** The categories of the component library, as the editor's Add tab offers them */
 export const COMPONENT_CATEGORIES = ['layout', 'navigation', 'forms', 'data', 'feedback', 'overlays', 'content', 'conversation', 'graphics'] as const;
+
+/**
+ * The workspaces of the seed owners (docs/design/statenet-seed.md, "Seeds"): the demo apps (owner 2) and the component
+ * showcase (owner 3), each installed from its seed at start. A person's own workspace starts with copies of both
+ */
+export const DEMO_WORKSPACE_ID = '00000000-0000-4000-8000-000000000002';
+export const SHOWCASE_WORKSPACE_ID = '00000000-0000-4000-8000-000000000003';
+
+/**
+ * A random (version 4) UUID: the id of an app made in a workspace, which no other workspace has. A starter app has the
+ * same id in every workspace it is installed in (stateui-mcp `starterId`), so it is never shared or moved to an org
+ */
+const MADE_APP_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Whether an app id is one made in a workspace (a random UUID) rather than a starter's */
+export function isMadeAppId(id: string): boolean {
+    return MADE_APP_ID.test(id);
+}

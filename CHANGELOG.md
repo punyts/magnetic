@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Seed owners and the demo apps as starters** (docs/design/statenet-seed.md, stage 2). Breaking (the database is
+  reset). The demo (2) and showcase (3) seed owners are system owners with workspaces of their own, installed from
+  their seeds at start through `installStarters`, so the showcase owner has its files; Magnetic's pages are owner 100
+  (1 to 99 are kept for seeds) and people and orgs are numbered from 1,000,000,000. A new person's workspace gets the
+  showcase and the demo apps, Tide & Timber included, under the lock `starters:<workspaceId>`. A starter app is not
+  moved to an org (409); `isMadeAppId` is the one test of an app made in a workspace. Covered by
+  `src/server/startMagnetic.test.ts`, `src/storage/ownerNumbers.test.ts` and `src/orgs/orgs.test.ts`.
 - **The Statenet view is drawn over the owner's namespaces** (docs/design/statenet-seed.md, "Proposed, not yet
   decided"). `GET /edit/<id>/views/graph` labels `$` with the owner and each branch with the key its parts are stored
   at (`<owner>/component`, …); each part carries its address, `@part`, revision, the node ordering it with the epoch,

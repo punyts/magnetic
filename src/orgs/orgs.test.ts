@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAggregate } from '@punyts/statenet';
-import { createStatenetParts } from '@punyts/stateui-mcp';
+import { createStatenetParts, starterId } from '@punyts/stateui-mcp';
 import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/stateui-mcp';
 import { workspaceSaves } from '@punyts/stateui-pg';
 import { PgEpochStorage } from '@punyts/statenet-pg';
@@ -318,5 +318,22 @@ describe('moveAppToOrg', () => {
         // Assert
         expect(refused).toBe(403);
         expect(await (await partsOf(ana)).findById('apps', app)).toBeDefined();
+    });
+
+    it('should refuse to move a starter app, whose id is the same in every workspace, and leave it where it was', async () => {
+        // Arrange
+        const org = await orgs.create(ben, { name: 'Acme', slug: 'acme' });
+        await orgs.accept((await orgs.invite(ben, org.id, { email: 'ana@acme.test', role: 'builder' })).token, ana);
+        const starter = starterId('apps/tracker');
+        const created = await (await partsOf(ana)).create({ kind: 'apps', name: 'tracker', id: starter, body: { home: 'home', screens: { home: { root: { component: 'column' } } } } as never });
+
+        // Act
+        const refused = await status(moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: starter, orgId: org.id, functions: [] }));
+
+        // Assert
+        expect(created.kind).toBe('created');
+        expect(refused).toBe(409);
+        expect(await (await partsOf(ana)).findById('apps', starter)).toBeDefined();
+        expect((await test.db.query('SELECT 1 FROM app_move WHERE app_id = $1', [starter])).rows).toHaveLength(0);
     });
 });

@@ -9,6 +9,7 @@ import { orgTextsOf } from '../http/orgText.js';
 import type { PageLook } from '../http/pages.js';
 import { EDITOR_APP } from '../editor/EditorApp.js';
 import { HOME_APP } from '../home/HomeApp.js';
+import { isMadeAppId } from '../inspector/constants.js';
 import { allows, isAppPermission, moveAppToOrg } from '../orgs/AppAccess.js';
 import { atLeast, isOrgRole, OrgError } from '../orgs/Orgs.js';
 import type { Org } from '../orgs/Orgs.js';
@@ -35,8 +36,6 @@ const UUID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 const LIST = /^\/settings\/orgs$/;
 const ORG = new RegExp(`^/settings/orgs/${UUID}$`);
 const SUPPORT = new RegExp(`^/settings/orgs/${UUID}/apps/${UUID}/instances/${UUID}$`);
-/** A random (version 4) id: an app made in the workspace. The starter apps have the same id in every workspace, so they do not move */
-const MOVABLE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PRINCIPAL = new RegExp(`^(user|group):${UUID}$`);
 
 /** What a person typed in a form field, or nothing */
@@ -105,7 +104,7 @@ export function orgSettingsRoutes(context: OrgSettingsContext): (request: Incomi
                 groups: await orgs.groups(user.id, org.id),
                 apps,
                 ...(atLeast(role, 'builder') && {
-                    ownApps: (await (await context.workspaces.get(user.id)).instanceViews.list()).filter((app) => app.name !== HOME_APP && app.name !== EDITOR_APP && MOVABLE_ID.test(app.id)).map((app) => ({ id: app.id, name: app.name }))
+                    ownApps: (await (await context.workspaces.get(user.id)).instanceViews.list()).filter((app) => app.name !== HOME_APP && app.name !== EDITOR_APP && isMadeAppId(app.id)).map((app) => ({ id: app.id, name: app.name }))
                 }),
                 ...(admin && { audit: await orgs.auditLog(user.id, org.id, 100), enterprise: await enterpriseOf(user.id, org, apps) }),
                 ...extra

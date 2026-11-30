@@ -3,6 +3,7 @@ import { APP_PAGE_CSP } from '@punyts/stateui-mcp';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
+import { DEMO_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID } from '../inspector/constants.js';
 import { homeOf } from '../testing/homeOf.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { MagneticOptions, RunningMagnetic } from './startMagnetic.js';
@@ -289,7 +290,7 @@ describe('Magnetic limits', () => {
         await expect(start({ host: '0.0.0.0' })).rejects.toThrow('Development users are only offered on a loopback host');
     });
 
-    it('should give a new workspace the component showcase, Northwind Ops and the Lumen desktop as its starters', async () => {
+    it('should install the seed owners and give a new workspace the showcase and the demo apps as its starters', async () => {
         // Arrange
         const magnetic = await start({ starter: 'showcase' });
         try {
@@ -299,7 +300,9 @@ describe('Magnetic limits', () => {
             const home = await homeOf(magnetic, cookie);
 
             // Assert
-            expect(home.apps.map((app) => app.name).sort()).toEqual(['component-showcase', 'lumen-desktop', 'northwind-ops']);
+            expect(home.apps.map((app) => app.name).sort()).toEqual(['component-showcase', 'lumen-desktop', 'northwind-ops', 'tide-admin', 'tide-store']);
+            const seeded = await magnetic.database.transaction(async (tx) => (await tx.query<{ address: string }>("SELECT address FROM namespace_head WHERE address LIKE '2/component/%' OR address LIKE '3/component/%' ORDER BY address COLLATE \"C\"")).rows.map((row) => row.address), { workspaceIds: [DEMO_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID] });
+            expect(seeded).toEqual(expect.arrayContaining(['2/component/tide-store', '2/component/northwind-ops', '3/component/component-showcase']));
         } finally {
             await magnetic.stop();
         }
