@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installStarters, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
+import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installStarters, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, PathTokens, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
 import type { AppLogicLimits, GrantKeys, HttpTenant, InstanceNamespaceStore, NetworkListener, PartKind, PreviewBrowser, Services, ServicesStorage, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
 import { createAggregate, createLocalNode, SEED_OWNERS, seedDirOf } from '@punyts/statenet';
 import type { LocalNode, WriteTokenPolicy } from '@punyts/statenet';
@@ -199,8 +199,11 @@ const SEED_WORKSPACES: ReadonlyArray<readonly [string, string]> = [
     [SHOWCASE_WORKSPACE_ID, SEED_OWNERS.showcase],
     [LIBRARY_WORKSPACE_ID, SEED_OWNERS.library]
 ];
-/** The app a request is about: `/apps/<id>…`, or a file of it by its statenet path, `/paths/<owner>/apps/<id>/…` */
-const APP_PATH = /^\/(?:paths\/[^/]+\/)?apps\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
+/**
+ * The app a request is about: `/apps/<id>…`, or a stream record of an instance of it by its statenet path,
+ * `/paths/<owner>/instance/<id>[.test]/…`
+ */
+const APP_PATH = /^\/(?:apps|paths\/[^/]+\/instance)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.test)?(?:\/|$)/i;
 /** Said when an org's monthly agent budget is spent: turns in its apps wait for next month */
 export const ORG_BUDGET_SPENT = "Your org has used this month's agent budget. Everything else still works, and the agent will be back next month.";
 /** Said to a member of an org that keeps its apps in the org, who tries to make one of their own */
@@ -469,7 +472,7 @@ async function readForm(request: IncomingMessage, limit = MAX_FORM_BYTES): Promi
 /**
  * Starts Magnetic's server: the stateui-mcp browser endpoint with one workspace per signed-in user, and the sign-in
  * pages. A request without a session is sent to `/signin` (a page) or refused with 401 (anything else, sockets too).
- * Each user's apps, files and live state come from their own workspace, so an app id of another user is not found
+ * Each user's apps, stored media and live state come from their own workspace, so an app id of another user is not found
  */
 export async function startMagnetic(options: MagneticOptions): Promise<RunningMagnetic> {
     const devUsers = options.devUsers ?? [];
@@ -764,7 +767,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                     opening.set(workspaceId, services);
                     try {
                         // two servers opening the same new workspace install it once: the second finds the parts there
-                        await exclusive(`starters:${workspaceId}`, () => installStarters({ parts: services.parts, files: services.files, fileStore: services.fileStore, report: options.report }));
+                        await exclusive(`starters:${workspaceId}`, () => installStarters({ parts: services.parts, streams: { store: services.streams.store, owner: services.streamEdge.storeOwner }, report: options.report }));
                     } finally {
                         opening.delete(workspaceId);
                     }
@@ -829,8 +832,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             for (const [workspaceId, owner] of SEED_WORKSPACES) {
                 const { services, release } = await fixedWorkspace(workspaceId)();
                 try {
-                    // the showcase's owner gets its files too; a seed that is not valid is reported and the owner opens without it
-                    if (await installStarters({ parts: services.parts, files: services.files, fileStore: services.fileStore, report: options.report, seedDirs: [seedDirOf(owner)], seedOwner: true })) options.report.info('Installed or updated a seed owner', { owner });
+                    // the showcase's owner gets its streams too; a seed that is not valid is reported and the owner opens without it
+                    if (await installStarters({ parts: services.parts, streams: { store: services.streams.store, owner: services.streamEdge.storeOwner }, report: options.report, seedDirs: [seedDirOf(owner)], seedOwner: true })) options.report.info('Installed or updated a seed owner', { owner });
                 } finally {
                     release();
                 }
@@ -1274,7 +1277,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         const appId = APP_PATH.exec(new URL(request.url ?? '/', 'http://localhost').pathname)?.[1]?.toLowerCase();
         const services = await workspaces.get(workspaceId);
         if (appId === undefined || (await services.instanceViews.find(appId)) === undefined) return { refuse: 404 };
-        return { tenant: { useCases: services.useCases, hub: services.hub, liveViews: services.liveViews, instances: services.instanceViews, retain: () => workspaces.retain(workspaceId) } };
+        return { tenant: { useCases: services.useCases, hub: services.hub, liveViews: services.liveViews, instances: services.instanceViews, streams: services.streamEdge, retain: () => workspaces.retain(workspaceId) } };
     }
 
     /**
@@ -1306,6 +1309,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                     hub: place.services.hub,
                     liveViews: place.services.liveViews,
                     instances: place.services.instanceViews,
+                    streams: place.services.streamEdge,
                     ...(!(allows(place.permission, 'edit') && testRun(request)) && { person: who.user.id }),
                     access: allows(place.permission, 'edit') ? 'owner' : place.permission === 'use' ? 'use' : 'view',
                     reader: { subject: await owners.nameOf(who.user.id) },
@@ -1341,6 +1345,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             hub: services.hub,
             liveViews: services.liveViews,
             instances: services.instanceViews,
+            streams: services.streamEdge,
             ...(!testRun(request) && { person: who.user.id }),
             retain: (close) => {
                 const release = workspaces.retain(who.user.id);
@@ -1366,6 +1371,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             hub: owner.hub,
             liveViews: owner.liveViews,
             instances: owner.instanceViews,
+            streams: owner.streamEdge,
             person: grant.right === 'use' ? userId : grant.ownerId,
             access: grant.right,
             ...(forgetUse && { forget: [appNamespace({ person: userId, ownerId: grant.ownerId, appId: grant.appId })] }),
@@ -2055,7 +2061,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     }
 
     /** The page of an app, with the editor hidden (`editing` false) or shown */
-    function appShellPage(
+    async function appShellPage(
         request: IncomingMessage,
         services: Services,
         app: NonNullable<Awaited<ReturnType<Services['instanceViews']['find']>>>,
@@ -2069,11 +2075,16 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         models: readonly string[] = turns.models,
         workspace?: string,
         org?: string
-    ): string {
+    ): Promise<string> {
         // The run page speaks the person's language when the app holds it, else the one their browser asks for of
         // those the app holds; the editor keeps the person's language
         const languages = appLanguages(app.body);
         const locale = editing || languages.includes(look.language) ? undefined : matchLanguage(request.headers['accept-language'], languages);
+        // the page reads and uploads the stream records of the instance it syncs with: the test run's in the editor
+        const instancePerson = editing ? undefined : person;
+        const streams = services.streamEdge;
+        const reader = org === undefined ? undefined : { subject: await owners.nameOf(person) };
+        const grant = await pathTokens.issue(services.instanceViews.owner, streams.addressOf(app.id, instancePerson), reader);
         return shellPage({
             look,
             ...(locale !== undefined && { locale }),
@@ -2087,7 +2098,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             editing,
             blank: isBlankApp(app.body),
             ...(workspace !== undefined && { workspace }),
-            ...(org !== undefined && { org })
+            ...(org !== undefined && { org }),
+            paths: streams.pathsOf(app.id, instancePerson),
+            grant
         });
     }
 
@@ -2103,7 +2116,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             redirect(response, '/');
             return true;
         }
-        sendShellPage(request, response, appShellPage(request, services, app, false, await lookOf(request, who.user.id), who.user.id, await modelsFor(place.orgId), await workspaceNameOf(place), place.orgId));
+        sendShellPage(request, response, await appShellPage(request, services, app, false, await lookOf(request, who.user.id), who.user.id, await modelsFor(place.orgId), await workspaceNameOf(place), place.orgId));
         return true;
     }
 
@@ -2126,7 +2139,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         const { services, app, workspaceId } = place;
         const userId = who.user.id;
         if (what === undefined && method === 'GET') {
-            sendShellPage(request, response, appShellPage(request, services, app, true, await lookOf(request, who.user.id), who.user.id, await modelsFor(place.orgId), await workspaceNameOf(place), place.orgId));
+            sendShellPage(request, response, await appShellPage(request, services, app, true, await lookOf(request, who.user.id), who.user.id, await modelsFor(place.orgId), await workspaceNameOf(place), place.orgId));
             return;
         }
         if (what === '/events' && method === 'GET') {
@@ -2521,6 +2534,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         };
     }
 
+    // one set of keys for the tokens the pages carry and the ones `/paths` checks
+    const grantKeys = pathTokenKeys();
+    const pathTokens = new PathTokens(grantKeys);
     const http = await startHttpServer({
         // the write tokens' socket is on the server's own origin
         upgrades: (request, socket, head) => writeTokens.upgrade(request, socket, head),
@@ -2535,11 +2551,11 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             const workspaceId = owners.idOf(owner);
             if (workspaceId === undefined) return undefined;
             const services = await workspaces.get(workspaceId);
-            return { useCases: services.useCases, hub: services.hub, liveViews: services.liveViews, instances: services.instanceViews };
+            return { useCases: services.useCases, hub: services.hub, liveViews: services.liveViews, instances: services.instanceViews, streams: services.streamEdge };
         },
         // The tokens of /paths are signed with the owners' keys, so both servers of a host accept each other's (without a
         // secret key, with keys this server keeps in memory), and checked against the permission table
-        grantKeys: pathTokenKeys(),
+        grantKeys,
         // An org's SAML provider posts its answer from its own page
         crossOriginPost: (path) => SAML_ROUTE.test(path),
         routes: async (request, response) => {

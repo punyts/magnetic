@@ -21,7 +21,6 @@ export interface ImportReport {
     workspacesSkipped: number;
     parts: number;
     instances: number;
-    files: number;
     /** Things the import left out, and why */
     skipped: string[];
 }
@@ -76,7 +75,7 @@ async function folders(path: string): Promise<string[]> {
  * read
  */
 export async function importPeople(db: Database, dataDir: string, now: Date = new Date()): Promise<ImportReport> {
-    const report: ImportReport = { users: 0, identities: 0, sessions: 0, grants: 0, spend: 0, chats: 0, workspaces: 0, workspacesSkipped: 0, parts: 0, instances: 0, files: 0, skipped: [] };
+    const report: ImportReport = { users: 0, identities: 0, sessions: 0, grants: 0, spend: 0, chats: 0, workspaces: 0, workspacesSkipped: 0, parts: 0, instances: 0, skipped: [] };
     await db.transaction(async (tx) => {
         await importAccounts(tx, dataDir, report);
         await importSessions(tx, dataDir, now, report);
@@ -145,8 +144,8 @@ async function importParts(db: Database, dir: string, workspaceId: string, owner
 
 /**
  * Copies the rest of one user's workspace folder into the workspace tables, in one transaction: each person's
- * instances and binding records (`people/<person>`, the owner's own under the owner's id), the apps' files with their
- * bytes, and their preview errors
+ * instances and binding records (`people/<person>`, the owner's own under the owner's id) and the apps' preview errors.
+ * Stored media are not copied
  */
 async function importWorkspace(tx: Queryable, dir: string, workspaceId: string, owners: OwnerNames, report: ImportReport): Promise<void> {
     const within = { transaction: ((work: (inner: Queryable) => Promise<unknown>) => work(tx)) as Database['transaction'] };
@@ -175,26 +174,6 @@ async function importWorkspace(tx: Queryable, dir: string, workspaceId: string, 
         }
     }
     for (const appId of (await folders(dir)).filter((name) => UUID.test(name))) {
-        const index = (await readJson<Array<{ id: string; name: string; size: number; type: string; sha256: string; createdAt: string }>>(join(dir, appId, 'files.json')).catch(() => undefined)) ?? [];
-        for (const file of index) {
-            const bytes = await readFile(join(dir, appId, 'files', file.id.toLowerCase())).catch(() => undefined);
-            if (bytes === undefined) {
-                report.skipped.push(`file ${file.id} of app ${appId}: its bytes are missing`);
-                continue;
-            }
-            await tx.query('INSERT INTO app_file (workspace_id, app_id, id, name, size, type, sha256, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING', [
-                workspaceId,
-                appId.toLowerCase(),
-                file.id.toLowerCase(),
-                file.name,
-                file.size,
-                file.type,
-                file.sha256,
-                file.createdAt
-            ]);
-            await tx.query('INSERT INTO app_file_content (workspace_id, app_id, file_id, bytes) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [workspaceId, appId.toLowerCase(), file.id.toLowerCase(), bytes]);
-            report.files++;
-        }
         const errors = await readJson<unknown[]>(join(dir, appId, 'errors.json')).catch(() => undefined);
         if (Array.isArray(errors) && errors.length > 0) {
             await tx.query('INSERT INTO preview_error (workspace_id, app_id, entries) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [workspaceId, appId.toLowerCase(), JSON.stringify(errors)]);

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createAggregate } from '@punyts/statenet';
+import { createAggregate, readAll, sourceOf } from '@punyts/statenet';
 import { createStatenetParts, starterId } from '@punyts/stateui-mcp';
 import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/stateui-mcp';
 import { workspaceSaves } from '@punyts/stateui-pg';
-import { PgEpochStorage } from '@punyts/statenet-pg';
+import { PgEpochStorage, PgStreamStore } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { Accounts } from '../accounts/Accounts.js';
 import { Chats } from '../agent/Chats.js';
@@ -13,6 +13,7 @@ import { pgWorkspaceStorage } from '../storage/workspace/workspaceStorage.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { AppAccess, moveAppToOrg } from './AppAccess.js';
 import { OrgError, Orgs } from './Orgs.js';
+import { Permissions } from '../permissions/Permissions.js';
 
 let test: TestDatabase;
 let orgs: Orgs;
@@ -48,7 +49,7 @@ async function partsOf(workspaceId: string): Promise<UiPartRepository> {
     return found.parts;
 }
 
-/** A workspace's instances and files */
+/** A workspace's instances */
 const storageOf = (workspaceId: string): ServicesStorage => pgWorkspaceStorage(test.db, workspaceId, { namespaces: stateOf().forWorkspace(workspaceId) });
 
 async function appIn(workspaceId: string, name: string): Promise<string> {
@@ -201,7 +202,7 @@ describe('AppAccess', () => {
 });
 
 describe('moveAppToOrg', () => {
-    it('should move an app with its id, instances, data, files, chat and links, and copy the parts it reaches', async () => {
+    it('should move an app with its id, instances, data, chat and links, and copy the parts it reaches', async () => {
         // Arrange
         const org = await orgs.create(ben, { name: 'Acme', slug: 'acme' });
         await orgs.accept((await orgs.invite(ben, org.id, { email: 'ana@acme.test', role: 'builder' })).token, ana);
@@ -210,15 +211,6 @@ describe('moveAppToOrg', () => {
         const mine = storageOf(ana);
         await mine.instances(ana).write(app, {}, { route: { screen: 'edit' } });
         await mine.instances(ben).writeData(app, 'notes', { model: 'note', records: { a: { text: 'one' } } });
-        await mine.fileStore.save(
-            app,
-            'f0000000-0000-4000-8000-000000000001',
-            (async function* () {
-                yield new TextEncoder().encode('hi');
-            })(),
-            100
-        );
-        await mine.files.add({ id: 'f0000000-0000-4000-8000-000000000001', appId: app, name: 'hi.txt', size: 2, type: 'text/plain', sha256: 'x' });
         await new Chats(test.db).append(ana, app, { role: 'person', text: 'Make it blue', at: new Date().toISOString() });
         const link = await new Grants(test.db).create(ana, { id: app, name: 'tracker' }, 'use', ana);
 
@@ -233,11 +225,32 @@ describe('moveAppToOrg', () => {
         expect((await (await partsOf(org.workspaceId)).findById('apps', app))?.name).toBe('tracker-2');
         expect((await theirs.instances(ana).get(app)).value).toEqual({ route: { screen: 'edit' } });
         expect((await theirs.instances(ben).getData(app, 'notes')).value?.records).toEqual({ a: { text: 'one' } });
-        expect(new TextDecoder().decode(await theirs.fileStore.read(app, 'f0000000-0000-4000-8000-000000000001'))).toBe('hi');
         expect((await new Chats(test.db).read(ana, app, org.workspaceId)).map((entry) => entry.text)).toEqual(['Make it blue']);
         expect((await new Grants(test.db).byToken(link.token))?.ownerId).toBe(org.workspaceId);
         expect(await access.locate(ana, app)).toEqual({ workspaceId: org.workspaceId, orgId: org.id, permission: 'manage' });
         expect((await orgs.auditLog(ben, org.id)).map((event) => event['action'])).toContain('app.moved_in');
+    });
+
+    it("should copy the streams its instances hold into the org's stream store, so their bytes read there", async () => {
+        // Arrange
+        const org = await orgs.create(ben, { name: 'Acme', slug: 'acme' });
+        await orgs.accept((await orgs.invite(ben, org.id, { email: 'ana@acme.test', role: 'builder' })).token, ana);
+        const app = await appIn(ana, 'album');
+        const permissions = new Permissions(test.db);
+        const [fromNumber, intoNumber] = [(await permissions.numberOf(ana)) as string, (await permissions.numberOf(org.id)) as string];
+        const bytes = new Uint8Array(3 * 1024 * 1024 + 5).map((_, index) => index % 251);
+        const put = await new PgStreamStore(test.db, ana).put(fromNumber, bytes, 10 * 1024 * 1024);
+        if (put.kind !== 'stored') throw new Error(put.kind);
+        await storageOf(ana).instances(ana).write(app, {}, { data: { photo: { type: 'image/png', size: put.size, source: sourceOf(put.hash), name: 'a.png' } } });
+
+        // Act
+        await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
+
+        // Assert
+        const theirs = new PgStreamStore(test.db, org.workspaceId);
+        const read = await theirs.open(intoNumber, put.hash);
+        expect(await theirs.stat(intoNumber, put.hash)).toMatchObject({ size: bytes.byteLength });
+        expect(Buffer.from(await readAll(read as AsyncIterable<Uint8Array>)).equals(Buffer.from(bytes))).toBe(true);
     });
 
     it('should list the functions the moved app names that the server does not run, and record them', async () => {

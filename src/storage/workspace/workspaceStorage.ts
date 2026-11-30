@@ -1,10 +1,9 @@
 import { isAppId, NamespaceUiInstanceRepository, userStateAddress } from '@punyts/stateui-mcp';
 import type { AppFolderStore, InstanceNamespaceStore, OwnerNames, ServicesStorage } from '@punyts/stateui-mcp';
 import type { BatchSave } from '@punyts/state-sync/authority';
+import { PgStreamStore } from '@punyts/statenet-pg';
 import type { Database } from '@punyts/statenet-pg';
 import { PgUiErrorLog } from './PgUiErrorLog.js';
-import { PgUiFileRepository } from './PgUiFileRepository.js';
-import { PgUiFileStore } from './PgUiFileStore.js';
 import { lockKey, workspaceDb } from './WorkspaceDb.js';
 import type { WorkspaceDb } from './WorkspaceDb.js';
 
@@ -21,10 +20,9 @@ export interface PgWorkspaceStorageOptions {
     readonly owners?: OwnerNames;
     /** The owner epoch this server holds an instance's address under */
     readonly epochOf?: (address: string) => number | undefined;
-    readonly now?: () => Date;
 }
 
-/** What an app keeps beside its part: its files, their bytes and its preview errors; removed with the app */
+/** What an app keeps beside its part: its preview errors; removed with the app (its streams go with the collection) */
 class PgAppFolderStore implements AppFolderStore {
     constructor(private readonly db: WorkspaceDb) {}
 
@@ -33,29 +31,38 @@ class PgAppFolderStore implements AppFolderStore {
         const app = appId.toLowerCase();
         await this.db.transaction(async (tx) => {
             await lockKey(tx, `errors:${this.db.workspaceId}:${app}`);
-            await lockKey(tx, `files:${this.db.workspaceId}:${app}`);
-            for (const table of ['app_file', 'app_file_content', 'preview_error']) {
-                await tx.query(`DELETE FROM ${table} WHERE workspace_id = $1 AND app_id = $2`, [this.db.workspaceId, app]);
-            }
+            await tx.query('DELETE FROM preview_error WHERE workspace_id = $1 AND app_id = $2', [this.db.workspaceId, app]);
         });
     }
 }
 
 /**
  * One workspace's storage in Postgres, for `createServices({ storage })`: its namespaces (parts, datasets, instances)
- * through the aggregate, uploaded files and their bytes, preview errors, and what goes with an app when it is deleted.
+ * through the aggregate, the owner's stream store (stored media, `stream` and `stream_chunk`), preview errors, and what goes
+ * with an app when it is deleted.
  * Every table adapter is made for this workspace and sets it on each transaction, so row-level security shows nothing
  * of any other
  */
 export function pgWorkspaceStorage(db: Database, workspaceId: string, options: PgWorkspaceStorageOptions): ServicesStorage {
     const workspace = workspaceDb(db, workspaceId);
-    const now = options.now ?? (() => new Date());
     const namespaces = options.namespaces;
     return {
         namespaces,
         instances: (person) => new NamespaceUiInstanceRepository(namespaces, (appId) => userStateAddress(person, appId, options.owners), options.epochOf),
-        files: new PgUiFileRepository(workspace, now),
-        fileStore: new PgUiFileStore(workspace),
+        // The values of every state row of the workspace and its pending requests (which name records too), as the
+        // collection counts the stream records in them: state only, no logs or heads
+        streams: {
+            store: new PgStreamStore(db, workspaceId),
+            states: () =>
+                db.transaction(
+                    async (tx) => {
+                        const nodes = await tx.query<{ value: unknown }>('SELECT value FROM state_node WHERE workspace_id = $1 AND value IS NOT NULL', [workspaceId]);
+                        const requests = await tx.query<{ requests: unknown }>("SELECT requests FROM namespace_head WHERE workspace_id = $1 AND requests::text <> '[]'", [workspaceId]);
+                        return [...nodes.rows.map((row) => row.value), ...requests.rows.map((row) => row.requests)];
+                    },
+                    { workspaceIds: [workspaceId] }
+                )
+        },
         errorLog: new PgUiErrorLog(workspace),
         appFolders: new PgAppFolderStore(workspace),
         // Every person's instance of a deleted app and the owner's test run, each namespace whole, at its head's epoch

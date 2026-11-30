@@ -1,6 +1,24 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The app page and the editor carry `/paths`.** Fix: `appShellPage` renders `data-paths` and `data-grant` for the
+  instance the page syncs with (the person's own, or the test run's in the editor), signed with the same keys `/paths`
+  checks. Test: `src/server/sharing.test.ts` ("should give the owner's app page and editor the /paths…").
+- **Moving an app into an org copies its streams.** Fix: `moveAppToOrg` copies the `stream` and `stream_chunk` rows
+  the app's instances and copied parts hold into the org's store inside the move's transaction. Test:
+  `src/orgs/orgs.test.ts` ("should copy the streams its instances hold into the org's stream store").
+- **The stream collection reads state rows only.** Its `states()` reads the values of `state_node` and the pending
+  requests of `namespace_head`, not whole namespaces with their logs.
+- **Stored media are streams in Postgres** (docs/design/statenet-media.md, stage 2). Breaking (the database is reset).
+  A workspace's storage keeps its streams in statenet-pg's `PgStreamStore` and lists every namespace of the workspace
+  for the collection; tables `app_file` and `app_file_content`, `PgUiFileStore` and `PgUiFileRepository` are removed.
+  Every tenant carries the workspace's `streamEdge`, and an app request is also `/paths/<owner>/instance/<id>[.test]/…`,
+  so uploads and reads by record path reach the owner's, an org's or a shared app's instance. A view link may read
+  but not upload (`403`); a signed-out read without a token is `401`. Deleting an org deletes its streams; its export
+  lists each stream's hash and size instead of files. Moving an app to an org moves its preview errors, not its
+  streams. `importPeople` no longer copies files. Tests: `src/server/sharing.test.ts` ("should let whoever may open an
+  app read its stream records by /paths…", "should refuse an upload whose bytes are not an allowed type…", the view
+  link test), `src/storage/workspace/workspaceStorage.test.ts` ("streams", isolation), `src/server/startMagnetic.test.ts`.
 - **The library seed owner** (docs/design/statenet-seed.md, "The library seed"). Breaking (the database is reset).
   Owner 4 (`LIBRARY_WORKSPACE_ID`, `…0004`, "Library") is a system owner whose workspace is installed from
   `statenet/seed/4` at start beside the demo and showcase owners, each part keeping its release. Each start brings

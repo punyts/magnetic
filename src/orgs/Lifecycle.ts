@@ -8,13 +8,13 @@ import type { StateChanges } from '../statenet/StateNamespaces.js';
 const STATE = new PgStateStore();
 
 /** The tables that hold a workspace's rows, each by `workspace_id`, deleted with an org; people's state goes through the aggregate first */
-const WORKSPACE_TABLES = ['embedding_job', 'embedding', 'preview_error', 'app_file_content', 'app_file', 'part', 'chat_entry', 'workspace_stamp'] as const;
+const WORKSPACE_TABLES = ['embedding_job', 'embedding', 'preview_error', 'stream_chunk', 'stream', 'part', 'chat_entry', 'workspace_stamp'] as const;
 
 /**
  * Everything an org holds, for its owners to keep or move elsewhere: the org, its members and groups, its policies and
  * domains (without their tokens), its apps and every other part (screens, logic, models, datasets), the permission
- * entries under the org (app access, links, shares; without links' tokens), each person's state of each app (by statenet address, records included), and the audit log. File bytes are left out; their names and sizes are
- * in. Written to the audit log
+ * entries under the org (app access, links, shares; without links' tokens), each person's state of each app (by statenet address, records included), and the audit log. Stored media's bytes are left out; each stream's hash and size
+ * are in. Written to the audit log
  */
 export async function exportOrg(db: Database, orgs: Orgs, actorId: string, orgId: string): Promise<Record<string, unknown>> {
     await orgs.require(orgId, actorId, 'owner');
@@ -33,7 +33,7 @@ export async function exportOrg(db: Database, orgs: Orgs, actorId: string, orgId
                         return { address: head.address, revision: Number(head.revision), updatedAt: head.updated_at, state: read.value ?? {}, meta: Object.fromEntries(read.meta) };
                     })
                 ),
-                files: await rows('SELECT app_id, id, name, size, type, created_at FROM app_file WHERE workspace_id = $1 ORDER BY app_id, created_at')
+                streams: await rows('SELECT owner, hash, size, stored_at FROM stream WHERE workspace_id = $1 ORDER BY owner, stored_at, hash')
             };
         },
         { workspaceIds: [workspaceId] }
@@ -59,7 +59,7 @@ export async function exportOrg(db: Database, orgs: Orgs, actorId: string, orgId
 }
 
 /**
- * Deletes an org and every row of its workspace, in one transaction: its apps and parts, state, files, chats, links,
+ * Deletes an org and every row of its workspace, in one transaction: its apps and parts, state, stored media, chats, links,
  * access, members, groups, invites, domains, provider and policies. The person must be an owner and type the org's
  * short name to confirm. The audit log keeps its events, and the deletion is its last one. Answers the org's workspace,
  * whose open views the caller closes

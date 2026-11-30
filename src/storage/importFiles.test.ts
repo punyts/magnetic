@@ -13,7 +13,6 @@ import { createStatenetParts, NamespaceUiInstanceRepository, userStateAddress } 
 import { PgEpochStorage } from '@punyts/statenet-pg';
 import { OwnerNumbers } from '../statenet/OwnerNumbers.js';
 import { PgUiErrorLog } from './workspace/PgUiErrorLog.js';
-import { PgUiFileStore } from './workspace/PgUiFileStore.js';
 import { workspaceDb } from './workspace/WorkspaceDb.js';
 import { importPeople } from './importFiles.js';
 
@@ -56,7 +55,6 @@ beforeEach(async () => {
     await json('budgets.json', { days: { '2026-11-10': { [ANA]: 0.25 } }, months: { '2026-11': 0.75 } });
     await mkdir(join(dir, 'users', ANA, 'magnetic', 'chats'), { recursive: true });
     const ws = join('users', ANA);
-    const FILE = '66666666-6666-4666-8666-666666666666';
     await mkdir(join(dir, ws, 'apps'), { recursive: true });
     await json(join(ws, 'apps', `${APP}.json`), { id: APP, kind: 'apps', name: 'notes', revision: 3, createdAt: '2026-10-05T00:00:00.000Z', updatedAt: '2026-10-06T00:00:00.000Z', body: { home: 'home', screens: { home: { root: { component: 'column', children: { zeta: {}, alpha: {} } } } } } });
     await mkdir(join(dir, ws, 'data'), { recursive: true });
@@ -65,9 +63,7 @@ beforeEach(async () => {
     await json(join(ws, 'people', ANA, 'apps', ANA, `${APP}.json`), { route: { screen: 'edit' } });
     await mkdir(join(dir, ws, 'people', BEN, 'data', APP), { recursive: true });
     await json(join(ws, 'people', BEN, 'data', APP, 'my^notes.json'), { model: 'note', records: { b: { text: 'two' }, a: { text: 'one' } } });
-    await mkdir(join(dir, ws, APP, 'files'), { recursive: true });
-    await json(join(ws, APP, 'files.json'), [{ id: FILE, name: 'hello.txt', size: 5, type: 'text/plain', sha256: 'x', createdAt: '2026-10-07T00:00:00.000Z' }]);
-    await writeFile(join(dir, ws, APP, 'files', FILE), 'hello');
+    await mkdir(join(dir, ws, APP), { recursive: true });
     await json(join(ws, APP, 'errors.json'), [{ error: { code: 'E1', message: 'broken' } }]);
     await json(join('users', ANA, 'magnetic', 'chats', `${APP}.json`), [
         { role: 'person', text: 'Make a list', at: '2026-11-04T00:00:00.000Z' },
@@ -87,7 +83,7 @@ describe('importPeople', () => {
         const second = await importPeople(test.db, dir, NOW);
 
         // Assert
-        expect(first).toMatchObject({ users: 2, identities: 2, sessions: 1, grants: 1, spend: 2, chats: 2, workspaces: 1, parts: 2, instances: 1, files: 1 });
+        expect(first).toMatchObject({ users: 2, identities: 2, sessions: 1, grants: 1, spend: 2, chats: 2, workspaces: 1, parts: 2, instances: 1 });
         expect(first.skipped).toEqual(['identity dev:ghost: no such user']);
         expect(second).toMatchObject({ users: 0, identities: 0, sessions: 0, grants: 0, spend: 0, chats: 0, workspaces: 0, workspacesSkipped: 1 });
         const owners = new OwnerNumbers(test.db);
@@ -104,7 +100,6 @@ describe('importPeople', () => {
         expect(dataset?.body).toEqual({ model: 'note', records: { n2: { text: 'b' }, n1: { text: 'a' } } });
         expect((await instances(ANA).get(APP)).value).toEqual({ route: { screen: 'edit' } });
         expect(Object.keys((await instances(BEN).getData(APP, 'myNotes')).value?.records ?? {})).toEqual(['b', 'a']);
-        expect(new TextDecoder().decode(await new PgUiFileStore(workspaceDb(test.db, ANA)).read(APP, '66666666-6666-4666-8666-666666666666'))).toBe('hello');
         expect((await new PgUiErrorLog(workspaceDb(test.db, ANA)).list(APP)).map((error) => error.code)).toEqual(['E1']);
         const accounts = new Accounts(test.db);
         expect(await accounts.user(ANA)).toMatchObject({ name: 'Ana', email: 'ana@example.com' });

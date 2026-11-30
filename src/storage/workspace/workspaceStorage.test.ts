@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAggregate } from '@punyts/statenet';
-import { createStatenetParts, MAX_FILES_PER_APP, testPersonOf } from '@punyts/stateui-mcp';
+import { createStatenetParts, testPersonOf } from '@punyts/stateui-mcp';
 import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/stateui-mcp';
 import { workspaceSaves } from '@punyts/stateui-pg';
 import { createDatabase, PgEpochStorage } from '@punyts/statenet-pg';
@@ -55,6 +55,13 @@ async function appOf(parts: UiPartRepository, name: string): Promise<string> {
 
 async function* bytesOf(text: string): AsyncIterable<Uint8Array> {
     yield new TextEncoder().encode(text);
+}
+
+async function text(content: AsyncIterable<Uint8Array> | undefined): Promise<string | undefined> {
+    if (content === undefined) return undefined;
+    let read = '';
+    for await (const chunk of content) read += new TextDecoder().decode(chunk);
+    return read;
 }
 
 describe('instances', () => {
@@ -124,142 +131,36 @@ describe('instances', () => {
     });
 });
 
-describe('Files', () => {
-    it('should store bytes and metadata, list the newest first, and refuse an app that does not exist', async () => {
+describe('streams', () => {
+    it("should keep the workspace's streams in Postgres and list every namespace for the collection", async () => {
         // Arrange
         const app = await appOf(aliceParts.parts, 'gallery');
-        const first = 'f0000000-0000-4000-8000-000000000001';
-        const second = 'f0000000-0000-4000-8000-000000000002';
+        await alice.instances(ALICE).write(app, {}, { data: { note: 'kept' } });
 
         // Act
-        const saved = await alice.fileStore.save(app, first, bytesOf('hello'), 100);
-        const tooLarge = await alice.fileStore.save(app, second, bytesOf('x'.repeat(200)), 100);
-        const added =
-            saved.kind === 'saved'
-                ? await alice.files.add({
-                      id: first,
-                      appId: app,
-                      name: 'hello.txt',
-                      size: saved.size,
-                      type: 'text/plain',
-                      sha256: saved.sha256
-                  })
-                : undefined;
-        await new Promise((resolve) => setTimeout(resolve, 5));
-        await alice.files.add({
-            id: second,
-            appId: app,
-            name: 'two.txt',
-            size: 1,
-            type: 'text/plain',
-            sha256: 'x'
-        });
-        const missing = await alice.files.add({
-            id: second,
-            appId: 'c0000000-0000-4000-8000-000000000009',
-            name: 'x',
-            size: 1,
-            type: 'text/plain',
-            sha256: 'x'
-        });
+        const stored = await alice.streams.store.put(ALICE, bytesOf('hello'), 100);
+        const tooLarge = await alice.streams.store.put(ALICE, bytesOf('x'.repeat(200)), 100);
+        const hash = stored.kind === 'stored' ? stored.hash : '';
+        const range = await text(await alice.streams.store.open(ALICE, hash, { start: 1, end: 3 }));
+        const states = await alice.streams.states();
 
         // Assert
-        expect(saved).toMatchObject({
-            kind: 'saved',
-            size: 5,
-            sha256: '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
-        });
-        expect(tooLarge).toEqual({ kind: 'too-large' });
-        expect(added).toMatchObject({
-            kind: 'added',
-            file: { id: first, appId: app, name: 'hello.txt', size: 5 }
-        });
-        expect((await alice.files.list(app)).map((file) => file.name)).toEqual(['two.txt', 'hello.txt']);
-        expect(new TextDecoder().decode(await alice.fileStore.read(app, first))).toBe('hello');
-        expect(missing).toEqual({ kind: 'not-found' });
-        expect(await alice.files.usage(app)).toEqual({ count: 2, bytes: 6 });
+        expect(stored).toMatchObject({ kind: 'stored', size: 5 });
+        expect(tooLarge.kind).toBe('too-large');
+        expect(range).toBe('ell');
+        expect((await alice.streams.store.list(ALICE)).map((stream) => stream.hash)).toContain(hash);
+        expect(JSON.stringify(states)).toContain('"note":"kept"');
     });
 
-    it('should open a range of a file, cut in the database, and the whole file without one', async () => {
-        // Arrange
-        const app = await appOf(aliceParts.parts, 'ranges');
-        const id = 'f0000000-0000-4000-8000-000000000011';
-        await alice.fileStore.save(app, id, bytesOf('0123456789'), 100);
-        const text = async (stream: AsyncIterable<Uint8Array> | undefined): Promise<string | undefined> => {
-            if (stream === undefined) return undefined;
-            const chunks: Uint8Array[] = [];
-            for await (const chunk of stream) chunks.push(chunk);
-            return Buffer.concat(chunks).toString('utf8');
-        };
-
-        // Act
-        const middle = await text(await alice.fileStore.open(app, id, { start: 2, end: 5 }));
-        const last = await text(await alice.fileStore.open(app, id, { start: 9, end: 9 }));
-        const whole = await text(await alice.fileStore.open(app, id));
-        const missing = await alice.fileStore.open(app, 'f0000000-0000-4000-8000-000000000012', { start: 0, end: 1 });
-
-        // Assert
-        expect([middle, last, whole, missing]).toEqual(['2345', '9', '0123456789', undefined]);
-    });
-
-    it('should never pass the file quota when two servers add files to one app at once', async () => {
-        // Arrange
-        const app = await appOf(aliceParts.parts, 'crowded');
-        const second: Database = createDatabase({
-            url: test.url,
-            config: { ...test.config, max: 5 }
-        });
-        const elsewhere = storageOf(second, ALICE);
-        const idOf = (n: number): string => `e0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-
-        // Act
-        const results = await Promise.all(
-            Array.from({ length: MAX_FILES_PER_APP + 10 }, (_, n) =>
-                (n % 2 === 0 ? alice : elsewhere).files.add({
-                    id: idOf(n),
-                    appId: app,
-                    name: `${n}.txt`,
-                    size: 1,
-                    type: 'text/plain',
-                    sha256: 'x'
-                })
-            )
-        );
-        await second.close();
-
-        // Assert
-        expect(results.filter((result) => result.kind === 'added')).toHaveLength(MAX_FILES_PER_APP);
-        expect(results.filter((result) => result.kind === 'quota')).toHaveLength(10);
-        expect((await alice.files.usage(app)).count).toBe(MAX_FILES_PER_APP);
-    });
-
-    it('should delete a file unless something references it, and remove what goes with a deleted app', async () => {
+    it('should remove the preview errors of a deleted app', async () => {
         // Arrange
         const app = await appOf(aliceParts.parts, 'shelf');
-        const file = 'd0000000-0000-4000-8000-000000000001';
-        await alice.fileStore.save(app, file, bytesOf('bytes'), 100);
-        await alice.files.add({
-            id: file,
-            appId: app,
-            name: 'a.txt',
-            size: 5,
-            type: 'text/plain',
-            sha256: 'x'
-        });
-        await alice.errorLog.append(app, {
-            code: 'X',
-            message: 'broken',
-            severity: 'error'
-        } as never);
+        await alice.errorLog.append(app, { code: 'X', message: 'broken', severity: 'error' } as never);
 
         // Act
-        const kept = await alice.files.deleteUnlessReferenced(app, file, async () => true);
         await alice.appFolders.remove(app);
 
         // Assert
-        expect(kept).toBe('referenced');
-        expect(await alice.files.list(app)).toEqual([]);
-        expect(await alice.fileStore.open(app, file)).toBeUndefined();
         expect(await alice.errorLog.list(app)).toEqual([]);
     });
 });
@@ -288,11 +189,12 @@ describe('PgUiErrorLog', () => {
 });
 
 describe('Isolation', () => {
-    it("should never show one workspace another's parts, instances or files", async () => {
+    it("should never show one workspace another's parts, instances or streams", async () => {
         // Arrange
         const app = await appOf(aliceParts.parts, 'private');
         await alice.instances(ALICE).write(app, {}, { data: { secret: 1 } });
-        await alice.fileStore.save(app, 'c0000000-0000-4000-8000-000000000001', bytesOf('secret'), 100);
+        const secret = await alice.streams.store.put(ALICE, bytesOf('secret'), 100);
+        const hash = secret.kind === 'stored' ? secret.hash : '';
 
         // Act
         const seen = {
@@ -300,8 +202,8 @@ describe('Isolation', () => {
             byName: await bobParts.parts.findByName('apps', 'private'),
             list: (await bobParts.parts.list('apps')).map((part) => part.name),
             instance: (await bob.instances(BOB).get(app)).value,
-            exists: await bob.files.appExists(app),
-            bytes: await bob.fileStore.open(app, 'c0000000-0000-4000-8000-000000000001')
+            bytes: await bob.streams.store.open(ALICE, hash),
+            streams: await bob.streams.store.list(ALICE)
         };
         const sameName = await bobParts.parts.create({
             kind: 'apps',
@@ -315,8 +217,8 @@ describe('Isolation', () => {
             byName: undefined,
             list: [],
             instance: {},
-            exists: false,
-            bytes: undefined
+            bytes: undefined,
+            streams: []
         });
         expect(sameName.kind).toBe('created');
     });

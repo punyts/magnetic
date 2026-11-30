@@ -115,13 +115,13 @@ describe('Magnetic', () => {
         it('should refuse anything else without a session with 401', async () => {
             // Act
             const report = await fetch(`${magnetic.origin}/apps/${aliceApp}/report`, { method: 'POST', body: '{}' });
-            const file = await get(magnetic.origin, `/paths/1/apps/${aliceApp}/files/${randomUUID()}`);
+            const file = await get(magnetic.origin, `/paths/1/instance/${aliceApp}/data/photo`);
 
             // Assert
             expect(report.status).toBe(401);
             expect(await report.json()).toMatchObject({ error: 'unauthorized' });
-            // A file no one may read is not found, so /paths does not tell which exist
-            expect(file.status).toBe(404);
+            // Without a session or a grant /paths asks for one before it looks at the path, so it tells nothing of what exists
+            expect(file.status).toBe(401);
         });
 
         it('should offer a button for each development user', async () => {

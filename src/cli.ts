@@ -115,7 +115,7 @@ async function main(): Promise<void> {
         try {
             await migrate(database, ALL_MIGRATIONS);
             const report = await importPeople(database, options.dataDir);
-            process.stdout.write(`magnetic: imported ${report.users} users, ${report.identities} identities, ${report.sessions} sessions, ${report.grants} links, ${report.spend} spend rows, ${report.chats} chat entries and ${report.workspaces} workspaces (${report.parts} parts, ${report.instances} instances, ${report.files} files; ${report.workspacesSkipped} already there) from ${options.dataDir}\n`);
+            process.stdout.write(`magnetic: imported ${report.users} users, ${report.identities} identities, ${report.sessions} sessions, ${report.grants} links, ${report.spend} spend rows, ${report.chats} chat entries and ${report.workspaces} workspaces (${report.parts} parts, ${report.instances} instances; ${report.workspacesSkipped} already there) from ${options.dataDir}\n`);
             for (const reason of report.skipped) process.stdout.write(`magnetic: skipped ${reason}\n`);
         } finally {
             await database.close();

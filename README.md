@@ -47,8 +47,8 @@ Gia ($3 more given by the admin); and Theo (bought $10). Testers hold the other 
 `beta-full`. The seed runs on every start and adds only what is missing.
 
 Magnetic keeps everything in Postgres (`docs/design/magnetic-postgres.md` in the workspace): people, links, spend,
-chats and preferences in its own tables, and each workspace's parts, instances, person records, uploaded files with
-their bytes and preview errors in `@punyts/stateui-pg`'s. Nothing is written to disk. `npm run magnetic` applies the
+chats and preferences in its own tables, and each workspace's parts, instances, person records and
+preview errors in `@punyts/stateui-pg`'s, and their stored media in statenet-pg's stream tables. Nothing is written to disk. `npm run magnetic` applies the
 migrations as it starts (`--migrate`); a server started any other way refuses a database that is behind, so run
 `magnetic migrate` first.
 
@@ -707,8 +707,8 @@ Gia ($3 more given by the admin); and Theo (bought $10). Testers hold the other 
 `beta-full`. The seed runs on every start and adds only what is missing.
 
 Magnetic keeps everything in Postgres (`docs/design/magnetic-postgres.md` in the workspace): people, links, spend,
-chats and preferences in its own tables, and each workspace's parts, instances, person records, uploaded files with
-their bytes and preview errors in `@punyts/stateui-pg`'s. Nothing is written to disk. `npm run magnetic` applies the
+chats and preferences in its own tables, and each workspace's parts, instances, person records and
+preview errors in `@punyts/stateui-pg`'s, and their stored media in statenet-pg's stream tables. Nothing is written to disk. `npm run magnetic` applies the
 migrations as it starts (`--migrate`); a server started any other way refuses a database that is behind, so run
 `magnetic migrate` first.
 
@@ -1367,8 +1367,8 @@ Gia ($3 more given by the admin); and Theo (bought $10). Testers hold the other 
 `beta-full`. The seed runs on every start and adds only what is missing.
 
 Magnetic keeps everything in Postgres (`docs/design/magnetic-postgres.md` in the workspace): people, links, spend,
-chats and preferences in its own tables, and each workspace's parts, instances, person records, uploaded files with
-their bytes and preview errors in `@punyts/stateui-pg`'s. Nothing is written to disk. `npm run magnetic` applies the
+chats and preferences in its own tables, and each workspace's parts, instances, person records and
+preview errors in `@punyts/stateui-pg`'s, and their stored media in statenet-pg's stream tables. Nothing is written to disk. `npm run magnetic` applies the
 migrations as it starts (`--migrate`); a server started any other way refuses a database that is behind, so run
 `magnetic migrate` first.
 
@@ -2045,7 +2045,7 @@ workspace, and stops when you sign out of that browser.
     (kept under their own id, `<person>/apps/<app>`);
   - `view`: the owner's instance, live and read only. Changes are rejected and file uploads refused;
   - `remix`: a copy of the app, and the parts it reaches, in the person's own workspace, theirs to change. No data
-    or uploaded files are copied.
+    or stored media are copied.
 
   A link is `/s/<token>`, with a random 32-character token, and needs a signed-in person. The home page lists the
   apps shared with the person. **Revoke** closes the open views of everyone who opened the link and tells their

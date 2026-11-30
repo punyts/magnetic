@@ -98,6 +98,15 @@ async function open(magnetic: RunningMagnetic, appId: string, cookie: string): P
 
 const hello = (view: View, namespace: string): void => view.send({ type: 'hello', namespace, revision: 0, clientId: randomUUID(), protocol: 4 });
 
+/** A 1x1 PNG, the picture the stream tests upload */
+const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+/** An upload of the picture, as a fileField sends it */
+function pictureForm(): FormData {
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(PICTURE)], { type: 'image/png' }), 'dot.png');
+    return form;
+}
 const namespaceOf = (html: string): string => /data-namespace="([^"]+)"/.exec(html)?.[1] as string;
 
 describe('Magnetic sharing', () => {
@@ -227,12 +236,14 @@ describe('Magnetic sharing', () => {
         expect(bobs.status).toBe(404);
     });
 
-    it('should let a view link look at the owner instance live, but reject its changes and keep its files read only', async () => {
+    it('should let a view link look at the owner instance live, but reject its changes and its uploads', async () => {
         // Arrange
         const appId = await createApp('board');
         const link = await share(appId, 'view');
         await get(`/s/${link.token}`, bob);
-        const namespace = namespaceOf(await (await get(`/apps/${appId}`, bob)).text());
+        const page = await (await get(`/apps/${appId}`, bob)).text();
+        const namespace = namespaceOf(page);
+        const paths = /data-paths="([^"]+)"/.exec(page)?.[1] as string;
         const view = await open(magnetic, appId, bob);
         hello(view, namespace);
         await view.next('welcome');
@@ -240,7 +251,7 @@ describe('Magnetic sharing', () => {
         // Act
         view.send({ type: 'change', change: { id: 'c1', op: 'set', path: '$.app.note', value: 'mine', base: 0 } });
         const ack = await view.next('ack');
-        const upload = await fetch(`${magnetic.origin}/apps/${appId}/files`, { method: 'POST', headers: { Cookie: bob, Origin: magnetic.origin, 'Content-Type': 'text/plain' }, body: 'x' });
+        const upload = await fetch(`${magnetic.origin}${paths}/data/photo`, { method: 'POST', headers: { Cookie: bob, Origin: magnetic.origin }, body: pictureForm() });
 
         // Assert
         expect(namespace).toBe(namespaceOf(await (await get(`/apps/${appId}`, alice)).text()));
@@ -249,38 +260,90 @@ describe('Magnetic sharing', () => {
         view.ws.close();
     });
 
-    it("should let whoever may open an app read its files by /paths, with the session or the page's token, and no one else once the link is revoked", async () => {
+    it("should let whoever may open an app read its stream records by /paths, with the session or the page's token, and no one else once the link is revoked", async () => {
         // Arrange
         const appId = await createApp('photos');
-        const form = new FormData();
-        form.append('file', new Blob(['hello']), 'hello.txt');
-        const uploaded = await fetch(`${magnetic.origin}/apps/${appId}/files`, { method: 'POST', headers: { Cookie: alice, Origin: magnetic.origin }, body: form });
-        const { id } = (await uploaded.json()) as { id: string };
         const link = await share(appId, 'view');
         await get(`/s/${link.token}`, bob);
         const page = await (await get(`/apps/${appId}`, bob)).text();
         const paths = /data-paths="([^"]+)"/.exec(page)?.[1] as string;
         const grant = /data-grant="([^"]+)"/.exec(page)?.[1] as string;
-        const file = `${paths}/files/${id}`;
+        // The owner uploads to their own instance, which the view link shows
+        const uploaded = await fetch(`${magnetic.origin}${paths}/data/photo`, { method: 'POST', headers: { Cookie: alice, Origin: magnetic.origin }, body: pictureForm() });
+        const file = `${paths}/data/photo`;
+        const bytes = async (response: Response): Promise<[number, boolean]> => [response.status, Buffer.from(await response.arrayBuffer()).equals(PICTURE)];
 
         // Act
-        const owner = await get(file, alice);
-        const viewer = await get(file, bob);
+        const owner = await bytes(await get(file, alice));
+        const viewer = await bytes(await get(file, bob));
         const stranger = await get(file, carol);
-        const withGrant = await fetch(`${magnetic.origin}${file}?g=${grant}`);
+        const withGrant = await bytes(await fetch(`${magnetic.origin}${file}?g=${grant}`));
         const bare = await fetch(`${magnetic.origin}${file}`);
+        const hashOnly = await get(`${paths}/${((await uploaded.clone().json()) as { record: { source: string } }).record.source.slice('sha256:'.length)}`, alice);
         await post(`/edit/${appId}/share/${link.id}/revoke`, alice, {});
         const revoked = await get(file, bob);
         const revokedGrant = await fetch(`${magnetic.origin}${file}?g=${grant}`);
         const claims = JSON.parse(Buffer.from(grant.split('.')[0] as string, 'base64url').toString('utf8')) as { subject: string; pattern: string; owner: string };
 
         // Assert
-        expect(paths).toMatch(new RegExp(`^/paths/\\d+/apps/${appId}$`));
-        expect([owner.status, await owner.text()]).toEqual([200, 'hello']);
-        expect([viewer.status, await viewer.text()]).toEqual([200, 'hello']);
-        expect([withGrant.status, await withGrant.text()]).toEqual([200, 'hello']);
-        expect([stranger.status, bare.status, revoked.status, revokedGrant.status]).toEqual([404, 404, 404, 404]);
-        expect(claims).toMatchObject({ subject: magnetic.owners.of(bobId), owner: paths.split('/')[2], pattern: `$.apps.${appId}.files` });
+        expect(uploaded.status).toBe(201);
+        expect(paths).toMatch(new RegExp(`^/paths/\\d+/instance/${appId}$`));
+        expect([owner, viewer, withGrant]).toEqual([
+            [200, true],
+            [200, true],
+            [200, true]
+        ]);
+        expect([stranger.status, bare.status, hashOnly.status, revoked.status, revokedGrant.status]).toEqual([404, 401, 404, 404, 404]);
+        expect(claims).toMatchObject({ subject: magnetic.owners.of(bobId), owner: paths.split('/')[2], pattern: `$.${paths.split('/').slice(2).join('.')}` });
+    });
+
+    it("should give the owner's app page and editor the /paths of their instance and of the test run, and take uploads at both", async () => {
+        // Arrange
+        const appId = await createApp('album');
+        const pageOf = async (path: string): Promise<{ paths: string; grant: string }> => {
+            const html = await (await get(path, alice)).text();
+            return { paths: /data-paths="([^"]+)"/.exec(html)?.[1] as string, grant: /data-grant="([^"]+)"/.exec(html)?.[1] as string };
+        };
+        const app = await pageOf(`/apps/${appId}`);
+        const editor = await pageOf(`/edit/${appId}`);
+
+        // Act
+        const uploads = await Promise.all(
+            [app, editor].map(async ({ paths }) => (await fetch(`${magnetic.origin}${paths}/data/photo`, { method: 'POST', headers: { Cookie: alice, Origin: magnetic.origin }, body: pictureForm() })).status)
+        );
+        const reads = await Promise.all(
+            [app, editor].map(async ({ paths, grant }) => {
+                const response = await fetch(`${magnetic.origin}${paths}/data/photo?g=${grant}`);
+                return [response.status, Buffer.from(await response.arrayBuffer()).equals(PICTURE)];
+            })
+        );
+
+        // Assert
+        expect(app.paths).toMatch(new RegExp(`^/paths/\\d+/instance/${appId}$`));
+        expect(editor.paths).toBe(`${app.paths}.test`);
+        expect(uploads).toEqual([201, 201]);
+        expect(reads).toEqual([
+            [200, true],
+            [200, true]
+        ]);
+    });
+
+    it('should refuse an upload whose bytes are not an allowed type, and keep nothing', async () => {
+        // Arrange
+        const appId = await createApp('refusals');
+        const link = await share(appId, 'view');
+        await get(`/s/${link.token}`, bob);
+        const paths = /data-paths="([^"]+)"/.exec(await (await get(`/apps/${appId}`, bob)).text())?.[1] as string;
+        const form = new FormData();
+        form.append('file', new Blob(['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'], { type: 'image/png' }), 'picture.png');
+
+        // Act
+        const refused = await fetch(`${magnetic.origin}${paths}/data/photo`, { method: 'POST', headers: { Cookie: alice, Origin: magnetic.origin }, body: form });
+        const read = await get(`${paths}/data/photo`, alice);
+
+        // Assert
+        expect(refused.status).toBe(415);
+        expect(read.status).toBe(404);
     });
 
     it('should close the socket of a use link when it is revoked, telling the browser to delete what it kept', async () => {
