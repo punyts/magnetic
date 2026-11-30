@@ -1,6 +1,13 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The library seed owner** (docs/design/statenet-seed.md, "The library seed"). Breaking (the database is reset).
+  Owner 4 (`LIBRARY_WORKSPACE_ID`, `…0004`, "Library") is a system owner whose workspace is installed from
+  `statenet/seed/4` at start beside the demo and showcase owners, each part keeping its release. Each start brings
+  the seed owners (2, 3, 4) up to their seeds (`installStarters` with `seedOwner`), so a changed seed reaches a database
+  without a reset. People's workspaces get no copy of it. Fix: the start test checked a person's workspace for copies
+  without that workspace in its scope, so it passed with copies present; it now includes it, and runs in the default
+  timeout. Covered by `src/server/startMagnetic.test.ts` and `src/storage/ownerNumbers.test.ts`.
 - **Seed owners and the demo apps as starters** (docs/design/statenet-seed.md, stage 2). Breaking (the database is
   reset). The demo (2) and showcase (3) seed owners are system owners with workspaces of their own, installed from
   their seeds at start through `installStarters`, so the showcase owner has its files; Magnetic's pages are owner 100

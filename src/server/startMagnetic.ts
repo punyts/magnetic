@@ -68,7 +68,7 @@ import { orgTextsOf } from '../http/orgText.js';
 import { bindingsOf, childPlacements, copiedTree, isUnsafeOperation, scopePartsFor, layoutTypeOf, logicOf, nameClashes, nodeAt, ownSettings, parentPath, appScopeOf, scopeOf, screensOf, slotsOf, titleOf, treeOf } from '../inspector/editInfo.js';
 import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
-import { COMPONENT_CATEGORIES, DEMO_WORKSPACE_ID, isMadeAppId, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
+import { COMPONENT_CATEGORIES, DEMO_WORKSPACE_ID, isMadeAppId, LIBRARY_WORKSPACE_ID, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { SitePages } from '../pages/SitePages.js';
 import { appLanguages, isLanguageCode, LAYOUTS, matchLanguage } from '@punyts/stateui-app/core';
 import { EDITOR, EDITOR_APP, EditorApps } from '../editor/EditorApp.js';
@@ -192,9 +192,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** The workspaces no person owns, which never get the starters */
-const FIXED_WORKSPACES: ReadonlySet<string> = new Set([SYSTEM_USER_ID, PAGES_WORKSPACE_ID, DEMO_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID]);
-/** The seed owners' workspaces and the seed each holds */
-const SEED_WORKSPACES: ReadonlyArray<readonly [string, string]> = [[DEMO_WORKSPACE_ID, SEED_OWNERS.demo], [SHOWCASE_WORKSPACE_ID, SEED_OWNERS.showcase]];
+const FIXED_WORKSPACES: ReadonlySet<string> = new Set([SYSTEM_USER_ID, PAGES_WORKSPACE_ID, DEMO_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID, LIBRARY_WORKSPACE_ID]);
+/** The seed owners' workspaces and the seed each holds; the library's parts keep their releases (`@version`) */
+const SEED_WORKSPACES: ReadonlyArray<readonly [string, string]> = [
+    [DEMO_WORKSPACE_ID, SEED_OWNERS.demo],
+    [SHOWCASE_WORKSPACE_ID, SEED_OWNERS.showcase],
+    [LIBRARY_WORKSPACE_ID, SEED_OWNERS.library]
+];
 /** The app a request is about: `/apps/<id>…`, or a file of it by its statenet path, `/paths/<owner>/apps/<id>/…` */
 const APP_PATH = /^\/(?:paths\/[^/]+\/)?apps\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/|$)/i;
 /** Said when an org's monthly agent budget is spent: turns in its apps wait for next month */
@@ -818,14 +822,15 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             throw error;
         }
     };
-    // The seed owners hold their seeds (docs/design/statenet-seed.md): installed once, when they hold nothing
+    // The seed owners hold their seeds (docs/design/statenet-seed.md): installed when they hold nothing, and at each
+    // start what changed in a seed replaced (the owner is the seed's own, never a person's)
     if ((options.starter ?? 'showcase') === 'showcase') {
         await exclusive('seed-owners', async () => {
             for (const [workspaceId, owner] of SEED_WORKSPACES) {
                 const { services, release } = await fixedWorkspace(workspaceId)();
                 try {
                     // the showcase's owner gets its files too; a seed that is not valid is reported and the owner opens without it
-                    if (await installStarters({ parts: services.parts, files: services.files, fileStore: services.fileStore, report: options.report, seedDirs: [seedDirOf(owner)] })) options.report.info('Installed a seed owner', { owner });
+                    if (await installStarters({ parts: services.parts, files: services.files, fileStore: services.fileStore, report: options.report, seedDirs: [seedDirOf(owner)], seedOwner: true })) options.report.info('Installed or updated a seed owner', { owner });
                 } finally {
                     release();
                 }

@@ -458,7 +458,7 @@ CREATE TABLE app_move (
 );
 
 -- Magnetic's owners that are nobody's account (`src/inspector/constants.ts`), the same numbers on every database:
--- the system owner 1 and the seed owners demo 2 and showcase 3 (statenet's SEED_OWNERS, 1 to 99 are kept for seeds), and
+-- the system owner 1 and the seed owners demo 2, showcase 3 and library 4 (statenet's SEED_OWNERS, 1 to 99 are kept for seeds), and
 -- Magnetic's own pages at 100. People and orgs take numbers from 1,000,000,000 (statenet's RESERVED_OWNERS)
 CREATE TABLE statenet_system_owner (
     id uuid NOT NULL,
@@ -679,4 +679,5 @@ INSERT INTO statenet_system_owner (id, name, owner_number) VALUES
     ('00000000-0000-4000-8000-000000000000', 'Magnetic', 1),
     ('00000000-0000-4000-8000-000000000002', 'Demo', 2),
     ('00000000-0000-4000-8000-000000000003', 'Showcase', 3),
+    ('00000000-0000-4000-8000-000000000004', 'Library', 4),
     ('00000000-0000-4000-8000-000000000001', 'Magnetic pages', 100);
