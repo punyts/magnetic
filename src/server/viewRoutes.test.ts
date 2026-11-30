@@ -248,7 +248,9 @@ describe("The editor's view routes", () => {
         // Arrange: state of the person's own in the app, from using it at its address; the editor's test run is not theirs
         const services = await magnetic.workspaces.get(aliceId);
         const app = (await services.parts.findById('apps', appId)) as NonNullable<Awaited<ReturnType<typeof services.parts.findById<'apps'>>>>;
-        (await services.instanceViews.authority(app, aliceId)).write({ op: 'set', path: '$.data.mine.m2', value: { title: 'Kept', done: false } });
+        const own = await services.instanceViews.authority(app, aliceId);
+        own.write({ op: 'set', path: '$.data.mine.m2', value: { title: 'Kept', done: false } });
+        await own.flush();
         await post('state', { path: '$.data.mine.m3', value: { title: 'Tried', done: false } });
 
         // Act

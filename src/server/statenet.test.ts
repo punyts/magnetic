@@ -162,7 +162,7 @@ describe('several Magnetic servers on one database', () => {
         // Arrange: server one runs the instance, as a tool there made it
         const app = await newApp(one, 'ledger');
         await one.owners.ensure(aliceId);
-        const address = `${one.owners.of(aliceId)}/apps/${app.id}.test`;
+        const address = `${one.owners.of(aliceId)}/instance/${app.id}.test`;
         const authority = await (await one.workspaces.get(aliceId)).instanceViews.authority(app);
         authority.write({ op: 'set', path: '$.app.note', value: 'from one' });
 
@@ -217,7 +217,7 @@ describe('several Magnetic servers on one database', () => {
         // Arrange
         const app = await newApp(one, 'notes');
         await one.owners.ensure(aliceId);
-        const address = `${one.owners.of(aliceId)}/apps/${app.id}.test`;
+        const address = `${one.owners.of(aliceId)}/instance/${app.id}.test`;
         (await (await one.workspaces.get(aliceId)).instanceViews.authority(app)).write({ op: 'set', path: '$.app.kept', value: 'yes' });
         const viewAtOne = await viewAt(one, app);
 
@@ -239,7 +239,7 @@ describe('several Magnetic servers on one database', () => {
         // Arrange: the instance is held, for a while yet, by a server that is no longer there
         const app = await newApp(two, 'accounts');
         await one.owners.ensure(aliceId);
-        const address = `${one.owners.of(aliceId)}/apps/${app.id}.test`;
+        const address = `${one.owners.of(aliceId)}/instance/${app.id}.test`;
         await two.database.query(
             "INSERT INTO namespace_owner (address, node, epoch, lease_until) VALUES ($1, 'gone-in-the-deploy', 7, now() + interval '1 second') ON CONFLICT (address) DO UPDATE SET node = EXCLUDED.node, epoch = EXCLUDED.epoch, lease_until = EXCLUDED.lease_until",
             [address]
@@ -275,7 +275,7 @@ describe('several Magnetic servers on one database', () => {
         // Arrange
         const app = await newApp(two, 'journal');
         await two.owners.ensure(aliceId);
-        const address = `${two.owners.of(aliceId)}/apps/${app.id}.test`;
+        const address = `${two.owners.of(aliceId)}/instance/${app.id}.test`;
         const savesBefore = aggregate.node.aggregate.stats().saves;
 
         // Act
@@ -296,7 +296,7 @@ describe('several Magnetic servers on one database', () => {
         // Arrange
         const app = await newApp(one, 'diary');
         await one.owners.ensure(aliceId);
-        const address = `${one.owners.of(aliceId)}/apps/${app.id}.test`;
+        const address = `${one.owners.of(aliceId)}/instance/${app.id}.test`;
         (await (await one.workspaces.get(aliceId)).instanceViews.authority(app)).write({ op: 'set', path: '$.app.before', value: 'stopped' });
 
         // Act

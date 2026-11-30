@@ -93,12 +93,14 @@ function memoryParts(parts: KeptPart[] = []) {
         parts,
         findById: async <K extends UiPart['kind']>(kind: K, id: string) => parts.find((part) => part.kind === kind && part.id === id) as UiPart<K> | undefined,
         findByName: async <K extends UiPart['kind']>(kind: K, name: string) => parts.find((part) => part.kind === kind && part.name === name) as UiPart<K> | undefined,
-        create: async <K extends UiPart['kind']>(input: CreateUiPartInput<K>) => {
-            const part = { id: input.id ?? randomUUID(), kind: input.kind, name: input.name, body: input.body, revision: 1, createdAt: new Date(), updatedAt: new Date() };
+        createAll: async (inputs: readonly CreateUiPartInput<UiPart['kind']>[]) => {
+            const made = inputs.map((input) => ({ id: input.id ?? randomUUID(), kind: input.kind, name: input.name, body: input.body, revision: 1, createdAt: new Date(), updatedAt: new Date() }));
             // The app comes last from a copy: keep it first, where a person's copy starts from
-            if (input.kind === 'apps') parts.unshift(part);
-            else parts.push(part);
-            return { kind: 'created' as const, part: part as unknown as UiPart<K> };
+            for (const part of made) {
+                if (part.kind === 'apps') parts.unshift(part as KeptPart);
+                else parts.push(part as KeptPart);
+            }
+            return { kind: 'created' as const, parts: made as unknown as UiPart[] };
         }
     };
 }

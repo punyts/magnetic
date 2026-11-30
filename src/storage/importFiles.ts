@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { PART_KINDS } from '@punyts/stateui-mcp';
-import { txInstances, txSeedDataset } from '@punyts/stateui-pg';
+import { createStatenetParts, PART_KINDS, NamespaceUiInstanceRepository, userStateAddress } from '@punyts/stateui-mcp';
+import type { OwnerNames, PartKind, UiInstanceRepository } from '@punyts/stateui-mcp';
+import { workspaceSaves } from '@punyts/stateui-pg';
+import { PgEpochStorage } from '@punyts/statenet-pg';
+import { OwnerNumbers } from '../statenet/OwnerNumbers.js';
 import type { Database, Queryable } from '@punyts/statenet-pg';
 
 /** What an import wrote, for the command's report */
@@ -81,9 +84,22 @@ export async function importPeople(db: Database, dataDir: string, now: Date = ne
         await importBudgets(tx, dataDir, report);
         await importChats(tx, dataDir, report);
     });
+    const owners = new OwnerNumbers(db);
     for (const userId of await folders(join(dataDir, 'users'))) {
         if (!UUID.test(userId)) continue;
-        await db.transaction((tx) => importWorkspace(tx, join(dataDir, 'users', userId), userId.toLowerCase(), report), { workspaceIds: [userId.toLowerCase()] });
+        const workspaceId = userId.toLowerCase();
+        await owners.ensure(workspaceId);
+        const dir = join(dataDir, 'users', userId);
+        const has = await db.transaction(async (tx) => (await tx.query<{ found: boolean }>('SELECT EXISTS (SELECT 1 FROM part WHERE workspace_id = $1) AS found', [workspaceId])).rows[0]?.found === true, { workspaceIds: [workspaceId] });
+        if (has) {
+            report.workspacesSkipped++;
+            continue;
+        }
+        // every person with state here goes by a number in its addresses
+        await owners.ensure(...(await folders(join(dir, 'people'))).filter((person) => UUID.test(person)).map((person) => person.toLowerCase()));
+        const copied = await importParts(db, dir, workspaceId, owners, report);
+        await db.transaction((tx) => importWorkspace(tx, dir, workspaceId, owners, report), { workspaceIds: [workspaceId] });
+        if (copied) report.workspaces++;
     }
     return report;
 }
@@ -98,38 +114,44 @@ async function files(path: string): Promise<string[]> {
 }
 
 /**
- * Copies one user's workspace folder (stateui-mcp's `PartFolders` layout) into the workspace tables: every part as it
- * is, each person's instances and binding records (`people/<person>`, the owner's own under the owner's id), the apps' files with their bytes, and their preview errors. A
- * workspace that already has a part is skipped whole
+ * Copies the parts of one user's workspace folder (stateui-mcp's `PartFolders` layout) into their namespaces, each
+ * made again through the owner's part storage (a dataset with its records), so the `part` read model and the part
+ * index follow. Their revisions start again at 1. True when it copied any
  */
-async function importWorkspace(tx: Queryable, dir: string, workspaceId: string, report: ImportReport): Promise<void> {
-    const has = (await tx.query<{ found: boolean }>('SELECT EXISTS (SELECT 1 FROM part WHERE workspace_id = $1) AS found', [workspaceId])).rows[0]?.found === true;
-    if (has) {
-        report.workspacesSkipped++;
-        return;
-    }
+async function importParts(db: Database, dir: string, workspaceId: string, owners: OwnerNames, report: ImportReport): Promise<boolean> {
+    const storage = createStatenetParts({ ownerId: workspaceId, owners, storage: new PgEpochStorage(db, () => workspaceId, 1000, workspaceSaves()) });
     let copied = false;
-    for (const kind of PART_KINDS) {
-        for (const name of (await files(join(dir, kind))).filter((file) => file.endsWith('.json')).sort()) {
-            const part = await readJson<{ id: string; name: string; revision: number; createdAt: string; updatedAt: string; body: object }>(join(dir, kind, name));
-            if (part === undefined || !UUID.test(part.id)) continue;
-            // A dataset's records go in its namespace, the rest of it in the part (docs/design/statenet-requests.md, R3a)
-            const { records, ...rest } = part.body as { records?: object };
-            const inserted = await tx.query('INSERT INTO part (workspace_id, kind, id, name, revision, body, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT DO NOTHING', [
-                workspaceId,
-                kind,
-                part.id.toLowerCase(),
-                part.name,
-                part.revision,
-                JSON.stringify(kind === 'data' ? rest : part.body),
-                part.createdAt,
-                part.updatedAt
-            ]);
-            if (kind === 'data' && (inserted.rowCount ?? 0) > 0) await txSeedDataset(tx, workspaceId, part.name, records ?? (await namespaceRecords(dir, part.name)));
-            report.parts++;
-            copied = true;
+    try {
+        for (const kind of PART_KINDS) {
+            for (const name of (await files(join(dir, kind))).filter((file) => file.endsWith('.json')).sort()) {
+                const part = await readJson<{ id: string; name: string; body: object }>(join(dir, kind, name));
+                if (part === undefined || !UUID.test(part.id)) continue;
+                const records = kind === 'data' ? ((part.body as { records?: object }).records ?? (await namespaceRecords(dir, part.name))) : undefined;
+                const body = (records === undefined ? part.body : { ...part.body, records }) as never;
+                const made = await storage.parts.create({ kind: kind as PartKind, name: part.name, id: part.id.toLowerCase(), body });
+                if (made.kind !== 'created') {
+                    report.skipped.push(`${kind} ${part.name}: ${made.kind === 'invalid' ? made.reason : made.kind}`);
+                    continue;
+                }
+                report.parts++;
+                copied = true;
+            }
         }
+    } finally {
+        await storage.close();
     }
+    return copied;
+}
+
+/**
+ * Copies the rest of one user's workspace folder into the workspace tables, in one transaction: each person's
+ * instances and binding records (`people/<person>`, the owner's own under the owner's id), the apps' files with their
+ * bytes, and their preview errors
+ */
+async function importWorkspace(tx: Queryable, dir: string, workspaceId: string, owners: OwnerNames, report: ImportReport): Promise<void> {
+    const within = { transaction: ((work: (inner: Queryable) => Promise<unknown>) => work(tx)) as Database['transaction'] };
+    const namespaces = new PgEpochStorage(within, () => workspaceId);
+    const instances = (person: string): UiInstanceRepository => new NamespaceUiInstanceRepository(namespaces, (appId) => userStateAddress(person, appId, owners));
     for (const person of await folders(join(dir, 'people'))) {
         for (const owner of await folders(join(dir, 'people', person, 'apps'))) {
             for (const name of (await files(join(dir, 'people', person, 'apps', owner))).filter((file) => file.endsWith('.json'))) {
@@ -137,7 +159,7 @@ async function importWorkspace(tx: Queryable, dir: string, workspaceId: string, 
                 const diff = await readJson<object>(join(dir, 'people', person, 'apps', owner, name)).catch(() => undefined);
                 if (!UUID.test(appId) || diff === undefined) continue;
                 // Stored as it was: the diff over an empty definition is the diff itself
-                await txInstances(tx, workspaceId, person).write(appId.toLowerCase(), {}, diff as never);
+                await instances(person).write(appId.toLowerCase(), {}, diff as never);
                 report.instances++;
             }
         }
@@ -148,7 +170,7 @@ async function importWorkspace(tx: Queryable, dir: string, workspaceId: string, 
                 const binding = name.slice(0, -'.json'.length).replace(/\^([a-z])/g, (_match, letter: string) => letter.toUpperCase());
                 const dataset = await readJson<{ model: string; records: object }>(join(dir, 'people', person, 'data', appId, name)).catch(() => undefined);
                 if (dataset === undefined || typeof dataset.model !== 'string') continue;
-                await txInstances(tx, workspaceId, person).writeData(appId.toLowerCase(), binding, { model: dataset.model, records: (dataset.records ?? {}) as never });
+                await instances(person).writeData(appId.toLowerCase(), binding, { model: dataset.model, records: (dataset.records ?? {}) as never });
             }
         }
     }
@@ -178,7 +200,6 @@ async function importWorkspace(tx: Queryable, dir: string, workspaceId: string, 
             await tx.query('INSERT INTO preview_error (workspace_id, app_id, entries) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [workspaceId, appId.toLowerCase(), JSON.stringify(errors)]);
         }
     }
-    if (copied) report.workspaces++;
 }
 
 /**
@@ -238,7 +259,7 @@ async function importGrants(tx: Queryable, dataDir: string, report: ImportReport
         // a link is an entry under its owner's number; a person who opened it holds an entry passed on from it
         const inserted = await tx.query(
             `INSERT INTO permission (id, owner, pattern, subject, rights, kind, made_by, created_at, revoked_at, token, label)
-             SELECT $1::uuid, u.owner_number, '$.apps.' || $3, 'link:' || $1::text, '{read}', 'link.' || $4, u.id, $5, $6, $7, $8 FROM app_user u WHERE u.id = $2
+             SELECT $1::uuid, u.owner_number, '$.instance.' || $3, 'link:' || $1::text, '{read}', 'link.' || $4, u.id, $5, $6, $7, $8 FROM app_user u WHERE u.id = $2
              ON CONFLICT DO NOTHING`,
             [grant.id, grant.ownerId, grant.appId.toLowerCase(), grant.right, grant.createdAt, grant.revokedAt ?? null, grant.token, grant.appName]
         );

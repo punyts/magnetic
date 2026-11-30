@@ -77,14 +77,14 @@ export function datasetOf(address: string): { readonly owner: string; readonly d
     return branch === 'data' && owner !== undefined && dataset !== undefined ? { owner, dataset } : undefined;
 }
 
-/** The app an address names (`<owner>/apps/<appId>`; `*` for every app of the owner), when it names one */
+/** The app an address names (`<owner>/instance/<appId>`; `*` for every app of the owner), when it names one */
 export function appOf(address: string): string | undefined {
     const [, branch, appId] = address.split('/');
-    return branch === 'apps' ? appId : undefined;
+    return branch === 'instance' ? appId : undefined;
 }
 
-/** `<owner>/apps/<app>` or `<owner>/components/<app>` (or `*` for every app of the owner), or `<owner>/data/<dataset>` */
-const ADDRESS = /^[^/\s]{1,200}\/((apps|components)\/([^/\s]{1,200}|\*)|data\/[^/\s]{1,200})$/;
+/** `<owner>/instance/<app>` or `<owner>/component/<app>` (or `*` for every app of the owner), or `<owner>/data/<dataset>` */
+const ADDRESS = /^[^/\s]{1,200}\/((instance|component)\/([^/\s]{1,200}|\*)|data\/[^/\s]{1,200})$/;
 const PREFIX = /^\$(\.[^.\s]+)*$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE_KINDS = "('share', 'passed', 'org-read')";
@@ -101,10 +101,10 @@ function subjectOfName(name: string): string {
     return name.startsWith('org:') ? membersSubject(name.slice('org:'.length), 'admin') : ownerSubject(name);
 }
 
-/** The address and prefix an entry under an owner names (`$.apps.<app>.data` is `<owner>/apps/<app>` and `$.data`) */
+/** The address and prefix an entry under an owner names (`$.instance.<app>.data` is `<owner>/instance/<app>` and `$.data`) */
 export function addressOfEntry(entry: Pick<Permission, 'owner' | 'pattern'>): { readonly address: string; readonly prefix: string } {
     const [, branch, name, ...rest] = entry.pattern.split('.');
-    if ((branch === 'apps' || branch === 'components' || branch === 'data') && name !== undefined) return { address: `${entry.owner}/${branch}/${name}`, prefix: ['$', ...rest].join('.') };
+    if ((branch === 'instance' || branch === 'component' || branch === 'data') && name !== undefined) return { address: `${entry.owner}/${branch}/${name}`, prefix: ['$', ...rest].join('.') };
     return { address: entry.owner, prefix: entry.pattern };
 }
 
@@ -182,7 +182,7 @@ export class StateGrants {
         const issuer = await this.owners.nameOf(input.issuer);
         const subject = await this.owners.nameOf(input.subject);
         const address = await this.owners.address(input.address);
-        if (!ADDRESS.test(address)) throw new OrgError(400, 'An address is <owner>/apps/<app>, <owner>/components/<app>, or <owner>/data/<dataset>.');
+        if (!ADDRESS.test(address)) throw new OrgError(400, 'An address is <owner>/instance/<app>, <owner>/component/<app>, or <owner>/data/<dataset>.');
         if (!PREFIX.test(prefix)) throw new OrgError(400, 'A prefix is a "$." path.');
         if (rights.length === 0 || !rights.every((right) => right === 'read' || right === 'write')) throw new OrgError(400, 'Rights are read, write or both.');
         if (subject.trim() === '' || subject.length > 200) throw new OrgError(400, 'A grant needs a subject.');
@@ -446,7 +446,7 @@ export class StateGrants {
         const subject = membersSubject(org, 'admin');
         const existing = (await table.find("p.kind = 'org-read' AND p.owner::text = $1 AND p.subject = $2 AND p.revoked_at IS NULL", [member, subject]))[0];
         if (existing !== undefined) return existing.id;
-        return (await table.make({ owner: member, pattern: '$.apps.*', subject, rights: ['read'], kind: 'org-read' })).id;
+        return (await table.make({ owner: member, pattern: '$.instance.*', subject, rights: ['read'], kind: 'org-read' })).id;
     }
 
     private async checkPolicy(address: string, named: string): Promise<void> {

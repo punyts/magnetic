@@ -54,7 +54,7 @@ export class AppInstances {
                            FROM namespace_head h
                            JOIN app_user u ON u.owner_number::text = split_part(h.address, '/', 1)
                            JOIN org_member m ON m.org_id = $3 AND m.user_id = u.id
-                          WHERE h.workspace_id = $1 AND h.address = split_part(h.address, '/', 1) || '/apps/' || $2
+                          WHERE h.workspace_id = $1 AND h.address = split_part(h.address, '/', 1) || '/instance/' || $2
                           ORDER BY h.updated_at DESC, person`,
                         [workspaceId, appId, orgId]
                     )

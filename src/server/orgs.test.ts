@@ -1,4 +1,4 @@
-import { txInstances } from '@punyts/stateui-pg';
+import { txInstances } from '../testing/txInstances.js';
 import { randomUUID } from 'node:crypto';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

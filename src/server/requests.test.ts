@@ -62,7 +62,7 @@ describe('Requests of people using your apps (docs/design/statenet-requests.md, 
     /** Bob, using Alice's app, asks to change the price of tea through his bound access, as his binding would */
     const bobAsks = async (price: number): Promise<string> => {
         const access = await grants.boundAccess(bobId, aliceId, 'menu');
-        const authority = await services.hostInstance(address());
+        const authority = await magnetic.namespaceAt(address());
         if (authority === undefined) throw new Error('the dataset is not hosted');
         const received: Array<{ type: string; id?: string; result?: string }> = [];
         const wire = testWire();
@@ -141,7 +141,7 @@ describe('Requests of people using your apps (docs/design/statenet-requests.md, 
         expect(detail.html).toContain('The record tea');
         expect(detail.html).toContain('<td><code>price</code></td><td><code>3</code></td><td><code>4</code></td>');
         expect(decided.html).toContain('The change to menu is saved.');
-        expect((await services.hostInstance(address()))?.get('$.data.records.tea')).toEqual({ name: 'Tea', price: 4 });
+        expect((await magnetic.namespaceAt(address()))?.get('$.data.records.tea')).toEqual({ name: 'Tea', price: 4 });
         // pending_request is written by the save that follows the decision's answer
         await vi.waitFor(async () => expect((await page('/settings/data', alice)).html).not.toContain('wait for your approval.'), { timeout: 10_000 });
     }, 30_000);
@@ -162,7 +162,7 @@ describe('Requests of people using your apps (docs/design/statenet-requests.md, 
         expect(theirs.html).toContain('You do not manage the data of that workspace.');
         expect(decided.html).toContain('The change to menu is rejected.');
         expect(again.status).toBe(404);
-        expect((await services.hostInstance(address()))?.get('$.data.records.tea')).toEqual({ name: 'Tea', price: 4 });
+        expect((await magnetic.namespaceAt(address()))?.get('$.data.records.tea')).toEqual({ name: 'Tea', price: 4 });
     }, 30_000);
 
     it('should count the waiting changes on the Data page, and drop the bound entries and their requests when changes are saved at once again', async () => {

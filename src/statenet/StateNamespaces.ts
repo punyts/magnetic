@@ -2,8 +2,11 @@ import { isReported, report } from '@punyts/core';
 import { createAggregateStorage } from '@punyts/statenet';
 import type { AggregateLink } from '@punyts/statenet';
 import type { InstanceNamespaceStore } from '@punyts/stateui-mcp';
-import { pgInstanceNamespaces } from '@punyts/stateui-pg';
+import { workspaceSaves } from '@punyts/stateui-pg';
+import type { WorkspaceSavesOptions } from '@punyts/stateui-pg';
+import { PgEpochStorage } from '@punyts/statenet-pg';
 import type { Database, Queryable } from '@punyts/statenet-pg';
+import type { WorkspaceNamespaces } from '../storage/workspace/workspaceStorage.js';
 import { msSince } from '../server/reporting.js';
 
 /** A load, save or removal of a namespace under `magnetic.statenet`: its address, revision and counts, never its state */
@@ -59,18 +62,20 @@ export class NamespaceWorkspaces {
 
 /**
  * The aggregate's storage (docs/design/statenet-network.md, S11a and S11): statenet-pg's stored namespaces, each in the
- * workspace `statenet_namespace` names at the time of the call, with the embeddings of changed records queued in the
- * save's transaction when search is on
+ * workspace `statenet_namespace` names at the time of the call. In each save's transaction it keeps the `part` read
+ * model of the parts' namespaces and announces their changes (`announceAs`), and with search on queues the embeddings
+ * of the parts and records the save changes (`workspaceSaves`)
  */
-export function aggregateStorage(db: Database, options: { readonly embedRecords: boolean }): InstanceNamespaceStore {
-    return pgInstanceNamespaces(
+export function aggregateStorage(db: Database, options: WorkspaceSavesOptions = {}): PgEpochStorage {
+    return new PgEpochStorage(
         db,
         async (address) => {
             const workspaceId = await recordedWorkspace(db, address);
             if (workspaceId === undefined) throw new Error(`No workspace is recorded for ${address}`);
             return workspaceId;
         },
-        { embedRecords: options.embedRecords }
+        1000,
+        workspaceSaves(options)
     );
 }
 
@@ -81,7 +86,7 @@ export function aggregateStorage(db: Database, options: { readonly embedRecords:
  * (an app brought into an org) come through `remove` and `move`
  */
 export class StateWriter {
-    private readonly through: InstanceNamespaceStore;
+    private readonly through: InstanceNamespaceStore & Pick<WorkspaceNamespaces, 'saveBatch'>;
 
     constructor(
         private readonly db: Database,
@@ -93,8 +98,8 @@ export class StateWriter {
         this.through = createAggregateStorage(link, node);
     }
 
-    /** The stored namespaces of one workspace's instances */
-    forWorkspace(workspaceId: string): InstanceNamespaceStore {
+    /** The stored namespaces of one workspace: its parts, the part index, its datasets and its people's instances */
+    forWorkspace(workspaceId: string): WorkspaceNamespaces {
         return {
             load: async (address) => {
                 const started = performance.now();
@@ -114,6 +119,13 @@ export class StateWriter {
                 await this.workspaces.record(address, workspaceId);
                 await this.through.remove(address, epoch);
                 if (isReported('magnetic.statenet')) reportNamespace('removed', address, started, undefined, epoch);
+            },
+            // a write token's namespaces, saved as one batch
+            saveBatch: async (saves) => {
+                const started = performance.now();
+                for (const save of saves) await this.workspaces.record(save.address, workspaceId);
+                await this.through.saveBatch(saves);
+                if (isReported('magnetic.statenet')) for (const save of saves) reportNamespace('saved', save.address, started, save.stored, save.epoch);
             }
         };
     }

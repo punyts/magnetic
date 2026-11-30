@@ -385,7 +385,7 @@ describe('Magnetic sharing', () => {
         const welcome = await view.next('welcome');
         view.send({ type: 'change', change: { id: 'c1', op: 'set', path: '$.app.note', value: 'mine', base: welcome['revision'] as number } });
         await view.next('ack');
-        const heads = async (): Promise<number> => (await db.query("SELECT 1 FROM namespace_head WHERE address LIKE '%/apps/' || $1", [appId])).rowCount ?? 0;
+        const heads = async (): Promise<number> => (await db.query("SELECT 1 FROM namespace_head WHERE address LIKE '%/instance/' || $1", [appId])).rowCount ?? 0;
         await vi.waitFor(async () => expect(await heads()).toBeGreaterThan(0), { timeout: 5000 });
         const services = await magnetic.workspaces.get(aliceId);
         const part = await services.parts.findByName('apps', 'trip');

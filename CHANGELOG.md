@@ -1,6 +1,18 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Servers on one database without a mesh hand namespaces to each other** (docs/design/statenet-seed.md, stage 1).
+  `localClaims` asks the holder over `LISTEN`/`NOTIFY`; the holder hands the namespace off and moves
+  `namespace_owner` to the asker in one update fenced by its epoch, and the asker waits up to the lease and a margin.
+  Writes queued during the handoff are sent again through the asker; the listener reconnects. Part changes of other
+  servers reach this one's index through `listenToPartChanges`. Test: `src/statenet/LocalClaims.test.ts`.
+- **Moving an app to an org survives a failure part way** (docs/design/statenet-seed.md, stage 1). A pending row in
+  `app_move` records the copy; a move started again skips parts the org already has, then moves files, chats,
+  permissions and state, and removes the personal app last. The file tables (`app_file`, `app_file_content`,
+  `preview_error`) are in the baseline with the workspace policies. No test covers a resumed move yet.
+- **Fix: state grants name the `component` key**, as part addresses do, not `components`; the inspector names an
+  instance `<person>/instance/<appId>`. The write-token URL is built from the public origin. Test:
+  `src/server/grants.test.ts`.
 - **The by-hand Logic step scrolls every list of the side panel to reach a form line.** `formControl` asked for the
   side panel's one `ui-list`, and the panel holds four (the form's lines, links, fields, a record), so the step stopped
   on a strict-mode error. Test: `e2e/build-by-hand.spec.ts` ("Logic: a text shows the count of the records…").

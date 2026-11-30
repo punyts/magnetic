@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installShowcaseInto, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
-import type { AppLogicLimits, GrantKeys, HttpTenant, InstanceNamespaceStore, NetworkListener, PreviewBrowser, Services, ServicesStorage, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
-import { createAggregate } from '@punyts/statenet';
+import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installShowcase, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
+import type { AppLogicLimits, GrantKeys, HttpTenant, InstanceNamespaceStore, NetworkListener, PartKind, PreviewBrowser, Services, ServicesStorage, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
+import { createAggregate, createLocalNode } from '@punyts/statenet';
+import type { LocalNode, WriteTokenPolicy } from '@punyts/statenet';
+import type { Authority } from '@punyts/state-sync/authority';
 import { isReported, report } from '@punyts/core';
 import type { Report } from '@punyts/core';
 import { msSince, routeOf } from './reporting.js';
@@ -116,17 +119,21 @@ import { scimRoutes } from './scimRoutes.js';
 import { SamlSignIn } from '../auth/SamlSignIn.js';
 import { SignInRules } from '../orgs/SignInRules.js';
 import { SecretBox } from '../auth/secrets.js';
-import { startStatenetNode } from '../statenet/StatenetNode.js';
+import { namespaceHost, startStatenetNode } from '../statenet/StatenetNode.js';
 import { aggregateStorage, NamespaceWorkspaces, StateWriter } from '../statenet/StateNamespaces.js';
 import type { StatenetNode, StatenetOptions } from '../statenet/StatenetNode.js';
-import { startWriteTokenHost } from '../statenet/WriteTokenHost.js';
+import { meshWriteTokens, TOKEN_PATH, writeTokenHost } from '../statenet/WriteTokenHost.js';
+import { workspaceNode } from '../statenet/workspaceNode.js';
+import { localClaims, patientNode } from '../statenet/LocalClaims.js';
+import type { LocalClaims } from '../statenet/LocalClaims.js';
+import { pgWorkspaceStorage } from '../storage/workspace/workspaceStorage.js';
 import type { WriteTokenHost } from '../statenet/WriteTokenHost.js';
 import { CUSTOM_PROVIDER } from '../auth/OidcSignIn.js';
 import { createOrgApp, orgRoutes } from './orgRoutes.js';
 import { orgSettingsRoutes } from './orgSettingsRoutes.js';
-import { CatalogEmbeddings, EmbeddingIndex, pgWorkspaceStorage, RecordSimilarity } from '@punyts/stateui-pg';
-import { assertMigrated } from '@punyts/statenet-pg';
-import type { Embedder } from '@punyts/stateui-pg';
+import { CatalogEmbeddings, EmbeddingIndex, listenToPartChanges, RecordSimilarity } from '@punyts/stateui-pg';
+import { assertMigrated, PgOwnershipStore } from '@punyts/statenet-pg';
+import type { Embedder, PartChanges } from '@punyts/stateui-pg';
 import { CHAT_SOURCE } from '../agent/Chats.js';
 import { EMBEDDING_SOURCES, Search } from '../search/Search.js';
 import { OwnerKeys } from '../grants/OwnerKeys.js';
@@ -370,8 +377,10 @@ export interface RunningMagnetic {
     readonly homes: HomeApps;
     /** This server's node of the statenet, when it runs as one of several (`statenet`) */
     readonly statenet?: StatenetNode;
-    /** The write tokens this server's node serves to devices, when it runs as one of several (`statenet`) */
-    readonly writeTokens?: WriteTokenHost;
+    /** The write tokens this server's node serves to devices on its own origin (`url`, `TOKEN_PATH`) */
+    readonly writeTokens: { readonly url: string; readonly tokens: WriteTokenHost['tokens'] };
+    /** The authority of a namespace this server orders (a part, a dataset, an instance), taken by its owner node */
+    namespaceAt(address: string): Promise<Authority | undefined>;
     /** Closes the server, the workspaces and their browsers. Safe to call twice */
     stop(): Promise<void>;
 }
@@ -600,6 +609,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         new URL(request.url ?? '/', 'http://magnetic').searchParams.get('page') === 'default' ? { ...(await sitePages.codeDocument(spec)), published: false } : sitePages.served(spec);
     if (options.statenet !== undefined && box === undefined) throw new Error('A server of several (statenet) needs the secret key, which keeps the statenet\'s certificate authority');
     let workspacesRef: Workspaces | undefined;
+    /** The services of each workspace still being opened, which the node hosts its namespaces with meanwhile (a starter installed at open) */
+    const opening = new Map<string, Services>();
     /** Which workspace each statenet address is in: recorded here, read by the aggregate */
     const namespaceWorkspaces = new NamespaceWorkspaces(db);
     /** This server's node of the statenet, when it is one of several on the database */
@@ -610,7 +621,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                   db,
                   box,
                   {
-                      get: (workspaceId) => (workspacesRef as Workspaces).get(workspaceId),
+                      get: async (workspaceId) => opening.get(workspaceId) ?? (workspacesRef as Workspaces).get(workspaceId),
                       peek: (workspaceId) => workspacesRef?.peek(workspaceId),
                       open: () => workspacesRef?.openAll() ?? []
                   },
@@ -624,36 +635,72 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
      * to relays reaches the aggregate through them, and its database role may only read the state tables; a server
      * without relays runs one in its process (S11a). Either way every load, save and removal goes through `stateWriter`
      */
+    /** The id of the server's own node without a mesh: its claims, and the name its part changes are announced under */
+    const localId = `local-${randomUUID().slice(0, 8)}`;
+    /** The name part changes saved in this process are announced under, so the other servers on the database hear of them */
+    const announceAs = statenet?.nodeId ?? localId;
     const aggregateLink =
         statenet?.mesh.uplink ??
-        createAggregate(aggregateStorage(db, { embedRecords: index !== undefined }));
+        createAggregate(aggregateStorage(db, { embedParts: index !== undefined, embedRecords: index !== undefined, announceAs }));
     const stateWriter = new StateWriter(db, namespaceWorkspaces, aggregateLink, statenet?.nodeId);
     /**
      * The node's write tokens (docs/design/statenet-write-token.md): a device of a signed-in person takes the authority
      * of a path it may write, on a socket of the server's own pages, and gives it back as one batch to the aggregate.
      * An org's policy may keep devices from taking them, or shorten the offline lease
      */
-    const writeTokens =
+    const tokenPolicy = async (owner: string): Promise<WriteTokenPolicy | undefined> => {
+        const workspaceId = await owners.idOfName(owner);
+        const org = await orgs.byWorkspace(workspaceId).catch(() => undefined);
+        if (org === undefined) return undefined;
+        const policy = await policies.get(org.id);
+        return { devices: policy.deviceTokens, ...(policy.tokenOfflineHours !== undefined && { offlineMs: policy.tokenOfflineHours * 3_600_000 }) };
+    };
+    const tokenContext = stateGrants === undefined ? undefined : () => stateGrants.accessContext();
+    /**
+     * Without a mesh the server orders its namespaces (parts, datasets, instances) with an owner node of its own, its
+     * ownership in the database, and saves through the aggregate in its process (docs/design/statenet-write-token.md)
+     */
+    const local: LocalNode | undefined =
         statenet === undefined
-            ? undefined
-            : await startWriteTokenHost(statenet, {
-                  aggregate: aggregateLink,
-                  ...(stateGrants !== undefined && { context: () => stateGrants.accessContext() }),
-                  policy: async (owner) => {
-                      const workspaceId = await owners.idOfName(owner);
-                      const org = await orgs.byWorkspace(workspaceId).catch(() => undefined);
-                      if (org === undefined) return undefined;
-                      const policy = await policies.get(org.id);
-                      return { devices: policy.deviceTokens, ...(policy.tokenOfflineHours !== undefined && { offlineMs: policy.tokenOfflineHours * 3_600_000 }) };
-                  },
-                  subjectOf: async (request) => {
-                      const who = await signedIn(request);
-                      return who === undefined ? undefined : owners.nameOf(who.user.id);
-                  },
-                  origin: (from) => from !== undefined && (from === origin || from === publicOrigin || from === networkOrigin),
-                  host: options.host,
-                  port: options.statenet?.tokenPort ?? 0
-              });
+            ? createLocalNode({
+                  id: localId,
+                  storage: aggregateStorage(db, { embedParts: index !== undefined, embedRecords: index !== undefined, announceAs }),
+                  host: namespaceHost(
+                      {
+                          get: async (workspaceId) => opening.get(workspaceId) ?? (workspacesRef as Workspaces).get(workspaceId),
+                          peek: (workspaceId) => workspacesRef?.peek(workspaceId),
+                          open: () => workspacesRef?.openAll() ?? []
+                      },
+                      namespaceWorkspaces,
+                      owners
+                  ),
+                  ownership: new PgOwnershipStore(db),
+                  ...(tokenContext !== undefined && { context: tokenContext }),
+                  policy: tokenPolicy
+              })
+            : undefined;
+    /**
+     * The node every workspace's namespaces are ordered by: the mesh's, or the server's own, which asks another server on
+     * the database to let a namespace go when it holds it
+     */
+    const claims = local === undefined ? undefined : await localClaims(db, local.node);
+    const ownerNode = statenet === undefined ? (claims as LocalClaims).node : patientNode(statenet.mesh.node);
+    /**
+     * The node's write tokens (docs/design/statenet-write-token.md): a device of a signed-in person takes the authority
+     * of a path it may write, on a socket of the server's own origin (`TOKEN_PATH`), and gives it back as one batch to
+     * the aggregate; the server's own steps over several parts take them in its process. An org's policy may keep
+     * devices from taking them, or shorten the offline lease
+     */
+    const writeTokens = writeTokenHost(
+        statenet === undefined ? (local as LocalNode).tokens : meshWriteTokens(statenet, { aggregate: aggregateLink, ...(tokenContext !== undefined && { context: tokenContext }), policy: tokenPolicy }),
+        {
+            subjectOf: async (request) => {
+                const who = await signedIn(request);
+                return who === undefined ? undefined : owners.nameOf(who.user.id);
+            },
+            origin: (from) => from !== undefined && (from === origin || from === publicOrigin || from === networkOrigin)
+        }
+    );
     const agentBrowser = options.agentBrowser === true;
     /** The sessions of the agent's headless browser, one per workspace, in this server's memory only */
     const agentSessions = new AgentSessions();
@@ -664,11 +711,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             open: async (workspaceId) => {
                 await owners.ensure(workspaceId);
                 const stored = pgWorkspaceStorage(db, workspaceId, {
-                    owners,
-                    embedParts: index !== undefined,
-                    embedRecords: index !== undefined,
                     namespaces: stateWriter.forWorkspace(workspaceId),
-                    ...(statenet !== undefined && { announceAs: statenet.announceAs, epochOf: (address: string) => statenet.placement.epochOf(address) })
+                    owners,
+                    ...(statenet !== undefined && { epochOf: (address: string) => statenet.placement.epochOf(address) })
                 });
                 // A deleted app takes every person's instance of it and its links (docs/design/magnetic-sharing-leftovers.md)
                 const storage: ServicesStorage = {
@@ -678,12 +723,10 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                         await appDeleted(workspaceId, appId);
                     }
                 };
-                // A person's own workspace starts with the showcase; an org's starts empty
-                if ((options.starter ?? 'showcase') === 'showcase' && workspaceId !== SYSTEM_USER_ID && workspaceId !== PAGES_WORKSPACE_ID && (await orgs.byWorkspace(workspaceId)) === undefined) {
-                    await installShowcaseInto({ parts: storage.parts, files: storage.files, fileStore: storage.fileStore, ...(storage.importPart !== undefined && { importPart: storage.importPart }), report: options.report });
-                }
+                let made: Services | undefined;
                 const services = createServices({
                     storage,
+                    statenet: workspaceNode(ownerNode, (subject) => writeTokens.device(subject), namespaceWorkspaces, workspaceId),
                     ownerId: workspaceId,
                     owners,
                     report: options.report,
@@ -693,7 +736,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                     functions: [httpCatalog({ connections, workspaceId, limits: callLimits, report: (message, fields) => options.report.info(message, fields), guard: connectionGuard, allowed: () => connectionsAllowed(workspaceId) })],
                     logicLimits: options.logicLimits ?? DEFAULT_LOGIC_LIMITS,
                     ...(catalogMeanings !== undefined && { catalogMeanings }),
-                    ...(similarity !== undefined && { procedures: { [SIMILAR_PROCEDURE]: similarProcedure(similarity, workspaceId, () => storage.parts) } }),
+                    ...(similarity !== undefined && { procedures: { [SIMILAR_PROCEDURE]: similarProcedure(similarity, workspaceId, () => (made as Services).parts) } }),
                     ...(options.browser !== undefined && { browser: options.browser }),
                     // The agent's pages load this server over loopback (`origin`), signed in with the workspace's agent session
                     ...(sharedChromium !== undefined && {
@@ -709,7 +752,16 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                         datasetAccess: { context: () => stateGrants.accessContext(), accessFor: (person: string, dataset: string) => stateGrants.boundAccess(person, workspaceId, dataset) }
                     })
                 });
-                await services.recoverParts();
+                made = services;
+                // A person's own workspace starts with the showcase; an org's starts empty
+                if ((options.starter ?? 'showcase') === 'showcase' && workspaceId !== SYSTEM_USER_ID && workspaceId !== PAGES_WORKSPACE_ID && (await orgs.byWorkspace(workspaceId)) === undefined) {
+                    opening.set(workspaceId, services);
+                    try {
+                        await installShowcase({ parts: services.parts, files: services.files, fileStore: services.fileStore, report: options.report });
+                    } finally {
+                        opening.delete(workspaceId);
+                    }
+                }
                 return services;
             },
             close: async (services: Services) => {
@@ -720,6 +772,24 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         options.workspaces
     );
     workspacesRef = workspaces;
+    /**
+     * Without a mesh, the part changes the other servers on the database announce: each open workspace takes the part
+     * again, and every part after the listener was cut off (a mesh server's node listens itself)
+     */
+    const localChanges: PartChanges | undefined =
+        local === undefined
+            ? undefined
+            : await listenToPartChanges(
+                  db,
+                  localId,
+                  (notice) => {
+                      void workspaces
+                          .peek(notice.workspaceId)
+                          ?.then((services) => services.partChangedElsewhere(notice.kind as PartKind, notice.name))
+                          .catch(() => undefined);
+                  },
+                  { onResync: () => void Promise.all(workspaces.openAll().map((open) => open.then((services) => services.resyncParts()))).catch(() => undefined) }
+              );
     /** Datasets shared between workspaces, read through signed grants (docs/design/magnetic-shared-data.md) */
     const sharedData = stateGrants === undefined ? undefined : new SharedData(stateGrants, workspaces, (message, fields) => options.report.info(message, fields as Record<string, string>));
     const tools = new WeakMap<Services, readonly UiToolDefinition[]>();
@@ -988,9 +1058,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         changeConnection: (user, form) => handleConnections.change(user, form),
         sharedDatasets: async (workspaceId) => (stateGrants === undefined ? [] : sharedWithWorkspace(stateGrants, db, (id) => workspaces.get(id), workspaceId)),
         personApps: async (workspaceId, person) => {
-            // The person's own state of each app is at `<person>/apps/<appId>`; a test run's (`<appId>.test`) is not theirs
+            // The person's own state of each app is at `<person>/instance/<appId>`; a test run's (`<appId>.test`) is not theirs
             await owners.ensure(person);
-            const like = owners.of(person) + '/apps/%';
+            const like = owners.of(person) + '/instance/%';
             const rows = await db.transaction(
                 async (tx) => (await tx.query<{ address: string; updated_at: Date }>("SELECT address, updated_at FROM namespace_head WHERE workspace_id = $1 AND address LIKE $2 AND address NOT LIKE '%.test' ORDER BY updated_at DESC, address", [workspaceId, like])).rows,
                 { workspaceIds: [workspaceId] }
@@ -2387,6 +2457,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     }
 
     const http = await startHttpServer({
+        // the write tokens' socket is on the server's own origin
+        upgrades: (request, socket, head) => writeTokens.upgrade(request, socket, head),
         host: options.host,
         port: options.port,
         runtimePort: options.runtimePort ?? (options.port === 0 ? 0 : options.port + 1),
@@ -2493,7 +2565,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         grants,
         homes,
         ...(statenet !== undefined && { statenet }),
-        ...(writeTokens !== undefined && { writeTokens }),
+        writeTokens: { url: `${(publicOrigin ?? origin).replace(/^http/, 'ws')}${TOKEN_PATH}`, tokens: writeTokens.tokens },
+        namespaceAt: async (address) => ((await ownerNode.claim(address)) ? ownerNode.authorityOf(address) : undefined),
         owners,
         stop: async () => {
             if (stopped) return;
@@ -2506,10 +2579,17 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             await index?.stop();
             await http.close();
             // the tokens end first, so what their devices held is ordered here again and let go with the rest
-            await writeTokens?.close();
+            writeTokens.close();
             // what this server owns is saved and let go first, so another server takes it at once
             await statenet?.stop();
             await workspaces.close();
+            if (local !== undefined) {
+                await claims?.close();
+                await localChanges?.close();
+                await local.stop();
+                // what the server's own node owned is free at once for the next server on the database
+                await db.query('UPDATE namespace_owner SET lease_until = now() WHERE node = $1', [local.node.id]).catch(() => undefined);
+            }
             await sharedChromium?.close();
         }
     };

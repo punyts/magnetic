@@ -15,7 +15,7 @@ export interface MagneticAggregateOptions {
     /** The port of the relays' links; 0 for any free one */
     readonly port: number;
     readonly region?: string;
-    /** Whether a save queues the embeddings of the records it changes (search is on) */
+    /** Whether a save queues the embeddings of the parts and records it changes (search is on) */
     readonly embedRecords: boolean;
     /** How often it reads the directory again; 2 seconds by default */
     readonly rereadMs?: number;
@@ -73,7 +73,8 @@ export async function startMagneticAggregate(db: Database, box: SecretBox, optio
         keys,
         certificate: () => certificate,
         authorityPublicKey,
-        storage: aggregateStorage(db, { embedRecords: options.embedRecords }),
+        // the part changes it saves are announced to the servers as this node
+        storage: aggregateStorage(db, { embedParts: options.embedRecords, embedRecords: options.embedRecords, announceAs: options.nodeId }),
         directory: () => view,
         // a relay's next certificate, signed here: only for a relay, whose first one Magnetic made
         certify: async (presented, claims) => (claims.role === 'relay' ? authority.renew(presented) : undefined),

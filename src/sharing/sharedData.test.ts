@@ -106,7 +106,7 @@ describe("An app reading another owner's dataset through a share", () => {
         await tool(people['alice']?.tools ?? [], 'ui_data_write', { dataset: 'price-list', operations: [{ op: 'set', path: 'coffee', value: { name: 'Coffee', price: 4 } }] });
         await expect.poll(external, { timeout: 10_000 }).toEqual({ prices: { tea: { name: 'Tea', price: 3 }, coffee: { name: 'Coffee', price: 4 } } });
         // a write to the namespace itself, as an instance of alice's apps makes it, leaves the part row as it is
-        const namespace = await (await magnetic.workspaces.get(people['alice']?.id ?? '')).hostInstance(`${magnetic.owners.of(people['alice']?.id ?? '')}/data/price-list`);
+        const namespace = await magnetic.namespaceAt(`${magnetic.owners.of(people['alice']?.id ?? '')}/data/price-list`);
         namespace?.write({ path: '$.data.records.tea.price', op: 'set', value: 5 });
         await expect.poll(external, { timeout: 10_000 }).toEqual({ prices: { tea: { name: 'Tea', price: 5 }, coffee: { name: 'Coffee', price: 4 } } });
     });

@@ -432,7 +432,7 @@ export interface TreeInput {
     /** Whether the person manages the workspace's connections: only then does `$.connections` have a + */
     readonly manages: boolean;
     /**
-     * The person editing: their owner id, under which their state of each app is kept (`<person>/apps/<app>`), their
+     * The person editing: their owner id, under which their state of each app is kept (`<person>/instance/<appId>`), their
      * name, and the apps of the workspace they have state in, the most recently used first. Never another person's
      */
     readonly person: {
@@ -505,7 +505,8 @@ function places(node: unknown, component: string): boolean {
  * and in each the nodes that carry an `@id` or place a composed component, under the nearest such node above them; the server's functions by group
  * (`$.functions.<group>.<name>`), and a library component's under it (`$.components.<component>.functions.<name>`). A branch the person can add to has
  * `add`. The edges are what the tree does not show: what the app uses, a binding's dataset, a dataset's model, an
- * endpoint the app calls, the function a unit runs
+ * endpoint the app calls, the function a unit runs. The tree is a view: each part is stored at its own address
+ * `<owner>/<key>/<name>` (`<owner>/component/<app>` for an app), and a person's state of an app at `<person>/instance/<appId>`
  */
 export function ownerTreeOf(input: TreeInput): { nodes: TreeNode[]; edges: TreeEdge[] } {
     const nodes = new Map<string, TreeNode>();

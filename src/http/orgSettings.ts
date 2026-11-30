@@ -429,7 +429,7 @@ export function sharedPage(view: SharedPageView): string {
         const [, branch, name = '', ...rest] = entry.pattern.split('.');
         const path = ['$', ...rest].join('.');
         if (branch === 'data') return { what: fill(t['shared.dataset'], { name }), path };
-        if (branch === 'apps') return { what: name === '*' ? t['shared.allApps'] : (view.apps.get(name) ?? name), path };
+        if (branch === 'instance') return { what: name === '*' ? t['shared.allApps'] : (view.apps.get(name) ?? name), path };
         return { what: '', path: entry.pattern };
     };
     const rows = view.entries

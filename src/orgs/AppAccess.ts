@@ -1,5 +1,5 @@
 import { copyAppParts } from '@punyts/stateui-mcp';
-import { PgPartRepository, txWorkspaceDb } from '@punyts/stateui-pg';
+import type { UiPartRepository } from '@punyts/stateui-mcp';
 import type { Database, Queryable } from '@punyts/statenet-pg';
 import type { FunctionEntry } from '@punyts/stateui-app/core';
 import { atLeast, audit, OrgError } from './Orgs.js';
@@ -238,17 +238,29 @@ export interface MovedApp {
     readonly missingFunctions: readonly string[];
 }
 
+/** What a move recorded in `app_move` made, kept so a move tried again answers the same */
+interface MoveRow {
+    readonly copied: MovedApp | null;
+    readonly moved: boolean;
+    readonly org_id: string;
+}
+
 /**
- * Moves an app from a person's own workspace into an org's, in one transaction: the app keeps its id (so its URLs and
- * links keep working), the parts it reaches are copied into the org (the personal workspace keeps its copies, so its
- * other apps keep working), and its instances, person records, files with their bytes, preview errors, chats and links
- * go with it. The owner's own instance becomes their instance as a member: it was already at their own id. The person who
- * moved it manages it in the org, and nobody else has it until they give access. The person must be a builder or
- * above in the org
+ * Moves an app from a person's own workspace into an org's: the app keeps its id (so its URLs and links keep working).
+ * Everything is checked first: the org, the person's role in it, the app, and both owners' numbers. Then a pending move
+ * is written (`app_move`); the parts the app reaches are copied into the org as one batch under one write token (all or
+ * none; the personal workspace keeps its copies, so its other apps keep working); one transaction moves its files with
+ * their bytes, preview errors, chats and links, and marks the move done; the aggregate then moves people's state of the
+ * app (each instance is a namespace of its own, moved after the commit); and the personal app is deleted last. A move
+ * cut short is finished from its row when tried again. The owner's own instance becomes their instance as a member: it
+ * was already at their own id. The person who moved it manages it in the org, and nobody else has it until they give
+ * access. The person must be a builder or above in the org
  */
 export async function moveAppToOrg(
     db: Database,
     state: StateChanges,
+    /** The parts of a workspace, as its services keep them */
+    partsOf: (workspaceId: string) => Promise<UiPartRepository>,
     input: { readonly userId: string; readonly appId: string; readonly orgId: string; readonly functions: readonly FunctionEntry[] }
 ): Promise<MovedApp> {
     const personal = input.userId.toLowerCase();
@@ -262,43 +274,76 @@ export async function moveAppToOrg(
     if (org === undefined || org.role === null) throw new OrgError(404, 'No such org.');
     if (!atLeast(org.role, 'builder')) throw new OrgError(403, 'Only builders and above can bring apps into the org.');
     const target = org.id;
-    const { moved, addresses } = await db.transaction(
-        async (tx) => {
-            const from = new PgPartRepository(txWorkspaceDb(tx, personal));
-            const to = new PgPartRepository(txWorkspaceDb(tx, target));
-            const app = await from.findById('apps', appId);
-            if (app === undefined) throw new OrgError(404, 'You have no app with this id.');
-            const copied = await copyAppParts(from, to, appId, { keepId: true, functions: input.functions });
+    const permissions = new Permissions(db);
+    const fromNumber = await permissions.numberOf(personal);
+    const intoNumber = await permissions.numberOf(input.orgId);
+    if (fromNumber === undefined || intoNumber === undefined) throw new OrgError(404, 'No such org.');
+    const from = await partsOf(personal);
+    const app = await from.findById('apps', appId);
+    const pending = (await db.query<MoveRow>('SELECT copied, moved, org_id FROM app_move WHERE user_id = $1 AND app_id = $2', [personal, appId])).rows[0];
+    if (pending !== undefined && pending.org_id !== input.orgId) throw new OrgError(409, 'This app is being moved into another org; move it there first.');
+    if (pending === undefined && app === undefined) throw new OrgError(404, 'You have no app with this id.');
+    if (pending === undefined) {
+        await db.query('INSERT INTO app_move (user_id, app_id, org_id, started_at) VALUES ($1, $2, $3, now()) ON CONFLICT (user_id, app_id) DO NOTHING', [personal, appId, input.orgId]);
+    }
+
+    let moved: MovedApp | undefined = pending?.copied ?? undefined;
+    if (moved === undefined) {
+        const into = await partsOf(target);
+        const there = await into.findById('apps', appId);
+        if (there !== undefined) {
+            // the copy landed before the move stopped: what it made besides the app is not known any more
+            moved = { appId, name: there.name, parts: [], missingFunctions: [] };
+        } else {
+            const copied = await copyAppParts(from, into, appId, { keepId: true, functions: input.functions });
             if (copied.kind !== 'copied') throw new OrgError(409, copied.kind === 'failed' ? copied.reason : 'The app could not be moved.');
-            await tx.query("DELETE FROM part WHERE workspace_id = $1 AND kind = 'apps' AND id = $2", [personal, appId]);
-            // People's state of the app keeps its addresses: the mover's own was already at their number (the personal
-            // workspace's owner is them), which is where their state is in the org too. The aggregate moves it after this commits
-            const stateAddresses = (
-                await tx.query<{ address: string }>("SELECT address FROM namespace_head WHERE workspace_id = $1 AND split_part(address, '/', 3) = $2 AND split_part(address, '/', 2) = 'apps'", [personal, appId.toLowerCase()])
-            ).rows.map((row) => row.address);
-            for (const table of ['app_file', 'app_file_content', 'preview_error']) {
-                await tx.query(`UPDATE ${table} SET workspace_id = $2 WHERE workspace_id = $1 AND app_id = $3`, [personal, target, appId]);
-            }
-            await tx.query('UPDATE chat_entry SET workspace_id = $2 WHERE workspace_id = $1 AND app_id = $3', [personal, target, appId]);
-            // The app's links, and the entries of the people who opened them, move to the org's tree
-            const permissions = new Permissions(db);
-            const [fromNumber, into] = [await permissions.numberOf(personal, tx), await permissions.numberOf(input.orgId, tx)];
-            if (fromNumber === undefined || into === undefined) throw new OrgError(404, 'No such org.');
-            await tx.query("UPDATE permission SET owner = $2::numeric WHERE owner = $1::numeric AND pattern = $3 AND kind IN ('link.view', 'link.use', 'link.remix', 'opened')", [fromNumber, into, appPattern(appId)]);
-            await recordCreator(permissions, tx, into, personal, appId);
-            await audit(tx, {
-                orgId: input.orgId,
-                workspaceId: target,
-                actorId: personal,
-                action: 'app.moved_in',
-                targetKind: 'app',
-                targetId: appId,
-                detail: { name: copied.app.name, from: app.name, parts: copied.parts, missingFunctions: copied.missingFunctions ?? [] }
-            });
-            return { moved: { appId, name: copied.app.name, parts: copied.parts, missingFunctions: copied.missingFunctions ?? [] }, addresses: stateAddresses };
-        },
-        { workspaceIds: [personal, target] }
-    );
+            moved = { appId, name: copied.app.name, parts: copied.parts, missingFunctions: copied.missingFunctions ?? [] };
+        }
+        await db.query('UPDATE app_move SET copied = $3 WHERE user_id = $1 AND app_id = $2', [personal, appId, JSON.stringify(moved)]);
+    }
+    const result = moved;
+
+    if (pending?.moved !== true) {
+        await db.transaction(
+            async (tx) => {
+                for (const table of ['app_file', 'app_file_content', 'preview_error']) {
+                    await tx.query(`UPDATE ${table} SET workspace_id = $2 WHERE workspace_id = $1 AND app_id = $3`, [personal, target, appId]);
+                }
+                await tx.query('UPDATE chat_entry SET workspace_id = $2 WHERE workspace_id = $1 AND app_id = $3', [personal, target, appId]);
+                // The app's links, and the entries of the people who opened them, move to the org's tree
+                await tx.query("UPDATE permission SET owner = $2::numeric WHERE owner = $1::numeric AND pattern = $3 AND kind IN ('link.view', 'link.use', 'link.remix', 'opened')", [fromNumber, intoNumber, appPattern(appId)]);
+                await recordCreator(permissions, tx, intoNumber, personal, appId);
+                await audit(tx, {
+                    orgId: input.orgId,
+                    workspaceId: target,
+                    actorId: personal,
+                    action: 'app.moved_in',
+                    targetKind: 'app',
+                    targetId: appId,
+                    detail: { name: result.name, from: app?.name ?? result.name, parts: result.parts, missingFunctions: result.missingFunctions }
+                });
+                await tx.query('UPDATE app_move SET moved = true WHERE user_id = $1 AND app_id = $2', [personal, appId]);
+            },
+            { workspaceIds: [personal, target] }
+        );
+    }
+
+    // People's state of the app keeps its addresses: the mover's own was already at their number (the personal
+    // workspace's owner is them), which is where their state is in the org too. The aggregate moves each namespace
+    const addresses = (
+        await db.transaction(
+            (tx) => tx.query<{ address: string }>("SELECT address FROM namespace_head WHERE workspace_id = $1 AND split_part(address, '/', 3) = $2 AND split_part(address, '/', 2) = 'instance'", [personal, appId]),
+            { workspaceIds: [personal] }
+        )
+    ).rows.map((row) => row.address);
     for (const address of addresses) await state.move(address, personal, target);
-    return moved;
+
+    // the personal app goes last, so a move cut short before here still has it to finish from
+    const left = await from.findById('apps', appId);
+    if (left !== undefined) {
+        const removed = await from.delete('apps', left.name, left.revision);
+        if (removed.kind !== 'deleted') throw new OrgError(409, 'The app changed while it was moved; try again.');
+    }
+    await db.query('DELETE FROM app_move WHERE user_id = $1 AND app_id = $2', [personal, appId]);
+    return result;
 }

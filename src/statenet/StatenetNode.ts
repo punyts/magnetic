@@ -37,8 +37,6 @@ export interface StatenetOptions {
     readonly leaseMs?: number;
     /** How often the server heartbeats and reads the directory again; 2 seconds by default */
     readonly heartbeatMs?: number;
-    /** The port devices take write tokens on (docs/design/statenet-write-token.md), on the server's host; 0 or none for any free one */
-    readonly tokenPort?: number;
 }
 
 /** The lock that making the authority's key is under */
@@ -102,6 +100,30 @@ export interface StatenetWorkspaces {
     open(): Array<Promise<Services>>;
 }
 
+/**
+ * The namespaces a server's owner node orders, started in the workspace `statenet_namespace` names for each address:
+ * an instance, a part, the part index or a dataset, under the epoch the node took it under
+ */
+export function namespaceHost(workspaces: StatenetWorkspaces, namespaces: NamespaceWorkspaces, owners?: { learn(name: string): Promise<void> }, taken?: (address: string, workspaceId: string) => void): NamespaceHost {
+    return {
+        authority: async (address, epoch): Promise<Authority> => {
+            const workspaceId = await namespaces.of(address);
+            if (workspaceId === undefined) throw new Error(`No workspace is known for ${address}`);
+            taken?.(address, workspaceId);
+            // the address names its owner by number, which this server may not have met yet
+            await owners?.learn(address.split('/')[0] ?? '');
+            const authority = await (await workspaces.get(workspaceId)).hostInstance(address, epoch);
+            if (authority === undefined) throw new Error(`No namespace at ${address}`);
+            return authority;
+        },
+        release: async (address) => {
+            const workspaceId = await namespaces.of(address);
+            const services = workspaceId === undefined ? undefined : await workspaces.peek(workspaceId)?.catch(() => undefined);
+            await services?.releaseInstance(address);
+        }
+    };
+}
+
 export interface StatenetNode {
     readonly nodeId: string;
     /** The node's own keys: its certificate's, and the write tokens' it signs */
@@ -136,27 +158,9 @@ export async function startStatenetNode(db: Database, box: SecretBox, workspaces
     const directory = new PgDirectory(db);
     let view: DirectoryView = { nodes: [], owners: {}, keys: {} };
     const record = (address: string, workspaceId: string): Promise<void> => namespaces.record(address, workspaceId);
-    const workspaceOf = (address: string): Promise<string | undefined> => namespaces.of(address);
     /** The workspaces of the namespaces this server took over, so it keeps them open */
     const recorded = new Map<string, string>();
-
-    const host: NamespaceHost = {
-        authority: async (address): Promise<Authority> => {
-            const workspaceId = await workspaceOf(address);
-            if (workspaceId === undefined) throw new Error(`No workspace is known for ${address}`);
-            recorded.set(address, workspaceId);
-            // the address names its owner by number, which this server may not have met yet
-            await owners?.learn(address.split('/')[0] ?? '');
-            const authority = await (await workspaces.get(workspaceId)).hostInstance(address);
-            if (authority === undefined) throw new Error(`No app at ${address}`);
-            return authority;
-        },
-        release: async (address) => {
-            const workspaceId = await workspaceOf(address);
-            const services = workspaceId === undefined ? undefined : await workspaces.peek(workspaceId)?.catch(() => undefined);
-            await services?.releaseInstance(address);
-        }
-    };
+    const host = namespaceHost(workspaces, namespaces, owners, (address, workspaceId) => recorded.set(address, workspaceId));
 
     const readDirectory = async (): Promise<void> => {
         const before = JSON.stringify(view.nodes);

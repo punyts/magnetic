@@ -60,7 +60,7 @@ function grantOf(row: LinkRow): Grant {
         id: entry.id,
         token: entry.token ?? '',
         ownerId: row.workspace_id,
-        appId: entry.pattern.slice('$.apps.'.length),
+        appId: entry.pattern.slice('$.instance.'.length),
         appName: entry.label ?? '',
         right: entry.kind.slice('link.'.length) as GrantRight,
         createdAt: entry.createdAt,
@@ -122,7 +122,7 @@ export class Grants {
             const opened = await this.permissions.find("p.parent = $1 AND p.kind = 'opened' AND p.made_by::text = $2 AND p.revoked_at IS NULL", [grantId, userId], tx);
             if (opened.length > 0) return;
             await this.permissions.make({ owner: link.owner, pattern: link.pattern, subject: ownerSubject(number), rights: ['read'], kind: 'opened', parent: grantId, madeBy: userId }, tx);
-            await tx.query("DELETE FROM share_answer WHERE user_id::text = $1 AND app_id = $2 AND answer = 'rejected'", [userId, link.pattern.slice('$.apps.'.length)]);
+            await tx.query("DELETE FROM share_answer WHERE user_id::text = $1 AND app_id = $2 AND answer = 'rejected'", [userId, link.pattern.slice('$.instance.'.length)]);
         });
         return (await this.find('p.id = $1', [grantId]))[0];
     }

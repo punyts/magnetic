@@ -1,6 +1,8 @@
 import type { IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
+import type { TokenDevice } from '@punyts/state-sync';
 import type { GrantContext } from '@punyts/state-sync/authority';
-import { createWriteTokens, startTokenServer } from '@punyts/statenet';
+import { createTokenSockets, createWriteTokens, inProcessDevices } from '@punyts/statenet';
 import type { AggregateLink, WriteTokenPolicy, WriteTokens } from '@punyts/statenet';
 import type { StatenetNode } from './StatenetNode.js';
 
@@ -8,38 +10,21 @@ import type { StatenetNode } from './StatenetNode.js';
 export const ONLINE_LEASE_MS = 5 * 60 * 1000;
 /** How long a token taken for offline use lasts, unless the owner's policy says less */
 export const OFFLINE_LEASE_MS = 24 * 60 * 60 * 1000;
+/** The path of the token socket on the server's own origin (`ws://<host>/statenet/tokens`) */
+export const TOKEN_PATH = '/statenet/tokens';
 
-export interface WriteTokenHostOptions {
+export interface MeshTokensOptions {
     /** Where a token's changes are saved, as one batch over its namespaces: the server's way to the aggregate */
     readonly aggregate: Pick<AggregateLink, 'persistBatch'>;
     /** The grant keys and revoked entries; without it only an owner takes a token over their own state */
     readonly context?: () => GrantContext;
     /** The owner's policy: whether its people's devices may take tokens, and the longest offline lease */
     readonly policy: (owner: string) => Promise<WriteTokenPolicy | undefined>;
-    /** The owner number of the person a device's request signs in as; undefined refuses it */
-    readonly subjectOf: (request: IncomingMessage) => Promise<string | undefined>;
-    /** Whether a socket from this origin is let in: the server's own pages */
-    readonly origin: (origin: string | undefined) => boolean;
-    readonly host?: string;
-    /** 0 for any free port */
-    readonly port: number;
 }
 
-export interface WriteTokenHost {
-    /** The `ws://` URL devices take, renew and return tokens over */
-    readonly url: string;
-    readonly tokens: WriteTokens;
-    close(): Promise<void>;
-}
-
-/**
- * The write tokens of a Magnetic server's statenet node (docs/design/statenet-write-token.md): signed with the node's
- * key over the namespaces it orders, saved through the server's way to the aggregate (one batch over the token's
- * namespaces), under each owner's policy. Devices reach them on a socket of their own, signed in with the session
- * cookie of the server's pages
- */
-export async function startWriteTokenHost(node: StatenetNode, options: WriteTokenHostOptions): Promise<WriteTokenHost> {
-    const tokens = createWriteTokens({
+/** The write tokens of a server's mesh node (docs/design/statenet-write-token.md): signed with the node's key over the namespaces it orders */
+export function meshWriteTokens(node: StatenetNode, options: MeshTokensOptions): WriteTokens {
+    return createWriteTokens({
         nodeId: node.nodeId,
         keys: node.keys,
         node: node.mesh.node,
@@ -49,15 +34,43 @@ export async function startWriteTokenHost(node: StatenetNode, options: WriteToke
         onlineMs: ONLINE_LEASE_MS,
         offlineMs: OFFLINE_LEASE_MS
     });
-    const server = await startTokenServer({ tokens, subjectOf: options.subjectOf, origin: options.origin, ...(options.host !== undefined && { host: options.host }), port: options.port }).catch((error: unknown) => {
-        tokens.close();
-        throw error;
-    });
+}
+
+export interface WriteTokenHostOptions {
+    /** The owner number of the person a device's request signs in as; undefined refuses it */
+    readonly subjectOf: (request: IncomingMessage) => Promise<string | undefined>;
+    /** Whether a socket from this origin is let in: the server's own pages */
+    readonly origin: (origin: string | undefined) => boolean;
+}
+
+export interface WriteTokenHost {
+    readonly tokens: WriteTokens;
+    /** Takes an upgrade of the server's HTTP server on `TOKEN_PATH`; false for any other path */
+    upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): boolean;
+    /** A token device of `subject` in this process, for the server's own writes (a part step over several namespaces) */
+    device(subject: string): Promise<TokenDevice>;
+    close(): void;
+}
+
+/**
+ * The write tokens of a Magnetic server's node, as devices reach them: a socket on the server's own HTTP server at
+ * `TOKEN_PATH`, signed in with the session cookie of the server's pages, and the devices of the server's own steps in
+ * its process
+ */
+export function writeTokenHost(tokens: WriteTokens, options: WriteTokenHostOptions): WriteTokenHost {
+    const sockets = createTokenSockets({ tokens, subjectOf: options.subjectOf, origin: options.origin });
+    const devices = inProcessDevices(tokens);
     return {
-        url: server.url,
         tokens,
-        close: async () => {
-            await server.close();
+        upgrade: (request, socket, head) => {
+            if (new URL(request.url ?? '/', 'http://magnetic').pathname !== TOKEN_PATH) return false;
+            sockets.upgrade(request, socket, head);
+            return true;
+        },
+        device: (subject) => devices.device(subject),
+        close: () => {
+            devices.close();
+            sockets.close();
             tokens.close();
         }
     };

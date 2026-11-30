@@ -401,6 +401,62 @@ CREATE TABLE editor_view (
     CONSTRAINT editor_view_pkey PRIMARY KEY (user_id, app_id, view)
 );
 
+-- The files uploaded to a workspace's apps and each app's preview errors (src/storage/workspace/): edge stores, not
+-- state, with the workspace row-level security of stateui-pg's tables
+-- The metadata of a file uploaded to an app
+CREATE TABLE app_file (
+    workspace_id uuid NOT NULL,
+    app_id uuid NOT NULL,
+    id uuid NOT NULL,
+    name text NOT NULL,
+    size bigint NOT NULL CHECK (size >= 0),
+    type text NOT NULL,
+    sha256 text NOT NULL,
+    created_at timestamptz NOT NULL,
+    PRIMARY KEY (workspace_id, app_id, id)
+);
+CREATE INDEX app_file_created ON app_file (workspace_id, app_id, created_at);
+
+-- The bytes of an uploaded file, apart from its metadata so a list never reads them
+CREATE TABLE app_file_content (
+    workspace_id uuid NOT NULL,
+    app_id uuid NOT NULL,
+    file_id uuid NOT NULL,
+    bytes bytea NOT NULL,
+    PRIMARY KEY (workspace_id, app_id, file_id)
+);
+
+-- The bounded runtime error log of an app, oldest first, each error with the view load it came from
+CREATE TABLE preview_error (
+    workspace_id uuid NOT NULL,
+    app_id uuid NOT NULL,
+    entries json NOT NULL,
+    PRIMARY KEY (workspace_id, app_id)
+);
+
+ALTER TABLE app_file ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_file FORCE ROW LEVEL SECURITY;
+CREATE POLICY workspace_rows ON app_file USING (workspace_id = ANY (app_workspace_ids())) WITH CHECK (workspace_id = ANY (app_workspace_ids()));
+ALTER TABLE app_file_content ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_file_content FORCE ROW LEVEL SECURITY;
+CREATE POLICY workspace_rows ON app_file_content USING (workspace_id = ANY (app_workspace_ids())) WITH CHECK (workspace_id = ANY (app_workspace_ids()));
+ALTER TABLE preview_error ENABLE ROW LEVEL SECURITY;
+ALTER TABLE preview_error FORCE ROW LEVEL SECURITY;
+CREATE POLICY workspace_rows ON preview_error USING (workspace_id = ANY (app_workspace_ids())) WITH CHECK (workspace_id = ANY (app_workspace_ids()));
+
+-- An app being moved from a person's own workspace into an org's (src/orgs/AppAccess.ts): written before its parts are
+-- copied, given what the copy made (`copied`), marked `moved` in the transaction that moves its files, chats and
+-- links, and deleted once the personal app is. A move tried again goes on from where its row says it stopped
+CREATE TABLE app_move (
+    user_id uuid NOT NULL,
+    app_id text NOT NULL,
+    org_id uuid NOT NULL,
+    copied json,
+    moved boolean NOT NULL DEFAULT false,
+    started_at timestamp with time zone NOT NULL,
+    CONSTRAINT app_move_pkey PRIMARY KEY (user_id, app_id)
+);
+
 -- Magnetic's two workspaces that are nobody's account: its own pages, and the admins' drafts of them
 -- (`src/inspector/constants.ts`). They are owners 1 and 2 on every database
 CREATE TABLE statenet_system_owner (

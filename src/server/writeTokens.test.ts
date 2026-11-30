@@ -79,7 +79,7 @@ describe('write tokens at a Magnetic node', () => {
         if (created.kind !== 'created') throw new Error(created.kind);
         const app = (await services.parts.findById('apps', created.id)) as UiPart<'apps'>;
         const authority = await services.instanceViews.authority(app);
-        return { app, address: `${alice.owner}/apps/${app.id}.test`, authority };
+        return { app, address: `${alice.owner}/instance/${app.id}.test`, authority };
     }
 
     /** A device signed in with `cookie` as `subject`, over the token socket */
@@ -168,7 +168,7 @@ describe('write tokens at a Magnetic node', () => {
         if (created.kind !== 'created') throw new Error(created.kind);
         const app = (await services.parts.findById('apps', created.id)) as UiPart<'apps'>;
         await services.instanceViews.authority(app);
-        const address = `${magnetic.owners.of(workspaceId)}/apps/${app.id}.test`;
+        const address = `${magnetic.owners.of(workspaceId)}/instance/${app.id}.test`;
         const device = await deviceOf(alice.cookie, alice.owner);
 
         // Act

@@ -173,7 +173,7 @@ export class OrgPolicies {
                     // The state of people no longer in the org (and the workspace's own preview state) not changed since the cutoff
                     const addresses = (
                         await tx.query<{ address: string }>(
-                            `SELECT address FROM namespace_head WHERE workspace_id = $1 AND updated_at < $2 AND split_part(address, '/', 2) = 'apps'
+                            `SELECT address FROM namespace_head WHERE workspace_id = $1 AND updated_at < $2 AND split_part(address, '/', 2) = 'instance'
                                 AND split_part(address, '/', 1) NOT IN (SELECT u.owner_number::text FROM org_member m JOIN app_user u ON u.id = m.user_id WHERE m.org_id = $3)`,
                             [org.workspace_id, cutoff, org.org_id]
                         )

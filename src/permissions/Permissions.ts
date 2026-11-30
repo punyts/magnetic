@@ -121,7 +121,7 @@ export function permissionOf(row: PermissionRow): Permission {
 }
 
 /** The pattern of an app under its owner: its definition and the owner's own state of it */
-export const appPattern = (appId: string): string => `$.apps.${appId.toLowerCase()}`;
+export const appPattern = (appId: string): string => `$.instance.${appId.toLowerCase()}`;
 /** The subject of an owner (a person or an org) by its number */
 export const ownerSubject = (number: string): string => `owner:${number}`;
 /** The subject of an org's members, or of its members with at least a role */

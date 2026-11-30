@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAggregate } from '@punyts/statenet';
-import { pgWorkspaceStorage } from '@punyts/stateui-pg';
+import { createStatenetParts } from '@punyts/stateui-mcp';
+import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/stateui-mcp';
+import { workspaceSaves } from '@punyts/stateui-pg';
+import { PgEpochStorage } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { Accounts } from '../accounts/Accounts.js';
 import { Chats } from '../agent/Chats.js';
 import { Grants } from '../sharing/Grants.js';
 import { aggregateStorage, NamespaceWorkspaces, StateWriter } from '../statenet/StateNamespaces.js';
+import { pgWorkspaceStorage } from '../storage/workspace/workspaceStorage.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { AppAccess, moveAppToOrg } from './AppAccess.js';
 import { OrgError, Orgs } from './Orgs.js';
@@ -16,9 +20,11 @@ let access: AppAccess;
 let ana: string;
 let ben: string;
 let cai: string;
+let opened: Map<string, StatenetParts>;
 
 beforeEach(async () => {
     test = await magneticTestDatabase();
+    opened = new Map();
     orgs = new Orgs(test.db);
     access = new AppAccess(test.db);
     const accounts = new Accounts(test.db);
@@ -28,13 +34,27 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+    for (const parts of opened.values()) await parts.close();
     await test.drop();
 });
 
+/** A workspace's parts, as its services keep them: in its namespaces, with the `part` read model */
+async function partsOf(workspaceId: string): Promise<UiPartRepository> {
+    let found = opened.get(workspaceId);
+    if (found === undefined) {
+        found = createStatenetParts({ ownerId: workspaceId, storage: new PgEpochStorage(test.db, () => workspaceId, 1000, workspaceSaves()) });
+        opened.set(workspaceId, found);
+    }
+    return found.parts;
+}
+
+/** A workspace's instances and files */
+const storageOf = (workspaceId: string): ServicesStorage => pgWorkspaceStorage(test.db, workspaceId, { namespaces: stateOf().forWorkspace(workspaceId) });
+
 async function appIn(workspaceId: string, name: string): Promise<string> {
-    const storage = pgWorkspaceStorage(test.db, workspaceId);
-    await storage.parts.create({ kind: 'themes', name: 'brand', body: { tokens: { color: { primary: 'red' } } } as never });
-    const created = await storage.parts.create({ kind: 'apps', name, body: { home: 'home', themes: ['brand'], screens: { home: { root: { component: 'column' } } } } as never });
+    const parts = await partsOf(workspaceId);
+    await parts.create({ kind: 'themes', name: 'brand', body: { tokens: { color: { primary: 'red' } } } as never });
+    const created = await parts.create({ kind: 'apps', name, body: { home: 'home', themes: ['brand'], screens: { home: { root: { component: 'column' } } } } as never });
     if (created.kind !== 'created') throw new Error(created.kind);
     return created.part.id;
 }
@@ -187,7 +207,7 @@ describe('moveAppToOrg', () => {
         await orgs.accept((await orgs.invite(ben, org.id, { email: 'ana@acme.test', role: 'builder' })).token, ana);
         await appIn(org.workspaceId, 'tracker');
         const app = await appIn(ana, 'tracker');
-        const mine = pgWorkspaceStorage(test.db, ana);
+        const mine = storageOf(ana);
         await mine.instances(ana).write(app, {}, { route: { screen: 'edit' } });
         await mine.instances(ben).writeData(app, 'notes', { model: 'note', records: { a: { text: 'one' } } });
         await mine.fileStore.save(
@@ -203,14 +223,14 @@ describe('moveAppToOrg', () => {
         const link = await new Grants(test.db).create(ana, { id: app, name: 'tracker' }, 'use', ana);
 
         // Act
-        const moved = await moveAppToOrg(test.db, stateOf(), { userId: ana, appId: app, orgId: org.id, functions: [] });
+        const moved = await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
 
         // Assert
-        const theirs = pgWorkspaceStorage(test.db, org.workspaceId);
+        const theirs = storageOf(org.workspaceId);
         expect(moved).toMatchObject({ appId: app, name: 'tracker-2', missingFunctions: [] });
-        expect(await mine.parts.findById('apps', app)).toBeUndefined();
-        expect(await mine.parts.findByName('themes', 'brand')).toBeDefined();
-        expect((await theirs.parts.findById('apps', app))?.name).toBe('tracker-2');
+        expect(await (await partsOf(ana)).findById('apps', app)).toBeUndefined();
+        expect(await (await partsOf(ana)).findByName('themes', 'brand')).toBeDefined();
+        expect((await (await partsOf(org.workspaceId)).findById('apps', app))?.name).toBe('tracker-2');
         expect((await theirs.instances(ana).get(app)).value).toEqual({ route: { screen: 'edit' } });
         expect((await theirs.instances(ben).getData(app, 'notes')).value?.records).toEqual({ a: { text: 'one' } });
         expect(new TextDecoder().decode(await theirs.fileStore.read(app, 'f0000000-0000-4000-8000-000000000001'))).toBe('hi');
@@ -225,12 +245,12 @@ describe('moveAppToOrg', () => {
         const org = await orgs.create(ben, { name: 'Acme', slug: 'acme' });
         await orgs.accept((await orgs.invite(ben, org.id, { email: 'ana@acme.test', role: 'builder' })).token, ana);
         const logic = { computes: { tax: { inputs: {}, run: '$.functions.host.tax', outputs: {} } }, effects: { fetch: { request: '$.runtime.request', run: '$.functions.host.http', status: '$.runtime.status' } } };
-        const created = await pgWorkspaceStorage(test.db, ana).parts.create({ kind: 'apps', name: 'shop', body: { home: 'home', screens: { home: { root: { component: 'column' } } }, logic } as never });
+        const created = await (await partsOf(ana)).create({ kind: 'apps', name: 'shop', body: { home: 'home', screens: { home: { root: { component: 'column' } } }, logic } as never });
         if (created.kind !== 'created') throw new Error(created.kind);
         const http = { id: '00000000-0000-4000-8000-000000000001', path: '$.functions.host.http', kind: 'effect', runs: ['server'], summary: 'HTTP', inputs: {}, outputs: {} } as const;
 
         // Act
-        const moved = await moveAppToOrg(test.db, stateOf(), { userId: ana, appId: created.part.id, orgId: org.id, functions: [http] });
+        const moved = await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: created.part.id, orgId: org.id, functions: [http] });
 
         // Assert
         expect(moved.missingFunctions).toEqual(['$.functions.host.tax']);
@@ -245,10 +265,10 @@ describe('moveAppToOrg', () => {
         const app = await appIn(ana, 'diary');
 
         // Act
-        const refused = await status(moveAppToOrg(test.db, stateOf(), { userId: ana, appId: app, orgId: org.id, functions: [] }));
+        const refused = await status(moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] }));
 
         // Assert
         expect(refused).toBe(403);
-        expect(await pgWorkspaceStorage(test.db, ana).parts.findById('apps', app)).toBeDefined();
+        expect(await (await partsOf(ana)).findById('apps', app)).toBeDefined();
     });
 });
