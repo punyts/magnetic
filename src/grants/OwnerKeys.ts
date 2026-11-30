@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { generateGrantKey, readGrant } from '@punyts/state-sync/authority';
 import type { GrantKey } from '@punyts/state-sync/authority';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { SecretBox } from '../auth/secrets.js';
 
 /** A key that signs: its id and its private part (PKCS#8 DER, base64url) */

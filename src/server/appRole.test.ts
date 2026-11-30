@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
-import { createDatabase, grantAppRole } from '@punyts/stateui-pg';
-import type { Database } from '@punyts/stateui-pg';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import { createDatabase, grantAppRole } from '@punyts/statenet-pg';
+import type { Database } from '@punyts/statenet-pg';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';

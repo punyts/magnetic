@@ -1,5 +1,5 @@
 import { report } from '@punyts/core';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { atLeast, audit, MAGNETIC, OrgError } from './Orgs.js';
 import type { OrgRole } from './Orgs.js';
 
@@ -27,14 +27,18 @@ export interface OrgPolicy {
     readonly retentionDays?: number;
     /** Dollars the agent may spend in the org's apps per UTC month; absent for no org limit (each person's own still holds) */
     readonly monthlyBudget?: number;
+    /** Whether people's devices may take write tokens over the org's state (docs/design/statenet-write-token.md); default on */
+    readonly deviceTokens: boolean;
+    /** The most hours a token taken for offline use lasts, 1 to 24; absent for the server's 24 */
+    readonly tokenOfflineHours?: number;
 }
 
-export const DEFAULT_POLICY: OrgPolicy = { personalWorkspaces: true, externalLinks: false, autoJoin: false, requireSso: false, grantsInOrg: false, connections: true, agentWeb: true };
+export const DEFAULT_POLICY: OrgPolicy = { personalWorkspaces: true, externalLinks: false, autoJoin: false, requireSso: false, grantsInOrg: false, connections: true, agentWeb: true, deviceTokens: true };
 
 /** A change of policies: a value to set, or `null` to go back to the default */
 export type PolicyChange = { -readonly [K in keyof OrgPolicy]?: OrgPolicy[K] | null };
 
-const SWITCHES = ['personalWorkspaces', 'externalLinks', 'autoJoin', 'requireSso', 'grantsInOrg', 'connections', 'agentWeb'] as const;
+const SWITCHES = ['personalWorkspaces', 'externalLinks', 'autoJoin', 'requireSso', 'grantsInOrg', 'connections', 'agentWeb', 'deviceTokens'] as const;
 
 /** The most host names in `agentWebDomains`: the API's domain lists grow every web request */
 export const MAX_WEB_DOMAINS = 50;
@@ -69,6 +73,7 @@ function policyOf(stored: unknown, orgId: string): OrgPolicy {
     }
     if (typeof record['retentionDays'] === 'number') policy.retentionDays = record['retentionDays'];
     if (typeof record['monthlyBudget'] === 'number') policy.monthlyBudget = record['monthlyBudget'];
+    if (typeof record['tokenOfflineHours'] === 'number') policy.tokenOfflineHours = record['tokenOfflineHours'];
     return policy;
 }
 
@@ -76,7 +81,8 @@ function policyOf(stored: unknown, orgId: string): OrgPolicy {
  * Each org's policies (`org_policy`). Admins change them, except `requireSso`, which only owners change as they manage
  * the org's sign-in. Every change is written to the audit log. The policies are enforced where they apply: sign-in
  * (`requireSso`, `autoJoin`), share links (`externalLinks`), making apps (`personalWorkspaces`), calls to outside APIs (`connections`), agent turns
- * (`agentModels`, `monthlyBudget`, `agentWeb`, `agentWebDomains`) and the retention sweep (`retentionDays`)
+ * (`agentModels`, `monthlyBudget`, `agentWeb`, `agentWebDomains`), the retention sweep (`retentionDays`) and write tokens
+ * (`deviceTokens`, `tokenOfflineHours`)
  */
 export class OrgPolicies {
     constructor(
@@ -139,6 +145,8 @@ export class OrgPolicies {
                 if (value !== null && (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 3650)) throw new OrgError(400, 'Keep data for 1 to 3650 days, or leave it unset to keep it.');
             } else if (name === 'monthlyBudget') {
                 if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1_000_000)) throw new OrgError(400, 'A monthly budget is 0 to 1,000,000 dollars, or unset for none.');
+            } else if (name === 'tokenOfflineHours') {
+                if (value !== null && (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 24)) throw new OrgError(400, 'An offline write token lasts 1 to 24 hours, or unset for 24.');
             } else throw new OrgError(400, `There is no policy ${name}.`);
             out[name] = value;
         }

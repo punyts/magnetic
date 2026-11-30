@@ -1,5 +1,5 @@
 import type { Services } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { StateGrants } from '../grants/StateGrants.js';
 import { datasetOf } from '../grants/StateGrants.js';
 import { principalsOf } from '../server/dataRoutes.js';

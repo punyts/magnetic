@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { copyAppParts } from '@punyts/stateui-mcp';
 import type { CreateUiPartInput, Services, UiPart, UiToolDefinition } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { LANGUAGES } from '../prefs/Preferences.js';
 import { localeOperations } from '../stateui/localize.js';
 import { run } from '../stateui/run.js';

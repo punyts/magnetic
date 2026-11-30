@@ -1,5 +1,5 @@
-import { PgStateStore } from '@punyts/stateui-pg';
-import type { Database } from '@punyts/stateui-pg';
+import { PgStateStore } from '@punyts/statenet-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { Permissions } from '../permissions/Permissions.js';
 import { audit, OrgError } from './Orgs.js';
 import type { Orgs } from './Orgs.js';

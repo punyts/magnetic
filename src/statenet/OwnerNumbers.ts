@@ -1,5 +1,5 @@
 import type { OwnerNames } from '@punyts/stateui-mcp';
-import type { Queryable } from '@punyts/stateui-pg';
+import type { Queryable } from '@punyts/statenet-pg';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NUMBER = /^[0-9]+$/;

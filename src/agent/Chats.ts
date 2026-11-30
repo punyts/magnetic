@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 
 /** One tool call of an agent turn, as the activity drawer lists it */
 export interface ToolLine {

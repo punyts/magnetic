@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { Accounts } from './Accounts.js';
 import { AgentTokens, isLoopbackRedirect } from './AgentTokens.js';

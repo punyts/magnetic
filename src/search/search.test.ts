@@ -7,8 +7,8 @@ import { Chats } from '../agent/Chats.js';
 import { Search } from './Search.js';
 import { similarTool } from './similar.js';
 import type { RecordSimilarity } from '@punyts/stateui-pg';
-import type { Database } from '@punyts/stateui-pg';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { Database } from '@punyts/statenet-pg';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
 
 const databases: TestDatabase[] = [];

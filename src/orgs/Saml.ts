@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { SamlProvider } from '../auth/SamlSignIn.js';
 import { fetchIdpMetadata, isProviderUrl, MAX_METADATA_BYTES, MetadataError, parseIdpMetadata } from '../auth/samlMetadata.js';
 import type { IdpMetadata } from '../auth/samlMetadata.js';

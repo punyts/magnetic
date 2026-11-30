@@ -1,6 +1,6 @@
 import { userStateAddress } from '@punyts/stateui-mcp';
-import { PgStateStore } from '@punyts/stateui-pg';
-import type { Database } from '@punyts/stateui-pg';
+import { PgStateStore } from '@punyts/statenet-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { orgSubject } from '../grants/StateGrants.js';
 import type { OwnerNumbers } from '../statenet/OwnerNumbers.js';
 import type { StateGrants } from '../grants/StateGrants.js';

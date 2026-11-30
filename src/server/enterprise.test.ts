@@ -6,7 +6,7 @@ import { SSO_REQUIRED } from '../orgs/SignInRules.js';
 import { startMockOidcProvider } from '../testing/mockOidcProvider.js';
 import type { MockOidcProvider } from '../testing/mockOidcProvider.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { NO_PERSONAL_APPS, ORG_BUDGET_SPENT, startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
 
@@ -145,7 +145,7 @@ describe('Enterprise controls', () => {
         expect(ssoByAdmin.status).toBe(403);
         expect(badModel.status).toBe(400);
         expect(badPolicy.status).toBe(400);
-        expect(await cleared.json()).toEqual({ personalWorkspaces: true, externalLinks: false, autoJoin: false, requireSso: false, grantsInOrg: false, connections: true, agentWeb: true });
+        expect(await cleared.json()).toEqual({ personalWorkspaces: true, externalLinks: false, autoJoin: false, requireSso: false, grantsInOrg: false, connections: true, agentWeb: true, deviceTokens: true });
         expect((await magnetic.orgs.auditLog(aliceId, orgId)).filter((event) => event['action'] === 'policy.changed')).toHaveLength(2);
     });
 

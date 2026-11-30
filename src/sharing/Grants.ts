@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { appPattern, linkSubject, ownerSubject, PERMISSION_COLUMNS, permissionOf, Permissions, type PermissionRow } from '../permissions/Permissions.js';
 
 /**

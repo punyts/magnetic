@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Mailer } from '../mail/Mailer.js';
 import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { User } from '../accounts/Accounts.js';
 import { AppAccess, isAppPermission, moveAppToOrg } from '../orgs/AppAccess.js';
 import type { AppInstances } from '../orgs/Instances.js';

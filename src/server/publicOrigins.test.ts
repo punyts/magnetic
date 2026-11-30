@@ -1,7 +1,7 @@
 import { request } from 'node:http';
 import { APP_PAGE_CSP } from '@punyts/stateui-mcp';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';

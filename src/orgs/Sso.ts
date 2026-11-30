@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { SecretBox } from '../auth/secrets.js';
 import type { OidcProvider } from '../auth/OidcSignIn.js';
 import { audit, OrgError } from './Orgs.js';

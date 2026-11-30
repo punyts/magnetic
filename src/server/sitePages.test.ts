@@ -1,5 +1,5 @@
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SIGN_IN } from '../pages/PageApps.js';
 import { contractGaps } from '../pages/PageSpec.js';

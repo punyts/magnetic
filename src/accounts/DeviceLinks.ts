@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 
 /** How long a sign-in link for another device lasts */
 export const DEVICE_LINK_MINUTES = 10;

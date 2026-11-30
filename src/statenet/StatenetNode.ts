@@ -5,8 +5,10 @@ import type { Authority, NamespaceHost } from '@punyts/state-sync/authority';
 import { issueNodeCertificate, MESH_PROTOCOL, renewNodeCertificate, startOwnerMesh } from '@punyts/statenet';
 import type { DirectoryView, KeyPair, NodeRole, OwnerMesh } from '@punyts/statenet';
 import type { InstancePlacement, PartKind, Services } from '@punyts/stateui-mcp';
-import { listenToPartChanges, PgDirectory, PgOwnershipStore } from '@punyts/stateui-pg';
-import type { Database, PartChanges } from '@punyts/stateui-pg';
+import { listenToPartChanges } from '@punyts/stateui-pg';
+import { PgDirectory, PgOwnershipStore } from '@punyts/statenet-pg';
+import type { PartChanges } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { SecretBox } from '../auth/secrets.js';
 import { databaseExclusive } from '../storage/exclusive.js';
 import type { Exclusive } from '../storage/exclusive.js';
@@ -35,6 +37,8 @@ export interface StatenetOptions {
     readonly leaseMs?: number;
     /** How often the server heartbeats and reads the directory again; 2 seconds by default */
     readonly heartbeatMs?: number;
+    /** The port devices take write tokens on (docs/design/statenet-write-token.md), on the server's host; 0 or none for any free one */
+    readonly tokenPort?: number;
 }
 
 /** The lock that making the authority's key is under */
@@ -100,6 +104,8 @@ export interface StatenetWorkspaces {
 
 export interface StatenetNode {
     readonly nodeId: string;
+    /** The node's own keys: its certificate's, and the write tokens' it signs */
+    readonly keys: KeyPair;
     readonly mesh: OwnerMesh;
     /** What each workspace's services place their instances with */
     readonly placement: InstancePlacement;
@@ -275,6 +281,7 @@ export async function startStatenetNode(db: Database, box: SecretBox, workspaces
     let stopped = false;
     return {
         nodeId,
+        keys,
         mesh: running,
         placement,
         announceAs: nodeId,

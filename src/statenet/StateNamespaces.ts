@@ -3,7 +3,7 @@ import { createAggregateStorage } from '@punyts/statenet';
 import type { AggregateLink } from '@punyts/statenet';
 import type { InstanceNamespaceStore } from '@punyts/stateui-mcp';
 import { pgInstanceNamespaces } from '@punyts/stateui-pg';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 import { msSince } from '../server/reporting.js';
 
 /** A load, save or removal of a namespace under `magnetic.statenet`: its address, revision and counts, never its state */
@@ -58,7 +58,7 @@ export class NamespaceWorkspaces {
 }
 
 /**
- * The aggregate's storage (docs/design/statenet-network.md, S11a and S11): stateui-pg's stored namespaces, each in the
+ * The aggregate's storage (docs/design/statenet-network.md, S11a and S11): statenet-pg's stored namespaces, each in the
  * workspace `statenet_namespace` names at the time of the call, with the embeddings of changed records queued in the
  * save's transaction when search is on
  */

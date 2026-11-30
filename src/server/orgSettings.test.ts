@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
 
 const noBrowser: PreviewBrowser = {
@@ -294,7 +294,7 @@ describe('The org settings pages', () => {
         // On until an admin unticks it: the admin's form above left it unticked
         expect(ownerPage).toMatch(/name="connections" value="on" checked>/);
         expect(byAdmin.status).toBe(303);
-        expect(await magnetic.policies.get(orgId)).toEqual({ personalWorkspaces: true, externalLinks: true, autoJoin: false, requireSso: true, grantsInOrg: false, connections: false, agentWeb: false, agentModels: ['claude-haiku-5-5'], retentionDays: 90 });
+        expect(await magnetic.policies.get(orgId)).toEqual({ personalWorkspaces: true, externalLinks: true, autoJoin: false, requireSso: true, grantsInOrg: false, connections: false, agentWeb: false, deviceTokens: true, agentModels: ['claude-haiku-5-5'], retentionDays: 90 });
         expect(domain.status).toBe(303);
         expect(domainByAdmin.status).toBe(403);
         expect(notThere.status).toBe(409);

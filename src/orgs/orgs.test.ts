@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAggregate } from '@punyts/statenet';
 import { pgWorkspaceStorage } from '@punyts/stateui-pg';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { Accounts } from '../accounts/Accounts.js';
 import { Chats } from '../agent/Chats.js';
 import { Grants } from '../sharing/Grants.js';

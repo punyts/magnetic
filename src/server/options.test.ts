@@ -154,6 +154,9 @@ describe('parseOptions', () => {
         expect(parseOptions([], secret).statenet).toBeUndefined();
         expect(parseOptions(['--mesh-port', '4310', '--mesh-url', 'ws://magnetic-2:4310', '--node-id', 'magnetic-2'], { ...secret, MAGNETIC_MESH_HOST: '0.0.0.0', MAGNETIC_NODE_ID: 'other' }).statenet).toEqual({ meshPort: 4310, meshHost: '0.0.0.0', meshUrl: 'ws://magnetic-2:4310', nodeId: 'magnetic-2' });
         expect(parseOptions(['--mesh-port', '4310'], {}).statenet).toEqual({ meshPort: 4310 });
+        expect(parseOptions(['--mesh-port', '4310', '--token-port', '4311'], {}).statenet).toEqual({ meshPort: 4310, tokenPort: 4311 });
+        expect(parseOptions(['--mesh-port', '4310'], { MAGNETIC_TOKEN_PORT: '4312' }).statenet).toEqual({ meshPort: 4310, tokenPort: 4312 });
+        expect(() => parseOptions(['--token-port', '4311'], {})).toThrow('needs --mesh-port');
         expect(() => parseOptions(['--mesh-port', '4310', '--mesh-url', 'http://x'], secret)).toThrow('Invalid mesh URL');
         expect(parseOptions(['relay-certificate', '--node-id', 'relay-1', '--out', 'certs'], secret)).toMatchObject({ command: 'relay-certificate', nodeId: 'relay-1', out: 'certs' });
     });

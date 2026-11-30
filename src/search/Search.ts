@@ -1,6 +1,7 @@
 import type { UiToolDefinition } from '@punyts/stateui-mcp';
 import { PART_SOURCE, partSource, PERSON_RECORD_SOURCE, personRecordSource, RECORD_SOURCE, recordSource } from '@punyts/stateui-pg';
-import type { Database, EmbeddingIndex, EmbeddingSource } from '@punyts/stateui-pg';
+import type { EmbeddingIndex, EmbeddingSource } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { CHAT_SOURCE } from '../agent/Chats.js';
 import type { AppAccess } from '../orgs/AppAccess.js';
 

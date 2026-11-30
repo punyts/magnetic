@@ -1,7 +1,7 @@
 import type { GrantKey } from '@punyts/state-sync/authority';
 import type { DirectoryView } from '@punyts/statenet';
-import { PgDirectory } from '@punyts/stateui-pg';
-import type { Database } from '@punyts/stateui-pg';
+import { PgDirectory } from '@punyts/statenet-pg';
+import type { Database } from '@punyts/statenet-pg';
 
 /** The owner of the owner_key row that signs node certificates */
 export const STATENET_AUTHORITY = 'statenet';

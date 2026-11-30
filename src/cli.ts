@@ -13,7 +13,8 @@ import { HELP_TEXT, parseOptions, UsageError } from './server/options.js';
 import { listenToLibraries } from './server/reporting.js';
 import { linkedInProvider } from './auth/OidcSignIn.js';
 import { startMagnetic } from './server/startMagnetic.js';
-import { assertMigrated, createDatabase, EmbeddingIndex, grantAggregateRole, grantAppRole, hashEmbedder, localEmbedder, migrate, PART_SOURCE, queueAllRecords } from '@punyts/stateui-pg';
+import { EmbeddingIndex, grantAggregateEmbeddings, hashEmbedder, localEmbedder, PART_SOURCE, queueAllRecords } from '@punyts/stateui-pg';
+import { assertMigrated, createDatabase, grantAggregateRole, grantAppRole, migrate } from '@punyts/statenet-pg';
 import type { Embedder } from '@punyts/stateui-pg';
 import { CHAT_SOURCE } from './agent/Chats.js';
 import { EMBEDDING_SOURCES } from './search/Search.js';
@@ -96,6 +97,7 @@ async function main(): Promise<void> {
             }
             if (options.aggregateRole !== undefined) {
                 await grantAggregateRole(database, options.aggregateRole, AGGREGATE_READS);
+                await grantAggregateEmbeddings(database, options.aggregateRole);
                 process.stdout.write(`magnetic: ${options.aggregateRole} may write people's state\n`);
             }
             // The search index of the configured model is the owner's to make; the servers may not own the table

@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 
 /**
  * What Magnetic last made of each of its own apps in a workspace (`workspace_stamp`): Your apps, the editor and the

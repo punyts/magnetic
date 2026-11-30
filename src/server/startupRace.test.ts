@@ -1,7 +1,7 @@
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
-import { createDatabase } from '@punyts/stateui-pg';
-import type { Database } from '@punyts/stateui-pg';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import { createDatabase } from '@punyts/statenet-pg';
+import type { Database } from '@punyts/statenet-pg';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { databaseExclusive } from '../storage/exclusive.js';
 import { magneticTestDatabase } from '../testing/testDb.js';

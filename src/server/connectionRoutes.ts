@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { User } from '../accounts/Accounts.js';
 import type { Connection, ConnectionAuth, Connections, Endpoint, Method } from '../connections/Connections.js';
 import { METHODS } from '../connections/Connections.js';

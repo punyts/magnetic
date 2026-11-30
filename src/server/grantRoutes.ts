@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { GrantRight } from '@punyts/state-sync/authority';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { User } from '../accounts/Accounts.js';
 import type { OwnerKeys } from '../grants/OwnerKeys.js';
 import { subjectName, type StateGrants } from '../grants/StateGrants.js';

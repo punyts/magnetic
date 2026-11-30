@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 
 /** A person on the statenet: the owner of their apps and state. Sign-in identities point at one */
 export interface User {

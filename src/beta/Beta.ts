@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 import { audit } from '../orgs/Orgs.js';
 import type { OrgRole } from '../orgs/Orgs.js';
 

@@ -1,7 +1,7 @@
 import { createStateUiTools } from '@punyts/stateui-mcp';
 import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/stateui-pg';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { Database } from '@punyts/statenet-pg';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EDITOR } from '../editor/EditorApp.js';
 import { HOME } from '../home/HomeApp.js';

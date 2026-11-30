@@ -1,5 +1,5 @@
 import { report } from '@punyts/core';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { msSince } from '../server/reporting.js';
 
 /**

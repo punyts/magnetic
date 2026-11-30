@@ -11,8 +11,8 @@ import { Chats } from '../agent/Chats.js';
 import type { ChatEntry } from '../agent/Chats.js';
 import { appNameOf, startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
-import type { Database } from '@punyts/stateui-pg';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { Database } from '@punyts/statenet-pg';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
 const databases: TestDatabase[] = [];
 /** A database of its own for each server a test starts, dropped after the file */

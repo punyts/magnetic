@@ -1,6 +1,6 @@
 import { copyAppParts } from '@punyts/stateui-mcp';
 import { PgPartRepository, txWorkspaceDb } from '@punyts/stateui-pg';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 import type { FunctionEntry } from '@punyts/stateui-app/core';
 import { atLeast, audit, OrgError } from './Orgs.js';
 import type { OrgRole } from './Orgs.js';

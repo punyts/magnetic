@@ -8,7 +8,7 @@
 import { createServer } from 'node:http';
 import { report, setCategories } from '@punyts/core';
 import { configureFileLogger, startFileLogger, stopFileLogger } from '@punyts/core/logging/FileLogger.js';
-import { createTestDatabase } from '@punyts/stateui-pg/testing';
+import { createTestDatabase } from '@punyts/statenet-pg/testing';
 import { createStateUiTools } from '@punyts/stateui-mcp';
 import { generateKeyPair, startRelayNode } from '@punyts/statenet';
 import { MockAgentModel, signatureOf, startMagnetic, startMockOidcProvider } from '../dist/index.js';

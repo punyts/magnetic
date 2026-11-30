@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Services } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { User } from '../accounts/Accounts.js';
 import type { StateGrants } from '../grants/StateGrants.js';
 import { datasetAddress, datasetOf } from '../grants/StateGrants.js';

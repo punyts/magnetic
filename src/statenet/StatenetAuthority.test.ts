@@ -1,4 +1,4 @@
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SecretBox } from '../auth/secrets.js';
 import { magneticTestDatabase } from '../testing/testDb.js';

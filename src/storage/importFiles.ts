@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { PART_KINDS } from '@punyts/stateui-mcp';
 import { txInstances, txSeedDataset } from '@punyts/stateui-pg';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 
 /** What an import wrote, for the command's report */
 export interface ImportReport {

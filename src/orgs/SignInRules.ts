@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { domainOf } from './Domains.js';
 import type { OrgDomains } from './Domains.js';
 import { audit } from './Orgs.js';

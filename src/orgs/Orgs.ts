@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { isUniqueViolation } from '@punyts/stateui-pg';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import { isUniqueViolation } from '@punyts/statenet-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 import { membersSubject, ownerSubject, Permissions } from '../permissions/Permissions.js';
 
 export const ORG_ROLES = ['owner', 'admin', 'builder', 'member'] as const;

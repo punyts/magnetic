@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { appPattern, Permissions } from '../permissions/Permissions.js';
 
 /** What a person said to an app shared with them; an app with no answer waits */

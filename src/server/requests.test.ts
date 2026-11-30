@@ -2,7 +2,7 @@ import { testWire } from '../testing/syncWire.js';
 import { readGrant } from '@punyts/state-sync/authority';
 import { createStateUiTools } from '@punyts/stateui-mcp';
 import type { PreviewBrowser, Services, UiToolDefinition } from '@punyts/stateui-mcp';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { StateGrants } from '../grants/StateGrants.js';
 import { PendingRequests } from '../requests/PendingRequests.js';

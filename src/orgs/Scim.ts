@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { isUniqueViolation } from '@punyts/stateui-pg';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import { isUniqueViolation } from '@punyts/statenet-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 import type { FilterTerm } from '../scim/filter.js';
 import { ScimError } from '../scim/schemas.js';
 import type { ScimGroupInput, ScimGroupRow, ScimUserInput, ScimUserRow } from '../scim/schemas.js';

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { Accounts } from '../accounts/Accounts.js';
 import { Orgs } from '../orgs/Orgs.js';
 import { magneticTestDatabase } from '../testing/testDb.js';

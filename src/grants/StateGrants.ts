@@ -1,6 +1,6 @@
 import { addressPath, checkAccess, MAX_REQUEST_MS, ownerOfAddress, readGrant, signGrant } from '@punyts/state-sync/authority';
 import type { Access, GrantContext, GrantRight } from '@punyts/state-sync/authority';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { membersSubject, ownerSubject, PermissionError, Permissions, type Permission } from '../permissions/Permissions.js';
 import { audit, OrgError } from '../orgs/Orgs.js';
 import type { OrgPolicies } from '../orgs/Policies.js';

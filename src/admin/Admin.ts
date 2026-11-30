@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { FeedbackKind } from '../feedback/Feedback.js';
 
 /** Who may open the admin pages: people whose verified email is in the list (`MAGNETIC_ADMIN_EMAILS`) */

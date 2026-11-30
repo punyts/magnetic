@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 
 /** How long the person has to allow an agent, and the agent to trade its code, after the ask */
 export const AGENT_ASK_MINUTES = 10;

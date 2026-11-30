@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { patternContains, patternCovers, type PathPattern } from '@punyts/state';
 import { grantPattern } from '@punyts/state-sync/authority';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 import { ORG_ROLES, type OrgRole } from '../orgs/Orgs.js';
 
 export const RIGHTS = ['read', 'request', 'write', 'share'] as const;

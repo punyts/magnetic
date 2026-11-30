@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Database, Queryable } from '@punyts/stateui-pg';
+import type { Database, Queryable } from '@punyts/statenet-pg';
 import { BETA_ORG_NAME, betaTaken } from '../beta/Beta.js';
 import { Orgs } from '../orgs/Orgs.js';
 import { OrgPolicies } from '../orgs/Policies.js';

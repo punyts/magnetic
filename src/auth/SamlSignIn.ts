@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { SAML, ValidateInResponseTo } from '@node-saml/node-saml';
 import type { CacheProvider, Profile as SamlProfile } from '@node-saml/node-saml';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { Profile } from '../accounts/Accounts.js';
 import { safeNext, SignInError } from './OidcSignIn.js';
 import type { IdpMetadata } from './samlMetadata.js';

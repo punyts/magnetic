@@ -1,5 +1,5 @@
 import { report } from '@punyts/core';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { betaPlaceOf, betaTaken } from '../beta/Beta.js';
 
 /** The tokens of one sampling of a request: the request itself, or one entry of its `usage.iterations` */

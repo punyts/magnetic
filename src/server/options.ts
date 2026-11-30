@@ -80,7 +80,7 @@ export interface CliOptions {
     /** Dollars for the whole server per UTC month */
     monthlyBudget: number;
     /** This server as one of several on the database, a node of the statenet: set by `--mesh-port` */
-    statenet: { meshPort: number; meshHost?: string; meshUrl?: string; nodeId?: string; region?: string; group?: string; relays?: string[] } | undefined;
+    statenet: { meshPort: number; meshHost?: string; meshUrl?: string; nodeId?: string; region?: string; group?: string; relays?: string[]; tokenPort?: number } | undefined;
     /** For migrate: the role the aggregate connects as, which alone writes the state tables (docs/design/statenet-network.md, S11) */
     aggregateRole: string | undefined;
     /** For relay-certificate: the relay's node id, and the folder its key and certificate are written to */
@@ -218,6 +218,7 @@ Several servers on one database (each a node of the statenet; all with one MAGNE
   --mesh-port <number>   Run as one of several servers, linking to the others and to relays on this port
                          (env MAGNETIC_MESH_PORT; 0 for any free port). Without it the server runs alone
   --mesh-host <address>  Address the mesh binds (env MAGNETIC_MESH_HOST, default --host)
+  --token-port <number>  The port devices take write tokens on, on --host (env MAGNETIC_TOKEN_PORT; default any free port)
   --mesh-url <url>       The URL the other servers and relays reach this one's mesh at, such as ws://magnetic-2:4310
                          (env MAGNETIC_MESH_URL, default the address it listens on); for relay-certificate, the
                          relay's, written into its certificate and listed in the directory
@@ -423,6 +424,7 @@ export function parseOptions(argv: readonly string[], env: Readonly<Record<strin
     let help = false;
     let meshPort = env['MAGNETIC_MESH_PORT'] !== undefined && env['MAGNETIC_MESH_PORT'] !== '' ? parsePort(env['MAGNETIC_MESH_PORT']) : undefined;
     let meshHost = env['MAGNETIC_MESH_HOST'] || undefined;
+    let tokenPort = env['MAGNETIC_TOKEN_PORT'] !== undefined && env['MAGNETIC_TOKEN_PORT'] !== '' ? parsePort(env['MAGNETIC_TOKEN_PORT']) : undefined;
     let meshUrl = env['MAGNETIC_MESH_URL'] || undefined;
     let nodeId = env['MAGNETIC_NODE_ID'] || undefined;
     let region = env['MAGNETIC_REGION'] || undefined;
@@ -553,6 +555,9 @@ export function parseOptions(argv: readonly string[], env: Readonly<Record<strin
             case '--mesh-host':
                 meshHost = value();
                 break;
+            case '--token-port':
+                tokenPort = parsePort(value());
+                break;
             case '--mesh-url':
                 meshUrl = value();
                 break;
@@ -593,6 +598,7 @@ export function parseOptions(argv: readonly string[], env: Readonly<Record<strin
     if (meshUrl !== undefined && !/^wss?:\/\/[^/]+/.test(meshUrl)) throw new UsageError(`Invalid mesh URL: ${meshUrl} (ws:// or wss://, such as ws://magnetic-2:4310)`);
     if (nodeId !== undefined && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(nodeId)) throw new UsageError(`Invalid node id: ${nodeId} (letters, digits, '.', '_' and '-')`);
     if (relays !== undefined && meshPort === undefined) throw new UsageError('Linking up to relays (--relays) needs --mesh-port');
+    if (tokenPort !== undefined && meshPort === undefined) throw new UsageError('Serving write tokens (--token-port) needs --mesh-port');
     if (group !== undefined && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(group)) throw new UsageError(`Invalid group: ${group} (letters, digits, '.', '_' and '-')`);
     if (command === 'aggregate' && meshPort === undefined) throw new UsageError('The aggregate needs --mesh-port');
     if (aggregateRole !== undefined && appRole === undefined) throw new UsageError('--aggregate-role takes the writing of state from the app role: give --app-role too');
@@ -612,6 +618,6 @@ export function parseOptions(argv: readonly string[], env: Readonly<Record<strin
     }
     const network = networkHost === undefined ? undefined : { host: networkHost, ...(tlsCert !== undefined && { tlsCert }), ...(tlsKey !== undefined && { tlsKey }) };
     const relay = { ...(region !== undefined && { region }), ...(group !== undefined && { group }), ...(meshUrl !== undefined && { endpoint: meshUrl }) };
-    const statenet = meshPort === undefined ? undefined : { meshPort, ...(meshHost !== undefined && { meshHost }), ...(meshUrl !== undefined && { meshUrl }), ...(nodeId !== undefined && { nodeId }), ...(region !== undefined && { region }), ...(group !== undefined && { group }), ...(relays !== undefined && { relays }) };
+    const statenet = meshPort === undefined ? undefined : { meshPort, ...(meshHost !== undefined && { meshHost }), ...(meshUrl !== undefined && { meshUrl }), ...(nodeId !== undefined && { nodeId }), ...(region !== undefined && { region }), ...(group !== undefined && { group }), ...(relays !== undefined && { relays }), ...(tokenPort !== undefined && { tokenPort }) };
     return { command, databaseUrl, migrate, appRole, aggregateRole, embedding, modelCache, dataDir, host, network, port, runtimePort, devUsers: flagUsers ?? envUsers, starter, agentBrowser, seed, runtimeDir, publicOrigin, runtimeOrigin, privacy, linkedIn, secretKey, mail, mockProvider, mockAgent, model, models, effort, agentWeb, dailyBudget, userAllowance, allowanceUsers, betaOrg, betaBudget, internalOrg, internalBudget, admins, stripe, topUps, monthlyBudget, statenet, nodeId, out, relay, report, help };
 }

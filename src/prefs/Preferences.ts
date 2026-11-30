@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 
 /** The languages Magnetic speaks; the first is the fallback */
 export const LANGUAGES = ['en', 'de', 'fr', 'es'] as const;

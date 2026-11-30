@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import type { SecretBox } from '../auth/secrets.js';
 import { CallRefused, checkUrl } from './guard.js';
 import type { GuardOptions } from './guard.js';

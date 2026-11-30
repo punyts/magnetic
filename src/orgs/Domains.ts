@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { resolveTxt } from 'node:dns/promises';
-import { isUniqueViolation } from '@punyts/stateui-pg';
-import type { Database } from '@punyts/stateui-pg';
+import { isUniqueViolation } from '@punyts/statenet-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { audit, OrgError } from './Orgs.js';
 import type { Orgs } from './Orgs.js';
 

@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 
 /** The views of the editor whose place is kept per person */
 export const KEPT_VIEWS = ['statenet', 'screens'] as const;

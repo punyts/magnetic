@@ -5,7 +5,7 @@ import { createAggregate } from '@punyts/statenet';
 import { isReported, report } from '@punyts/core';
 import type { Report } from '@punyts/core';
 import { msSince, routeOf } from './reporting.js';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { Stamps } from '../storage/Stamps.js';
 import { Accounts } from '../accounts/Accounts.js';
 import { ClaudeModel } from '../agent/AgentModel.js';
@@ -119,10 +119,13 @@ import { SecretBox } from '../auth/secrets.js';
 import { startStatenetNode } from '../statenet/StatenetNode.js';
 import { aggregateStorage, NamespaceWorkspaces, StateWriter } from '../statenet/StateNamespaces.js';
 import type { StatenetNode, StatenetOptions } from '../statenet/StatenetNode.js';
+import { startWriteTokenHost } from '../statenet/WriteTokenHost.js';
+import type { WriteTokenHost } from '../statenet/WriteTokenHost.js';
 import { CUSTOM_PROVIDER } from '../auth/OidcSignIn.js';
 import { createOrgApp, orgRoutes } from './orgRoutes.js';
 import { orgSettingsRoutes } from './orgSettingsRoutes.js';
-import { assertMigrated, CatalogEmbeddings, EmbeddingIndex, pgWorkspaceStorage, RecordSimilarity } from '@punyts/stateui-pg';
+import { CatalogEmbeddings, EmbeddingIndex, pgWorkspaceStorage, RecordSimilarity } from '@punyts/stateui-pg';
+import { assertMigrated } from '@punyts/statenet-pg';
 import type { Embedder } from '@punyts/stateui-pg';
 import { CHAT_SOURCE } from '../agent/Chats.js';
 import { EMBEDDING_SOURCES, Search } from '../search/Search.js';
@@ -367,6 +370,8 @@ export interface RunningMagnetic {
     readonly homes: HomeApps;
     /** This server's node of the statenet, when it runs as one of several (`statenet`) */
     readonly statenet?: StatenetNode;
+    /** The write tokens this server's node serves to devices, when it runs as one of several (`statenet`) */
+    readonly writeTokens?: WriteTokenHost;
     /** Closes the server, the workspaces and their browsers. Safe to call twice */
     stop(): Promise<void>;
 }
@@ -623,6 +628,32 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         statenet?.mesh.uplink ??
         createAggregate(aggregateStorage(db, { embedRecords: index !== undefined }));
     const stateWriter = new StateWriter(db, namespaceWorkspaces, aggregateLink, statenet?.nodeId);
+    /**
+     * The node's write tokens (docs/design/statenet-write-token.md): a device of a signed-in person takes the authority
+     * of a path it may write, on a socket of the server's own pages, and gives it back as one batch to the aggregate.
+     * An org's policy may keep devices from taking them, or shorten the offline lease
+     */
+    const writeTokens =
+        statenet === undefined
+            ? undefined
+            : await startWriteTokenHost(statenet, {
+                  aggregate: aggregateLink,
+                  ...(stateGrants !== undefined && { context: () => stateGrants.accessContext() }),
+                  policy: async (owner) => {
+                      const workspaceId = await owners.idOfName(owner);
+                      const org = await orgs.byWorkspace(workspaceId).catch(() => undefined);
+                      if (org === undefined) return undefined;
+                      const policy = await policies.get(org.id);
+                      return { devices: policy.deviceTokens, ...(policy.tokenOfflineHours !== undefined && { offlineMs: policy.tokenOfflineHours * 3_600_000 }) };
+                  },
+                  subjectOf: async (request) => {
+                      const who = await signedIn(request);
+                      return who === undefined ? undefined : owners.nameOf(who.user.id);
+                  },
+                  origin: (from) => from !== undefined && (from === origin || from === publicOrigin || from === networkOrigin),
+                  host: options.host,
+                  port: options.statenet?.tokenPort ?? 0
+              });
     const agentBrowser = options.agentBrowser === true;
     /** The sessions of the agent's headless browser, one per workspace, in this server's memory only */
     const agentSessions = new AgentSessions();
@@ -2462,6 +2493,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         grants,
         homes,
         ...(statenet !== undefined && { statenet }),
+        ...(writeTokens !== undefined && { writeTokens }),
         owners,
         stop: async () => {
             if (stopped) return;
@@ -2473,6 +2505,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             await turns.stopAll();
             await index?.stop();
             await http.close();
+            // the tokens end first, so what their devices held is ordered here again and let go with the rest
+            await writeTokens?.close();
             // what this server owns is saved and let go first, so another server takes it at once
             await statenet?.stop();
             await workspaces.close();

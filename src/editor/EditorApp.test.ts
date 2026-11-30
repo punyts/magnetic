@@ -6,7 +6,7 @@ import type { RunningMagnetic } from '../server/startMagnetic.js';
 import { LOCALE_APP, LOCALE_TOUCH_SIZES } from '../locale/LocalePage.js';
 import { EDITOR, EDITOR_APP, EDITOR_FIELDS, EDITOR_HEARING, EDITOR_KEYS, EDITOR_PANES, EDITOR_VIEWS, EditorApps } from './EditorApp.js';
 import { textsOf } from '../http/text.js';
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { Stamps } from '../storage/Stamps.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 

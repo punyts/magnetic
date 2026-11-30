@@ -1,4 +1,4 @@
-import type { TestDatabase } from '@punyts/stateui-pg/testing';
+import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { Accounts } from './Accounts.js';
 import { DeviceLinks } from './DeviceLinks.js';

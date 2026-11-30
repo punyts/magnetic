@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { datasetOf } from '../grants/StateGrants.js';
 
 /** A pending request on a workspace's dataset, as the index lists it: no values */
@@ -16,7 +16,7 @@ export interface PendingRequest {
 const LIMIT = 500;
 
 /**
- * The pending requests on the datasets of workspaces, read from stateui-pg's `pending_request`, which each dataset's
+ * The pending requests on the datasets of workspaces, read from statenet-pg's `pending_request`, which each dataset's
  * namespace keeps as it saves (docs/design/statenet-requests.md, R3c). It holds no values: a page asks the dataset's
  * authority for those. Read in a transaction scoped to the workspaces, as its row-level security asks
  */

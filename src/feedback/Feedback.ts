@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Database } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 
 /** What a person can send from the editor's bug button */
 export const FEEDBACK_KINDS = ['bug', 'comment', 'feature'] as const;
