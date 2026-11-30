@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { PART_KEYS } from '@punyts/stateui-mcp';
 import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
 import type { User } from '../accounts/Accounts.js';
 import type { Connections } from '../connections/Connections.js';
@@ -8,7 +9,7 @@ import type { EditorViews } from '../editor/EditorViews.js';
 import { LOGIC_GROUPS as GROUPS } from '../logic/LogicPage.js';
 import { THEME_PRESETS } from '../theme/ThemePage.js';
 import { ownerTreeOf, screenInfoOf, themeTokensOf, unitFailures, unitsOf } from '../inspector/viewInfo.js';
-import type { GraphConnection, ThemeBody } from '../inspector/viewInfo.js';
+import type { GraphConnection, PartHeaderView, StatenetInput, ThemeBody } from '../inspector/viewInfo.js';
 import { heldContent, logicDataProblems, scopePartsFor } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { DEFAULT_LOCALE, isLanguageCode } from '@punyts/stateui-app/core';
@@ -43,6 +44,12 @@ export interface ViewRouteContext {
     readonly sharedDatasets: (workspaceId: string) => Promise<readonly { readonly owner: string; readonly ownerName: string; readonly dataset: string; readonly fields: readonly string[] }[]>;
     /** The apps of a workspace a person (an owner id) has state in, the most recently used first */
     readonly personApps: (workspaceId: string, person: string) => Promise<readonly { readonly id: string; readonly updatedAt: string }[]>;
+    /**
+     * The owner's namespaces as they are now, which the Statenet view is drawn over: their addresses, revisions and the
+     * node ordering each, the write tokens held over them, the derived part index's size and the person's instance of
+     * the app (`appId`). Each part's `@part` is read with the parts
+     */
+    readonly statenetOf: (workspaceId: string, person: string, appId: string) => Promise<Omit<StatenetInput, 'headers'>>;
     /**
      * The models of Magnetic's own pages that a person's copies of them (Your apps, the editor) write into their
      * workspace: the person's Statenet leaves them out, unless the app being edited binds one
@@ -155,14 +162,18 @@ export function viewRoutes(context: ViewRouteContext) {
     }
 
     /** A part's body, or an empty one when it went away while the tree was read */
-    async function bodyOf(place: ViewPlace, kind: string, name: string): Promise<JsonRecord> {
+    async function bodyOf(place: ViewPlace, kind: string, name: string, headers?: Map<string, PartHeaderView>): Promise<JsonRecord> {
         const found = await place.services.parts.findByName(kind as never, name);
+        if (found !== undefined) headers?.set(`${PART_KEYS[found.kind]}/${found.name}`, { id: found.id, kind: found.kind, createdAt: found.createdAt.toISOString() });
         return found === undefined ? {} : (found.body as unknown as JsonRecord);
     }
 
     /** The owner's tree: every part of the workspace by kind, with the app being edited and what it holds. The reads do not depend on each other, so they run together */
     async function graph(place: ViewPlace): Promise<JsonRecord> {
-        const names = async (kind: string): Promise<string[]> => (await place.services.parts.list(kind as never)).map((summary) => summary.name);
+        // Each part's `@part`, by its key and name, read with the parts
+        const headers = new Map<string, PartHeaderView>();
+        const names = async (kind: string): Promise<string[]> =>
+            Promise.all((await place.services.parts.list(kind as never)).map(async (summary) => (await bodyOf(place, kind, summary.name, headers), summary.name)));
         const each = async <T>(kind: string, read: (name: string, id: string) => Promise<T>): Promise<T[]> =>
             Promise.all((await place.services.parts.list(kind as never)).map((summary) => read(summary.name, summary.id)));
         const appNamesOf = async (uses: JsonRecord): Promise<Record<string, string>> => {
@@ -172,24 +183,24 @@ export function viewRoutes(context: ViewRouteContext) {
             return Object.fromEntries(found.filter((entry): entry is readonly [string, string] => entry[1] !== undefined));
         };
         const appRead = appNow(place);
-        const [app, document, apps, datasets, models, modules, themes, components, patterns, shared, listed, sharedWith, personApps, appNames] = await Promise.all([
+        const [app, document, apps, datasets, models, modules, themes, components, patterns, shared, listed, sharedWith, personApps, appNames, statenet] = await Promise.all([
             appRead,
             documentOf(place),
             each('apps', async (name, id) => {
-                const title = (await bodyOf(place, 'apps', name))['title'];
+                const title = (await bodyOf(place, 'apps', name, headers))['title'];
                 return { id, name, title: typeof title === 'string' ? title : name };
             }),
             each('data', async (name) => {
-                const body = await bodyOf(place, 'data', name);
+                const body = await bodyOf(place, 'data', name, headers);
                 return { name, ...(typeof body['model'] === 'string' && { model: body['model'] }), keys: isRecord(body['records']) ? Object.keys(body['records']) : [] };
             }),
             each('models', async (name) => {
-                const fields = (await bodyOf(place, 'models', name))['fields'];
+                const fields = (await bodyOf(place, 'models', name, headers))['fields'];
                 const types = isRecord(fields) ? Object.entries(fields).map(([field, value]) => [field, isRecord(value) && typeof value['type'] === 'string' ? value['type'] : '']) : [];
                 return { name, fields: Object.fromEntries(types) as Record<string, string> };
             }),
             each('logic', async (name) => {
-                const body = await bodyOf(place, 'logic', name);
+                const body = await bodyOf(place, 'logic', name, headers);
                 const units = GROUPS.flatMap((group) => (isRecord(body[group]) ? Object.keys(body[group] as JsonRecord).map((unit) => ({ group, name: unit })) : []));
                 return { name, units, needs: isRecord(body['needs']) ? Object.keys(body['needs']) : [] };
             }),
@@ -200,7 +211,8 @@ export function viewRoutes(context: ViewRouteContext) {
             context.connections.list(place.workspaceId),
             appRead.then((found) => context.sharedCount(place.workspaceId, found.id)),
             context.personApps(place.workspaceId, place.user.id),
-            appRead.then((found) => appNamesOf(usesOf(found)))
+            appRead.then((found) => appNamesOf(usesOf(found))),
+            context.statenetOf(place.workspaceId, place.user.id, place.app.id)
         ]);
         const uses = usesOf(app);
         // Magnetic's page models are not the person's to build with: shown only when this app binds one (their copy of a page)
@@ -236,7 +248,8 @@ export function viewRoutes(context: ViewRouteContext) {
             // Their own state only, never another person's: it is kept under their id
             person: { id: place.user.id, name: place.user.name, apps: personApps },
             // The functions this server runs: the host's and the component library's, shown as hard IP
-            functions: place.services.functions
+            functions: place.services.functions,
+            statenet: { ...statenet, headers: Object.fromEntries([...headers].map(([at, header]) => [`${statenet.owner}/${at}`, header])) }
         });
         return { revision: app.revision, manages: place.manages, app: app.name, ...built };
     }

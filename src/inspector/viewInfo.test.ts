@@ -186,7 +186,7 @@ describe("The editor's views of an app", () => {
 
         // Assert
         const node = (id: string) => tree.nodes.find((candidate) => candidate.id === id);
-        expect(tree.nodes.filter((each) => each.parent === '$').map((each) => each.id)).toEqual(['$.components', '$.themes', '$.data', '$.models', '$.logic', '$.patterns', '$.connections', '$.functions', '$.people']);
+        expect(tree.nodes.filter((each) => each.parent === '$').map((each) => each.id)).toEqual(['$.components', '$.themes', '$.data', '$.models', '$.logic', '$.connections', '$.functions', '$.people']);
         expect(tree.nodes.every((each) => each.parent === null || (each.id.startsWith(each.parent + '.') && tree.nodes.some((other) => other.id === each.parent)))).toBe(true);
         expect(node('$.components.tasks')).toMatchObject({ kind: 'app', label: 'Tasks', current: true, count: 3, screens: ['home', 'details'] });
         expect(node('$.components.stock')).toMatchObject({ used: false, appId: 'a2' });
@@ -207,7 +207,7 @@ describe("The editor's views of an app", () => {
         expect([node('$.logic.billing')?.used, node('$.logic.spare')?.used]).toEqual([true, false]);
         expect(node('$.components.appHeader')).toMatchObject({ used: true, screens: [] });
         expect(node('$.components.footer')).toMatchObject({ used: false });
-        expect(node('$.patterns.cardList')).toMatchObject({ kind: 'pattern' });
+        expect(node('$.components.cardList')).toMatchObject({ kind: 'pattern', parent: '$.components' });
         expect(node('$.connections.weather')).toMatchObject({ used: true, note: 'api.example.com' });
         expect(node('$.connections.mail')).toMatchObject({ used: false });
         expect(node('$.connections.weather.endpoints.alerts')).toMatchObject({ missing: true, note: 'weather' });
@@ -222,13 +222,71 @@ describe("The editor's views of an app", () => {
         expect(tree.edges).toContainEqual({ from: '$.components.tasks', to: '$.people.u1.apps.a1', kind: 'instance' });
         // The +: what each branch makes (an app under $.components); none for patterns, nor for connections without the right to manage them
         expect(['$.components', '$.components.tasks.screens', '$.components.tasks.uses.data', '$.themes', '$.data', '$.models', '$.logic', '$.models.task', '$.logic.billing'].map((id) => node(id)?.add)).toEqual(['app', 'screen', 'binding', 'theme', 'dataset', 'model', 'module', 'field', 'unit']);
-        expect([node('$.patterns')?.add, node('$.connections')?.add]).toEqual([undefined, undefined]);
+        expect([node('$.patterns'), node('$.connections')?.add]).toEqual([undefined, undefined]);
         // The edges: what the app uses, a binding's dataset, a dataset's model, an endpoint the app calls
         expect(tree.edges).toContainEqual({ from: '$.components.tasks.uses.data.tasks', to: '$.data.tasks', kind: 'binding', label: '$.data.tasks' });
         expect(tree.edges).toContainEqual({ from: '$.models.task', to: '$.data.tasks', kind: 'model' });
         expect(tree.edges).toContainEqual({ from: '$.components.tasks', to: '$.logic.billing', kind: 'uses' });
         expect(tree.edges).toContainEqual({ from: '$.components.tasks', to: '$.connections.weather.endpoints.today', kind: 'call', label: 'forecast' });
     });
+    it("should draw the tree over the owner's namespaces: addresses, @part, revisions, authority, held tokens linked to what they cover, the index and the instance's overlay", () => {
+        // Arrange
+        const document = { screens: { home: { root: { component: 'panel', children: { top: { component: 'appHeader' } } } } }, composed: { appHeader: {} } };
+        const header = { id: 'a1', kind: 'apps', createdAt: '2026-11-01T00:00:00.000Z' };
+
+        // Act
+        const tree = ownerTreeOf({
+            app: { id: 'A1', name: 'tasks', title: 'Tasks', uses: { data: { tasks: { dataset: 'tasks' } } }, document, sharedWith: 0 },
+            apps: [{ id: 'A1', name: 'tasks', title: 'Tasks' }],
+            themes: [], datasets: [{ name: 'tasks', keys: [] }], models: [], modules: [], components: ['appHeader'], patterns: ['cardList'], connections: [],
+            ownerNames: {}, appNames: {}, manages: true,
+            person: { id: 'U1', name: 'Ana', apps: [{ id: 'A1', updatedAt: '2026-11-17T10:00:00.000Z' }] },
+            functions: [],
+            statenet: {
+                owner: '17',
+                person: '17',
+                namespaces: [
+                    { address: '17/component/tasks', revision: 4, updatedAt: '2026-11-17T10:00:00.000Z', authority: { node: 'n1', epoch: 2 } },
+                    { address: '17/data/tasks', revision: 9, updatedAt: '2026-11-17T10:00:00.000Z' },
+                    { address: '17/system/parts', revision: 12, updatedAt: '2026-11-17T10:00:00.000Z' },
+                    { address: '17/instance/a1', revision: 3, updatedAt: '2026-11-17T10:00:00.000Z' }
+                ],
+                tokens: [
+                    { scope: ['17/data/tasks $'], addresses: ['17/data/tasks'], subject: '17', until: '2026-11-18T10:00:00.000Z', status: 'held', offline: true, connected: false },
+                    { scope: ['17/component/* $'], addresses: ['17/component/tasks', '17/system/parts'], subject: '40', until: '2026-11-18T10:00:00.000Z', status: 'fenced', offline: false, connected: true }
+                ],
+                headers: { '17/component/tasks': header },
+                indexed: 3,
+                overlay: { screens: { home: { root: { children: { top: {} } } } }, route: { screen: 'home' } }
+            }
+        });
+
+        // Assert
+        const node = (id: string) => tree.nodes.find((candidate) => candidate.id === id);
+        expect(node('$')?.label).toBe('17');
+        expect(node('$.components')?.label).toBe('17/component');
+        expect(node('$.components.tasks')).toMatchObject({ address: '17/component/tasks', part: header, revision: 4, authority: { node: 'n1', epoch: 2 } });
+        expect(node('$.components.tasks')?.held).toBeUndefined();
+        // A pattern is a component: one branch, at `component`
+        expect(node('$.components.cardList')).toMatchObject({ kind: 'pattern', address: '17/component/cardList' });
+        expect(node('$.patterns')).toBeUndefined();
+        // Held by a token that is held; a fenced token holds nothing
+        expect(node('$.data.tasks')).toMatchObject({ address: '17/data/tasks', revision: 9, held: true });
+        expect(node('$.system.parts')).toMatchObject({ kind: 'index', note: '3', address: '17/system/parts', revision: 12 });
+        expect(node('$.tokens.t1')).toMatchObject({ kind: 'token', label: '17/data/tasks $', note: '17', token: { status: 'held', offline: true, connected: false } });
+        expect(tree.edges.filter((edge) => edge.kind === 'token')).toEqual([
+            { from: '$.tokens.t1', to: '$.data.tasks', kind: 'token' },
+            { from: '$.tokens.t2', to: '$.components.tasks', kind: 'token' },
+            { from: '$.tokens.t2', to: '$.system.parts', kind: 'token' }
+        ]);
+        // The instance at its address, the nodes it sets values of marked, and what else it holds
+        const instance = '$.people.u1.apps.a1';
+        expect(node(instance)).toMatchObject({ kind: 'instance', address: '17/instance/a1', revision: 3 });
+        expect(tree.nodes.filter((each) => each.overlaid === true).map((each) => each.id)).toEqual([`${instance}.screens.home.root.children.top`]);
+        expect(node(`${instance}.route`)).toMatchObject({ kind: 'overlay', label: '$.route', parent: instance });
+        expect(tree.nodes.every((each) => each.parent === null || tree.nodes.some((other) => other.id === each.parent))).toBe(true);
+    });
+
     it('should draw the instance of the app being edited with its own tree, branching at components', () => {
         // Arrange
         const document = { ...DOCUMENT, screens: { ...DOCUMENT.screens, details: { root: { component: 'panel', children: { top: { component: 'appHeader' } } } } } };

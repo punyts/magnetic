@@ -512,7 +512,17 @@ function choose(id, box) {
 }
 
 function kindText(node) { return T['views.kind.' + node.kind] || node.kind; }
-function noteText(node) {
+/** Where a namespace stands now: its revision, the node that orders it (and the epoch), and a write token holding it */
+function whereText(node) {
+    return [
+        node.revision !== undefined ? fill(T['views.note.revision'], { revision: node.revision }) : '',
+        node.authority ? fill(T['views.note.orderedBy'], { node: node.authority.node, epoch: node.authority.epoch }) : '',
+        node.held ? T['views.note.held'] : '',
+        node.overlaid ? T['views.note.overlaid'] : ''
+    ].filter(Boolean).join(' · ');
+}
+function noteText(node) { return [kindNote(node), whereText(node)].filter(Boolean).join(' · '); }
+function kindNote(node) {
     const unused = node.used ? '' : T['views.note.unused'];
     const joined = (text) => [text, unused].filter(Boolean).join(' · ');
     switch (node.kind) {
@@ -531,6 +541,9 @@ function noteText(node) {
         case 'function': return joined(fill(T['views.note.function'], { kind: T['views.fn.' + node.note] || node.note, runs: node.fn.runs.map((side) => T['views.fn.' + side] || side).join(', ') }));
         case 'library': return joined('');
         case 'model': case 'module': case 'component': case 'connection': case 'pattern': return joined(node.note);
+        case 'index': return fill(T['views.note.entries'], { count: node.note });
+        case 'token': return [fill(T['views.note.token'], { subject: node.note, date: new Date(node.token.until).toLocaleString(document.documentElement.lang || undefined) }), node.token.status === 'fenced' ? T['views.note.fenced'] : '', node.token.connected ? '' : T['views.note.away']].filter(Boolean).join(' · ');
+        case 'overlay': return '';
         default: return node.note;
     }
 }
@@ -1005,7 +1018,7 @@ async function openNode(node) {
             case 'person': return sideShow(node.id, { title: node.label, ...notes(T['views.personNote']) });
             case 'instance': {
                 const open = node.current ? {} : { noOpenApp: false };
-                return sideShow(node.id, { title: node.label, ...notes(T['views.instanceNote'], noteText(node)), ...open }, { openApp: () => { location.href = '/edit/' + encodeURIComponent(node.appId); } });
+                return sideShow(node.id, { title: node.label, ...notes(T['views.instanceNote'], noteText(node), node.address), ...open }, { openApp: () => { location.href = '/edit/' + encodeURIComponent(node.appId); } });
             }
             case 'function': return functionPanel(node);
             case 'library': {
@@ -1018,7 +1031,7 @@ async function openNode(node) {
                 const connection = node.missing ? node.note : nameOf(above(node, 1));
                 return connectionEditor(await part('connections', connection), node.label, node.id);
             }
-            default: return sideShow(node.id, { title: node.label, ...notes(kindText(node) + (noteText(node) ? ' · ' + noteText(node) : '')) });
+            default: return sideShow(node.id, { title: node.label, ...notes(kindText(node) + (noteText(node) ? ' · ' + noteText(node) : ''), node.address || '') });
         }
     } catch (error) { says(error.message, true); }
 }

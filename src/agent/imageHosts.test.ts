@@ -44,7 +44,7 @@ describe('imageHosts', () => {
 
     it('should read the host a value loads from as the browser does, and none for a data URL, a path or nothing', () => {
         // Arrange
-        const values = ['https://a.example.com/x.png', '//b.example.com/x.png', '/\\c.example.com/x.png', 'data:image/png;base64,AAAA', '/files/x.png', 'x.png', ''];
+        const values = ['https://a.example.com/x.png', '//b.example.com/x.png', '/\\c.example.com/x.png', 'data:image/svg+xml;base64,PHN2Zy8+', '/files/x.png', 'x.png', ''];
 
         // Act
         const hosts = values.map(remoteHostOf);

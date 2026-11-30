@@ -266,6 +266,39 @@ describe("The editor's view routes", () => {
         expect(answer.body['edges']).toContainEqual({ from: '$.components.notes', to: instance?.id, kind: 'instance' });
     });
 
+    it("should draw the statenet over the owner's namespaces: each part at its address with its @part and revision, the part index, and the person's instance laid over the app", async () => {
+        // Arrange: state of the person's own in the app, so their instance is stored
+        const services = await magnetic.workspaces.get(aliceId);
+        const app = (await services.parts.findById('apps', appId)) as NonNullable<Awaited<ReturnType<typeof services.parts.findById<'apps'>>>>;
+        const own = await services.instanceViews.authority(app, aliceId);
+        own.write({ op: 'set', path: '$.data.mine.m4', value: { title: 'Laid over', done: false } });
+        await own.flush();
+        const owner = magnetic.owners.of(aliceId);
+
+        // Act
+        const answer = await get('graph');
+
+        // Assert
+        expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+        const nodes = answer.body['nodes'] as { id: string; parent: string | null; kind: string; label: string; note: string; address?: string; revision?: number; part?: { id: string; kind: string; createdAt: string }; current?: boolean }[];
+        const node = (id: string) => nodes.find((each) => each.id === id);
+        expect(node('$')?.label).toBe(owner);
+        expect(['$.components', '$.data', '$.models', '$.themes'].map((id) => node(id)?.label)).toEqual([`${owner}/component`, `${owner}/data`, `${owner}/model`, `${owner}/theme`]);
+        expect(node('$.components.notes')).toMatchObject({ address: `${owner}/component/notes`, part: { id: appId, kind: 'apps', createdAt: expect.any(String) }, revision: expect.any(Number) });
+        expect(node('$.data.notes')).toMatchObject({ address: `${owner}/data/notes`, part: { kind: 'data' }, revision: expect.any(Number) });
+        expect(node('$.models.note')).toMatchObject({ address: `${owner}/model/note`, part: { kind: 'models' } });
+        expect(node('$.themes.calm')).toMatchObject({ address: `${owner}/theme/calm`, part: { kind: 'themes' } });
+        // The derived index, with how many parts it lists
+        expect(node('$.system.parts')).toMatchObject({ parent: '$.system', kind: 'index', address: `${owner}/system/parts`, revision: expect.any(Number) });
+        expect(Number(node('$.system.parts')?.note)).toBeGreaterThanOrEqual(5);
+        // The person's instance at its address, and what it holds over the definition
+        const instance = nodes.find((each) => each.kind === 'instance' && each.current === true);
+        expect(instance).toMatchObject({ address: `${magnetic.owners.of(aliceId)}/instance/${appId.toLowerCase()}`, revision: expect.any(Number) });
+        expect(node(`${instance?.id}.data`)).toMatchObject({ parent: instance?.id, kind: 'overlay', label: '$.data' });
+        // No write token is held at rest
+        expect(node('$.tokens')).toBeUndefined();
+    });
+
     it("should answer a theme's tokens in each mode and the other apps that use it, and write one mode's value", async () => {
         // Arrange
         const before = await get('theme');

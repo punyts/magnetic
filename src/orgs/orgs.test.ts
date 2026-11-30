@@ -258,6 +258,54 @@ describe('moveAppToOrg', () => {
         expect(event?.['detail']).toMatchObject({ missingFunctions: ['$.functions.host.tax'] });
     });
 
+    it('should finish a move cut short after its commit when tried again, copying and recording it once', async () => {
+        // Arrange
+        const org = await orgs.create(ben, { name: 'Acme', slug: 'acme' });
+        await orgs.accept((await orgs.invite(ben, org.id, { email: 'ana@acme.test', role: 'builder' })).token, ana);
+        await appIn(org.workspaceId, 'tracker');
+        const app = await appIn(ana, 'tracker');
+        await storageOf(ana).instances(ana).write(app, {}, { route: { screen: 'edit' } });
+        // the server stops while people's state is moved, after the parts were copied and the move committed
+        const cut = { move: async () => Promise.reject(new Error('connection lost')) } as unknown as StateWriter;
+        const first = await status(moveAppToOrg(test.db, cut, partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] }));
+        const row = (await test.db.query<{ moved: boolean; copied: { name: string } | null }>('SELECT moved, copied FROM app_move WHERE app_id = $1', [app])).rows[0];
+
+        // Act
+        const moved = await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
+
+        // Assert
+        expect(first).toBe(-1);
+        expect(row).toMatchObject({ moved: true, copied: { name: 'tracker-2' } });
+        expect(moved).toMatchObject({ appId: app, name: 'tracker-2' });
+        expect((await (await partsOf(org.workspaceId)).list('apps')).map((part) => part.name)).toEqual(['tracker', 'tracker-2']);
+        expect(await (await partsOf(ana)).findById('apps', app)).toBeUndefined();
+        expect((await storageOf(org.workspaceId).instances(ana).get(app)).value).toEqual({ route: { screen: 'edit' } });
+        expect((await orgs.auditLog(ben, org.id)).filter((event) => event['action'] === 'app.moved_in')).toHaveLength(1);
+        expect((await test.db.query('SELECT 1 FROM app_move WHERE app_id = $1', [app])).rows).toHaveLength(0);
+    });
+
+    it('should take up a move whose copy landed before it was recorded, without copying the app again', async () => {
+        // Arrange
+        const org = await orgs.create(ben, { name: 'Acme', slug: 'acme' });
+        await orgs.accept((await orgs.invite(ben, org.id, { email: 'ana@acme.test', role: 'builder' })).token, ana);
+        const app = await appIn(ana, 'tracker');
+        // the pending move was written and the parts copied, and the server stopped before it recorded the copy
+        await test.db.query('INSERT INTO app_move (user_id, app_id, org_id, started_at) VALUES ($1, $2, $3, now())', [ana.toLowerCase(), app, org.id]);
+        const theirs = await partsOf(org.workspaceId);
+        await theirs.create({ kind: 'themes', name: 'brand', body: { tokens: {} } as never });
+        const copy = await theirs.create({ kind: 'apps', name: 'tracker', id: app, body: { home: 'home', themes: ['brand'], screens: { home: { root: { component: 'column' } } } } as never });
+
+        // Act
+        const moved = await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
+
+        // Assert
+        expect(copy.kind).toBe('created');
+        expect(moved).toEqual({ appId: app, name: 'tracker', parts: [], missingFunctions: [] });
+        expect((await theirs.list('apps')).map((part) => part.name)).toEqual(['tracker']);
+        expect(await (await partsOf(ana)).findById('apps', app)).toBeUndefined();
+        expect(await access.locate(ana, app)).toEqual({ workspaceId: org.workspaceId, orgId: org.id, permission: 'manage' });
+    });
+
     it('should refuse a member who is not a builder, and leave the app where it was', async () => {
         // Arrange
         const org = await orgs.create(ben, { name: 'Acme', slug: 'acme' });

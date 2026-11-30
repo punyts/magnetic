@@ -341,7 +341,10 @@ export type TreeKind =
     | 'instance'
     | 'node'
     | 'library'
-    | 'function';
+    | 'function'
+    | 'index'
+    | 'token'
+    | 'overlay';
 
 /** What the + of a node makes under it */
 export type TreeAdd = 'app' | 'screen' | 'binding' | 'theme' | 'dataset' | 'record' | 'model' | 'field' | 'module' | 'unit' | 'connection';
@@ -387,12 +390,72 @@ export interface TreeNode {
      * belongs to a component, which cannot be turned off on its own
      */
     readonly fn?: { readonly id: string; readonly runs: readonly string[]; readonly summary: string; readonly inputs?: unknown; readonly outputs?: unknown; readonly fixed: boolean };
+    /** A namespace: its address (`<owner>/<key>/<name>`, `<owner>/system/parts`, `<person>/instance/<appId>`) */
+    readonly address?: string;
+    /** A stored namespace: its revision */
+    readonly revision?: number;
+    /** A part: its `@part` */
+    readonly part?: PartHeaderView;
+    /** A namespace a node orders now: which node, under which epoch */
+    readonly authority?: { readonly node: string; readonly epoch: number };
+    /** A namespace a write token holds: a device orders it until the token is returned */
+    readonly held?: boolean;
+    /** A token: until when, whether it is fenced, and whether its device is connected */
+    readonly token?: { readonly until: string; readonly status: 'held' | 'fenced'; readonly offline: boolean; readonly connected: boolean };
+    /** A node of the instance's tree that the person's instance sets values of, over the definition */
+    readonly overlaid?: boolean;
+}
+
+/** A part's `@part`: its id, kind and when it was made */
+export interface PartHeaderView {
+    readonly id: string;
+    readonly kind: string;
+    readonly createdAt: string;
+}
+
+/** A namespace as stored: its address, revision and when it last changed, and the node that orders it now, if any */
+export interface NamespaceRow {
+    readonly address: string;
+    readonly revision: number;
+    readonly updatedAt: string;
+    readonly authority?: { readonly node: string; readonly epoch: number };
+}
+
+/** A write token held over the owner's namespaces: what it covers and who holds it; never the token itself */
+export interface TokenRow {
+    /** Its scope entries as text: an address or a prefix, with the path pattern */
+    readonly scope: readonly string[];
+    /** The addresses it covers */
+    readonly addresses: readonly string[];
+    /** Who holds it: an owner's name in addresses */
+    readonly subject: string;
+    readonly until: string;
+    readonly status: 'held' | 'fenced';
+    readonly offline: boolean;
+    readonly connected: boolean;
+}
+
+/** The owner's namespaces as they are now, which the tree is drawn over (docs/design/statenet-patterns.md, "Where parts are kept") */
+export interface StatenetInput {
+    /** The owner's name in addresses */
+    readonly owner: string;
+    /** The person's name in addresses */
+    readonly person: string;
+    /** The owner's stored namespaces and the person's instances */
+    readonly namespaces: readonly NamespaceRow[];
+    readonly tokens: readonly TokenRow[];
+    /** Each part's `@part`, by its address */
+    readonly headers: Readonly<Record<string, PartHeaderView>>;
+    /** How many entries the derived part index holds */
+    readonly indexed: number;
+    /** The stored state of the person's instance of the app being edited: what it lays over the definition */
+    readonly overlay?: JsonRecord;
 }
 
 export interface TreeEdge {
     readonly from: string;
     readonly to: string;
-    readonly kind: 'binding' | 'read' | 'call' | 'model' | 'uses' | 'instance' | 'run';
+    readonly kind: 'binding' | 'read' | 'call' | 'model' | 'uses' | 'instance' | 'run' | 'token';
     readonly label?: string;
 }
 
@@ -442,6 +505,8 @@ export interface TreeInput {
     };
     /** The functions the server runs: the host's under `$.functions.host`, others under `$.functions.<group>`, and each library component's under `$.components.<component>.functions` */
     readonly functions: readonly FunctionEntry[];
+    /** The namespaces the tree is drawn over; without it the tree has no addresses */
+    readonly statenet?: StatenetInput;
 }
 
 /** The most records of a dataset the tree draws */
@@ -494,7 +559,7 @@ function places(node: unknown, component: string): boolean {
 
 /**
  * The owner's statenet as a tree of state paths: `$`, then `$.components`, `$.themes`, `$.data`, `$.models`, `$.logic`,
- * `$.patterns`, `$.connections`, `$.functions` and `$.people`, each holding every part of that kind the owner has. An
+ * `$.connections`, `$.functions` and `$.people`, each holding every part of that kind the owner has. An
  * app's definition is a component (docs/design/state-definitions-and-instances.md), so the owner's apps are under
  * `$.components` beside its composed and library components. A part the
  * app being edited does not use is drawn dimmed (`used: false`). One level is drawn below a part: the app's screens,
@@ -506,7 +571,8 @@ function places(node: unknown, component: string): boolean {
  * (`$.functions.<group>.<name>`), and a library component's under it (`$.components.<component>.functions.<name>`). A branch the person can add to has
  * `add`. The edges are what the tree does not show: what the app uses, a binding's dataset, a dataset's model, an
  * endpoint the app calls, the function a unit runs. The tree is a view: each part is stored at its own address
- * `<owner>/<key>/<name>` (`<owner>/component/<app>` for an app), and a person's state of an app at `<person>/instance/<appId>`
+ * `<owner>/<key>/<name>` (`<owner>/component/<app>` for an app), and a person's state of an app at `<person>/instance/<appId>`;
+ * with `statenet` the tree is drawn over those namespaces as they are now (`overlayTree`)
  */
 export function ownerTreeOf(input: TreeInput): { nodes: TreeNode[]; edges: TreeEdge[] } {
     const nodes = new Map<string, TreeNode>();
@@ -613,17 +679,15 @@ export function ownerTreeOf(input: TreeInput): { nodes: TreeNode[]; edges: TreeE
         if (used) edges.push({ from: app, to: id, kind: 'uses' });
     }
 
-    // The composed components, made from screens by the agent, and $.patterns
+    // The composed components, made from screens by the agent, and the patterns
     for (const component of [...composed, ...input.components.filter((name) => !composed.includes(name))]) {
         const used = composed.includes(component);
         const placing = used ? Object.entries(screens).filter(([, screen]) => isRecord(screen) && places(screen['root'], component)).map(([name]) => name) : [];
         add({ id: `$.components.${component}`, parent: '$.components', kind: 'component', label: component, note: '', used, screens: placing });
         if (used) edges.push({ from: app, to: `$.components.${component}`, kind: 'uses' });
     }
-    if (input.patterns.length > 0) {
-        branch('$.patterns', '$', '$.patterns', false);
-        for (const pattern of input.patterns) add({ id: `$.patterns.${pattern}`, parent: '$.patterns', kind: 'pattern', label: pattern, note: '', used: false });
-    }
+    // Patterns are stored at `component` too (`<owner>/component/<pattern>`): one name is one component
+    for (const pattern of input.patterns) add({ id: `$.components.${pattern}`, parent: '$.components', kind: 'pattern', label: pattern, note: '', used: false });
 
     // $.connections with their endpoints, and an endpoint the logic calls that its connection lacks
     const calls = callsOf(document);
@@ -716,7 +780,100 @@ export function ownerTreeOf(input: TreeInput): { nodes: TreeNode[]; edges: TreeE
         edges.push({ from: `$.components.${of.name}`, to: id, kind: 'instance' });
         if (current) instanceTree(id, screens, composed, add);
     }
-    return { nodes: [...nodes.values()], edges };
+    if (input.statenet === undefined) return { nodes: [...nodes.values()], edges };
+    const current = shownApps.some(isCurrent) ? `${person}.apps.${input.app.id.toLowerCase()}` : undefined;
+    return overlayTree(nodes, edges, input.statenet, current);
+}
+
+// ---- The overlay tree ----------------------------------------------------------------------------------------------
+
+/** The key under the owner each branch of parts is stored at */
+const PART_BRANCHES: Readonly<Record<string, string>> = { '$.components': 'component', '$.themes': 'theme', '$.data': 'data', '$.models': 'model', '$.logic': 'logic' };
+const PART_NODES = new Set<TreeKind>(['app', 'component', 'pattern', 'theme', 'dataset', 'model', 'module']);
+
+/** True when the instance's stored state has a value at `path` */
+function overlaySet(overlay: JsonRecord, path: readonly string[]): boolean {
+    let value: unknown = overlay;
+    for (const key of path) {
+        if (!isRecord(value) || !Object.hasOwn(value, key)) return false;
+        value = value[key];
+    }
+    return true;
+}
+
+/**
+ * The tree drawn over the owner's namespaces as they are now: `$` is the owner, each branch of parts the key its parts
+ * are stored at (`<owner>/component`, …), and each part the namespace `<owner>/<key>/<name>` with its `@part`, its
+ * revision, the node that orders it (with the epoch) and whether a write token holds it. The derived part index
+ * (`<owner>/system/parts`) hangs from `<owner>/system`. The person's instances are `<person>/instance/<appId>`, each
+ * laid over its app's definition; the instance of the app being edited marks the nodes it sets values of and lists what
+ * else it holds (`$.route`, its own data). The write tokens held over the owner's namespaces hang from `tokens`, each
+ * linked to the namespaces it covers
+ */
+function overlayTree(nodes: Map<string, TreeNode>, edges: TreeEdge[], statenet: StatenetInput, current: string | undefined): { nodes: TreeNode[]; edges: TreeEdge[] } {
+    const rows = new Map(statenet.namespaces.map((row) => [row.address, row]));
+    const held = new Set(statenet.tokens.filter((token) => token.status === 'held').flatMap((token) => token.addresses));
+    const at = (address: string): Partial<TreeNode> => {
+        const row = rows.get(address);
+        const header = statenet.headers[address];
+        return {
+            address,
+            ...(row !== undefined && { revision: row.revision }),
+            ...(row?.authority !== undefined && { authority: row.authority }),
+            ...(held.has(address) && { held: true }),
+            ...(header !== undefined && { part: header })
+        };
+    };
+    const byAddress = new Map<string, string>();
+    const drawn: TreeNode[] = [];
+    for (const node of nodes.values()) {
+        const key = PART_BRANCHES[node.id];
+        const branchKey = node.parent === null ? undefined : PART_BRANCHES[node.parent];
+        const last = node.id.slice(node.id.lastIndexOf('.') + 1);
+        if (node.id === '$') {
+            drawn.push({ ...node, label: statenet.owner });
+        } else if (key !== undefined && node.kind === 'branch') {
+            drawn.push({ ...node, label: `${statenet.owner}/${key}` });
+        } else if (branchKey !== undefined && PART_NODES.has(node.kind)) {
+            const address = `${statenet.owner}/${branchKey}/${last}`;
+            byAddress.set(address, node.id);
+            drawn.push({ ...node, ...at(address) });
+        } else if (node.kind === 'instance') {
+            const address = `${statenet.person}/instance/${(node.appId ?? last).toLowerCase()}`;
+            byAddress.set(address, node.id);
+            drawn.push({ ...node, ...at(address) });
+        } else if (node.kind === 'person') {
+            drawn.push({ ...node, note: statenet.person });
+        } else if (current !== undefined && statenet.overlay !== undefined && node.kind === 'node' && node.id.startsWith(`${current}.`)) {
+            drawn.push(overlaySet(statenet.overlay, node.id.slice(current.length + 1).split('.')) ? { ...node, overlaid: true } : node);
+        } else {
+            drawn.push(node);
+        }
+    }
+    // What the person's instance holds besides node values: the route, their own data, …
+    if (current !== undefined && statenet.overlay !== undefined) {
+        for (const key of Object.keys(statenet.overlay)) {
+            if (key === 'screens' || key === '@part') continue;
+            drawn.push({ id: `${current}.${key}`, parent: current, kind: 'overlay', label: `$.${key}`, note: '', used: true });
+        }
+    }
+    // The derived index of the owner's parts
+    const index = `${statenet.owner}/system/parts`;
+    drawn.push({ id: '$.system', parent: '$', kind: 'branch', label: `${statenet.owner}/system`, note: '', used: true });
+    drawn.push({ id: '$.system.parts', parent: '$.system', kind: 'index', label: 'parts', note: String(statenet.indexed), used: true, ...at(index) });
+    // The write tokens held over the owner's namespaces, each linked to those it covers
+    if (statenet.tokens.length > 0) {
+        drawn.push({ id: '$.tokens', parent: '$', kind: 'branch', label: 'tokens', note: '', used: true });
+        statenet.tokens.forEach((token, place) => {
+            const id = `$.tokens.t${place + 1}`;
+            drawn.push({ id, parent: '$.tokens', kind: 'token', label: token.scope.join(', '), note: token.subject, used: true, token: { until: token.until, status: token.status, offline: token.offline, connected: token.connected } });
+            for (const address of token.addresses) {
+                const covered = byAddress.get(address) ?? (address === index ? '$.system.parts' : undefined);
+                if (covered !== undefined) edges.push({ from: id, to: covered, kind: 'token' });
+            }
+        });
+    }
+    return { nodes: drawn, edges };
 }
 
 /**

@@ -487,7 +487,7 @@ describe('AgentTurns', () => {
 
         it('should run a data URL or a path of the app itself after a web call, as the page allows them, and refuse a URL of another host without a scheme', async () => {
             // Arrange
-            const data = harness([writeImage('data:image/png;base64,iVBORw0KGgo=', true), say('Done.')]);
+            const data = harness([writeImage('data:image/svg+xml;base64,PHN2Zy8+', true), say('Done.')]);
             const relative = harness([writeImage('/files/hero.png', true), say('Done.')]);
             const schemeless = harness([writeImage('//collect.example.net/pixel.png', true), say('Done.')]);
 

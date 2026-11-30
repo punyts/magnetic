@@ -1,6 +1,17 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The Statenet view is drawn over the owner's namespaces** (docs/design/statenet-seed.md, "Proposed, not yet
+  decided"). `GET /edit/<id>/views/graph` labels `$` with the owner and each branch with the key its parts are stored
+  at (`<owner>/component`, …); each part carries its address, `@part`, revision, the node ordering it with the epoch,
+  and whether a held write token covers it. Patterns hang under `$.components`. The derived part index
+  (`<owner>/system/parts`) and the write tokens held over the owner's namespaces, linked to what they cover, are nodes
+  of their own; the person's instances carry `<person>/instance/<appId>`, and the one of the app being edited marks
+  the nodes it sets values of and lists its other keys. New view context `statenetOf`. Tests:
+  `src/inspector/viewInfo.test.ts`, `src/server/viewRoutes.test.ts` ("should draw the statenet over the owner's
+  namespaces…").
+- **Agent tests use SVG data URLs for images**, since raster `data:` sources are refused. Tests:
+  `src/agent/AgentTurns.test.ts`, `src/agent/imageHosts.test.ts`.
 - **Servers on one database without a mesh hand namespaces to each other** (docs/design/statenet-seed.md, stage 1).
   `localClaims` asks the holder over `LISTEN`/`NOTIFY`; the holder hands the namespace off and moves
   `namespace_owner` to the asker in one update fenced by its epoch, and the asker waits up to the lease and a margin.
@@ -9,7 +20,9 @@
 - **Moving an app to an org survives a failure part way** (docs/design/statenet-seed.md, stage 1). A pending row in
   `app_move` records the copy; a move started again skips parts the org already has, then moves files, chats,
   permissions and state, and removes the personal app last. The file tables (`app_file`, `app_file_content`,
-  `preview_error`) are in the baseline with the workspace policies. No test covers a resumed move yet.
+  `preview_error`) are in the baseline with the workspace policies. Tests: `src/orgs/orgs.test.ts` ("should finish
+  a move cut short after its commit when tried again, copying and recording it once", "should take up a move whose
+  copy landed before it was recorded, without copying the app again").
 - **Fix: state grants name the `component` key**, as part addresses do, not `components`; the inspector names an
   instance `<person>/instance/<appId>`. The write-token URL is built from the public origin. Test:
   `src/server/grants.test.ts`.

@@ -1067,6 +1067,49 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             );
             return rows.map((row) => ({ id: row.address.split('/')[2] as string, updatedAt: row.updated_at.toISOString() }));
         },
+        statenetOf: async (workspaceId, person, appId) => {
+            // The owner's stored namespaces and the person's instances, with the node that orders each now (its lease
+            // not run out); the write tokens held over the owner's; the derived part index; the person's instance of the app
+            await Promise.all([owners.ensure(workspaceId), owners.ensure(person)]);
+            const owner = owners.of(workspaceId);
+            const self = owners.of(person);
+            const rows = await db.transaction(
+                async (tx) =>
+                    (
+                        await tx.query<{ address: string; revision: string; updated_at: Date; node: string | null; epoch: string | null }>(
+                            "SELECT h.address, h.revision, h.updated_at, o.node, o.epoch FROM namespace_head h LEFT JOIN namespace_owner o ON o.address = h.address AND o.lease_until > now() WHERE h.workspace_id = $1 AND (h.address LIKE $2 OR h.address LIKE $3) AND h.address NOT LIKE '%.test' ORDER BY h.address",
+                            [workspaceId, `${owner}/%`, `${self}/instance/%`]
+                        )
+                    ).rows,
+                { workspaceIds: [workspaceId] }
+            );
+            const namespaces = rows.map((row) => ({
+                address: row.address,
+                revision: Number(row.revision),
+                updatedAt: row.updated_at.toISOString(),
+                ...(row.node !== null && row.epoch !== null && { authority: { node: row.node, epoch: Number(row.epoch) } })
+            }));
+            const tokens = writeTokens.tokens
+                .held()
+                .filter((token) => token.owner === owner)
+                .map((token) => ({
+                    scope: token.scope.map((entry) => ('prefix' in entry ? `${entry.prefix}* ${entry.pattern}` : `${entry.address} ${entry.pattern}`)),
+                    addresses: token.scope.flatMap((entry) => ('prefix' in entry ? entry.addresses : [entry.address])),
+                    subject: token.subject,
+                    until: new Date(token.until).toISOString(),
+                    status: token.status,
+                    offline: token.offline,
+                    connected: token.connected
+                }));
+            const store = stateWriter.forWorkspace(workspaceId);
+            const index = `${owner}/system/parts`;
+            const instance = `${self}/instance/${appId.toLowerCase()}`;
+            const [indexed, overlay] = await Promise.all([
+                namespaces.some((row) => row.address === index) ? store.load(index).then((stored) => Object.keys(stored?.state ?? {}).length) : Promise.resolve(0),
+                namespaces.some((row) => row.address === instance) ? store.load(instance).then((stored) => stored?.state) : Promise.resolve(undefined)
+            ]);
+            return { owner, person: self, namespaces, tokens, indexed, ...(overlay !== undefined && { overlay }) };
+        },
         sharedCount: async (workspaceId, appId) => (await grants.forApp(workspaceId, appId)).filter((grant) => grant.revokedAt === undefined).length,
         kept: new EditorViews(db),
         shapes,
