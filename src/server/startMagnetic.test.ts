@@ -203,7 +203,7 @@ describe('Magnetic', () => {
 
             // Assert
             expect(aliceHome.status).toBe(200);
-            expect(aliceHome.page).toContain('src="/assets/home.js"');
+            expect(aliceHome.page).toContain('id="page-app-document"');
             expect(aliceHome.apps.map((app) => app.id)).toEqual([aliceApp]);
             expect(bobHome.apps).toEqual([]);
             expect(bobHome.page).not.toContain(aliceApp);
@@ -290,6 +290,7 @@ describe('Magnetic limits', () => {
         await expect(start({ host: '0.0.0.0' })).rejects.toThrow('Development users are only offered on a loopback host');
     });
 
+    // A start installs every seed owner, the library's thousand namespaces among them
     it('should install the seed owners, the library with its releases, and give a new workspace the showcase and the demo apps as its starters', async () => {
         // Arrange
         const magnetic = await start({ starter: 'showcase' });
@@ -314,5 +315,5 @@ describe('Magnetic limits', () => {
         } finally {
             await magnetic.stop();
         }
-    });
+    }, 120_000);
 });

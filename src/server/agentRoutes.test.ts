@@ -220,20 +220,15 @@ describe('Agent turns', () => {
         expect(editor).toContain('<body class="view shell editing" data-host-keys="mod+shift+= mod+shift+-"');
     });
 
-    it('should make an app for the home page with a JSON answer, refuse a bad name and open Your apps in the editor', async () => {
+    it("should make an app for Your apps' request with a JSON answer, and refuse a bad name", async () => {
         // Arrange
         const post = (name: string): Promise<Response> =>
-            fetch(`${magnetic.origin}/new`, { method: 'POST', redirect: 'manual', headers: { Cookie: alice, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ name }).toString() });
-        await fetch(`${magnetic.origin}/`, { headers: { Cookie: alice } });
+            fetch(`${magnetic.origin}/new`, { method: 'POST', redirect: 'manual', headers: { Cookie: alice, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ name, at: '2026-11-30T00:00:00.000Z' }) });
         const services = await magnetic.workspaces.get(aliceId);
-        const home = await magnetic.homes.id(services, aliceId);
 
         // Act
         const made = await post('Reading list');
         const bad = await post('42');
-        const homeEditor = await fetch(`${magnetic.origin}/edit/${home}`, { redirect: 'manual', headers: { Cookie: alice } });
-        const homeApp = await fetch(`${magnetic.origin}/apps/${home}`, { redirect: 'manual', headers: { Cookie: alice } });
-        const homeTurn = await fetch(`${magnetic.origin}/edit/${home}/turns`, { method: 'POST', headers: { Cookie: alice, Origin: magnetic.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'Make it red' }) });
 
         // Assert
         expect(made.status).toBe(201);
@@ -241,30 +236,6 @@ describe('Agent turns', () => {
         expect((await services.instanceViews.find(id))?.name).toBe('reading-list');
         expect(bad.status).toBe(400);
         expect(((await bad.json()) as { message: string }).message).toMatch(/starts with a letter/);
-        expect(homeEditor.status).toBe(200);
-        expect(homeApp.headers.get('location')).toBe('/');
-        expect(homeTurn.status).toBe(202);
-        expect((await magnetic.homes.read(services, aliceId)).apps.map((app) => app.id)).not.toContain(home);
-    });
-
-    it('should make Your apps again when it was made from an older definition', async () => {
-        // Arrange
-        const before = await magnetic.homes.id(await magnetic.workspaces.get(aliceId), aliceId);
-        await magnetic.database.query("UPDATE workspace_stamp SET value = jsonb_build_object('stamp', 'older') WHERE workspace_id = $1 AND name = 'home'", [aliceId]);
-        const later = await startMagnetic({ database: magnetic.database, host: '127.0.0.1', port: 0, report: silent, devUsers: ['alice'], starter: 'none', browser: noBrowser, agent: { model } });
-
-        try {
-            // Act
-            const services = await later.workspaces.get(aliceId);
-            const after = await later.homes.id(services, aliceId);
-
-            // Assert
-            expect(after).not.toBe(before);
-            expect((await services.instanceViews.list()).filter((app) => app.name === 'your-apps')).toHaveLength(1);
-            expect((await later.database.query("SELECT value->>'stamp' AS stamp FROM workspace_stamp WHERE workspace_id = $1 AND name = 'home'", [aliceId])).rows[0]?.stamp).not.toBe('older');
-        } finally {
-            await later.stop();
-        }
     });
 
     it('should name apps in lower case words joined by dashes', () => {

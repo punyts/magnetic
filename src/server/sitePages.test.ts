@@ -1,7 +1,9 @@
+import { starterId } from '@punyts/stateui-mcp';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SIGN_IN } from '../pages/PageApps.js';
+import { EDITOR } from '../editor/EditorApp.js';
+import { SYSTEM_USER_ID } from '../inspector/constants.js';
 import { contractGaps } from '../pages/PageSpec.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
@@ -24,18 +26,18 @@ const noBrowser: PreviewBrowser = {
 };
 
 const TAGLINE = 'Describe an app, and watch it being built.';
-const PAGE = '$.screens.home.children.page.children';
 
 describe("A page's contract", () => {
     it('should name each node id and key a copy no longer has', () => {
         // Arrange
-        const document = { screens: { home: { root: { component: 'panel', children: { a: { component: 'button', '@id': 'provider' }, c: { component: 'textField', '@id': 'workEmail' } } } } } };
+        const [kept, ...lost] = EDITOR.required;
+        const document = { screens: { home: { root: { component: 'panel', children: { a: { component: 'button', '@id': kept } } } } } };
 
         // Act
-        const gaps = contractGaps({ ...SIGN_IN, keys: ['a', 'b'] }, document);
+        const gaps = contractGaps({ ...EDITOR, keys: ['a', 'b'] }, document);
 
         // Assert
-        expect(gaps).toEqual(['No part has the id "devUser"', 'No part has the id "sso"', 'No part is called "b"']);
+        expect(gaps).toEqual([...lost.map((id) => `No part has the id "${id}"`), 'No part is called "b"']);
     });
 });
 
@@ -45,7 +47,6 @@ describe("Magnetic's own pages, edited", () => {
     let admin: string;
     let bob: string;
     let bobId: string;
-    let draft: string;
     const signIn = async (user: string): Promise<{ cookie: string; id: string }> => {
         const response = await fetch(`${magnetic.origin}/signin/dev`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ user }).toString(), redirect: 'manual' });
         const cookie = (response.headers.get('set-cookie') ?? '').split(';')[0] as string;
@@ -60,12 +61,15 @@ describe("Magnetic's own pages, edited", () => {
         const revision = read.ok ? ((await read.json()) as { revision: number }).revision : 0;
         return fetch(`${magnetic.origin}/edit/${appId}/nodes`, { method: 'POST', headers: { Cookie: cookie, Origin: magnetic.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ operations, revision }) });
     };
-    /** The document a page serves, as its HTML carries it */
-    const served = async (path: string, cookie?: string): Promise<{ document: Record<string, unknown>; published: boolean }> => {
-        const html = await (await get(path, cookie)).text();
-        const json = /<script type="application\/json" id="page-app-document">(.*?)<\/script>/s.exec(html)?.[1];
-        return JSON.parse(json as string) as { document: Record<string, unknown>; published: boolean };
+    /** A JSON block a seeded page's HTML carries: its app's document (`page-app-document`) or its data */
+    const block = async (path: string, id: string): Promise<Record<string, unknown>> => {
+        const html = await (await get(path)).text();
+        const json = new RegExp(`<script type="application/json" id="${id}">(.*?)</script>`, 's').exec(html)?.[1];
+        return JSON.parse(json as string) as Record<string, unknown>;
     };
+    /** A post as a seeded page's request effect makes it: JSON, asking for JSON */
+    const effect = (path: string, body: unknown): Promise<Response> =>
+        fetch(`${magnetic.origin}${path}`, { method: 'POST', redirect: 'error', headers: { Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
     /** The texts of one of Bob's apps, as its document has them */
     const words = async (appId: string): Promise<string> => {
@@ -88,7 +92,7 @@ describe("Magnetic's own pages, edited", () => {
         await test.drop();
     });
 
-    it('should list the pages to an admin and to no one else', async () => {
+    it('should list the pages to an admin and to no one else, without the pages of the system seed', async () => {
         // Act
         const list = await get('/admin/pages', admin);
         const refused = await get('/admin/pages', bob);
@@ -96,111 +100,35 @@ describe("Magnetic's own pages, edited", () => {
         // Assert
         expect(list.status).toBe(200);
         const html = await list.text();
-        for (const name of ['magnetic-signin', 'magnetic-link', 'your-apps', 'magnetic-editor']) expect(html).toContain(`data-page="${name}"`);
+        for (const name of ['magnetic-editor']) expect(html).toContain(`data-page="${name}"`);
+        for (const name of ['magnetic-home', 'your-apps', 'magnetic-signin', 'magnetic-link']) expect(html).not.toContain(`data-page="${name}"`);
         expect(refused.status).toBe(404);
     });
 
-    it("should open a page's draft in the editor for an admin, and not for anyone else", async () => {
+    it("should serve sign-in as the system seed's page, with its other languages and the server's data", async () => {
         // Act
-        const opened = await post('/admin/pages/magnetic-signin/edit', admin);
-        draft = /^\/edit\/(.+)$/.exec(opened.headers.get('location') ?? '')?.[1] as string;
-        const editor = await get(`/edit/${draft}`, admin);
-        const notBob = await get(`/edit/${draft}`, bob);
-        const again = await post('/admin/pages/magnetic-signin/edit', admin);
+        const { document } = await block('/signin?next=%2Fnew', 'page-app-document');
+        const data = await block('/signin?next=%2Fnew', 'page-app-data');
+        const services = await magnetic.workspaces.get(SYSTEM_USER_ID);
+        const seeded = await services.instanceViews.find(starterId('apps/magnetic-signin'));
 
         // Assert
-        expect(opened.status).toBe(303);
-        expect(editor.status).toBe(200);
-        expect(notBob.status).not.toBe(200);
-        expect(again.headers.get('location')).toBe(`/edit/${draft}`);
+        expect(seeded?.name).toBe('magnetic-signin');
+        expect(JSON.stringify(document)).toContain(TAGLINE);
+        expect(JSON.stringify(document)).toContain('Entwicklungskonten');
+        expect(data['$.data.signin']).toMatchObject({ error: '', next: '/new', peopleKind: 'dev', work: true, people: { u0: { id: 'alice' }, u1: { id: 'bob' } } });
     });
 
-    it('should serve a published edit to every visitor, drop its stale translations, and keep Magnetic\'s at ?page=default', async () => {
-        // Arrange
-        const changed = await write(draft, admin, [{ op: 'set', path: `${PAGE}.tagline._text`, value: 'Apps, built while you watch.' }]);
-
+    it("should answer a seeded page's request with the page to go to and the session, and say why it was refused", async () => {
         // Act
-        const published = await post('/admin/pages/magnetic-signin/publish', admin);
-        const page = await served('/signin');
-        const own = await served('/signin?page=default');
+        const signedIn = await effect('/signin/dev', { user: 'bob', next: '/new', at: '2026-11-30T00:00:00.000Z' });
+        const used = await effect('/signin/link', { token: 'x'.repeat(43), next: '/' });
 
         // Assert
-        expect(changed.status).toBe(200);
-        expect(published.headers.get('location')).toBe('/admin/pages?done=published');
-        expect(page.published).toBe(true);
-        expect(JSON.stringify(page.document)).toContain('Apps, built while you watch.');
-        expect(JSON.stringify(page.document)).not.toContain('Beschreib eine App');
-        expect(JSON.stringify(page.document)).toContain('Entwicklungskonten');
-        expect(own.published).toBe(false);
-        expect(JSON.stringify(own.document)).toContain(TAGLINE);
-        expect(await (await get('/admin/pages', admin)).text()).toContain('Published');
-    });
-
-    it('should refuse to publish a draft that has lost a node id the page hears, and say why', async () => {
-        // Arrange
-        const removed = await write(draft, admin, [{ op: 'remove', path: `${PAGE}.dev` }]);
-
-        // Act
-        const refused = await post('/admin/pages/magnetic-signin/publish', admin);
-
-        // Assert
-        expect(removed.status).toBe(200);
-        expect(refused.status).toBe(400);
-        expect(await refused.text()).toContain('No part has the id &quot;devUser&quot;');
-        expect(JSON.stringify((await served('/signin')).document)).toContain('Apps, built while you watch.');
-    });
-
-    it("should put a page back to Magnetic's with Reset", async () => {
-        // Act
-        const reset = await post('/admin/pages/magnetic-signin/reset', admin);
-        const page = await served('/signin');
-
-        // Assert
-        expect(reset.headers.get('location')).toBe('/admin/pages?done=reset');
-        expect(page.published).toBe(false);
-        expect(JSON.stringify(page.document)).toContain(TAGLINE);
-    });
-
-    it('should keep the change a person makes to Your apps, and make it again on Reset', async () => {
-        // Arrange
-        await get('/', bob);
-        const services = await magnetic.workspaces.get(bobId);
-        const home = await magnetic.homes.id(services, bobId);
-        const changed = await write(home, bob, [{ op: 'add', path: '$.screens.home.children.page', key: 'hello', value: { component: 'text', _text: 'My own words' } }]);
-
-        // Act
-        await get('/', bob);
-        const kept = await magnetic.homes.id(services, bobId);
-        const shown = await words(kept);
-        const reset = await post('/home/reset', bob);
-        const after = await magnetic.homes.id(services, bobId);
-
-        // Assert
-        expect(changed.status).toBe(200);
-        expect(shown).toContain('My own words');
-        expect(kept).toBe(home);
-        expect(await reset.json()).toEqual({ id: after });
-        expect(after).not.toBe(home);
-        expect(await words(after)).not.toContain('My own words');
-    });
-
-    it("should make a person's unchanged Your apps again from what an admin publishes", async () => {
-        // Arrange
-        const services = await magnetic.workspaces.get(bobId);
-        const before = await magnetic.homes.id(services, bobId);
-        const opened = await post('/admin/pages/your-apps/edit', admin);
-        const homeDraft = /^\/edit\/(.+)$/.exec(opened.headers.get('location') ?? '')?.[1] as string;
-        const changed = await write(homeDraft, admin, [{ op: 'add', path: '$.screens.home.children.page', key: 'welcome', value: { component: 'text', _text: 'Welcome from the team' } }]);
-
-        // Act
-        const published = await post('/admin/pages/your-apps/publish', admin);
-        await get('/', bob);
-        const after = await magnetic.homes.id(services, bobId);
-
-        // Assert
-        expect(changed.status).toBe(200);
-        expect(published.headers.get('location')).toBe('/admin/pages?done=published');
-        expect(after).not.toBe(before);
-        expect(await words(after)).toContain('Welcome from the team');
+        expect(signedIn.status).toBe(200);
+        expect(await signedIn.json()).toEqual({ next: '/new' });
+        expect(signedIn.headers.get('set-cookie')).toMatch(/^[^=]+=[^;]+;/);
+        expect(used.status).toBe(400);
+        expect(((await used.json()) as { message: string }).message.length).toBeGreaterThan(0);
     });
 });

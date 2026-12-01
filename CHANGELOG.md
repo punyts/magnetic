@@ -1,6 +1,15 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The page runs on the page's `core` runtime package.** The start no longer checks for a page bundle, which every
+  runtime bundle has; `/assets/page/` serves the other packages beside it (stateui-mcp).
+- **Sign-in and the link page are the system seed's.** Breaking. The system seed (owner 1, `statenet/seed/1`) is installed
+  at every start; `/signin`, a device link's page, a share link's page and the device-link page serve its
+  `magnetic-signin` and `magnetic-link` apps (`SeedPages`) in place with the server's data, and the app's own logic signs
+  in, uses a link and remixes through request effects. `appPage` lost its hearing, actions, own-state writes and the
+  `?page=default` fallback; `SIGN_IN`, `LINK` and their texts are gone, and admins no longer edit or publish these two
+  pages. A request that asks for JSON gets `200 { next }` (with the cookies) instead of a `303`, and `{ message }` where
+  it got a page; `readForm` takes a JSON object. Tests: `src/server/sitePages.test.ts`.
 - **The app page and the editor carry `/paths`.** Fix: `appShellPage` renders `data-paths` and `data-grant` for the
   instance the page syncs with (the person's own, or the test run's in the editor), signed with the same keys `/paths`
   checks. Test: `src/server/sharing.test.ts` ("should give the owner's app page and editor the /paths…").

@@ -26,7 +26,6 @@ import { agentSystemPrompt } from '../agent/instructions.js';
 import { AGENT_MODELS, modelChoice } from '../agent/models.js';
 import { NO_WEB } from '../agent/webTools.js';
 import type { AgentWeb, TurnWeb } from '../agent/webTools.js';
-import { HOME_CSS, HOME_JS, homePage } from '../http/home.js';
 import { APPS_CSS, APPS_JS, appsPage } from '../http/apps.js';
 import type { AppTile } from '../http/apps.js';
 import { APPS } from '../apps/AppsPage.js';
@@ -34,7 +33,7 @@ import { privacyPage } from '../http/privacy.js';
 import type { PrivacyContact } from '../http/privacy.js';
 import { databaseExclusive } from '../storage/exclusive.js';
 import { LAYERS_CSS, SHELL_CSS, SHELL_JS, shellPage } from '../http/shell.js';
-import { HOME, HOME_APP, HomeApps } from '../home/HomeApp.js';
+import { HOME_PAGE, homeData } from '../home/HomeApp.js';
 import { isLanguage, isMode, languageOf, PreferenceStore } from '../prefs/Preferences.js';
 import type { Preferences } from '../prefs/Preferences.js';
 import { fill, textsOf } from '../http/text.js';
@@ -73,7 +72,8 @@ import { SitePages } from '../pages/SitePages.js';
 import { appLanguages, isLanguageCode, LAYOUTS, matchLanguage } from '@punyts/stateui-app/core';
 import { EDITOR, EDITOR_APP, EditorApps } from '../editor/EditorApp.js';
 import { isBlankApp, STARTER_APP_LAYOUT, starterScreen } from '../editor/StarterScreen.js';
-import { LINK, LINK_HEARING, PAGE_APPS, PageApps, SIGN_IN, SIGN_IN_HEARING } from '../pages/PageApps.js';
+import { PageApps } from '../pages/PageApps.js';
+import { SeedPages } from '../pages/SeedPages.js';
 import { SCREENS } from '../screens/ScreensPage.js';
 import { STATENET } from '../statenet/StatenetPage.js';
 import { THEME } from '../theme/ThemePage.js';
@@ -85,7 +85,7 @@ import type { PageAppDocument } from '../pages/PageApps.js';
 import type { PageSpec } from '../pages/PageSpec.js';
 import { APP_PAGE_CSS, APP_PAGE_JS, appPage } from '../http/appPage.js';
 import { run } from '../stateui/run.js';
-import type { HomeCard } from '../home/HomeApp.js';
+import type { HomeCard, HomeData } from '../home/HomeApp.js';
 import type { Identity, Profile, User } from '../accounts/Accounts.js';
 import { DEVICE_LINK_MINUTES, DeviceLinks } from '../accounts/DeviceLinks.js';
 import { Sessions, SESSION_DAYS } from '../accounts/Sessions.js';
@@ -199,6 +199,8 @@ const SEED_WORKSPACES: ReadonlyArray<readonly [string, string]> = [
     [SHOWCASE_WORKSPACE_ID, SEED_OWNERS.showcase],
     [LIBRARY_WORKSPACE_ID, SEED_OWNERS.library]
 ];
+/** The system seed's owner: Magnetic's own pages (owner 1), installed at every start, whatever the starter */
+const SYSTEM_SEED: readonly [string, string] = [SYSTEM_USER_ID, SEED_OWNERS.system];
 /**
  * The app a request is about: `/apps/<id>…`, or a stream record of an instance of it by its statenet path,
  * `/paths/<owner>/instance/<id>[.test]/…`
@@ -382,8 +384,6 @@ export interface RunningMagnetic {
     readonly grants: Grants;
     /** The numbers owners go by in addresses, grants and keys */
     readonly owners: OwnerNumbers;
-    /** Each person's "Your apps" */
-    readonly homes: HomeApps;
     /** This server's node of the statenet, when it runs as one of several (`statenet`) */
     readonly statenet?: StatenetNode;
     /** The write tokens this server's node serves to devices on its own origin (`url`, `TOKEN_PATH`) */
@@ -394,7 +394,25 @@ export interface RunningMagnetic {
     stop(): Promise<void>;
 }
 
+/**
+ * True when a request asks for JSON rather than a page: a request effect of a seeded page's logic (stateui-app's
+ * `fetchRequests` sends `Accept: application/json` and refuses to follow a redirect)
+ */
+function wantsJson(request: IncomingMessage | undefined): boolean {
+    const accept = request?.headers.accept ?? '';
+    return /application\/json/i.test(accept) && !/text\/html/i.test(accept);
+}
+
+/**
+ * Sends the browser on to `location`: a `303`, or for a request that asks for JSON (`wantsJson`) `200 { next }`, with
+ * the same cookies, which the page's logic then goes to (`navigate`)
+ */
 function redirect(response: ServerResponse, location: string, cookie?: string | string[]): void {
+    if (wantsJson(response.req)) {
+        response.writeHead(200, { ...COMMON_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...(cookie !== undefined && { 'Set-Cookie': cookie }) });
+        response.end(JSON.stringify({ next: location }));
+        return;
+    }
     response.writeHead(303, { ...COMMON_HEADERS, Location: location, 'Cache-Control': 'no-store', ...(cookie !== undefined && { 'Set-Cookie': cookie }) });
     response.end();
 }
@@ -455,8 +473,18 @@ export function appNameOf(typed: string): string | undefined {
     return /^[a-z][a-z0-9-]*$/.test(name) ? name : undefined;
 }
 
-/** The fields of a small `application/x-www-form-urlencoded` body */
+/**
+ * The fields of a small `application/x-www-form-urlencoded` body, or of a JSON object (a seeded page's request effect
+ * posts its request as JSON): its text, number and boolean fields as text
+ */
 async function readForm(request: IncomingMessage, limit = MAX_FORM_BYTES): Promise<URLSearchParams> {
+    if (/^application\/json/i.test(request.headers['content-type'] ?? '')) {
+        const body = await readJsonBody(request, limit);
+        if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new HttpError(400, 'Send a JSON object', 'invalid_json');
+        const fields = new URLSearchParams();
+        for (const [name, value] of Object.entries(body)) if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') fields.set(name, String(value));
+        return fields;
+    }
     if (!/^application\/x-www-form-urlencoded/i.test(request.headers['content-type'] ?? '')) throw new HttpError(415, 'Send a form', 'unsupported_type');
     const chunks: Buffer[] = [];
     let size = 0;
@@ -482,8 +510,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         options.runtimeDir,
         loadCatalogFile().components.map((component) => component.name)
     );
-    // The page of an app runs the app and the screens board in the page itself, on the page bundle
-    if (runtime.page === undefined) throw new Error('The runtime bundle has no page bundle: build stateui-app with build:runtime-bundle');
+    // The page of an app runs the app and the screens board in the page itself, on the page's core runtime package
     const pageBundle = runtime.page.hash;
     const chunk3d = loadChunk3d(options.chunk3dDir);
     const hostScript = loadHostScript();
@@ -552,9 +579,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const samlSignIn = new SamlSignIn(db, () => publicOrigin ?? origin);
     const providerButtons = signIn.providers.map((provider) => ({ name: provider.name, label: provider.label }));
     /** The notice of the sign-in page while the beta is full: people may still sign in, and hear of the next one */
-    const betaNotice = async (t: ReturnType<typeof textsOf>): Promise<{ notice: string; noNotice: boolean }> => {
-        if (!inBeta || !(await budgets.allowanceFull())) return { notice: '', noNotice: true };
-        return { notice: fill(t['signin.betaFullText'], { places: String(budgetLimits.allowanceUsers), provider: providerButtons[0]?.label ?? '' }), noNotice: false };
+    const betaNotice = async (t: ReturnType<typeof textsOf>): Promise<string> => {
+        if (!inBeta || !(await budgets.allowanceFull())) return '';
+        return fill(t['signin.betaFullText'], { places: String(budgetLimits.allowanceUsers), provider: providerButtons[0]?.label ?? '' });
     };
     /**
      * The sign-in page, a StateUI app in the browser's language: a button per provider and per development user. Over
@@ -564,58 +591,45 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const signInPageOf = async (request: IncomingMessage, next: string, error?: string, button?: SignInButton, said?: string): Promise<string> => {
         const look: PageLook = { language: languageOf(request.headers['accept-language']), mode: 'system' };
         const t = textsOf(look.language);
-        const query = next === '/' ? '' : `?next=${encodeURIComponent(next)}`;
-        const app = await pageOf(request, PAGE_APPS.signIn);
         const network = fromNetwork(request);
         // An org's own sign-in: OpenID Connect needs the server's key for its secret, SAML nothing
         const work = !network;
         const providers = network ? [] : providerButtons;
         const people = button !== undefined ? [{ id: button.id, label: button.label }] : network ? [] : devUsers.map((name) => ({ id: name, label: fill(t['signin.as'], { name: options.devProfiles?.[name]?.label ?? name }) }));
-        const notice = said !== undefined ? { notice: said, noNotice: false } : button?.notice !== undefined ? { notice: button.notice, noNotice: false } : network && button === undefined ? { notice: t['signin.networkText'], noNotice: false } : await betaNotice(t);
+        // What a person's button does: a test person signs in, a device link's "Continue as" uses the link, or it goes to a page
+        const peopleKind = button?.go !== undefined ? 'go' : button?.post !== undefined ? 'link' : 'dev';
+        const notice = said !== undefined ? said : button?.notice !== undefined ? button.notice : network && button === undefined ? t['signin.networkText'] : await betaNotice(t);
         return appPage({
             look,
             title: t['signin.title'],
             runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`,
             pageBundle,
-            app,
-            fallback: app.published,
+            app: await seedPages.document('magnetic-signin'),
             data: {
                 '$.data.signin': {
                     error: error ?? '',
-                    noError: error === undefined,
-                    ...notice,
+                    notice,
                     providers: Object.fromEntries(providers.map((provider, index) => [`p${index}`, { id: provider.name, label: provider.label }])),
-                    noProviders: providers.length === 0,
-                    devUsers: Object.fromEntries(people.map((person, index) => [`u${index}`, person])),
-                    noDevUsers: people.length === 0,
-                    noSso: !work,
-                    noNone: providers.length > 0 || people.length > 0 || work || network
+                    people: Object.fromEntries(people.map((person, index) => [`u${index}`, person])),
+                    peopleKind,
+                    peopleGo: button?.go ?? '/',
+                    work,
+                    none: providers.length === 0 && people.length === 0 && !work && !network,
+                    next
                 }
-            },
-            own: SIGN_IN.own,
-            hearing: SIGN_IN_HEARING,
-            actions: { provider: { go: `/auth/{id}${query}` }, dev: button?.go !== undefined ? { go: button.go } : button?.post !== undefined ? { post: button.post, form: { token: '{id}', next } } : { post: '/signin/dev', form: { user: '{id}', next } }, sso: { go: `/signin/sso?email={id}${next === '/' ? '' : `&next=${encodeURIComponent(next)}`}` } }
+            }
         });
     };
-    /** A share link's page, a StateUI app: why the link does not open an app, or the offer to remix it */
-    const linkPageOf = async (request: IncomingMessage, look: PageLook, title: string, message: string, remix?: string): Promise<string> => {
-        const app = await pageOf(request, PAGE_APPS.link);
-        return appPage({
+    /** A share link's page, a seeded page: why the link does not open an app, or the offer to remix it */
+    const linkPageOf = async (request: IncomingMessage, look: PageLook, title: string, message: string, remix?: string): Promise<string> =>
+        appPage({
             look,
             title,
             runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`,
             pageBundle,
-            app,
-            fallback: app.published,
-            data: { '$.data.link': { title, message, noRemix: remix === undefined } },
-            own: LINK.own,
-            hearing: LINK_HEARING,
-            actions: { home: { go: '/' }, ...(remix !== undefined && { remix: { post: `/s/${encodeURIComponent(remix)}/remix` } }) }
+            app: await seedPages.document('magnetic-link'),
+            data: { '$.data.link': { title, message, remixToken: remix ?? '' } }
         });
-    };
-    /** A page as a visitor gets it: what an admin published, or Magnetic's own at `?page=default` and until one is */
-    const pageOf = async (request: IncomingMessage, spec: PageSpec): Promise<PageAppDocument & { readonly published: boolean }> =>
-        new URL(request.url ?? '/', 'http://magnetic').searchParams.get('page') === 'default' ? { ...(await sitePages.codeDocument(spec)), published: false } : sitePages.served(spec);
     if (options.statenet !== undefined && box === undefined) throw new Error('A server of several (statenet) needs the secret key, which keeps the statenet\'s certificate authority');
     let workspacesRef: Workspaces | undefined;
     /** The services of each workspace still being opened, which the node hosts its namespaces with meanwhile (a starter installed at open) */
@@ -827,9 +841,10 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     };
     // The seed owners hold their seeds (docs/design/statenet-seed.md): installed when they hold nothing, and at each
     // start what changed in a seed replaced (the owner is the seed's own, never a person's)
-    if ((options.starter ?? 'showcase') === 'showcase') {
+    {
+        const seedWorkspaces = [SYSTEM_SEED, ...((options.starter ?? 'showcase') === 'showcase' ? SEED_WORKSPACES : [])];
         await exclusive('seed-owners', async () => {
-            for (const [workspaceId, owner] of SEED_WORKSPACES) {
+            for (const [workspaceId, owner] of seedWorkspaces) {
                 const { services, release } = await fixedWorkspace(workspaceId)();
                 try {
                     // the showcase's owner gets its streams too; a seed that is not valid is reported and the owner opens without it
@@ -842,13 +857,14 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     }
     /** Magnetic's own pages as its code makes them, in the system workspace */
     const pageApps = new PageApps(fixedWorkspace(SYSTEM_USER_ID), toolsOf, stamps, exclusive);
+    /** Magnetic's pages of the system seed (sign in, the link page) */
+    const seedPages = new SeedPages(fixedWorkspace(SYSTEM_USER_ID));
     /** Magnetic's own pages as admins edit and publish them (docs/design/magnetic-editable.md) */
     // The server's orgs, made before the pages: the company org holds Magnetic's own pages (docs/design/magnetic-orgs-and-invites.md)
     const serverOrgs = options.serverOrgs === undefined || options.serverOrgs.length === 0 ? [] : await exclusive('server-orgs', () => ensureServerOrgs({ orgs, policies, report: (message, fields) => options.report.info(message, fields) }, options.serverOrgs ?? []));
     const pagesWorkspaceId = serverOrgs.find((org) => org.pages === true)?.workspaceId ?? PAGES_WORKSPACE_ID;
-    const sitePages = new SitePages(db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, pageApps, [PAGE_APPS.signIn, PAGE_APPS.link, HOME, EDITOR, STATENET, SCREENS, THEME, LOGIC, LOCALE, SIDE, APPS], exclusive);
+    const sitePages = new SitePages(db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, pageApps, [EDITOR, STATENET, SCREENS, THEME, LOGIC, LOCALE, SIDE, APPS], exclusive);
     /** Each person's "Your apps", made from Magnetic's version and kept when they change it */
-    const homes = new HomeApps(toolsOf, stamps, exclusive, () => sitePages);
     /** Each person's editor, made from Magnetic's version and kept when they change it */
     const editors = new EditorApps(toolsOf, stamps, exclusive, () => sitePages);
     /** The component library as the Add tab lists it */
@@ -1075,7 +1091,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const localeTexts = localeLibrary(loadCatalogFile(), loadComponentOverlay);
     // The editor's views: Screens, Statenet, Theme, Logic and Locale (docs/design/magnetic-show-views.md)
     const handleViews = viewRoutes({
-        pageModels: new Set([...Object.keys(HOME.models), ...Object.keys(EDITOR.models)]),
+        pageModels: new Set(Object.keys(EDITOR.models)),
         toolsOf: (services) => toolsOf(services),
         readJson: (request) => readJsonBody(request, MAX_FORM_BYTES),
         sendJson,
@@ -1429,12 +1445,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         response.end(html);
     }
 
-    /** Sends Your apps: the person's own app runs in the page, on the page bundle */
-    function sendHomePage(response: ServerResponse, html: string): void {
-        response.writeHead(200, { ...COMMON_HEADERS, 'Referrer-Policy': 'same-origin', 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': APP_PAGE_CSP, 'Cache-Control': 'no-store' });
-        response.end(html);
-    }
-
     /** Sends the page of an app the person may edit, with or without the editor: the app and its screens run in the page */
     function sendShellPage(request: IncomingMessage, response: ServerResponse, html: string): void {
         response.writeHead(200, { ...COMMON_HEADERS, 'Referrer-Policy': 'same-origin', 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': APP_PAGE_CSP, 'Cache-Control': 'no-store' });
@@ -1474,13 +1484,12 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         let tiles: AppTile[];
         if (which === 'me') {
             const services = await workspaces.get(user.id);
-            const homeId = await homes.id(services, user.id);
             name = t['shell.ownWorkspace'];
             // Magnetic itself first: the person's own copy of the editor, which they may change like any app of theirs
             const editorId = await editors.id(services, user.id);
             tiles = [{ id: editorId, title: 'Magnetic', note: t['apps.editorNote'], href: `/edit/${encodeURIComponent(editorId)}` }];
             tiles.push(...[...(await services.instanceViews.list())]
-                .filter((app) => app.id !== homeId && app.name !== EDITOR_APP && app.name !== HOME_APP)
+                .filter((app) => app.name !== EDITOR_APP)
                 .sort(newest)
                 .map((app) => ({ id: app.id, title: app.name, note: changed(app.updatedAt), href: `/edit/${encodeURIComponent(app.id)}` })));
             // The apps shared with them by link, but not those they rejected
@@ -1496,7 +1505,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             name = org.name;
             const visible = await access.visibleApps(user.id, org.workspaceId);
             tiles = [...(await (await workspaces.get(org.workspaceId)).instanceViews.list())]
-                .filter((app) => visible.has(app.id) && app.name !== EDITOR_APP && app.name !== HOME_APP)
+                .filter((app) => visible.has(app.id) && app.name !== EDITOR_APP)
                 .sort(newest)
                 .map((app) => {
                     const permission = visible.get(app.id);
@@ -1508,17 +1517,16 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         sendAppPage(request, response, appsPage({ ...page, name, label: t['apps.board'], pick: 'app', ...(query.get('app') !== null && { selected: query.get('app') as string }), out, levels: [{ label: t['apps.orgs'], href: out }, { label: name }], tiles }));
     }
 
-    /** `GET /`: the person's "Your apps", with the lists written into its data first */
+    /** `GET /`: the person's "Your apps", a page of the system seed, with the lists and the person as its data */
     async function homeRoute(request: IncomingMessage, response: ServerResponse, user: User): Promise<void> {
         const services = await workspaces.get(user.id);
         const look = await lookOf(request, user.id);
         const t = textsOf(look.language);
-        const homeId = await homes.id(services, user.id);
         const all = await services.instanceViews.list();
         const changed = (at: Date): string => fill(t['home.changed'], { date: at.toLocaleDateString(look.language === 'en' ? 'en-GB' : look.language, { day: 'numeric', month: 'short', year: 'numeric' }) });
         // Their own: the apps of their own workspace, and those of their orgs they edit or manage (an org that keeps apps
         // in the org has their new ones there), newest first
-        const own: Array<{ readonly id: string; readonly name: string; readonly updatedAt: Date; readonly org?: string }> = [...all].filter((app) => app.id !== homeId && app.name !== EDITOR_APP);
+        const own: Array<{ readonly id: string; readonly name: string; readonly updatedAt: Date; readonly org?: string }> = [...all].filter((app) => app.name !== EDITOR_APP);
         for (const membership of await orgs.of(user.id)) {
             const visible = await access.visibleApps(user.id, membership.workspaceId);
             if (![...visible.values()].some((permission) => permission === 'manage' || permission === 'edit')) continue;
@@ -1554,25 +1562,20 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         const roleWords = (role: string): string => orgWords[`orgs.role.${role}` as keyof typeof orgWords] ?? role;
         const memberships: HomeCard[] = (await orgs.of(user.id)).map((org) => ({ id: org.id, name: org.name, note: fill(t['home.orgNote'], { role: roleWords(org.role) }) }));
         const invites: HomeCard[] = (await orgs.pendingFor(user.id)).map((invite) => ({ id: invite.id, name: fill(t['home.inviteName'], { org: invite.org.name }), note: fill(t['home.inviteNote'], { role: roleWords(invite.role), name: invite.invitedBy }) }));
-        await homes.show(
-            services,
-            user.id,
-            {
-                apps: [...shared.filter((app) => app.answered !== true), ...apps, ...shared.filter((app) => app.answered === true)],
-                orgs: memberships,
-                invites,
-                admin: await admins.is(user.id),
-                makeOrgs: !inBeta,
-                usage,
-                person: { name: user.name, email: user.email ?? '' },
-                requests: await pendingRequests.count((await managedWorkspaces(orgs, user)).map((workspace) => workspace.id))
-            },
-            look, (message, fields) => options.report.info(message, fields));
-        const home = await services.instanceViews.find(homeId);
-        if (home === undefined) throw new HttpError(500, 'Your apps could not be opened', 'internal');
-        sendHomePage(
+        const data: HomeData = {
+            apps: [...shared.filter((app) => app.answered !== true), ...apps, ...shared.filter((app) => app.answered === true)],
+            orgs: memberships,
+            invites,
+            admin: await admins.is(user.id),
+            makeOrgs: !inBeta,
+            usage,
+            person: { name: user.name, email: user.email ?? '' },
+            requests: await pendingRequests.count((await managedWorkspaces(orgs, user)).map((workspace) => workspace.id))
+        };
+        sendAppPage(
+            request,
             response,
-            homePage({ appId: homeId, runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`, pageBundle, ...(chunk3d !== undefined && { chunk3d: chunk3d.hash }), namespace: services.instanceViews.namespace(home, user.id), look })
+            appPage({ look, title: t['home.pageTitle'], runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`, pageBundle, app: await seedPages.document(HOME_PAGE), data: homeData(data, look) })
         );
     }
 
@@ -1621,13 +1624,16 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         }
         if (!remix || grant.right !== 'remix') throw new HttpError(405, 'Not allowed', 'method_not_allowed');
         if ((await personalRefusal(who.user.id)) !== undefined) {
-            sendAppPage(request, response, await linkPageOf(request, look, fill(t['link.remixTitle'], { name: app.name }), t['link.noPersonal']), 403);
+            if (wantsJson(request)) sendJson(response, 403, { message: t['link.noPersonal'] });
+            else sendAppPage(request, response, await linkPageOf(request, look, fill(t['link.remixTitle'], { name: app.name }), t['link.noPersonal']), 403);
             return;
         }
         const mine = await workspaces.get(who.user.id);
         const copied = await copyAppParts(owner.parts, mine.parts, grant.appId, { functions: mine.functions });
         if (copied.kind !== 'copied') {
-            sendAppPage(request, response, await linkPageOf(request, look, fill(t['link.remixTitle'], { name: app.name }), copied.kind === 'failed' ? fill(t['link.copyFailed'], { reason: copied.reason }) : t['link.deleted'], token), copied.kind === 'failed' ? 500 : 404);
+            const why = copied.kind === 'failed' ? fill(t['link.copyFailed'], { reason: copied.reason }) : t['link.deleted'];
+            if (wantsJson(request)) sendJson(response, copied.kind === 'failed' ? 500 : 404, { message: why });
+            else sendAppPage(request, response, await linkPageOf(request, look, fill(t['link.remixTitle'], { name: app.name }), why, token), copied.kind === 'failed' ? 500 : 404);
             return;
         }
         // A function the app names that this server does not run shows in the editor as the validator's warning
@@ -1718,7 +1724,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             const userId = await deviceLinks.use(form.get('token') ?? undefined);
             if (userId === undefined) {
                 signInReport('link', 'link-used');
-                sendAppPage(request, response, await signInPageOf(request, '/', textsOf(languageOf(request.headers['accept-language']))['signin.linkUsed']), 400);
+                const used = textsOf(languageOf(request.headers['accept-language']))['signin.linkUsed'];
+                if (wantsJson(request)) sendJson(response, 400, { message: used });
+                else sendAppPage(request, response, await signInPageOf(request, '/', used), 400);
                 return true;
             }
             signInReport('link', 'signed-in');
@@ -1866,14 +1874,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             sendAsset(response, 'text/javascript', APP_PAGE_JS);
             return true;
         }
-        if (method === 'GET' && path === '/assets/home.css') {
-            sendAsset(response, 'text/css', HOME_CSS);
-            return true;
-        }
-        if (method === 'GET' && path === '/assets/home.js') {
-            sendAsset(response, 'text/javascript', HOME_JS);
-            return true;
-        }
         if (method === 'GET' && path === '/assets/shell.js') {
             sendAsset(response, 'text/javascript', SHELL_JS);
             return true;
@@ -1945,14 +1945,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             if (answer[2] === 'accept') await shareAnswers.accept(who.user.id, appId);
             else await shareAnswers.reject(who.user.id, appId);
             sendJson(response, 200, { answered: answer[2] });
-            return true;
-        }
-        if (method === 'POST' && (path === '/home' || path === '/home/reset')) {
-            const who = await signedIn(request);
-            if (who === undefined) throw new HttpError(401, 'Sign in first', 'unauthorized');
-            const services = await workspaces.get(who.user.id);
-            const id = path === '/home' ? await homes.id(services, who.user.id) : await homes.reset(services, who.user.id);
-            sendJson(response, 200, { id });
             return true;
         }
         if (method === 'POST' && path === '/prefs') {
@@ -2112,10 +2104,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         // An org app the person may only use or view is served as any shared app is, by the tenant
         if (place === undefined || !allows(place.permission, 'edit')) return false;
         const { services, app } = place;
-        if (app.name === HOME_APP) {
-            redirect(response, '/');
-            return true;
-        }
         sendShellPage(request, response, await appShellPage(request, services, app, false, await lookOf(request, who.user.id), who.user.id, await modelsFor(place.orgId), await workspaceNameOf(place), place.orgId));
         return true;
     }
@@ -2644,7 +2632,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         budgets,
         connections,
         grants,
-        homes,
         ...(statenet !== undefined && { statenet }),
         writeTokens: { url: `${(publicOrigin ?? origin).replace(/^http/, 'ws')}${TOKEN_PATH}`, tokens: writeTokens.tokens },
         namespaceAt: async (address) => ((await ownerNode.claim(address)) ? ownerNode.authorityOf(address) : undefined),

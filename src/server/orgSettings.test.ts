@@ -1,3 +1,4 @@
+import { homeOfPage } from '../home/HomeApp.js';
 import { txInstances } from '../testing/txInstances.js';
 import { randomUUID } from 'node:crypto';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
@@ -185,8 +186,7 @@ describe('The org settings pages', () => {
         const before = await share(appId);
 
         // Act
-        await (await page('/', bob)).text();
-        const home = (await magnetic.homes.read(await magnetic.workspaces.get(bobId), bobId)).apps;
+        const home = homeOfPage(await (await page('/', bob)).text()).apps;
         const opened = await open(appId, true);
         const after = await share(appId);
         const personal = await open(ownId, true);

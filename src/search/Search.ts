@@ -54,7 +54,7 @@ export class Search {
                 async (tx) => (await tx.query<{ name: string }>("SELECT name FROM part WHERE workspace_id = $1 AND kind = 'apps' AND id = $2", [hit.workspaceId, id])).rows[0]?.name,
                 { workspaceIds: [hit.workspaceId] }
             );
-            if (name === undefined || name === 'your-apps') continue;
+            if (name === undefined) continue;
             found.push({ id, name, workspaceId: hit.workspaceId, score: hit.score });
             if (found.length >= limit) break;
         }

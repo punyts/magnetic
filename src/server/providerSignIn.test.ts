@@ -101,7 +101,7 @@ describe('Signing in with an OpenID Connect provider', () => {
         const html = await (await get(`${magnetic.origin}/signin?next=${encodeURIComponent('/apps/abc')}`)).text();
 
         // Assert
-        expect(html).toContain(`"go":"/auth/{id}?next=%2Fapps%2Fabc"`);
+        expect(html).toContain('"next":"/apps/abc"');
         expect(html).toContain('"providers":{"p0":{"id":"mock","label":"Sign in with Mock"}}');
         expect(html).toContain('Sign in with Mock');
     });

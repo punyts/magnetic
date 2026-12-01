@@ -8,7 +8,6 @@ import { MAX_METADATA_BYTES } from '../auth/samlMetadata.js';
 import { orgTextsOf } from '../http/orgText.js';
 import type { PageLook } from '../http/pages.js';
 import { EDITOR_APP } from '../editor/EditorApp.js';
-import { HOME_APP } from '../home/HomeApp.js';
 import { isMadeAppId } from '../inspector/constants.js';
 import { allows, isAppPermission, moveAppToOrg } from '../orgs/AppAccess.js';
 import { atLeast, isOrgRole, OrgError } from '../orgs/Orgs.js';
@@ -104,7 +103,7 @@ export function orgSettingsRoutes(context: OrgSettingsContext): (request: Incomi
                 groups: await orgs.groups(user.id, org.id),
                 apps,
                 ...(atLeast(role, 'builder') && {
-                    ownApps: (await (await context.workspaces.get(user.id)).instanceViews.list()).filter((app) => app.name !== HOME_APP && app.name !== EDITOR_APP && isMadeAppId(app.id)).map((app) => ({ id: app.id, name: app.name }))
+                    ownApps: (await (await context.workspaces.get(user.id)).instanceViews.list()).filter((app) => app.name !== EDITOR_APP && isMadeAppId(app.id)).map((app) => ({ id: app.id, name: app.name }))
                 }),
                 ...(admin && { audit: await orgs.auditLog(user.id, org.id, 100), enterprise: await enterpriseOf(user.id, org, apps) }),
                 ...extra

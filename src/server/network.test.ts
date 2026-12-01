@@ -109,9 +109,8 @@ describe('Magnetic on the local network', () => {
         const dev = await https('/signin/dev', { method: 'POST', form: { user: 'alice' } });
 
         // Assert
-        expect(page.body).toContain('"noDevUsers":true');
-        expect(page.body).toContain('"noProviders":true');
-        expect(page.body).toContain('"noSso":true');
+        expect(page.body).toContain('"providers":{},"people":{}');
+        expect(page.body).toContain('"work":false');
         expect(page.body).toContain('choose Sign in on another device');
         expect(dev.status).toBe(403);
     });

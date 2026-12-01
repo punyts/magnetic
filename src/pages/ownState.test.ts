@@ -4,7 +4,6 @@ import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { APPS } from '../apps/AppsPage.js';
 import { EDITOR } from '../editor/EditorApp.js';
-import { HOME } from '../home/HomeApp.js';
 import { LOCALE } from '../locale/LocalePage.js';
 import { LOGIC } from '../logic/LogicPage.js';
 import { SCREENS } from '../screens/ScreensPage.js';
@@ -14,7 +13,6 @@ import { SIDE } from '../side/SidePage.js';
 import { STATENET } from '../statenet/StatenetPage.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { THEME } from '../theme/ThemePage.js';
-import { LINK, SIGN_IN } from './PageApps.js';
 import { makePage } from './PageSpec.js';
 
 const silent = { info: () => undefined, warn: () => undefined, error: () => undefined, debug: () => undefined } as never;
@@ -35,7 +33,7 @@ describe("Magnetic's pages as StateUI apps", () => {
         await test.drop();
     });
 
-    it.each([SIGN_IN, LINK, APPS, EDITOR, HOME, LOCALE, LOGIC, SCREENS, SIDE, STATENET, THEME].map((spec) => [spec.name, spec] as const))(
+    it.each([APPS, EDITOR, LOCALE, LOGIC, SCREENS, SIDE, STATENET, THEME].map((spec) => [spec.name, spec] as const))(
         'should make %s with no error, every own state on its node and no data that is only a node’s state',
         async (_name, spec) => {
             // Arrange

@@ -192,7 +192,7 @@ describe('Signing up in the beta', () => {
         const make = await fetch(`${magnetic.origin}/settings/orgs`, { method: 'POST', redirect: 'manual', headers: { Cookie: bob.cookie, Origin: magnetic.origin, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=Mine&slug=mine' });
 
         // Assert
-        expect(signInPage).toContain('"noSso":false');
+        expect(signInPage).toContain('"work":true');
         expect(byEmail.status).toBe(404);
         expect(await byEmail.text()).toContain('No organisation signs in here');
         expect(make.status).toBe(403);
