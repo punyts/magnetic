@@ -15,8 +15,9 @@ import { MockAgentModel, startMagnetic } from '../dist/index.js';
 import { memoryMailer, SecretBox, signatureOf } from '@punyts/statenet/edge';
 import { startMockOidcProvider } from '@punyts/statenet/edge/testing';
 import { ALL_MIGRATIONS } from '../dist/storage/db.js';
-import { startMagneticAggregate } from '../dist/statenet/MagneticAggregate.js';
-import { StatenetAuthority } from '../dist/statenet/StatenetNode.js';
+import { startStatenetAggregate, StatenetAuthority } from '@punyts/statenet/node';
+import { aggregateStorage, PgAuthorityKeys, PgDirectory } from '@punyts/statenet-pg';
+import { workspaceSaves } from '@punyts/stateui-pg';
 import { roleDatabases } from '../dist/testing/testDb.js';
 
 const port = Number(process.env.MAGNETIC_E2E_PORT ?? 4390);
@@ -37,9 +38,17 @@ const quiet = (message, fields) => {
 // The roles, the aggregate and the relay the hosted stack runs; the statenet's authority is made first, as the
 // aggregate's role may not
 const roles = await roleDatabases(test);
-const authority = new StatenetAuthority(test.db, new SecretBox(SECRET_KEY));
-await authority.keys();
-const aggregate = await startMagneticAggregate(roles.aggregate, new SecretBox(SECRET_KEY), { nodeId: 'aggregate-1', host: '127.0.0.1', port: 0, embedRecords: false, report: quiet });
+const authority = new StatenetAuthority(new PgAuthorityKeys(test.db, new SecretBox(SECRET_KEY)));
+await authority.publicKey();
+const aggregate = await startStatenetAggregate({
+    nodeId: 'aggregate-1',
+    authority: new StatenetAuthority(new PgAuthorityKeys(roles.aggregate, new SecretBox(SECRET_KEY))),
+    directory: new PgDirectory(roles.aggregate),
+    storage: aggregateStorage(roles.aggregate, workspaceSaves({ embedParts: false, embedRecords: false, announceAs: 'aggregate-1' })),
+    host: '127.0.0.1',
+    port: 0,
+    report: quiet
+});
 const relayKeys = generateKeyPair();
 const relayCertificate = await authority.issue('relay-1', 'relay', relayKeys.publicKey);
 const relay = await startRelayNode({ nodeId: 'relay-1', keys: relayKeys, certificate: relayCertificate.certificate, authorityPublicKey: relayCertificate.authorityPublicKey, parents: [aggregate.url], host: '127.0.0.1', meshPort: 0 });

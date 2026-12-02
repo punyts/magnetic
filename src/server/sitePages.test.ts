@@ -1,4 +1,4 @@
-import { starterId } from '@punyts/stateui-mcp';
+import { starterId } from '@punyts/statenet/stateui';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

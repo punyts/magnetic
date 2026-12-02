@@ -10,7 +10,7 @@ import type { ListedRequest, RequestsSaid } from '../http/requestsPage.js';
 import { requestsTextsOf } from '../http/requestsText.js';
 import type { Orgs } from '@punyts/statenet-pg/edge';
 import type { PendingRequests } from '../requests/PendingRequests.js';
-import type { OwnerNumbers } from '../statenet/OwnerNumbers.js';
+import type { OwnerNumbers } from '@punyts/statenet/node';
 import { managedWorkspaces, principalsOf } from './dataRoutes.js';
 
 export interface RequestsRouteContext {

@@ -1,15 +1,12 @@
-import { isAppId, NamespaceUiInstanceRepository, userStateAddress } from '@punyts/stateui-mcp';
-import type { AppFolderStore, InstanceNamespaceStore, OwnerNames, ServicesStorage } from '@punyts/stateui-mcp';
-import type { BatchSave } from '@punyts/state-sync/authority';
+import { isAppId, NamespaceUiInstanceRepository, userStateAddress } from '@punyts/statenet/stateui';
+import type { AppFolderStore, OwnerNames, ServicesStorage } from '@punyts/statenet/stateui';
+import type { WorkspaceNamespaces } from '@punyts/statenet/node';
 import { PgStreamStore } from '@punyts/statenet-pg';
 import type { Database } from '@punyts/statenet-pg';
 import { PgReleasedBodies } from '@punyts/stateui-pg';
 import { PgUiErrorLog } from './PgUiErrorLog.js';
 import { lockKey, workspaceDb } from './WorkspaceDb.js';
 import type { WorkspaceDb } from './WorkspaceDb.js';
-
-/** The namespaces of a workspace as its services save them: through the aggregate, a token's batch in one */
-export type WorkspaceNamespaces = InstanceNamespaceStore & { saveBatch(saves: readonly BatchSave[]): Promise<void> };
 
 export interface PgWorkspaceStorageOptions {
     /**

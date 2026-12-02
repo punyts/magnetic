@@ -1,8 +1,8 @@
-import { userStateAddress } from '@punyts/stateui-mcp';
+import { userStateAddress } from '@punyts/statenet/stateui';
 import { PgStateStore } from '@punyts/statenet-pg';
 import type { Database } from '@punyts/statenet-pg';
 import { orgSubject } from '../grants/StateGrants.js';
-import type { OwnerNumbers } from '../statenet/OwnerNumbers.js';
+import type { OwnerNumbers } from '@punyts/statenet/node';
 import type { StateGrants } from '../grants/StateGrants.js';
 
 /** People's own state of the org's apps, read through the statenet storage */

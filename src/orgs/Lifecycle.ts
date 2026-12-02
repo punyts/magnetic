@@ -3,7 +3,7 @@ import type { Database } from '@punyts/statenet-pg';
 import { Permissions } from '@punyts/statenet-pg/edge';
 import { audit, OrgError } from '@punyts/statenet-pg/edge';
 import type { Orgs } from '@punyts/statenet-pg/edge';
-import type { StateChanges } from '../statenet/StateNamespaces.js';
+import type { StateChanges } from '@punyts/statenet/node';
 
 const STATE = new PgStateStore();
 

@@ -1,5 +1,5 @@
-import { NamespaceUiInstanceRepository, userStateAddress } from '@punyts/stateui-mcp';
-import type { OwnerNames, UiInstanceRepository } from '@punyts/stateui-mcp';
+import { NamespaceUiInstanceRepository, userStateAddress } from '@punyts/statenet/stateui';
+import type { OwnerNames, UiInstanceRepository } from '@punyts/statenet/stateui';
 import { PgEpochStorage } from '@punyts/statenet-pg';
 import type { Database, Queryable } from '@punyts/statenet-pg';
 

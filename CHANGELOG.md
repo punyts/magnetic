@@ -1,6 +1,14 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The node services left for statenet** (docs/design/statenet-seed.md, stage 5b). Breaking: `src/statenet/` keeps
+  only `StatenetPage.ts`; the node, the aggregate, the authority, owner numbers, `StateWriter`, the write tokens'
+  socket and `workspaceNode` come from `@punyts/statenet/node` and `@punyts/statenet/stateui`, their storage from
+  statenet-pg (`PgAuthorityKeys`, `PgDirectory`, `PgOwnerStore`, `PgNamespaceWorkspaces`, `aggregateStorage`).
+  `startMagnetic` passes stateui-pg's `listenToPartChanges` as the part-change feed and `workspaceSaves` as each
+  save's work. `statenet_namespace` is an edge table now. The report category `magnetic.statenet` is
+  `statenet.namespaces`. Covered by `statenet.test.ts`, `orgs.test.ts`, `workspaceStorage.test.ts` and
+  `reporting.test.ts`.
 - **The edge's protocols and stores left for statenet** (docs/design/statenet-seed.md, stage 5a). Breaking: sign-in
   (OIDC, SAML metadata), secrets, cookies, SCIM, mail, Stripe, the outside-call guard, local TLS, route reporting and
   the stand-in providers are imported from `@punyts/statenet/edge` (and `/edge/testing`); accounts, sessions, orgs,

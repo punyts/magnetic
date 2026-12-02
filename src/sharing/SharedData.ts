@@ -1,4 +1,5 @@
-import type { Services, SharedData as SharedDataPort, SharedDataListener } from '@punyts/stateui-mcp';
+import type { Services } from '@punyts/stateui-mcp';
+import type { SharedData as SharedDataPort, SharedDataListener } from '@punyts/statenet/stateui';
 import type { StateGrants } from '../grants/StateGrants.js';
 import { datasetAddress } from '../grants/StateGrants.js';
 

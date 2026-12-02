@@ -174,7 +174,7 @@ from the aggregate). Magnetic's own categories, all off by default:
 | `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), the server's own check of an app at the end of a turn (ok, valid, round, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a write refused after a web call for an image on a host the person did not name (the tool name only), a retry of broken tool JSON |
 | `magnetic.budget` | Each check of a person's budget (user id, decision: allowed, daily, monthly, allowance-used, bought-used, no-allowance) and each charge (user id, model) |
 | `magnetic.pages` | A page's code version remade (page, duration) and a person's copy made (page, user id, duration) |
-| `magnetic.statenet` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
+| `statenet.namespaces` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
 | `magnetic.storage` | An advisory lock waited for and held (key, wait and hold durations) |
 | `magnetic.billing` | Each Stripe webhook event (its kind, the outcome) |
 | `magnetic.scim` | Each SCIM request (operation, status, duration) |
@@ -835,7 +835,7 @@ from the aggregate). Magnetic's own categories, all off by default:
 | `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), the server's own check of an app at the end of a turn (ok, valid, round, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a write refused after a web call for an image on a host the person did not name (the tool name only), a retry of broken tool JSON |
 | `magnetic.budget` | Each check of a person's budget (user id, decision: allowed, daily, monthly, allowance-used, bought-used, no-allowance) and each charge (user id, model) |
 | `magnetic.pages` | A page's code version remade (page, duration) and a person's copy made (page, user id, duration) |
-| `magnetic.statenet` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
+| `statenet.namespaces` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
 | `magnetic.storage` | An advisory lock waited for and held (key, wait and hold durations) |
 | `magnetic.billing` | Each Stripe webhook event (its kind, the outcome) |
 | `magnetic.scim` | Each SCIM request (operation, status, duration) |
@@ -1496,7 +1496,7 @@ from the aggregate). Magnetic's own categories, all off by default:
 | `magnetic.agent` | A turn starting and ending (app id, model, tool calls by name, outcome, duration), each model request (model, stop reason, duration), the server's own check of an app at the end of a turn (ok, valid, round, duration), each tool call (name, ok, duration; for a web call of the API the name, ok and a fetch's host only, never the URL's path or query, the search words or the page), a write refused after a web call for an image on a host the person did not name (the tool name only), a retry of broken tool JSON |
 | `magnetic.budget` | Each check of a person's budget (user id, decision: allowed, daily, monthly, allowance-used, bought-used, no-allowance) and each charge (user id, model) |
 | `magnetic.pages` | A page's code version remade (page, duration) and a person's copy made (page, user id, duration) |
-| `magnetic.statenet` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
+| `statenet.namespaces` | Each load, save and removal of a person's state through the aggregate (namespace, revision, changes in the log, duration), and each move between workspaces |
 | `magnetic.storage` | An advisory lock waited for and held (key, wait and hold durations) |
 | `magnetic.billing` | Each Stripe webhook event (its kind, the outcome) |
 | `magnetic.scim` | Each SCIM request (operation, status, duration) |
@@ -2191,6 +2191,8 @@ magnetic --mesh-port 4310 --mesh-url ws://magnetic-2:4310 --node-id magnetic-2
 - **Part changes reach every server** on Postgres's `stateui_part` channel, so views, the usage index and running
   instances catch up with a change another server made. Shared datasets are read through a session with the
   dataset's namespace, wherever it is held.
+- **The node** is statenet's (`@punyts/statenet/node`, with statenet-pg's stores); Magnetic composes it in
+  `startMagnetic`. The aggregate is `startStatenetAggregate`.
 - **One writer of people's state** (`docs/design/statenet-network.md`, S11). Every load, save and removal of an
   instance goes to the aggregate: in the server's own process when it runs alone, or up through relays
   (`--relays ws://relay-1:4310`, `--group magnetic`) to `magnetic aggregate`. The aggregate connects as its own role

@@ -238,8 +238,8 @@ Several servers on one database (each a node of the statenet; all with one MAGNE
 
   --report <categories>  Reporter categories to write to stderr beside warnings and errors, comma-separated: Magnetic's
                          (magnetic.http, magnetic.signin, magnetic.agent, magnetic.budget, magnetic.pages,
-                         magnetic.statenet, magnetic.storage, magnetic.billing, magnetic.scim) and the libraries'
-                         (stateui-app.*, state-sync.*); a family as <prefix>.* (env PUNYTS_REPORT)
+                         magnetic.storage, magnetic.billing, magnetic.scim) and the libraries'
+                         (statenet.namespaces, statenet.*, stateui-app.*, state-sync.*); a family as <prefix>.* (env PUNYTS_REPORT)
 
   -h, --help             Show this help
 `;

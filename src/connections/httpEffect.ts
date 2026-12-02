@@ -1,5 +1,5 @@
 import type { FunctionCode, LogicEffectAnswer, LogicEffectFunction } from '@punyts/stateui-app/core';
-import type { InstanceCatalog, LogicInstance } from '@punyts/stateui-mcp';
+import type { InstanceCatalog, LogicInstance } from '@punyts/statenet/stateui';
 import type { Connection, Connections, ConnectionSecrets, Endpoint } from '@punyts/statenet-pg/edge';
 import { CallRefused, guardedCall } from '@punyts/statenet/edge';
 import type { GuardedAnswer, GuardOptions } from '@punyts/statenet/edge';

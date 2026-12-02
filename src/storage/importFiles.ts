@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createStatenetParts, PART_KINDS, NamespaceUiInstanceRepository, userStateAddress } from '@punyts/stateui-mcp';
-import type { OwnerNames, PartKind, UiInstanceRepository } from '@punyts/stateui-mcp';
+import { createStatenetParts, PART_KINDS, NamespaceUiInstanceRepository, userStateAddress } from '@punyts/statenet/stateui';
+import type { OwnerNames, PartKind, UiInstanceRepository } from '@punyts/statenet/stateui';
 import { workspaceSaves } from '@punyts/stateui-pg';
 import { PgEpochStorage } from '@punyts/statenet-pg';
-import { OwnerNumbers } from '../statenet/OwnerNumbers.js';
+import { OwnerNumbers } from '@punyts/statenet/node';
+import { PgOwnerStore } from '@punyts/statenet-pg';
 import type { Database, Queryable } from '@punyts/statenet-pg';
 
 /** What an import wrote, for the command's report */
@@ -83,7 +84,7 @@ export async function importPeople(db: Database, dataDir: string, now: Date = ne
         await importBudgets(tx, dataDir, report);
         await importChats(tx, dataDir, report);
     });
-    const owners = new OwnerNumbers(db);
+    const owners = new OwnerNumbers(new PgOwnerStore(db));
     for (const userId of await folders(join(dataDir, 'users'))) {
         if (!UUID.test(userId)) continue;
         const workspaceId = userId.toLowerCase();

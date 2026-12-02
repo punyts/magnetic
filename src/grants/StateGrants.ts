@@ -4,7 +4,7 @@ import type { Database } from '@punyts/statenet-pg';
 import { membersSubject, ownerSubject, PermissionError, Permissions, type Permission } from '@punyts/statenet-pg/edge';
 import { audit, OrgError } from '@punyts/statenet-pg/edge';
 import type { OrgPolicies } from '@punyts/statenet-pg/edge';
-import type { OwnerNumbers } from '../statenet/OwnerNumbers.js';
+import type { OwnerNumbers } from '@punyts/statenet/node';
 import type { OwnerKeys } from '@punyts/statenet-pg/edge';
 
 /** How long a signed token lives: grants are short-lived and signed again while they are used */

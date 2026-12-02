@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { copyAppParts, starterId } from '@punyts/stateui-mcp';
-import type { CreateUiPartInput, Services, UiPart, UiToolDefinition } from '@punyts/stateui-mcp';
+import { copyAppParts } from '@punyts/stateui-mcp';
+import { starterId } from '@punyts/statenet/stateui';
+import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { CreateUiPartInput, UiPart } from '@punyts/statenet/stateui';
 import type { Database } from '@punyts/statenet-pg';
 import { run } from '../stateui/run.js';
 import type { Stamps } from '@punyts/statenet-pg/edge';

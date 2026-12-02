@@ -1,17 +1,7 @@
 -- Magnetic's own tables, on top of the browser edge's (@punyts/statenet-pg's STATENET_EDGE_MIGRATIONS) and
--- @punyts/stateui-pg's: the namespaces' workspaces, Magnetic's published pages, editor views, preview errors, app moves,
+-- @punyts/stateui-pg's: Magnetic's published pages, editor views, preview errors, app moves,
 -- dataset settings and the names of the system and seed owners. A schema change edits this file and the databases are
 -- reset (owner, 2026-11-22).
-
--- The workspace each statenet namespace's app is in (docs/design/statenet-relays.md, "Topology, in steps", 3): the
--- server that takes a namespace over starts its instance there. No row-level security: only Magnetic's servers reach
--- it, and it holds no state
-CREATE TABLE statenet_namespace (
-    address text NOT NULL,
-    workspace_id uuid NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT statenet_namespace_pkey PRIMARY KEY (address)
-);
 
 -- Magnetic's own pages as an admin published them (docs/design/magnetic-editable.md): the assembled document and icons
 -- a page serves, the app and the parts it reaches that a person's copy is made from, the English of each text at the

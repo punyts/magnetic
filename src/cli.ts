@@ -6,15 +6,14 @@ import { sesMailer } from '@punyts/statenet/edge';
 import { join } from 'node:path';
 import { generateKeyPair } from '@punyts/statenet';
 import { SecretBox } from '@punyts/statenet/edge';
-import { StatenetAuthority } from './statenet/StatenetNode.js';
-import { startMagneticAggregate } from './statenet/MagneticAggregate.js';
+import { startStatenetAggregate, StatenetAuthority } from '@punyts/statenet/node';
 import { createReporter } from '@punyts/core';
 import { HELP_TEXT, parseOptions, UsageError } from './server/options.js';
 import { listenToLibraries } from '@punyts/statenet/edge';
 import { linkedInProvider } from '@punyts/statenet/edge';
 import { startMagnetic } from './server/startMagnetic.js';
-import { EmbeddingIndex, grantAggregateEmbeddings, hashEmbedder, localEmbedder, PART_SOURCE, queueAllRecords } from '@punyts/stateui-pg';
-import { assertMigrated, createDatabase, grantAggregateRole, grantAppRole, migrate } from '@punyts/statenet-pg';
+import { EmbeddingIndex, grantAggregateEmbeddings, hashEmbedder, localEmbedder, PART_SOURCE, queueAllRecords, workspaceSaves } from '@punyts/stateui-pg';
+import { aggregateStorage, assertMigrated, createDatabase, grantAggregateRole, grantAppRole, migrate, PgAuthorityKeys, PgDirectory } from '@punyts/statenet-pg';
 import type { Embedder } from '@punyts/stateui-pg';
 import { CHAT_SOURCE } from '@punyts/statenet-pg/edge';
 import { EMBEDDING_SOURCES } from './search/Search.js';
@@ -141,7 +140,7 @@ async function main(): Promise<void> {
             if (options.nodeId === undefined) throw new Error('relay-certificate needs the relay\'s --node-id');
             await assertMigrated(database, ALL_MIGRATIONS);
             const keys = generateKeyPair();
-            const issued = await new StatenetAuthority(database, new SecretBox(await secretKey())).issue(options.nodeId, 'relay', keys.publicKey, options.relay.region ?? '', options.relay.group, options.relay.endpoint);
+            const issued = await new StatenetAuthority(new PgAuthorityKeys(database, new SecretBox(await secretKey()))).issue(options.nodeId, 'relay', keys.publicKey, options.relay.region ?? '', options.relay.group, options.relay.endpoint);
             await mkdir(options.out, { recursive: true });
             const keyFile = join(options.out, `${options.nodeId}.key.json`);
             const certificateFile = join(options.out, `${options.nodeId}.certificate`);
@@ -164,12 +163,18 @@ async function main(): Promise<void> {
         });
         // The libraries' and Magnetic's own areas report to @punyts/core's reporter
         listenToLibraries('magnetic-aggregate', options.report, (line) => process.stderr.write(line));
-        const aggregate = await startMagneticAggregate(database, new SecretBox(await secretKey()), {
-            nodeId: statenet.nodeId ?? 'aggregate-1',
+        const nodeId = statenet.nodeId ?? 'aggregate-1';
+        const embed = options.embedding !== 'off';
+        // its role may write only the state tables and list the relays linked to it; each save keeps the parts' read
+        // model, announces their changes and, with search on, queues the embeddings
+        const aggregate = await startStatenetAggregate({
+            nodeId,
+            authority: new StatenetAuthority(new PgAuthorityKeys(database, new SecretBox(await secretKey()))),
+            directory: new PgDirectory(database),
+            storage: aggregateStorage(database, workspaceSaves({ embedParts: embed, embedRecords: embed, announceAs: nodeId })),
             ...(statenet.meshHost === undefined ? {} : { host: statenet.meshHost }),
             port: statenet.meshPort,
             ...(statenet.region === undefined ? {} : { region: statenet.region }),
-            embedRecords: options.embedding !== 'off',
             report: (message, fields) => reporter.report.info(message, fields)
         });
         process.stderr.write(`magnetic: the statenet's aggregate ${aggregate.nodeId} listens on ${aggregate.url}\n`);

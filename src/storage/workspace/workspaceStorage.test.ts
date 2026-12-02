@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAggregate } from '@punyts/statenet';
-import { createStatenetParts, testPersonOf } from '@punyts/stateui-mcp';
-import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/stateui-mcp';
+import { createStatenetParts, testPersonOf } from '@punyts/statenet/stateui';
+import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/statenet/stateui';
 import { workspaceSaves } from '@punyts/stateui-pg';
 import { createDatabase, PgEpochStorage } from '@punyts/statenet-pg';
 import type { Database } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
-import { aggregateStorage, NamespaceWorkspaces, StateWriter } from '../../statenet/StateNamespaces.js';
+import { StateWriter } from '@punyts/statenet/node';
+import { aggregateStorage, PgNamespaceWorkspaces } from '@punyts/statenet-pg';
 import { magneticTestDatabase } from '../../testing/testDb.js';
 import { pgWorkspaceStorage } from './workspaceStorage.js';
 
@@ -21,7 +22,7 @@ let bobParts: StatenetParts;
 
 /** A workspace's storage on a connection, its namespaces saved through an aggregate as a server saves them */
 const storageOf = (db: Database, workspaceId: string): ServicesStorage =>
-    pgWorkspaceStorage(db, workspaceId, { namespaces: new StateWriter(db, new NamespaceWorkspaces(db), createAggregate(aggregateStorage(db))).forWorkspace(workspaceId) });
+    pgWorkspaceStorage(db, workspaceId, { namespaces: new StateWriter(new PgNamespaceWorkspaces(db), createAggregate(aggregateStorage(db, workspaceSaves()))).forWorkspace(workspaceId) });
 
 /** A workspace's parts in its namespaces, with the `part` read model */
 const partsOf = (workspaceId: string): StatenetParts => createStatenetParts({ ownerId: workspaceId, storage: new PgEpochStorage(test.db, () => workspaceId, 1000, workspaceSaves()) });

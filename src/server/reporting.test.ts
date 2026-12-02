@@ -55,8 +55,8 @@ describe('Reporting of Magnetic', () => {
 
     beforeAll(async () => {
         // The host's listener, as the CLI adds it, and the test's own for every category
-        listenToLibraries('magnetic', ['magnetic.*'], (line) => lines.push(line));
-        addListener((_timestamp, category, message, details) => reported.push({ category, message, details: details as Record<string, unknown> }), ['magnetic.*']);
+        listenToLibraries('magnetic', ['magnetic.*', 'statenet.namespaces'], (line) => lines.push(line));
+        addListener((_timestamp, category, message, details) => reported.push({ category, message, details: details as Record<string, unknown> }), ['magnetic.*', 'statenet.namespaces']);
         test = await magneticTestDatabase();
         magnetic = await startMagnetic({
             database: test.db,
@@ -111,7 +111,7 @@ describe('Reporting of Magnetic', () => {
         expect(of('magnetic.agent', 'Model answered')[0]?.details).toMatchObject({ appId, stop: 'tool_use', ms: expect.any(Number) });
         expect(of('magnetic.pages').map((each) => each.message)).toContain("Person's copy made");
         expect(of('magnetic.storage', 'Lock taken')[0]?.details).toMatchObject({ key: expect.any(String), waitedMs: expect.any(Number) });
-        expect(of('magnetic.statenet', 'State saved').map((each) => each.details)).toContainEqual({ namespace: expect.stringMatching(/\/component\/notes$/), revision: expect.any(Number), changes: expect.any(Number), epoch: expect.any(Number), ms: expect.any(Number) });
+        expect(of('statenet.namespaces', 'State saved').map((each) => each.details)).toContainEqual({ namespace: expect.stringMatching(/\/component\/notes$/), revision: expect.any(Number), changes: expect.any(Number), epoch: expect.any(Number), ms: expect.any(Number) });
         const everything = JSON.stringify(reported);
         for (const value of [secretWords, token, 'alice.reporting@example.com', 'query-value', 'Notes']) expect(everything).not.toContain(value);
         expect(lines.some((line) => line.startsWith('[magnetic] magnetic.agent Turn ended {'))).toBe(true);

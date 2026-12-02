@@ -1,11 +1,11 @@
 import { streamReferencesIn } from '@punyts/statenet';
 import { copyAppParts } from '@punyts/stateui-mcp';
-import type { UiPartRepository } from '@punyts/stateui-mcp';
+import type { UiPartRepository } from '@punyts/statenet/stateui';
 import type { Database, Queryable } from '@punyts/statenet-pg';
 import type { FunctionEntry } from '@punyts/stateui-app/core';
 import { atLeast, audit, OrgError } from '@punyts/statenet-pg/edge';
 import type { OrgRole } from '@punyts/statenet-pg/edge';
-import type { StateChanges } from '../statenet/StateNamespaces.js';
+import type { StateChanges } from '@punyts/statenet/node';
 import { appPattern, groupSubject, membersSubject, ownerSubject, Permissions, type Permission, type Right } from '@punyts/statenet-pg/edge';
 import { isMadeAppId } from '../inspector/constants.js';
 

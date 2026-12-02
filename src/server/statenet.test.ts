@@ -1,7 +1,8 @@
 import { testWire } from '../testing/syncWire.js';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
-import type { PreviewBrowser, UiPart } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { UiPart } from '@punyts/statenet/stateui';
 import { assertMigrated } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -9,9 +10,11 @@ import { WebSocket } from 'ws';
 import { generateKeyPair, startRelayNode } from '@punyts/statenet';
 import type { RelayNode } from '@punyts/statenet';
 import { SecretBox } from '@punyts/statenet/edge';
-import { startMagneticAggregate } from '../statenet/MagneticAggregate.js';
-import type { MagneticAggregate } from '../statenet/MagneticAggregate.js';
-import { StatenetAuthority } from '../statenet/StatenetNode.js';
+import { startStatenetAggregate, StatenetAuthority } from '@punyts/statenet/node';
+import type { StatenetAggregate } from '@punyts/statenet/node';
+import { aggregateStorage, PgAuthorityKeys, PgDirectory } from '@punyts/statenet-pg';
+import { workspaceSaves } from '@punyts/stateui-pg';
+import type { Database } from '@punyts/statenet-pg';
 import { ALL_MIGRATIONS } from '../storage/db.js';
 import { magneticTestDatabase, roleDatabases } from '../testing/testDb.js';
 import type { RoleDatabases } from '../testing/testDb.js';
@@ -20,6 +23,10 @@ import type { RunningMagnetic } from './startMagnetic.js';
 
 const silent = { info: (message: string, fields?: unknown) => (process.env['STATENET_DEBUG'] === undefined ? undefined : console.log('REPORT', message, JSON.stringify(fields))) };
 const SECRET = 'statenet-test-secret-key-0123456789';
+
+/** The aggregate as `magnetic aggregate` starts it, as the aggregate's role, without search */
+const startAggregate = (db: Database): Promise<StatenetAggregate> =>
+    startStatenetAggregate({ nodeId: 'aggregate-1', authority: new StatenetAuthority(new PgAuthorityKeys(db, new SecretBox(SECRET))), directory: new PgDirectory(db), storage: aggregateStorage(db, workspaceSaves({ announceAs: 'aggregate-1' })), host: '127.0.0.1', port: 0, rereadMs: 150, report: silent.info });
 const noBrowser: PreviewBrowser = {
     open: async () => ({ rendered: false }),
     screenshot: async () => {
@@ -94,7 +101,7 @@ async function signIn(origin: string, user: string): Promise<string> {
 describe('several Magnetic servers on one database', () => {
     let test: TestDatabase;
     let roles: RoleDatabases;
-    let aggregate: MagneticAggregate;
+    let aggregate: StatenetAggregate;
     let relay: RelayNode;
     let one: RunningMagnetic;
     let two: RunningMagnetic;
@@ -118,9 +125,9 @@ describe('several Magnetic servers on one database', () => {
         test = await magneticTestDatabase();
         roles = await roleDatabases(test);
         // The statenet's authority, which the first server would make: the aggregate's role may not
-        const authority = new StatenetAuthority(test.db, new SecretBox(SECRET));
-        await authority.keys();
-        aggregate = await startMagneticAggregate(roles.aggregate, new SecretBox(SECRET), { nodeId: 'aggregate-1', host: '127.0.0.1', port: 0, embedRecords: false, rereadMs: 150, report: silent.info });
+        const authority = new StatenetAuthority(new PgAuthorityKeys(test.db, new SecretBox(SECRET)));
+        await authority.publicKey();
+        aggregate = await startAggregate(roles.aggregate);
         const relayKeys = generateKeyPair();
         const issued = await authority.issue('relay-1', 'relay', relayKeys.publicKey);
         relay = await startRelayNode({ nodeId: 'relay-1', keys: relayKeys, certificate: issued.certificate, authorityPublicKey: issued.authorityPublicKey, parents: [aggregate.url], host: '127.0.0.1', meshPort: 0 });
@@ -330,7 +337,7 @@ const freePort = (): Promise<number> =>
 describe('Magnetic servers in two groups', () => {
     let test: TestDatabase;
     let roles: RoleDatabases;
-    let aggregate: MagneticAggregate;
+    let aggregate: StatenetAggregate;
     const relays: RelayNode[] = [];
     let east: RunningMagnetic;
     let west: RunningMagnetic;
@@ -353,9 +360,9 @@ describe('Magnetic servers in two groups', () => {
     beforeAll(async () => {
         test = await magneticTestDatabase();
         roles = await roleDatabases(test);
-        const authority = new StatenetAuthority(test.db, new SecretBox(SECRET));
-        await authority.keys();
-        aggregate = await startMagneticAggregate(roles.aggregate, new SecretBox(SECRET), { nodeId: 'aggregate-1', host: '127.0.0.1', port: 0, embedRecords: false, rereadMs: 150, report: silent.info });
+        const authority = new StatenetAuthority(new PgAuthorityKeys(test.db, new SecretBox(SECRET)));
+        await authority.publicKey();
+        aggregate = await startAggregate(roles.aggregate);
         for (const id of ['relay-east', 'relay-west']) {
             const keys = generateKeyPair();
             const port = await freePort();

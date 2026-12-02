@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { APP_PAGE_CSP, appNamespace, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installStarters, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, PathTokens, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
-import type { AppLogicLimits, GrantKeys, HttpTenant, InstanceNamespaceStore, NetworkListener, PartKind, PreviewBrowser, Services, ServicesStorage, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
+import { APP_PAGE_CSP, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installStarters, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, PathTokens, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
+import { appNamespace } from '@punyts/statenet/stateui';
+import type { GrantKeys, HttpTenant, NetworkListener, PreviewBrowser, Services, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { AppLogicLimits, InstanceNamespaceStore, PartKind, ServicesStorage } from '@punyts/statenet/stateui';
 import { createAggregate, createLocalNode, SEED_OWNERS, seedDirOf } from '@punyts/statenet';
 import type { LocalNode, WriteTokenPolicy } from '@punyts/statenet';
 import type { Authority } from '@punyts/state-sync/authority';
@@ -108,7 +110,6 @@ import type { AppPermission } from '../orgs/AppAccess.js';
 import { Permissions } from '@punyts/statenet-pg/edge';
 import { atLeast, OrgError, Orgs } from '@punyts/statenet-pg/edge';
 import { AppInstances } from '../orgs/Instances.js';
-import { OwnerNumbers } from '../statenet/OwnerNumbers.js';
 import { OrgPolicies } from '@punyts/statenet-pg/edge';
 import { OrgDomains } from '@punyts/statenet-pg/edge';
 import type { TxtResolver } from '@punyts/statenet-pg/edge';
@@ -119,21 +120,18 @@ import { scimRoutes } from './scimRoutes.js';
 import { SamlSignIn } from '@punyts/statenet-pg/edge';
 import { SignInRules } from '@punyts/statenet-pg/edge';
 import { SecretBox } from '@punyts/statenet/edge';
-import { namespaceHost, startStatenetNode } from '../statenet/StatenetNode.js';
-import { aggregateStorage, NamespaceWorkspaces, StateWriter } from '../statenet/StateNamespaces.js';
-import type { StatenetNode, StatenetOptions } from '../statenet/StatenetNode.js';
-import { meshWriteTokens, TOKEN_PATH, writeTokenHost } from '../statenet/WriteTokenHost.js';
-import { workspaceNode } from '../statenet/workspaceNode.js';
+import { meshWriteTokens, namespaceHost, OwnerNumbers, startStatenetNode, StatenetAuthority, StateWriter, TOKEN_PATH, writeTokenHost } from '@punyts/statenet/node';
+import type { PartChangeFeed, StatenetNode, StatenetOptions, WriteTokenHost } from '@punyts/statenet/node';
+import { workspaceNode } from '@punyts/statenet/stateui';
 import { localClaims, patientNode } from '@punyts/statenet-pg';
 import type { LocalClaims } from '@punyts/statenet-pg';
 import { pgWorkspaceStorage } from '../storage/workspace/workspaceStorage.js';
-import type { WriteTokenHost } from '../statenet/WriteTokenHost.js';
 import { CUSTOM_PROVIDER } from '@punyts/statenet/edge';
 import { createOrgApp, orgRoutes } from './orgRoutes.js';
 import { orgSettingsRoutes } from './orgSettingsRoutes.js';
-import { CatalogEmbeddings, EmbeddingIndex, listenToPartChanges, RecordSimilarity } from '@punyts/stateui-pg';
-import { assertMigrated, PgOwnershipStore } from '@punyts/statenet-pg';
-import type { Embedder, PartChanges } from '@punyts/stateui-pg';
+import { CatalogEmbeddings, EmbeddingIndex, listenToPartChanges, RecordSimilarity, workspaceSaves } from '@punyts/stateui-pg';
+import { aggregateStorage, assertMigrated, PgAuthorityKeys, PgDirectory, PgNamespaceWorkspaces, PgOwnershipStore, PgOwnerStore } from '@punyts/statenet-pg';
+import type { Embedder } from '@punyts/stateui-pg';
 import { CHAT_SOURCE } from '@punyts/statenet-pg/edge';
 import { EMBEDDING_SOURCES, Search } from '../search/Search.js';
 import { OwnerKeys } from '@punyts/statenet-pg/edge';
@@ -562,7 +560,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const scimDirectory = new ScimDirectory(db, domains);
     /** Each owner's signing key and the grants of state (docs/design/statenet-relays.md, S4); grants need the server's key */
     /** The numbers owners go by in addresses, grants and keys (docs/design/statenet-network.md, "`$` is the owner") */
-    const owners = new OwnerNumbers(db);
+    const owners = new OwnerNumbers(new PgOwnerStore(db));
     await owners.load();
     const keys = new OwnerKeys(db, box);
     const stateGrants = keys.available ? new StateGrants(db, keys, policies, owners) : undefined;
@@ -648,24 +646,28 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     /** The services of each workspace still being opened, which the node hosts its namespaces with meanwhile (a starter installed at open) */
     const opening = new Map<string, Services>();
     /** Which workspace each statenet address is in: recorded here, read by the aggregate */
-    const namespaceWorkspaces = new NamespaceWorkspaces(db);
+    const namespaceWorkspaces = new PgNamespaceWorkspaces(db);
+    /** The part changes the other servers on the database announce, skipping this server's own */
+    const partChanges: PartChangeFeed = (source, listener, onResync) => listenToPartChanges(db, source, listener, { onResync });
     /** This server's node of the statenet, when it is one of several on the database */
     const statenet =
         options.statenet === undefined || box === undefined
             ? undefined
-            : await startStatenetNode(
-                  db,
-                  box,
-                  {
+            : await startStatenetNode({
+                  authority: new StatenetAuthority(new PgAuthorityKeys(db, box)),
+                  directory: new PgDirectory(db),
+                  ownership: new PgOwnershipStore(db),
+                  workspaces: {
                       get: async (workspaceId) => opening.get(workspaceId) ?? (workspacesRef as Workspaces).get(workspaceId),
                       peek: (workspaceId) => workspacesRef?.peek(workspaceId),
                       open: () => workspacesRef?.openAll() ?? []
                   },
-                  namespaceWorkspaces,
-                  options.statenet,
-                  (message, fields) => options.report.info(message, fields),
-                  owners
-              );
+                  namespaces: namespaceWorkspaces,
+                  partChanges,
+                  owners,
+                  options: options.statenet,
+                  report: (message, fields) => options.report.info(message, fields)
+              });
     /**
      * The aggregate (docs/design/statenet-network.md, S11): the one thing that writes people's state. A server linked up
      * to relays reaches the aggregate through them, and its database role may only read the state tables; a server
@@ -677,8 +679,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const announceAs = statenet?.nodeId ?? localId;
     const aggregateLink =
         statenet?.mesh.uplink ??
-        createAggregate(aggregateStorage(db, { embedParts: index !== undefined, embedRecords: index !== undefined, announceAs }));
-    const stateWriter = new StateWriter(db, namespaceWorkspaces, aggregateLink, statenet?.nodeId);
+        createAggregate(aggregateStorage(db, workspaceSaves({ embedParts: index !== undefined, embedRecords: index !== undefined, announceAs })));
+    const stateWriter = new StateWriter(namespaceWorkspaces, aggregateLink, statenet?.nodeId);
     /**
      * The node's write tokens (docs/design/statenet-write-token.md): a device of a signed-in person takes the authority
      * of a path it may write, on a socket of the server's own pages, and gives it back as one batch to the aggregate.
@@ -700,7 +702,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         statenet === undefined
             ? createLocalNode({
                   id: localId,
-                  storage: aggregateStorage(db, { embedParts: index !== undefined, embedRecords: index !== undefined, announceAs }),
+                  storage: aggregateStorage(db, workspaceSaves({ embedParts: index !== undefined, embedRecords: index !== undefined, announceAs })),
                   host: namespaceHost(
                       {
                           get: async (workspaceId) => opening.get(workspaceId) ?? (workspacesRef as Workspaces).get(workspaceId),
@@ -818,11 +820,10 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
      * Without a mesh, the part changes the other servers on the database announce: each open workspace takes the part
      * again, and every part after the listener was cut off (a mesh server's node listens itself)
      */
-    const localChanges: PartChanges | undefined =
+    const localChanges: Awaited<ReturnType<PartChangeFeed>> | undefined =
         local === undefined
             ? undefined
-            : await listenToPartChanges(
-                  db,
+            : await partChanges(
                   localId,
                   (notice) => {
                       void workspaces
@@ -830,7 +831,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                           ?.then((services) => services.partChangedElsewhere(notice.kind as PartKind, notice.name))
                           .catch(() => undefined);
                   },
-                  { onResync: () => void Promise.all(workspaces.openAll().map((open) => open.then((services) => services.resyncParts()))).catch(() => undefined) }
+                  () => void Promise.all(workspaces.openAll().map((open) => open.then((services) => services.resyncParts()))).catch(() => undefined)
               );
     /** Datasets shared between workspaces, read through signed grants (docs/design/magnetic-shared-data.md) */
     const sharedData = stateGrants === undefined ? undefined : new SharedData(stateGrants, workspaces, (message, fields) => options.report.info(message, fields as Record<string, string>));

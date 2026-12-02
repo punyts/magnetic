@@ -69,7 +69,7 @@ jobs:
 
             - name: Build
               run: |
-                  node bin/workspace.mjs run build core expression state state-sync statenet statenet-pg stateui stateui-3d stateui-app stateui-components stateui-mcp stateui-pg magnetic
+                  node bin/workspace.mjs run build core expression state state-sync stateui stateui-3d stateui-app stateui-components statenet statenet-pg stateui-mcp stateui-pg magnetic
                   npm run build:runtime-bundle -w @punyts/stateui-app
 
             - name: Install Chromium

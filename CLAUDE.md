@@ -67,7 +67,7 @@ $0.15, so allowances move.
   a new workspace-scoped table must copy that policy and be queried through `db.transaction(…, { workspaceIds })`. The
   server connects as `magnetic_app`, granted every table by `migrate --app-role`; hosted, `--aggregate-role
   magnetic_aggregate` leaves it only `SELECT` on `state_node`, `state_change` and `namespace_head`, so people's state
-  changes only through `StateWriter` (`src/statenet/StateNamespaces.ts`) and the aggregate. `statenet.test.ts` and the
+  changes only through `StateWriter` (`@punyts/statenet/node`) and the aggregate. `statenet.test.ts` and the
   e2e server run as those roles (`roleDatabases` in `src/testing/testDb.ts`). The development `magnetic` user is a
   superuser and bypasses row-level security.
 - Generate UUIDs in code (`randomUUID()`), not in SQL.

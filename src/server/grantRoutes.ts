@@ -9,7 +9,7 @@ import { sharedPage } from '../http/orgSettings.js';
 import { orgTextsOf } from '../http/orgText.js';
 import type { PageLook } from '../http/pages.js';
 import { OrgError } from '@punyts/statenet-pg/edge';
-import type { OwnerNumbers } from '../statenet/OwnerNumbers.js';
+import type { OwnerNumbers } from '@punyts/statenet/node';
 import type { Orgs } from '@punyts/statenet-pg/edge';
 
 export interface GrantRouteContext {

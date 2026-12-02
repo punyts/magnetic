@@ -15,7 +15,7 @@ import type { OrgSaml } from '@punyts/statenet-pg/edge';
 import type { OrgScim } from '@punyts/statenet-pg/edge';
 import { MAX_METADATA_BYTES } from '@punyts/statenet/edge';
 import { STARTER_APP_LAYOUT, starterScreen } from '../editor/StarterScreen.js';
-import type { StateChanges } from '../statenet/StateNamespaces.js';
+import type { StateChanges } from '@punyts/statenet/node';
 import type { Workspaces } from '../workspaces/Workspaces.js';
 
 /** What the org routes work with, from the server */

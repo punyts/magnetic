@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { PART_KEYS } from '@punyts/stateui-mcp';
+import { PART_KEYS } from '@punyts/statenet/stateui';
 import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
 import type { User } from '@punyts/statenet/edge';
 import type { Connections } from '@punyts/statenet-pg/edge';

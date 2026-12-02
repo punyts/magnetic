@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAggregate, readAll, sourceOf } from '@punyts/statenet';
-import { createStatenetParts, starterId } from '@punyts/stateui-mcp';
-import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/stateui-mcp';
+import { createStatenetParts, starterId } from '@punyts/statenet/stateui';
+import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/statenet/stateui';
 import { workspaceSaves } from '@punyts/stateui-pg';
 import { PgEpochStorage, PgStreamStore } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { Accounts } from '@punyts/statenet-pg/edge';
 import { Chats } from '@punyts/statenet-pg/edge';
 import { Grants } from '@punyts/statenet-pg/edge';
-import { aggregateStorage, NamespaceWorkspaces, StateWriter } from '../statenet/StateNamespaces.js';
+import { StateWriter } from '@punyts/statenet/node';
+import { aggregateStorage, PgNamespaceWorkspaces } from '@punyts/statenet-pg';
 import { pgWorkspaceStorage } from '../storage/workspace/workspaceStorage.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { AppAccess, moveAppToOrg } from './AppAccess.js';
@@ -61,7 +62,7 @@ async function appIn(workspaceId: string, name: string): Promise<string> {
 }
 
 /** People's state changed as a server changes it: through an aggregate */
-const stateOf = (): StateWriter => new StateWriter(test.db, new NamespaceWorkspaces(test.db), createAggregate(aggregateStorage(test.db, { embedRecords: false })));
+const stateOf = (): StateWriter => new StateWriter(new PgNamespaceWorkspaces(test.db), createAggregate(aggregateStorage(test.db, workspaceSaves({ embedRecords: false }))));
 
 const status = async (work: Promise<unknown>): Promise<number | undefined> => work.then(() => undefined).catch((error: unknown) => (error instanceof OrgError ? error.status : -1));
 
