@@ -1,4 +1,4 @@
-import type { Database } from '@punyts/statenet-pg';
+import type { EditorViewStore } from '@punyts/statenet/edge';
 
 /** The views of the editor whose place is kept per person */
 export const KEPT_VIEWS = ['statenet', 'screens'] as const;
@@ -36,22 +36,18 @@ export function keptPlaceOf(value: unknown): KeptPlace | undefined {
  */
 export class EditorViews {
     constructor(
-        private readonly db: Database,
+        private readonly store: EditorViewStore,
         private readonly now: () => Date = () => new Date()
     ) {}
 
     /** Where the person left the view of the app, if they moved it */
     async of(userId: string, appId: string, view: KeptView): Promise<KeptPlace | undefined> {
-        const rows = (await this.db.query<{ value: unknown }>('SELECT value FROM editor_view WHERE user_id = $1 AND app_id = $2 AND view = $3', [userId, appId, view])).rows;
-        return rows[0] === undefined ? undefined : keptPlaceOf(rows[0].value);
+        const value = await this.store.of(userId, appId, view);
+        return value === undefined ? undefined : keptPlaceOf(value);
     }
 
     /** Keeps where the person left the view of the app */
     async keep(userId: string, appId: string, view: KeptView, place: KeptPlace): Promise<void> {
-        await this.db.query(
-            `INSERT INTO editor_view (user_id, app_id, view, value, kept_at) VALUES ($1, $2, $3, $4, $5)
-             ON CONFLICT (user_id, app_id, view) DO UPDATE SET value = $4, kept_at = $5`,
-            [userId, appId, view, JSON.stringify({ x: place.x, y: place.y, zoom: place.zoom }), this.now()]
-        );
+        await this.store.keep(userId, appId, view, { x: place.x, y: place.y, zoom: place.zoom }, this.now());
     }
 }

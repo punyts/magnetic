@@ -11,10 +11,12 @@ import { Grants } from '@punyts/statenet-pg/edge';
 import { StateWriter } from '@punyts/statenet/node';
 import { aggregateStorage, PgNamespaceWorkspaces } from '@punyts/statenet-pg';
 import { pgWorkspaceStorage } from '../storage/workspace/workspaceStorage.js';
+import { magneticStores } from '../server/edgeStores.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { AppAccess, moveAppToOrg } from './AppAccess.js';
-import { OrgError, Orgs } from '@punyts/statenet-pg/edge';
+import { Orgs } from '@punyts/statenet-pg/edge';
 import { Permissions } from '@punyts/statenet-pg/edge';
+import { OrgError } from '@punyts/statenet/edge';
 
 let test: TestDatabase;
 let orgs: Orgs;
@@ -28,7 +30,7 @@ beforeEach(async () => {
     test = await magneticTestDatabase();
     opened = new Map();
     orgs = new Orgs(test.db);
-    access = new AppAccess(test.db);
+    access = new AppAccess(magneticStores(test.db));
     const accounts = new Accounts(test.db);
     ana = (await accounts.signIn({ provider: 'oidc', subject: 'ana' }, { name: 'Ana', email: 'ana@acme.test', emailVerified: true })).id;
     ben = (await accounts.signIn({ provider: 'oidc', subject: 'ben' }, { name: 'Ben', email: 'ben@acme.test', emailVerified: true })).id;
@@ -216,7 +218,7 @@ describe('moveAppToOrg', () => {
         const link = await new Grants(test.db).create(ana, { id: app, name: 'tracker' }, 'use', ana);
 
         // Act
-        const moved = await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
+        const moved = await moveAppToOrg({ ...magneticStores(test.db), orgs }, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
 
         // Assert
         const theirs = storageOf(org.workspaceId);
@@ -245,7 +247,7 @@ describe('moveAppToOrg', () => {
         await storageOf(ana).instances(ana).write(app, {}, { data: { photo: { type: 'image/png', size: put.size, source: sourceOf(put.hash), name: 'a.png' } } });
 
         // Act
-        await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
+        await moveAppToOrg({ ...magneticStores(test.db), orgs }, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
 
         // Assert
         const theirs = new PgStreamStore(test.db, org.workspaceId);
@@ -264,7 +266,7 @@ describe('moveAppToOrg', () => {
         const http = { id: '00000000-0000-4000-8000-000000000001', path: '$.functions.host.http', kind: 'effect', runs: ['server'], summary: 'HTTP', inputs: {}, outputs: {} } as const;
 
         // Act
-        const moved = await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: created.part.id, orgId: org.id, functions: [http] });
+        const moved = await moveAppToOrg({ ...magneticStores(test.db), orgs }, stateOf(), partsOf, { userId: ana, appId: created.part.id, orgId: org.id, functions: [http] });
 
         // Assert
         expect(moved.missingFunctions).toEqual(['$.functions.host.tax']);
@@ -281,11 +283,11 @@ describe('moveAppToOrg', () => {
         await storageOf(ana).instances(ana).write(app, {}, { route: { screen: 'edit' } });
         // the server stops while people's state is moved, after the parts were copied and the move committed
         const cut = { move: async () => Promise.reject(new Error('connection lost')) } as unknown as StateWriter;
-        const first = await status(moveAppToOrg(test.db, cut, partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] }));
+        const first = await status(moveAppToOrg({ ...magneticStores(test.db), orgs }, cut, partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] }));
         const row = (await test.db.query<{ moved: boolean; copied: { name: string } | null }>('SELECT moved, copied FROM app_move WHERE app_id = $1', [app])).rows[0];
 
         // Act
-        const moved = await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
+        const moved = await moveAppToOrg({ ...magneticStores(test.db), orgs }, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
 
         // Assert
         expect(first).toBe(-1);
@@ -310,7 +312,7 @@ describe('moveAppToOrg', () => {
         const copy = await theirs.create({ kind: 'apps', name: 'tracker', id: app, body: { home: 'home', themes: ['brand'], screens: { home: { root: { component: 'column' } } } } as never });
 
         // Act
-        const moved = await moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
+        const moved = await moveAppToOrg({ ...magneticStores(test.db), orgs }, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] });
 
         // Assert
         expect(copy.kind).toBe('created');
@@ -327,7 +329,7 @@ describe('moveAppToOrg', () => {
         const app = await appIn(ana, 'diary');
 
         // Act
-        const refused = await status(moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] }));
+        const refused = await status(moveAppToOrg({ ...magneticStores(test.db), orgs }, stateOf(), partsOf, { userId: ana, appId: app, orgId: org.id, functions: [] }));
 
         // Assert
         expect(refused).toBe(403);
@@ -342,7 +344,7 @@ describe('moveAppToOrg', () => {
         const created = await (await partsOf(ana)).create({ kind: 'apps', name: 'tracker', id: starter, body: { home: 'home', screens: { home: { root: { component: 'column' } } } } as never });
 
         // Act
-        const refused = await status(moveAppToOrg(test.db, stateOf(), partsOf, { userId: ana, appId: starter, orgId: org.id, functions: [] }));
+        const refused = await status(moveAppToOrg({ ...magneticStores(test.db), orgs }, stateOf(), partsOf, { userId: ana, appId: starter, orgId: org.id, functions: [] }));
 
         // Assert
         expect(created.kind).toBe('created');

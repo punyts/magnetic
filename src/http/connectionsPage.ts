@@ -1,11 +1,10 @@
-import type { Connection, ConnectionAuth, Endpoint } from '@punyts/statenet-pg/edge';
-import { METHODS } from '@punyts/statenet-pg/edge';
-import { escapeHtml } from '@punyts/stateui-mcp';
+import { escapeHtml } from '@punyts/statenet/stateui';
 import { connectionTextsOf } from './connectionText.js';
 import type { ConnectionTexts, Said } from './connectionText.js';
 import { htmlOpen } from './pages.js';
 import type { PageLook } from './pages.js';
 import { fill } from './text.js';
+import { type Connection, type ConnectionAuth, type Endpoint, METHODS } from '@punyts/statenet/edge';
 
 /** A workspace whose connections the person can manage: their own (`own`), or an org's they are an admin or owner of */
 export interface ManagedWorkspace {

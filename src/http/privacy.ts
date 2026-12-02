@@ -1,4 +1,4 @@
-import { escapeHtml as e } from '@punyts/stateui-mcp';
+import { escapeHtml as e } from '@punyts/statenet/stateui';
 import { htmlOpen } from './pages.js';
 
 /** Who runs a hosted Magnetic, for its privacy page */

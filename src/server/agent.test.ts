@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { NodeClient } from '@punyts/stateui-mcp';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { AgentTokens } from '@punyts/statenet-pg/edge';
 import { magneticTestDatabase } from '../testing/testDb.js';

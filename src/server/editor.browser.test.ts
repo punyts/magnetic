@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { createStateUiTools } from '@punyts/stateui-mcp';
-import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { PreviewBrowser, UiToolDefinition } from '@punyts/statenet/stateui';
 import { chromium } from 'playwright';
 import type { Browser, Locator, Page } from 'playwright';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

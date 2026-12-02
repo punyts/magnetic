@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { APP_PAGE_CSP } from '@punyts/stateui-mcp';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import { APP_PAGE_CSP } from '@punyts/statenet/stateui';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { DEMO_WORKSPACE_ID, LIBRARY_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID } from '../inspector/constants.js';

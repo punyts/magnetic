@@ -1,7 +1,7 @@
 import { testWire } from '../testing/syncWire.js';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import type { UiPart } from '@punyts/statenet/stateui';
 import { assertMigrated } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';

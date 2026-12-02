@@ -1,4 +1,4 @@
-import type { Language } from '@punyts/statenet-pg/edge';
+import type { Language } from '@punyts/statenet/edge';
 
 /**
  * Magnetic's own words, in each language it speaks. English is the source; every other language must have every key

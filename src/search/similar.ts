@@ -1,4 +1,4 @@
-import type { UiToolDefinition } from '@punyts/stateui-mcp';
+import type { UiToolDefinition } from '@punyts/statenet/stateui';
 import type { AppProcedure, UiPartRepository } from '@punyts/statenet/stateui';
 import type { RecordSimilarity, SimilarRequest } from '@punyts/stateui-pg';
 

@@ -1,7 +1,7 @@
 import { request } from 'node:http';
 import { existsSync } from 'node:fs';
 import { createStateUiTools } from '@punyts/stateui-mcp';
-import type { UiToolDefinition } from '@punyts/stateui-mcp';
+import type { UiToolDefinition } from '@punyts/statenet/stateui';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

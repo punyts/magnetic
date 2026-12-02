@@ -1,7 +1,7 @@
 import type { FunctionCode, LogicEffectAnswer, LogicEffectFunction } from '@punyts/stateui-app/core';
 import type { InstanceCatalog, LogicInstance } from '@punyts/statenet/stateui';
-import type { Connection, Connections, ConnectionSecrets, Endpoint } from '@punyts/statenet-pg/edge';
-import { CallRefused, guardedCall } from '@punyts/statenet/edge';
+import type { ConnectionStore } from '@punyts/statenet/edge';
+import { CallRefused, type Connection, type ConnectionSecrets, type Endpoint, guardedCall } from '@punyts/statenet/edge';
 import type { GuardedAnswer, GuardOptions } from '@punyts/statenet/edge';
 
 /** Its name in the host's catalog */
@@ -99,7 +99,7 @@ export function answerOf(endpoint: Endpoint, answer: GuardedAnswer): LogicEffect
 }
 
 /** The OAuth token endpoint's answer, kept as the connection's tokens */
-async function tokenCall(connections: Connections, connection: Connection, form: Record<string, string>, guard: GuardOptions, signal?: AbortSignal): Promise<string> {
+async function tokenCall(connections: ConnectionStore, connection: Connection, form: Record<string, string>, guard: GuardOptions, signal?: AbortSignal): Promise<string> {
     const auth = connection.auth as Extract<Connection['auth'], { tokenUrl: string }>;
     const answer = await guardedCall(
         auth.tokenUrl,
@@ -123,7 +123,7 @@ async function tokenCall(connections: Connections, connection: Connection, form:
 }
 
 /** A current access token of an OAuth connection: the kept one, or one got (client credentials) or refreshed (code) */
-export async function accessTokenOf(connections: Connections, connection: Connection, secrets: ConnectionSecrets, guard: GuardOptions, signal?: AbortSignal): Promise<string> {
+export async function accessTokenOf(connections: ConnectionStore, connection: Connection, secrets: ConnectionSecrets, guard: GuardOptions, signal?: AbortSignal): Promise<string> {
     const fresh = secrets.accessToken !== undefined && (secrets.expiresAt === undefined || Date.parse(secrets.expiresAt) > Date.now());
     if (fresh) return secrets.accessToken as string;
     const auth = connection.auth;
@@ -145,7 +145,7 @@ export async function accessTokenOf(connections: Connections, connection: Connec
 }
 
 /** Calls one endpoint of a connection with its sign-in: what the effect and the page's Try both do */
-export async function callEndpoint(connections: Connections, connection: Connection, endpoint: Endpoint, params: Readonly<Record<string, unknown>>, guard: GuardOptions, signal?: AbortSignal): Promise<GuardedAnswer> {
+export async function callEndpoint(connections: ConnectionStore, connection: Connection, endpoint: Endpoint, params: Readonly<Record<string, unknown>>, guard: GuardOptions, signal?: AbortSignal): Promise<GuardedAnswer> {
     const url = urlOf(connection, endpoint, params);
     const headers: Record<string, string> = {};
     const secrets = await connections.secretsOf(connection.id);
@@ -167,7 +167,7 @@ export async function callEndpoint(connections: Connections, connection: Connect
 
 /** Options of the http effect of one running app */
 export interface HttpEffectOptions {
-    readonly connections: Connections;
+    readonly connections: ConnectionStore;
     readonly workspaceId: string;
     readonly appId: string;
     readonly limits: CallLimits;

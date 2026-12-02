@@ -1,5 +1,5 @@
-import { escapeHtml } from '@punyts/stateui-mcp';
-import type { DatasetSetting } from '../grants/StateGrants.js';
+import { escapeHtml } from '@punyts/statenet/stateui';
+import type { DatasetSetting } from '@punyts/statenet/edge';
 import { dataTextsOf } from './dataText.js';
 import type { DataSaid, DataTexts } from './dataText.js';
 import type { ManagedWorkspace } from './connectionsPage.js';

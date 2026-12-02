@@ -1,12 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { HttpError } from '@punyts/stateui-mcp';
-import type { ToolOutcome, UiToolDefinition } from '@punyts/stateui-mcp';
+import { HttpError } from '@punyts/statenet/stateui';
+import type { ToolOutcome, UiToolDefinition } from '@punyts/statenet/stateui';
 import type { AgentTokens } from '@punyts/statenet-pg/edge';
-import { isAgentAsk } from '@punyts/statenet-pg/edge';
-import type { User } from '@punyts/statenet/edge';
-import { Sessions } from '@punyts/statenet-pg/edge';
+import { isAgentAsk, languageOf, sessionKeyOf, type User } from '@punyts/statenet/edge';
 import { fill, textsOf } from '../http/text.js';
-import { languageOf } from '@punyts/statenet-pg/edge';
 import { asAgent } from './acting.js';
 
 /** The one button of a sign-in page: a device link's "Continue as", or allowing an agent */
@@ -85,13 +82,13 @@ export function agentRoutes(context: AgentRouteContext) {
             return;
         }
         const t = textsOf(languageOf(request.headers['accept-language']));
-        const id = await tokens.ask(who.user.id, Sessions.keyOf(who.token), ask);
+        const id = await tokens.ask(who.user.id, sessionKeyOf(who.token), ask);
         context.sendAppPage(request, response, await context.signInPage(request, '/', undefined, { id, label: fill(t['signin.agentAs'], { name: who.user.name }), go: '/agent/allow/{id}', notice: t['signin.agentText'] }));
     }
 
     async function allow(request: IncomingMessage, response: ServerResponse, id: string): Promise<void> {
         const who = await context.signedIn(request);
-        const allowed = who === undefined ? undefined : await tokens.allow(id, Sessions.keyOf(who.token));
+        const allowed = who === undefined ? undefined : await tokens.allow(id, sessionKeyOf(who.token));
         if (who === undefined || allowed === undefined) {
             context.sendAppPage(request, response, await context.signInPage(request, '/', textsOf(languageOf(request.headers['accept-language']))['signin.agentUsed']), 400);
             return;

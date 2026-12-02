@@ -1,5 +1,5 @@
-import type { Language } from '@punyts/statenet-pg/edge';
 import { htmlOpen } from './pages.js';
+import type { Language } from '@punyts/statenet/edge';
 
 const WORDS: Record<Language, { readonly title: string; readonly text: string; readonly again: string }> = {
     en: { title: 'One moment', text: 'Magnetic is starting up. This page will load again in a few seconds.', again: 'Try again' },

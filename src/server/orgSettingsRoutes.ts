@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { domainToASCII } from 'node:url';
-import type { User } from '@punyts/statenet/edge';
+import { atLeast, isOrgRole, type Org, OrgError, type User } from '@punyts/statenet/edge';
 import { orgListPage, orgPage, supportPage } from '../http/orgSettings.js';
 import type { EnterpriseView, OrgAppView } from '../http/orgSettings.js';
 import { deleteOrg } from '../orgs/Lifecycle.js';
@@ -10,8 +10,6 @@ import type { PageLook } from '../http/pages.js';
 import { EDITOR_APP } from '../editor/EditorApp.js';
 import { isMadeAppId } from '../inspector/constants.js';
 import { allows, isAppPermission, moveAppToOrg } from '../orgs/AppAccess.js';
-import { atLeast, isOrgRole, OrgError } from '@punyts/statenet-pg/edge';
-import type { Org } from '@punyts/statenet-pg/edge';
 import { closeLostViews, createOrgApp, mailInvite, MAKING_ORGS_CLOSED } from './orgRoutes.js';
 import type { OrgRouteContext } from './orgRoutes.js';
 
@@ -152,7 +150,7 @@ export function orgSettingsRoutes(context: OrgSettingsContext): (request: Incomi
         } else if (action === 'makeApp') {
             return { go: `/edit/${(await createOrgApp(context, user.id, org.id, org.workspaceId, text(form, 'name'))).id}` };
         } else if (action === 'moveIn') {
-            const moved = await moveAppToOrg(context.db, context.state, async (workspaceId) => (await context.workspaces.get(workspaceId)).parts, { userId: user.id, appId: text(form, 'appId'), orgId: org.id, functions: (await context.workspaces.get(user.id)).functions });
+            const moved = await moveAppToOrg({ ...context.stores, orgs: context.orgs }, context.state, async (workspaceId) => (await context.workspaces.get(workspaceId)).parts, { userId: user.id, appId: text(form, 'appId'), orgId: org.id, functions: (await context.workspaces.get(user.id)).functions });
             // The person's own workspace held the app live: closing it ends its views, which reload into the org
             await context.workspaces.reopen(user.id);
             return { go: `/edit/${moved.appId}` };
@@ -193,7 +191,7 @@ export function orgSettingsRoutes(context: OrgSettingsContext): (request: Incomi
         } else if (action === 'scimOff') {
             await context.scim.disable(user.id, org.id);
         } else if (action === 'deleteOrg') {
-            const deleted = await deleteOrg(context.db, context.state, orgs, user.id, org.id, text(form, 'confirm'));
+            const deleted = await deleteOrg(context.stores, context.state, orgs, user.id, org.id, text(form, 'confirm'));
             await context.orgDeleted(deleted.workspaceId, deleted.members);
             return { left: true };
         } else if (action === 'open') {

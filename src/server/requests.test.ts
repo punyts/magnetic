@@ -1,10 +1,12 @@
 import { testWire } from '../testing/syncWire.js';
 import { readGrant } from '@punyts/state-sync/authority';
 import { createStateUiTools } from '@punyts/stateui-mcp';
-import type { PreviewBrowser, Services, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { PreviewBrowser, UiToolDefinition } from '@punyts/statenet/stateui';
+import type { Services } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { StateGrants } from '../grants/StateGrants.js';
+import { PgPendingRequests } from '@punyts/statenet-pg/edge';
 import { PendingRequests } from '../requests/PendingRequests.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
@@ -173,7 +175,7 @@ describe('Requests of people using your apps (docs/design/statenet-requests.md, 
 
         // Act
         const shown = await page('/settings/data', alice);
-        const counted = await new PendingRequests(database.db).count([aliceId]);
+        const counted = await new PendingRequests(new PgPendingRequests(database.db)).count([aliceId]);
         await page('/settings/data', alice, { w: aliceId, do: 'setting', dataset: 'menu', rights: 'write', days: '3' });
         const writing = await grants.boundAccess(bobId, aliceId, 'menu');
         const dropped = await page(`/requests/${encodeURIComponent(aliceId)}/menu/${encodeURIComponent(id)}`, alice);

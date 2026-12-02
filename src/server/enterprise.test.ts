@@ -1,14 +1,14 @@
 import { txInstances } from '../testing/txInstances.js';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AgentModel, ModelMessage } from '../agent/AgentModel.js';
-import { SSO_REQUIRED } from '@punyts/statenet-pg/edge';
 import { startMockOidcProvider } from '@punyts/statenet/edge/testing';
 import type { MockOidcProvider } from '@punyts/statenet/edge/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { NO_PERSONAL_APPS, ORG_BUDGET_SPENT, startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
+import { SSO_REQUIRED } from '@punyts/statenet/edge';
 
 const noBrowser: PreviewBrowser = {
     open: async () => ({ rendered: false }),

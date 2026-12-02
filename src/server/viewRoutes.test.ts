@@ -1,5 +1,5 @@
 import { createStateUiTools } from '@punyts/stateui-mcp';
-import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { PreviewBrowser, UiToolDefinition } from '@punyts/statenet/stateui';
 import type { Database } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

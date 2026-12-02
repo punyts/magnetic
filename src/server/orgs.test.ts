@@ -1,6 +1,6 @@
 import { txInstances } from '../testing/txInstances.js';
 import { randomUUID } from 'node:crypto';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { startMagnetic } from './startMagnetic.js';

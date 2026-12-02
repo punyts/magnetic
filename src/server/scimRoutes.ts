@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { report } from '@punyts/core';
-import { msSince } from '@punyts/statenet/edge';
-import type { OrgScim, ScimDirectory, ScimOutcome } from '@punyts/statenet-pg/edge';
+import { msSince, type ScimOutcome } from '@punyts/statenet/edge';
+import type { OrgScim, ScimDirectory } from '@punyts/statenet-pg/edge';
 import type { Orgs } from '@punyts/statenet-pg/edge';
 import { parseFilter } from '@punyts/statenet/edge';
 import type { FilterTerm } from '@punyts/statenet/edge';

@@ -1,5 +1,5 @@
 import { checkAccess, readGrant } from '@punyts/state-sync/authority';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import { txInstances } from '../testing/txInstances.js';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

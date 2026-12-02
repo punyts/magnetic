@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Services } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/statenet-pg';
+import type { MagneticStores } from './edgeStores.js';
 import type { User } from '@punyts/statenet/edge';
 import type { StateGrants } from '../grants/StateGrants.js';
 import type { ManagedWorkspace } from '../http/connectionsPage.js';
@@ -14,7 +14,7 @@ import type { OwnerNumbers } from '@punyts/statenet/node';
 import { managedWorkspaces, principalsOf } from './dataRoutes.js';
 
 export interface RequestsRouteContext {
-    readonly db: Database;
+    readonly stores: MagneticStores;
     readonly orgs: Orgs;
     readonly owners: OwnerNumbers;
     /** Absent when the server has no signing key: nothing can be requested, so nothing waits */
@@ -42,13 +42,13 @@ const ONE = /^\/requests\/([^/]+)\/([^/]+)\/([^/]+)$/;
  * authority as the workspace itself, which decides as it would for any session. Answers true when it handled the request
  */
 export function requestsRoutes(context: RequestsRouteContext) {
-    const { db, orgs, owners, grants, pending } = context;
+    const { stores, orgs, owners, grants, pending } = context;
 
     /** Who asked, by the person's or org's name; `someone` when the subject is no longer known */
     async function namesOf(subjects: readonly string[], someone: string): Promise<Map<string, string>> {
         const ids = new Map<string, string>();
         for (const subject of new Set(subjects)) ids.set(subject, (await owners.idOfName(subject)).replace(/^org:/, ''));
-        const principals = await principalsOf(db, [...ids.values()]);
+        const principals = await principalsOf(stores.directory, [...ids.values()]);
         const names = new Map<string, string>();
         for (const [subject, id] of ids) {
             const principal = principals.get(id);

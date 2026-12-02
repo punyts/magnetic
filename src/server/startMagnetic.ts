@@ -1,17 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { APP_PAGE_CSP, buildServerInstructions, COMMON_HEADERS, copyAppParts, createServices, createStateUiTools, HttpError, installStarters, isNetworkRequest, loadCatalogFile, loadChunk3d, loadComponentOverlay, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, PathTokens, requestHostName, SharedChromium, startHttpServer } from '@punyts/stateui-mcp';
+import { APP_PAGE_CSP, COMMON_HEADERS, copyAppParts, HttpError, installStarters, isNetworkRequest, loadChunk3d, loadHostScript, loadRuntimeBundle, MemoryGrantKeys, PathTokens, requestHostName, startHttpServer } from '@punyts/statenet/stateui';
+import { buildServerInstructions, createServices, createStateUiTools, loadCatalogFile, loadComponentOverlay, SharedChromium } from '@punyts/stateui-mcp';
 import { appNamespace } from '@punyts/statenet/stateui';
-import type { GrantKeys, HttpTenant, NetworkListener, PreviewBrowser, Services, TenantAnswer, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { GrantKeys, HttpTenant, NetworkListener, PreviewBrowser, TenantAnswer, UiToolDefinition } from '@punyts/statenet/stateui';
+import type { Services } from '@punyts/stateui-mcp';
 import type { AppLogicLimits, InstanceNamespaceStore, PartKind, ServicesStorage } from '@punyts/statenet/stateui';
 import { createAggregate, createLocalNode, SEED_OWNERS, seedDirOf } from '@punyts/statenet';
 import type { LocalNode, WriteTokenPolicy } from '@punyts/statenet';
 import type { Authority } from '@punyts/state-sync/authority';
 import { isReported, report } from '@punyts/core';
 import type { Report } from '@punyts/core';
-import { msSince, routeOf } from '@punyts/statenet/edge';
+import { atLeast, type BudgetLimits, CHAT_SOURCE, DEFAULT_BUDGETS, DEVICE_LINK_MINUTES, ensureServerOrgs, FEEDBACK_KINDS, FEEDBACK_PER_HOUR, type Grant, GRANT_RIGHTS, type GrantRight, inviteServerAdmins, isLanguage, isMode, languageOf, MAX_FEEDBACK_LENGTH, msSince, OrgError, type Preferences, routeOf, samlIdentityProvider, type ServerOrg, SESSION_DAYS, sessionKeyOf, ssoIdentityProvider, type TxtResolver } from '@punyts/statenet/edge';
 import type { Database } from '@punyts/statenet-pg';
-import { Stamps } from '@punyts/statenet-pg/edge';
+import { PgPreferences, Stamps } from '@punyts/statenet-pg/edge';
 import { Accounts } from '@punyts/statenet-pg/edge';
 import { ClaudeModel } from '../agent/AgentModel.js';
 import type { AgentModel } from '../agent/AgentModel.js';
@@ -22,8 +24,7 @@ import type { SignInButton } from '../agent/agentRoutes.js';
 import { AgentTokens } from '@punyts/statenet-pg/edge';
 import { actingAgent } from '../agent/acting.js';
 import type { ContextToggle, TurnLimits } from '../agent/AgentTurns.js';
-import { Budgets, DEFAULT_BUDGETS } from '@punyts/statenet-pg/edge';
-import type { BudgetLimits } from '@punyts/statenet-pg/edge';
+import { Budgets } from '@punyts/statenet-pg/edge';
 import { Chats } from '@punyts/statenet-pg/edge';
 import { agentSystemPrompt } from '../agent/instructions.js';
 import { AGENT_MODELS, modelChoice } from '../agent/models.js';
@@ -36,8 +37,6 @@ import type { PrivacyContact } from '../http/privacy.js';
 import { databaseExclusive } from '@punyts/statenet-pg/edge';
 import { LAYERS_CSS, SHELL_CSS, SHELL_JS, shellPage } from '../http/shell.js';
 import { HOME_PAGE, homeData } from '../home/HomeApp.js';
-import { isLanguage, isMode, languageOf, PreferenceStore } from '@punyts/statenet-pg/edge';
-import type { Preferences } from '@punyts/statenet-pg/edge';
 import { fill, textsOf } from '../http/text.js';
 import { INSPECT_JS } from '../http/inspect.js';
 import { SCREENS_JS } from '../http/screens.js';
@@ -54,15 +53,13 @@ import { requestsRoutes } from './requestsRoutes.js';
 import { PendingRequests } from '../requests/PendingRequests.js';
 import { billingRoutes } from './billingRoutes.js';
 import { Credits } from '@punyts/statenet-pg/edge';
-import { Feedback, FEEDBACK_KINDS, FEEDBACK_PER_HOUR, MAX_FEEDBACK_LENGTH } from '@punyts/statenet-pg/edge';
+import { Feedback } from '@punyts/statenet-pg/edge';
 import { Admin, AdminList } from '@punyts/statenet-pg/edge';
 import { adminRoutes } from './adminRoutes.js';
 import { betaRoutes } from './betaRoutes.js';
 import { inviteRoutes } from './inviteRoutes.js';
 import { busyPage, isInstanceBusy } from '../http/busyPage.js';
 import { Beta } from '@punyts/statenet-pg/edge';
-import { ensureServerOrgs, inviteServerAdmins } from '@punyts/statenet-pg/edge';
-import type { ServerOrg } from '@punyts/statenet-pg/edge';
 import { Stripe } from '@punyts/statenet/edge';
 import type { StripeOptions } from '@punyts/statenet/edge';
 import { orgTextsOf } from '../http/orgText.js';
@@ -89,32 +86,30 @@ import { APP_PAGE_CSS, APP_PAGE_JS, appPage } from '../http/appPage.js';
 import { run } from '../stateui/run.js';
 import type { HomeCard, HomeData } from '../home/HomeApp.js';
 import type { Identity, Profile, User } from '@punyts/statenet/edge';
-import { DEVICE_LINK_MINUTES, DeviceLinks } from '@punyts/statenet-pg/edge';
-import { Sessions, SESSION_DAYS } from '@punyts/statenet-pg/edge';
+import { DeviceLinks } from '@punyts/statenet-pg/edge';
+import { Sessions } from '@punyts/statenet-pg/edge';
 import { OidcSignIn, safeNext, SignInError } from '@punyts/statenet/edge';
 import type { OidcProvider } from '@punyts/statenet/edge';
 import { httpOnlyCookie, readCookie, SESSION_COOKIE, sessionCookie, SIGN_IN_COOKIE } from '@punyts/statenet/edge';
 import { LOGO_SVG } from '../http/logo.js';
 import { MAGNETIC_CSS, MAGNETIC_PAGE_CSP } from '../http/pages.js';
 import type { PageLook, SharedApp } from '../http/pages.js';
-import { GRANT_RIGHTS, Grants } from '@punyts/statenet-pg/edge';
+import { Grants } from '@punyts/statenet-pg/edge';
 import { ShareAnswers } from '@punyts/statenet-pg/edge';
 import { EditorViews } from '../editor/EditorViews.js';
 import { usd } from '../http/billingPage.js';
-import type { Grant, GrantRight } from '@punyts/statenet-pg/edge';
 import { Workspaces } from '../workspaces/Workspaces.js';
 import { SharedData } from '../sharing/SharedData.js';
 import { sharedDataFacts, sharedWithWorkspace } from '../sharing/facts.js';
 import { allows, AppAccess } from '../orgs/AppAccess.js';
 import type { AppPermission } from '../orgs/AppAccess.js';
-import { Permissions } from '@punyts/statenet-pg/edge';
-import { atLeast, OrgError, Orgs } from '@punyts/statenet-pg/edge';
+import { magneticStores } from './edgeStores.js';
+import { Orgs } from '@punyts/statenet-pg/edge';
 import { AppInstances } from '../orgs/Instances.js';
 import { OrgPolicies } from '@punyts/statenet-pg/edge';
 import { OrgDomains } from '@punyts/statenet-pg/edge';
-import type { TxtResolver } from '@punyts/statenet-pg/edge';
-import { OrgSso, ssoIdentityProvider } from '@punyts/statenet-pg/edge';
-import { OrgSaml, samlIdentityProvider } from '@punyts/statenet-pg/edge';
+import { OrgSso } from '@punyts/statenet-pg/edge';
+import { OrgSaml } from '@punyts/statenet-pg/edge';
 import { OrgScim, ScimDirectory } from '@punyts/statenet-pg/edge';
 import { scimRoutes } from './scimRoutes.js';
 import { SamlSignIn } from '@punyts/statenet-pg/edge';
@@ -132,7 +127,6 @@ import { orgSettingsRoutes } from './orgSettingsRoutes.js';
 import { CatalogEmbeddings, EmbeddingIndex, listenToPartChanges, RecordSimilarity, workspaceSaves } from '@punyts/stateui-pg';
 import { aggregateStorage, assertMigrated, PgAuthorityKeys, PgDirectory, PgNamespaceWorkspaces, PgOwnershipStore, PgOwnerStore } from '@punyts/statenet-pg';
 import type { Embedder } from '@punyts/stateui-pg';
-import { CHAT_SOURCE } from '@punyts/statenet-pg/edge';
 import { EMBEDDING_SOURCES, Search } from '../search/Search.js';
 import { OwnerKeys } from '@punyts/statenet-pg/edge';
 import { StateGrants } from '../grants/StateGrants.js';
@@ -526,6 +520,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const chunk3d = loadChunk3d(options.chunk3dDir);
     const hostScript = loadHostScript();
     const db = options.database;
+    const stores = magneticStores(db);
     await assertMigrated(db, ALL_MIGRATIONS);
     const accounts = new Accounts(db);
     const sessions = new Sessions(db);
@@ -535,7 +530,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     // Magnetic's own apps are made by one server at a time, as several may share the database
     const exclusive = databaseExclusive(db);
     const orgs = new Orgs(db);
-    const access = new AppAccess(db);
+    const access = new AppAccess(stores);
     const policies: OrgPolicies = new OrgPolicies(
         db,
         (): readonly string[] => turns.models,
@@ -563,8 +558,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const owners = new OwnerNumbers(new PgOwnerStore(db));
     await owners.load();
     const keys = new OwnerKeys(db, box);
-    const stateGrants = keys.available ? new StateGrants(db, keys, policies, owners) : undefined;
-    const instances = new AppInstances(db, access, stateGrants, owners);
+    const stateGrants = keys.available ? new StateGrants(stores, keys, policies, owners) : undefined;
+    const instances = new AppInstances(stores, orgs, access, stateGrants, owners);
     const rules = new SignInRules(db, domains, policies, scimDirectory);
     const index = options.embedder === undefined ? undefined : new EmbeddingIndex(db, options.embedder, EMBEDDING_SOURCES, { report: (message, fields) => options.report.info(message, fields) });
     const search = index === undefined ? undefined : new Search(db, index, access);
@@ -845,7 +840,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         return found;
     };
 
-    const preferences = new PreferenceStore(db);
+    const preferences = new PgPreferences(db);
     /** How Magnetic looks and speaks to a signed-in person */
     const lookOf = (request: IncomingMessage, userId: string): Promise<Preferences> => preferences.read(userId, request.headers['accept-language']);
     /** A workspace no person owns, held open while it is used */
@@ -878,7 +873,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const serverOrgs = options.serverOrgs === undefined || options.serverOrgs.length === 0 ? [] : await exclusive('server-orgs', () => ensureServerOrgs({ orgs, policies, report: (message, fields) => options.report.info(message, fields) }, options.serverOrgs ?? []));
     const pagesWorkspaceId = serverOrgs.find((org) => org.pages === true)?.workspaceId ?? PAGES_WORKSPACE_ID;
     /** Magnetic's pages of the system seed, as the seed has them or as an admin published them */
-    const seedPages = new SeedPages(fixedWorkspace(SYSTEM_USER_ID), db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, SEEDED_PAGES, exclusive);
+    const seedPages = new SeedPages(fixedWorkspace(SYSTEM_USER_ID), stores.pages, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, SEEDED_PAGES, exclusive);
     /** Each person's editor, made from Magnetic's version and kept when they change it */
     const editors = new EditorApps(toolsOf, stamps, () => seedPages, exclusive);
     /** The component library as the Add tab lists it */
@@ -904,7 +899,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         connectionFacts: async (workspaceId: string) => {
             const facts = [
                 (await connectionsAllowed(workspaceId)) ? await connectionFacts(connections, workspaceId) : undefined,
-                stateGrants === undefined ? undefined : await sharedDataFacts(stateGrants, db, (id) => workspaces.get(id), workspaceId).catch(() => undefined)
+                stateGrants === undefined ? undefined : await sharedDataFacts(stateGrants, stores.directory, (id) => workspaces.get(id), workspaceId).catch(() => undefined)
             ].filter((fact): fact is string => fact !== undefined);
             return facts.length === 0 ? undefined : facts.join('\n');
         },
@@ -1054,7 +1049,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     }
 
     const orgContext = {
-        db,
+        stores,
         state: stateWriter,
         ...(options.mailer !== undefined && { mailer: options.mailer }),
         report: (message: string, fields?: Record<string, unknown>) => options.report.info(message, fields),
@@ -1085,10 +1080,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     };
     const handleOrgRoute = orgRoutes(orgContext);
     const handleScim = scimRoutes({ access, workspaces, closeOrgViews, orgs, scim, directory: scimDirectory, origin: () => publicOrigin ?? origin });
-    const handleGrants = grantRoutes({ db, grants: stateGrants, keys, owners, revoked: (revoked) => sharedData?.revoked(revoked), orgs, signedIn, readJson: (request) => readJsonBody(request, MAX_FORM_BYTES), readForm, sendJson, sendPage, redirect: (response, location) => redirect(response, location), lookOf });
+    const handleGrants = grantRoutes({ stores, grants: stateGrants, keys, owners, revoked: (revoked) => sharedData?.revoked(revoked), orgs, signedIn, readJson: (request) => readJsonBody(request, MAX_FORM_BYTES), readForm, sendJson, sendPage, redirect: (response, location) => redirect(response, location), lookOf });
     const handleOrgSettings = orgSettingsRoutes({ ...orgContext, lookOf, readForm, sendPage, redirect: (response, location) => redirect(response, location), models: () => turns.models });
     const handleConnections = connectionRoutes({
-        db,
         connections,
         orgs,
         guard: connectionGuard,
@@ -1111,16 +1105,12 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         sendJson,
         connections,
         changeConnection: (user, form) => handleConnections.change(user, form),
-        sharedDatasets: async (workspaceId) => (stateGrants === undefined ? [] : sharedWithWorkspace(stateGrants, db, (id) => workspaces.get(id), workspaceId)),
+        sharedDatasets: async (workspaceId) => (stateGrants === undefined ? [] : sharedWithWorkspace(stateGrants, stores.directory, (id) => workspaces.get(id), workspaceId)),
         personApps: async (workspaceId, person) => {
             // The person's own state of each app is at `<person>/instance/<appId>`; a test run's (`<appId>.test`) is not theirs
             await owners.ensure(person);
-            const like = owners.of(person) + '/instance/%';
-            const rows = await db.transaction(
-                async (tx) => (await tx.query<{ address: string; updated_at: Date }>("SELECT address, updated_at FROM namespace_head WHERE workspace_id = $1 AND address LIKE $2 AND address NOT LIKE '%.test' ORDER BY updated_at DESC, address", [workspaceId, like])).rows,
-                { workspaceIds: [workspaceId] }
-            );
-            return rows.map((row) => ({ id: row.address.split('/')[2] as string, updatedAt: row.updated_at.toISOString() }));
+            const heads = await stores.heads.recent(workspaceId, owners.of(person) + '/instance/');
+            return heads.map((head) => ({ id: head.address.split('/')[2] as string, updatedAt: head.updatedAt.toISOString() }));
         },
         statenetOf: async (workspaceId, person, appId) => {
             // The owner's stored namespaces and the person's instances, with the node that orders each now (its lease
@@ -1128,21 +1118,12 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             await Promise.all([owners.ensure(workspaceId), owners.ensure(person)]);
             const owner = owners.of(workspaceId);
             const self = owners.of(person);
-            const rows = await db.transaction(
-                async (tx) =>
-                    (
-                        await tx.query<{ address: string; revision: string; updated_at: Date; node: string | null; epoch: string | null }>(
-                            "SELECT h.address, h.revision, h.updated_at, o.node, o.epoch FROM namespace_head h LEFT JOIN namespace_owner o ON o.address = h.address AND o.lease_until > now() WHERE h.workspace_id = $1 AND (h.address LIKE $2 OR h.address LIKE $3) AND h.address NOT LIKE '%.test' ORDER BY h.address",
-                            [workspaceId, `${owner}/%`, `${self}/instance/%`]
-                        )
-                    ).rows,
-                { workspaceIds: [workspaceId] }
-            );
-            const namespaces = rows.map((row) => ({
-                address: row.address,
-                revision: Number(row.revision),
-                updatedAt: row.updated_at.toISOString(),
-                ...(row.node !== null && row.epoch !== null && { authority: { node: row.node, epoch: Number(row.epoch) } })
+            const heads = await stores.heads.heads(workspaceId, [`${owner}/`, `${self}/instance/`]);
+            const namespaces = heads.map((head) => ({
+                address: head.address,
+                revision: head.revision,
+                updatedAt: head.updatedAt.toISOString(),
+                ...(head.authority !== undefined && { authority: head.authority })
             }));
             const tokens = writeTokens.tokens
                 .held()
@@ -1166,7 +1147,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             return { owner, person: self, namespaces, tokens, indexed, ...(overlay !== undefined && { overlay }) };
         },
         sharedCount: async (workspaceId, appId) => (await grants.forApp(workspaceId, appId)).filter((grant) => grant.revokedAt === undefined).length,
-        kept: new EditorViews(db),
+        kept: new EditorViews(stores.editorViews),
         shapes,
         locale: localeTexts,
         report: (message, fields) => options.report.info(message, fields)
@@ -1244,9 +1225,9 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         origin: () => publicOrigin ?? origin,
         report: (message, fields) => options.report.info(message, fields)
     });
-    const pendingRequests = new PendingRequests(db);
+    const pendingRequests = new PendingRequests(stores.pendingRequests);
     const handleData = dataRoutes({
-        db,
+        stores,
         orgs,
         ...(stateGrants !== undefined && { grants: stateGrants }),
         ...(sharedData !== undefined && { sharedData }),
@@ -1260,7 +1241,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         report: (message, fields) => options.report.info(message, fields)
     });
     const handleRequests = requestsRoutes({
-        db,
+        stores,
         orgs,
         owners,
         ...(stateGrants !== undefined && { grants: stateGrants }),
@@ -1332,7 +1313,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             return { refuse: 401, location: next === '/' ? '/signin' : `/signin?next=${encodeURIComponent(next)}` };
         }
         const services = await workspaces.get(who.user.id);
-        const key = Sessions.keyOf(who.token);
+        const key = sessionKeyOf(who.token);
         const appId = APP_PATH.exec(new URL(request.url ?? '/', 'http://localhost').pathname)?.[1]?.toLowerCase();
         if (appId !== undefined && (await services.instanceViews.find(appId)) === undefined) {
             // An app of one of their orgs: their own instance (the person is their id), as far as their permission goes; the
@@ -1863,7 +1844,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             if (token !== undefined) {
                 await sessions.end(token);
                 signInReport('session', 'signed-out');
-                for (const close of [...(sessionSockets.get(Sessions.keyOf(token)) ?? [])]) close('Signed out');
+                for (const close of [...(sessionSockets.get(sessionKeyOf(token)) ?? [])]) close('Signed out');
             }
             redirect(response, '/signin', cookie('', 0));
             return true;
@@ -2144,7 +2125,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         if (what === '/events' && method === 'GET') {
             response.writeHead(200, { ...COMMON_HEADERS, 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
             response.write(': open\n\n');
-            const key = Sessions.keyOf(who.token);
+            const key = sessionKeyOf(who.token);
             const release = workspaces.retain(workspaceId);
             const open = sessionSockets.get(key) ?? new Set();
             const close = (): void => {
@@ -2264,7 +2245,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             const manages = place.orgId === undefined || role === 'owner' || role === 'admin';
             sendJson(response, 200, {
                 manage: manages ? `/settings/data?w=${encodeURIComponent(workspaceId)}` : null,
-                datasets: stateGrants === undefined ? [] : (await sharedWithWorkspace(stateGrants, db, (id) => workspaces.get(id), workspaceId)).map(({ owner, ownerName, dataset, fields }) => ({ owner, ownerName, dataset, fields }))
+                datasets: stateGrants === undefined ? [] : (await sharedWithWorkspace(stateGrants, stores.directory, (id) => workspaces.get(id), workspaceId)).map(({ owner, ownerName, dataset, fields }) => ({ owner, ownerName, dataset, fields }))
             });
             return;
         }
@@ -2525,7 +2506,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
 
     function pathTokenKeys(): GrantKeys {
         const memory = keys.available ? undefined : new MemoryGrantKeys();
-        const permissions = new Permissions(db);
+        const permissions = stores.permissions;
         return {
             signing: (owner) => (memory === undefined ? keys.signing(owner) : memory.signing(owner)),
             keyOf: (kid) => (memory === undefined ? keys.find(kid) : memory.keyOf(kid)),
@@ -2667,7 +2648,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 await localChanges?.close();
                 await local.stop();
                 // what the server's own node owned is free at once for the next server on the database
-                await db.query('UPDATE namespace_owner SET lease_until = now() WHERE node = $1', [local.node.id]).catch(() => undefined);
+                await stores.heads.releaseLeases(local.node.id).catch(() => undefined);
             }
             await sharedChromium?.close();
         }

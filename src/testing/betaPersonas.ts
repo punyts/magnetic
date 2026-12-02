@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { Database, Queryable } from '@punyts/statenet-pg';
-import { BETA_ORG_NAME, betaTaken } from '@punyts/statenet-pg/edge';
+import { betaTaken } from '@punyts/statenet-pg/edge';
 import { Orgs } from '@punyts/statenet-pg/edge';
 import { OrgPolicies } from '@punyts/statenet-pg/edge';
+import { BETA_ORG_NAME } from '@punyts/statenet/edge';
 
 /**
  * The people of a beta on a development server (`--seed beta` or `--seed beta-full`), so each state of the beta can be

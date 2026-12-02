@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { PART_KEYS } from '@punyts/statenet/stateui';
-import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { Services } from '@punyts/stateui-mcp';
+import type { UiToolDefinition } from '@punyts/statenet/stateui';
 import type { User } from '@punyts/statenet/edge';
 import type { Connections } from '@punyts/statenet-pg/edge';
 import { CallRefused } from '@punyts/statenet/edge';

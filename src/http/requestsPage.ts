@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { escapeHtml } from '@punyts/stateui-mcp';
+import { escapeHtml } from '@punyts/statenet/stateui';
 import type { ManagedWorkspace } from './connectionsPage.js';
 import { htmlOpen } from './pages.js';
 import type { PageLook } from './pages.js';

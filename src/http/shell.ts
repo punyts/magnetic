@@ -1,4 +1,4 @@
-import { escapeHtml } from '@punyts/stateui-mcp';
+import { escapeHtml } from '@punyts/statenet/stateui';
 import { FAVICON_LINK } from './logo.js';
 import { htmlOpen, schemeCss } from './pages.js';
 import type { PageLook } from './pages.js';

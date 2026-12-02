@@ -1,13 +1,14 @@
 import { addListener, getCategories, removeListener, setCategories } from '@punyts/core';
 import type { ListenerFn } from '@punyts/core';
-import type { ToolOutcome, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { ToolOutcome, UiToolDefinition } from '@punyts/statenet/stateui';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { withPartialAnswer } from './AgentModel.js';
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from './AgentModel.js';
 import { AgentTurns, changesApp, CHECK_FAILED_NOTE, LIMIT_REACHED_NOTE } from './AgentTurns.js';
 import type { AgentEvent, ContextToggle, TurnLimits, TurnView } from './AgentTurns.js';
-import type { Budgets, ChargeDetail } from '@punyts/statenet-pg/edge';
-import type { ChatEntry, Chats } from '@punyts/statenet-pg/edge';
+import type { Budgets } from '@punyts/statenet-pg/edge';
+import type { Chats } from '@punyts/statenet-pg/edge';
+import type { ChargeDetail, ChatEntry } from '@punyts/statenet/edge';
 
 type Hints = UiToolDefinition['annotations'];
 const READ: Hints = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };

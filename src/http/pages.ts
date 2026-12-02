@@ -1,4 +1,4 @@
-import type { Language, Mode } from '@punyts/statenet-pg/edge';
+import type { Language, Mode } from '@punyts/statenet/edge';
 
 /** How a page of Magnetic looks and speaks: the person's choice, or the browser's language and the system's mode */
 export interface PageLook {

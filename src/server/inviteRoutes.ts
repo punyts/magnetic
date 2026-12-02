@@ -1,9 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Accounts } from '@punyts/statenet-pg/edge';
-import type { User } from '@punyts/statenet/edge';
+import { OrgError, type User } from '@punyts/statenet/edge';
 import { invitePage } from '../http/orgSettings.js';
 import type { PageLook } from '../http/pages.js';
-import { OrgError } from '@punyts/statenet-pg/edge';
 import type { Orgs } from '@punyts/statenet-pg/edge';
 
 export interface InviteRouteContext {

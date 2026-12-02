@@ -1,9 +1,9 @@
-import { escapeHtml } from '@punyts/stateui-mcp';
-import type { Language } from '@punyts/statenet-pg/edge';
+import { escapeHtml } from '@punyts/statenet/stateui';
 import { usd } from './billingPage.js';
 import { htmlOpen } from './pages.js';
 import type { PageLook } from './pages.js';
 import { fill } from './text.js';
+import type { Language } from '@punyts/statenet/edge';
 
 /** The words of the beta page, in each language Magnetic speaks; every language has every key (the type checks it) */
 const EN = {

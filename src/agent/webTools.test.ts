@@ -1,5 +1,5 @@
-import { isWebDomain } from '@punyts/statenet-pg/edge';
 import { describeWebResult, hostOf, webErrorOf, webTools } from './webTools.js';
+import { isWebDomain } from '@punyts/statenet/edge';
 
 describe('webTools', () => {
     it('should give no web tools when off, web_fetch for fetch, both for search, and the basic versions to a model not in the table', () => {

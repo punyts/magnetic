@@ -1,4 +1,4 @@
-import type { Language } from '@punyts/statenet-pg/edge';
+import type { Language } from '@punyts/statenet/edge';
 
 /**
  * The words of the Data page, in each language Magnetic speaks. English is the source; every other language must have

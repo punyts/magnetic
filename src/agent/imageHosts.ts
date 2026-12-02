@@ -1,4 +1,4 @@
-import type { ToolOutcome } from '@punyts/stateui-mcp';
+import type { ToolOutcome } from '@punyts/statenet/stateui';
 
 /**
  * The agent's tools that write nodes: an app's home, a screen, a tree of nodes, an owner component and an owner

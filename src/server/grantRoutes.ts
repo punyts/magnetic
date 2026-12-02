@@ -1,19 +1,17 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { GrantRight } from '@punyts/state-sync/authority';
-import type { Database } from '@punyts/statenet-pg';
-import type { User } from '@punyts/statenet/edge';
+import type { MagneticStores } from './edgeStores.js';
+import { OrgError, type Permission, type User } from '@punyts/statenet/edge';
 import type { OwnerKeys } from '@punyts/statenet-pg/edge';
 import { subjectName, type StateGrants } from '../grants/StateGrants.js';
-import { Permissions, type Permission } from '@punyts/statenet-pg/edge';
 import { sharedPage } from '../http/orgSettings.js';
 import { orgTextsOf } from '../http/orgText.js';
 import type { PageLook } from '../http/pages.js';
-import { OrgError } from '@punyts/statenet-pg/edge';
 import type { OwnerNumbers } from '@punyts/statenet/node';
 import type { Orgs } from '@punyts/statenet-pg/edge';
 
 export interface GrantRouteContext {
-    readonly db: Database;
+    readonly stores: MagneticStores;
     /** Absent when the server cannot sign (no `MAGNETIC_SECRET_KEY`) */
     readonly grants: StateGrants | undefined;
     readonly keys: OwnerKeys;
@@ -60,21 +58,17 @@ export function grantRoutes(context: GrantRouteContext): (request: IncomingMessa
             if (entry.subject.startsWith('group:') && subject[2] !== undefined) groups.add(subject[2]);
         }
         const names = new Map<string, string>();
-        for (const row of (await context.db.query<{ number: string; name: string }>('SELECT owner_number::text AS number, name FROM app_user WHERE owner_number::text = ANY($1::text[])', [[...numbers]])).rows) names.set(`owner:${row.number}`, row.name);
-        for (const row of (await context.db.query<{ number: string; name: string }>('SELECT owner_number::text AS number, name FROM org WHERE owner_number::text = ANY($1::text[])', [[...numbers]])).rows) {
+        const { directory } = context.stores;
+        for (const row of await directory.peopleByNumber([...numbers])) names.set(`owner:${row.number}`, row.name);
+        for (const row of await directory.orgsByNumber([...numbers])) {
             names.set(`owner:${row.number}`, row.name);
             names.set(`org:${row.number}`, row.name);
         }
-        for (const row of (await context.db.query<{ id: string; name: string }>('SELECT id::text, name FROM org_group WHERE id::text = ANY($1::text[])', [[...groups]])).rows) names.set(`group:${row.id}`, row.name);
+        for (const [id, name] of await directory.groupNames([...groups])) names.set(`group:${id}`, name);
         // An app's name is behind row-level security: Shared by me shows the names of the person's own apps and their orgs' apps
         const appIds = [...new Set(entries.map((entry) => entry.pattern.split('.')[2] ?? ''))].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-        const workspaceIds = [user.id, ...(await context.db.query<{ id: string }>("SELECT w.id::text FROM workspace w JOIN org_member m ON m.org_id = w.org_id WHERE m.user_id = $1 AND w.kind = 'org'", [user.id])).rows.map((row) => row.id)];
-        const apps = new Map(
-            await context.db.transaction(
-                async (tx) => (await tx.query<{ id: string; name: string }>("SELECT id::text, name FROM part WHERE kind = 'apps' AND id::text = ANY($1::text[])", [appIds])).rows.map((row) => [row.id, row.name] as const),
-                { workspaceIds }
-            )
-        );
+        const workspaceIds = [user.id, ...(await directory.orgWorkspacesOf(user.id)).map((row) => row.workspaceId)];
+        const apps = await context.stores.apps.appNames(appIds, workspaceIds);
         return { names, apps };
     }
 
@@ -131,8 +125,8 @@ export function grantRoutes(context: GrantRouteContext): (request: IncomingMessa
             const id = (match[1] as string).toLowerCase();
             if (match[2] === 'token') {
                 // a grant names who gave it and who holds it by their numbers
-                const entry = await new Permissions(context.db).get(id);
-                const parent = entry?.parent === undefined ? undefined : await new Permissions(context.db).get(entry.parent);
+                const entry = await context.stores.permissions.get(id);
+                const parent = entry?.parent === undefined ? undefined : await context.stores.permissions.get(entry.parent);
                 const me = await context.owners.nameOf(user.id);
                 const issuer = entry === undefined ? undefined : parent === undefined ? entry.owner : subjectName(parent.subject);
                 if (entry === undefined || (subjectName(entry.subject) !== me && issuer !== me)) throw new OrgError(404, 'No such grant.');

@@ -1,9 +1,9 @@
-import type { UiToolDefinition } from '@punyts/stateui-mcp';
+import type { UiToolDefinition } from '@punyts/statenet/stateui';
 import { PART_SOURCE, partSource, PERSON_RECORD_SOURCE, personRecordSource, RECORD_SOURCE, recordSource } from '@punyts/stateui-pg';
 import type { EmbeddingIndex, EmbeddingSource } from '@punyts/stateui-pg';
 import type { Database } from '@punyts/statenet-pg';
-import { CHAT_SOURCE } from '@punyts/statenet-pg/edge';
 import type { AppAccess } from '../orgs/AppAccess.js';
+import { CHAT_SOURCE } from '@punyts/statenet/edge';
 
 /** Reads a chat entry for the embedding worker: its text, as its person's own */
 export const chatSource: EmbeddingSource = async (tx, job) => {

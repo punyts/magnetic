@@ -1,19 +1,19 @@
 import { addListener, getCategories, removeListener, setCategories } from '@punyts/core';
 import type { ListenerFn } from '@punyts/core';
-import { APP_PAGE_CSP, createStateUiTools } from '@punyts/stateui-mcp';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import { APP_PAGE_CSP } from '@punyts/statenet/stateui';
+import { createStateUiTools } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from '../agent/AgentModel.js';
 import { APP_BUSY, SMALLER_INPUTS_NOTE } from '../agent/AgentTurns.js';
 import type { AgentEvent } from '../agent/AgentTurns.js';
-import { costOf, WEB_SEARCH_PRICE } from '@punyts/statenet-pg/edge';
 import { Chats } from '@punyts/statenet-pg/edge';
-import type { ChatEntry } from '@punyts/statenet-pg/edge';
 import { appNameOf, startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
 import type { Database } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
+import { type ChatEntry, costOf, WEB_SEARCH_PRICE } from '@punyts/statenet/edge';
 const databases: TestDatabase[] = [];
 /** A database of its own for each server a test starts, dropped after the file */
 async function freshDb(): Promise<Database> {

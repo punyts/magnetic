@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessage, BetaMessageStreamParams } from '@anthropic-ai/sdk/resources/beta/messages/messages';
-import { costOf } from '@punyts/statenet-pg/edge';
+import { costOf } from '@punyts/statenet/edge';
 
 export type ModelRequest = BetaMessageStreamParams;
 export type ModelMessage = BetaMessage;

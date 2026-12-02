@@ -1,20 +1,13 @@
-import { escapeHtml } from '@punyts/stateui-mcp';
+import { escapeHtml } from '@punyts/statenet/stateui';
 import type { AccessEntry, AppPermission } from '../orgs/AppAccess.js';
 import { APP_PERMISSIONS } from '../orgs/AppAccess.js';
 import type { InstanceSummary, SupportView } from '../orgs/Instances.js';
-import type { Invitation, Membership, Org, OrgGroup, OrgMember, OrgRole } from '@punyts/statenet-pg/edge';
-import { atLeast, ORG_ROLES } from '@punyts/statenet-pg/edge';
 import { fill } from './text.js';
 import { orgTextsOf } from './orgText.js';
 import type { OrgTexts } from './orgText.js';
-import type { OrgDomain } from '@punyts/statenet-pg/edge';
-import type { OrgPolicy } from '@punyts/statenet-pg/edge';
-import type { OrgSsoSettings } from '@punyts/statenet-pg/edge';
-import type { OrgSamlSettings } from '@punyts/statenet-pg/edge';
-import type { OrgScimStatus } from '@punyts/statenet-pg/edge';
-import type { Permission } from '@punyts/statenet-pg/edge';
 import { htmlOpen } from './pages.js';
 import type { PageLook } from './pages.js';
+import { atLeast, type Invitation, type Membership, type Org, ORG_ROLES, type OrgDomain, type OrgGroup, type OrgMember, type OrgPolicy, type OrgRole, type OrgSamlSettings, type OrgScimStatus, type OrgSsoSettings, type Permission } from '@punyts/statenet/edge';
 
 /*
  * The org settings pages: plain HTML with forms that post back to the server, so they need no script (Magnetic's page

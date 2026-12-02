@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Services } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/statenet-pg';
-import type { User } from '@punyts/statenet/edge';
+import type { MagneticStores } from './edgeStores.js';
+import { type EdgeDirectory, OrgError, type User } from '@punyts/statenet/edge';
 import type { StateGrants } from '../grants/StateGrants.js';
 import { datasetAddress, datasetOf } from '../grants/StateGrants.js';
 import type { ManagedWorkspace } from '../http/connectionsPage.js';
@@ -10,14 +10,13 @@ import type { OwnDataset, Principal, SharedDataset } from '../http/dataPage.js';
 import { dataTextsOf } from '../http/dataText.js';
 import type { DataSaid, DataTextKey } from '../http/dataText.js';
 import type { PageLook } from '../http/pages.js';
-import { OrgError } from '@punyts/statenet-pg/edge';
 import type { Orgs } from '@punyts/statenet-pg/edge';
 import type { PendingRequests } from '../requests/PendingRequests.js';
 import type { SharedData } from '../sharing/SharedData.js';
-import { DEFAULT_DATASET_SETTING } from '../grants/StateGrants.js';
+import { DEFAULT_DATASET_SETTING } from '@punyts/statenet/edge';
 
 export interface DataRouteContext {
-    readonly db: Database;
+    readonly stores: MagneticStores;
     readonly orgs: Orgs;
     /** Absent when the server has no signing key: the page lists, and nothing can be shared */
     readonly grants?: StateGrants;
@@ -44,17 +43,9 @@ class Refused extends Error {
 const refused = (key: DataTextKey, values?: Record<string, string>): Refused => new Refused({ key, ...(values !== undefined && { values }) });
 
 /** Who ids name: an org's workspace (its org's name) or a person (their name and email) */
-export async function principalsOf(db: Database, ids: readonly string[]): Promise<Map<string, Principal>> {
-    const found = new Map<string, Principal>();
-    const unique = [...new Set(ids)];
-    if (unique.length === 0) return found;
-    for (const row of (await db.query<{ id: string; name: string }>('SELECT w.id::text AS id, o.name FROM workspace w JOIN org o ON o.id = w.org_id WHERE w.id::text = ANY($1::text[])', [unique])).rows) {
-        found.set(row.id, { id: row.id, name: row.name, org: true });
-    }
-    for (const row of (await db.query<{ id: string; name: string; email: string | null }>('SELECT id::text AS id, name, email FROM app_user WHERE id::text = ANY($1::text[])', [unique])).rows) {
-        if (!found.has(row.id)) found.set(row.id, { id: row.id, name: row.name, ...(row.email !== null && { email: row.email }) });
-    }
-    for (const id of unique) if (!found.has(id)) found.set(id, { id, name: id });
+export async function principalsOf(directory: EdgeDirectory, ids: readonly string[]): Promise<Map<string, Principal>> {
+    const found = new Map<string, Principal>(await directory.principals(ids));
+    for (const id of ids) if (!found.has(id)) found.set(id, { id, name: id });
     return found;
 }
 
@@ -72,7 +63,8 @@ export async function managedWorkspaces(orgs: Orgs, user: User): Promise<Managed
  * (docs/design/magnetic-shared-data.md). Answers true when it handled the request
  */
 export function dataRoutes(context: DataRouteContext) {
-    const { db, orgs, grants } = context;
+    const { stores, orgs, grants } = context;
+    const directory = stores.directory;
 
     const managed = (user: User): Promise<ManagedWorkspace[]> => managedWorkspaces(orgs, user);
 
@@ -80,7 +72,7 @@ export function dataRoutes(context: DataRouteContext) {
         const services = await context.workspace(workspaceId);
         const shares = grants === undefined ? [] : await grants.datasetShares(workspaceId);
         const people = await principalsOf(
-            db,
+            directory,
             shares.map((share) => share.subject)
         );
         const summaries = await services.parts.list('data');
@@ -108,7 +100,7 @@ export function dataRoutes(context: DataRouteContext) {
         if (grants === undefined) return [];
         const shares = await grants.datasetsSharedWith(workspaceId);
         const owners = await principalsOf(
-            db,
+            directory,
             shares.map((share) => datasetOf(share.address)?.owner ?? '')
         );
         const seen = new Set<string>();
@@ -133,13 +125,13 @@ export function dataRoutes(context: DataRouteContext) {
     /** The workspace a person's words name: a person by verified email, or an org by short name */
     async function recipient(to: string): Promise<Principal> {
         if (to.includes('@')) {
-            const row = (await db.query<{ id: string; name: string; email: string }>('SELECT id::text AS id, name, email FROM app_user WHERE lower(email) = lower($1) AND email_verified ORDER BY created_at LIMIT 1', [to])).rows[0];
+            const row = await directory.verifiedPerson(to);
             if (row === undefined) throw refused('data.noPerson', { to });
             return { id: row.id, name: row.name, email: row.email };
         }
-        const row = (await db.query<{ id: string; name: string }>('SELECT w.id::text AS id, o.name FROM org o JOIN workspace w ON w.org_id = o.id WHERE o.slug = lower($1)', [to])).rows[0];
-        if (row === undefined) throw refused('data.noOrg', { to });
-        return { id: row.id, name: row.name, org: true };
+        const org = await orgs.bySlug(to.toLowerCase());
+        if (org === undefined) throw refused('data.noOrg', { to });
+        return { id: org.workspaceId, name: org.name, org: true };
     }
 
     async function change(request: IncomingMessage, user: User, form: URLSearchParams): Promise<DataSaid> {
@@ -168,7 +160,7 @@ export function dataRoutes(context: DataRouteContext) {
                 if (share === undefined || data === undefined) throw refused('data.noShare');
                 const revoked = await grants.revoke(workspaceId, id, new Date(), user.id);
                 context.sharedData?.revoked(revoked);
-                const name = principalName(t, (await principalsOf(db, [share.subject])).get(share.subject) as Principal);
+                const name = principalName(t, (await principalsOf(directory, [share.subject])).get(share.subject) as Principal);
                 context.report('Dataset share stopped', { workspace: workspaceId, dataset: data.dataset, with: share.subject });
                 return { key: 'data.stopped', values: { dataset: data.dataset, name } };
             }

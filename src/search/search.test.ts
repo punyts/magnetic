@@ -1,4 +1,4 @@
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startMagnetic } from '../server/startMagnetic.js';
 import type { MagneticOptions, RunningMagnetic } from '../server/startMagnetic.js';

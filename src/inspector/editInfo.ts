@@ -1,6 +1,6 @@
 import { ownState } from '@punyts/stateui-app/core';
-import { logicRunOrder } from '@punyts/stateui-mcp';
-import type { LogicDocument } from '@punyts/stateui-mcp';
+import { logicRunOrder } from '@punyts/stateui-app/core';
+import type { LogicDocument } from '@punyts/stateui-app/core';
 import { computedOf, expressionFieldMiss, expressionPaths } from '../http/computedValue.js';
 import type { ComputedChoice } from '../http/computedValue.js';
 import { guardParts, requiredMarks } from '../http/saveRecord.js';

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
+import { PgEditorViews } from '@punyts/statenet-pg/edge';
 import { EditorViews, keptPlaceOf } from './EditorViews.js';
 
 const U1 = '00000000-0000-4000-8000-0000000000d1';
@@ -36,7 +37,7 @@ describe('EditorViews', () => {
 
     it('should keep where each person left a view of each app, the last place winning', async () => {
         // Arrange
-        const views = new EditorViews(test.db);
+        const views = new EditorViews(new PgEditorViews(test.db));
 
         // Act
         const before = await views.of(U1, 'app-1', 'statenet');
@@ -53,7 +54,7 @@ describe('EditorViews', () => {
 
     it("should keep the screens board's view apart from Statenet's", async () => {
         // Arrange
-        const views = new EditorViews(test.db);
+        const views = new EditorViews(new PgEditorViews(test.db));
 
         // Act
         await views.keep(U1, 'app-1', 'statenet', { x: 1, y: 2, zoom: 1 });

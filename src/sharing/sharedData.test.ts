@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createStateUiTools } from '@punyts/stateui-mcp';
-import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { PreviewBrowser, UiToolDefinition } from '@punyts/statenet/stateui';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
+import { PgEdgeDirectory } from '@punyts/statenet-pg/edge';
 import { startMagnetic } from '../server/startMagnetic.js';
 import type { RunningMagnetic } from '../server/startMagnetic.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
@@ -112,10 +113,10 @@ describe("An app reading another owner's dataset through a share", () => {
     });
 
     it("should tell bob's agent what it can read, with the fields, and tell carol's nothing", async () => {
-        const facts = await sharedDataFacts(magnetic.stateGrants!, test.db, (id) => magnetic.workspaces.get(id), people['bob']?.id ?? '');
+        const facts = await sharedDataFacts(magnetic.stateGrants!, new PgEdgeDirectory(test.db), (id) => magnetic.workspaces.get(id), people['bob']?.id ?? '');
         expect(facts).toContain(`- price-list, shared by alice: records of model price (name string, price number). Read it with uses.external.<alias> = { owner: "${people['alice']?.id}", dataset: "price-list" }`);
         expect(facts).not.toContain('secret-list');
-        expect(await sharedDataFacts(magnetic.stateGrants!, test.db, (id) => magnetic.workspaces.get(id), people['carol']?.id ?? '')).toBeUndefined();
+        expect(await sharedDataFacts(magnetic.stateGrants!, new PgEdgeDirectory(test.db), (id) => magnetic.workspaces.get(id), people['carol']?.id ?? '')).toBeUndefined();
     });
 
     it("should clear what bob's app shows at once when alice stops sharing", async () => {

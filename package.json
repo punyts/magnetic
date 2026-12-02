@@ -13,8 +13,7 @@
         "dist",
         "LICENSE",
         "README.md",
-        "CHANGELOG.md",
-        "migrations"
+        "CHANGELOG.md"
     ],
     "engines": {
         "node": ">=22"

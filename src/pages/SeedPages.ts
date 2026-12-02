@@ -1,16 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { copyAppParts } from '@punyts/stateui-mcp';
+import { copyAppParts } from '@punyts/statenet/stateui';
 import { starterId } from '@punyts/statenet/stateui';
-import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { Services } from '@punyts/stateui-mcp';
+import type { UiToolDefinition } from '@punyts/statenet/stateui';
 import type { CreateUiPartInput, UiPart } from '@punyts/statenet/stateui';
-import type { Database } from '@punyts/statenet-pg';
+import type { PublishedPageStore } from '@punyts/statenet/edge';
 import { run } from '../stateui/run.js';
 import type { Stamps } from '@punyts/statenet-pg/edge';
-import { alone } from '@punyts/statenet-pg/edge';
-import type { Exclusive } from '@punyts/statenet-pg/edge';
 import { contractGaps } from './contracts.js';
 import type { PageContract } from './contracts.js';
 import type { PageSource } from './PersonPages.js';
+import { alone, type Exclusive } from '@punyts/statenet/edge';
 
 /** Keeps two servers from making, publishing or resetting a draft of a seeded page at once */
 const SEED_PAGES_LOCK = 'seed-pages';
@@ -126,7 +126,7 @@ export class SeedPages implements PageSource {
     constructor(
         /** The system workspace (owner 1), which holds the blueprints */
         private readonly system: Workspace,
-        private readonly db: Database,
+        private readonly edits: PublishedPageStore,
         /** The id of the pages workspace, where the drafts are */
         readonly workspaceId: string,
         private readonly pagesWorkspace: Workspace,
@@ -199,11 +199,7 @@ export class SeedPages implements PageSource {
                 const copied = await copyAppParts(services.parts, bundle, draft.id, { name: page.name, keepId: true, functions: services.functions });
                 if (copied.kind !== 'copied') return { refused: [copied.kind === 'failed' ? copied.reason : 'The draft is gone'] };
                 if (copied.missingFunctions !== undefined && copied.missingFunctions.length > 0) return { refused: copied.missingFunctions.map((path) => `It names ${path}, a function this server does not run`) };
-                await this.db.query(
-                    `INSERT INTO magnetic_page (name, stamp, base, document, icons, parts, english, published_by, published_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
-                     ON CONFLICT (name) DO UPDATE SET stamp = EXCLUDED.stamp, base = EXCLUDED.base, document = EXCLUDED.document, icons = EXCLUDED.icons, parts = EXCLUDED.parts, english = EXCLUDED.english, published_by = EXCLUDED.published_by, published_at = EXCLUDED.published_at`,
-                    [page.name, randomUUID(), kept.base, JSON.stringify(drafted.document), JSON.stringify(drafted.icons), JSON.stringify(bundle.parts), JSON.stringify(english), userId]
-                );
+                await this.edits.publish(page.name, { base: kept.base, document: drafted.document, icons: drafted.icons, parts: bundle.parts, english, by: userId });
                 await this.stamps.set(this.workspaceId, `seed-draft:${page.name}`, { ...kept, publishedRevision: draft.revision });
                 this.cache.delete(page.name);
                 return { published: true as const };
@@ -216,7 +212,7 @@ export class SeedPages implements PageSource {
         await this.inPages((services, tools) =>
             this.exclusive(SEED_PAGES_LOCK, async () => {
                 services.resyncParts();
-                await this.db.query('DELETE FROM magnetic_page WHERE name = $1', [page.name]);
+                await this.edits.remove(page.name);
                 this.cache.delete(page.name);
                 const draft = await this.findDraft(services, page);
                 if (draft !== undefined) await run(tools, 'ui_delete', { kind: 'apps', name: page.name, expectedRevision: draft.revision });
@@ -278,21 +274,16 @@ export class SeedPages implements PageSource {
     }
 
     private async published(name: string): Promise<PublishedEdit | undefined> {
-        const stamp = (await this.db.query<{ stamp: string }>('SELECT stamp FROM magnetic_page WHERE name = $1', [name])).rows[0]?.stamp;
+        const stamp = await this.edits.stampOf(name);
         if (stamp === undefined) {
             this.cache.delete(name);
             return undefined;
         }
         const cached = this.cache.get(name);
         if (cached?.stamp === stamp) return cached;
-        const row = (
-            await this.db.query<{ stamp: string; base: string; document: Record<string, unknown>; icons: Record<string, string>; parts: KeptPart[]; published_by: string; published_at: Date }>(
-                'SELECT stamp, base, document, icons, parts, published_by, published_at FROM magnetic_page WHERE name = $1',
-                [name]
-            )
-        ).rows[0];
+        const row = await this.edits.get(name);
         if (row === undefined) return undefined;
-        const edit: PublishedEdit = { stamp: row.stamp, base: row.base, document: row.document, icons: row.icons, parts: row.parts, by: row.published_by, at: row.published_at };
+        const edit: PublishedEdit = { ...row, parts: row.parts as KeptPart[] };
         this.cache.set(name, edit);
         return edit;
     }

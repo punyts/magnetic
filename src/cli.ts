@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
-import { localSecretKey, localTls } from '@punyts/statenet/edge';
+import { BETA_ORG_NAME, CHAT_SOURCE, localSecretKey, localTls, type ServerOrg } from '@punyts/statenet/edge';
 import { sesMailer } from '@punyts/statenet/edge';
 import { join } from 'node:path';
 import { generateKeyPair } from '@punyts/statenet';
@@ -15,7 +15,6 @@ import { startMagnetic } from './server/startMagnetic.js';
 import { EmbeddingIndex, grantAggregateEmbeddings, hashEmbedder, localEmbedder, PART_SOURCE, queueAllRecords, workspaceSaves } from '@punyts/stateui-pg';
 import { aggregateStorage, assertMigrated, createDatabase, grantAggregateRole, grantAppRole, migrate, PgAuthorityKeys, PgDirectory } from '@punyts/statenet-pg';
 import type { Embedder } from '@punyts/stateui-pg';
-import { CHAT_SOURCE } from '@punyts/statenet-pg/edge';
 import { EMBEDDING_SOURCES } from './search/Search.js';
 import { Feedback } from '@punyts/statenet-pg/edge';
 import { AGGREGATE_READS, ALL_MIGRATIONS } from './storage/db.js';
@@ -24,8 +23,6 @@ import type { OidcProvider } from '@punyts/statenet/edge';
 import { MockAgentModel } from './testing/mockAgentModel.js';
 import { startMockOidcProvider } from '@punyts/statenet/edge/testing';
 import { seedBeta } from './testing/betaPersonas.js';
-import { BETA_ORG_NAME } from '@punyts/statenet-pg/edge';
-import type { ServerOrg } from '@punyts/statenet-pg/edge';
 import type { SeededBeta } from './testing/betaPersonas.js';
 
 /** The embedder the options name; the local model only when its package is installed, as it never falls back to another */

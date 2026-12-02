@@ -1,11 +1,7 @@
 import { addressPath, checkAccess, MAX_REQUEST_MS, ownerOfAddress, readGrant, signGrant } from '@punyts/state-sync/authority';
 import type { Access, GrantContext, GrantRight } from '@punyts/state-sync/authority';
-import type { Database } from '@punyts/statenet-pg';
-import { membersSubject, ownerSubject, PermissionError, Permissions, type Permission } from '@punyts/statenet-pg/edge';
-import { audit, OrgError } from '@punyts/statenet-pg/edge';
-import type { OrgPolicies } from '@punyts/statenet-pg/edge';
 import type { OwnerNumbers } from '@punyts/statenet/node';
-import type { OwnerKeys } from '@punyts/statenet-pg/edge';
+import { type DatasetSetting, DEFAULT_DATASET_SETTING, type EdgeStores, membersSubject, OrgError, type OrgPolicyStore, type OwnerKeyStore, ownerSubject, type Permission, PermissionError, type PermissionStore } from '@punyts/statenet/edge';
 
 /** How long a signed token lives: grants are short-lived and signed again while they are used */
 export const TOKEN_LIFE_MS = 4 * 3_600_000;
@@ -16,17 +12,8 @@ export type GrantKind = 'share' | 'passed' | 'org-read' | 'bound';
 
 const DAY_MS = 86_400_000;
 
-/**
- * What people using a workspace's apps may do to one of its datasets (docs/design/statenet-requests.md, R3c): write it,
- * or request changes, which wait `requestDays` for a decision
- */
-export interface DatasetSetting {
-    readonly rights: 'write' | 'request';
-    readonly requestDays: number;
-}
-
-/** A dataset nobody set: written, and requests would wait a week */
-export const DEFAULT_DATASET_SETTING: DatasetSetting = Object.freeze({ rights: 'write', requestDays: 7 });
+/** The stores grants are read from and written to */
+export type GrantStores = Pick<EdgeStores, 'permissions' | 'directory' | 'apps' | 'datasetSettings'>;
 
 /** The rights of a `bound` entry under a setting */
 const boundRights = (setting: DatasetSetting): GrantRight[] => (setting.rights === 'request' ? ['read', 'request'] : ['read', 'write']);
@@ -88,6 +75,8 @@ const ADDRESS = /^[^/\s]{1,200}\/((instance|component)\/([^/\s]{1,200}|\*)|data\
 const PREFIX = /^\$(\.[^.\s]+)*$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE_KINDS = "('share', 'passed', 'org-read')";
+/** The kinds of entry this class reads */
+const ACCESS_KIND = { share: ['share'], bound: ['bound'], orgRead: ['org-read'] } as const;
 
 /** The name a subject goes by in a token: an owner by its number, an org's admins as the org reads (`org:<number>`) */
 export function subjectName(subject: string): string {
@@ -135,14 +124,14 @@ export class StateGrants {
     private revokedIds = new Set<string>();
 
     constructor(
-        private readonly db: Database,
-        private readonly keys: OwnerKeys,
-        private readonly policies: OrgPolicies,
+        private readonly stores: GrantStores,
+        private readonly keys: OwnerKeyStore,
+        private readonly policies: OrgPolicyStore,
         private readonly owners: OwnerNumbers
     ) {}
 
-    private table(now: Date): Permissions {
-        return new Permissions(this.db, () => now);
+    private table(now: Date): PermissionStore {
+        return this.stores.permissions.at(now);
     }
 
     /** The name of who gave an entry: the owner of a root, the subject of the entry it was passed on from */
@@ -201,9 +190,9 @@ export class StateGrants {
         }
         await this.checkPolicy(address, subject);
         const made = await refusing(() =>
-            this.db.transaction(async (tx) => {
+            table.transaction(async (t) => {
                 const by = input.by ?? (UUID.test(input.issuer) ? input.issuer : undefined);
-                const entry = await table.make(
+                const entry = await t.make(
                     {
                         owner,
                         pattern: addressPath(address, prefix).path,
@@ -213,11 +202,10 @@ export class StateGrants {
                         ...(input.parentId !== undefined && { parent: input.parentId }),
                         ...(until !== undefined && { until }),
                         ...(by !== undefined && { madeBy: by })
-                    },
-                    tx
+                    }
                 );
                 const orgId = await this.orgOfAddress(address);
-                if (orgId !== undefined) await audit(tx, { orgId, actorId: input.by ?? input.issuer, action: 'grant.issued', targetKind: 'grant', targetId: entry.id, detail: { subject, address, prefix, rights: [...rights] } });
+                if (orgId !== undefined) await t.audit({ orgId, actorId: input.by ?? input.issuer, action: 'grant.issued', targetKind: 'grant', targetId: entry.id, detail: { subject, address, prefix, rights: [...rights] } });
                 return entry;
             })
         );
@@ -262,9 +250,7 @@ export class StateGrants {
         if (access !== undefined) access = { ...access, subject: await this.owners.nameOf(access.subject) };
         need = { ...need, address: await this.owners.address(need.address) };
         if (access?.grant !== undefined) await this.keys.load(access.grant);
-        const revoked = new Set(
-            access?.grant === undefined ? [] : (await this.db.query<{ id: string }>('SELECT id::text FROM permission WHERE revoked_at IS NOT NULL AND id::text = ANY($1::text[])', [chainIds(access.grant)])).rows.map((row) => row.id)
-        );
+        const revoked = access?.grant === undefined ? new Set<string>() : await this.stores.permissions.revokedAmong(chainIds(access.grant));
         const result = checkAccess(access, need, { keyOf: (kid) => this.keys.keyOf(kid), now: now.getTime(), revoked: (id) => revoked.has(id) });
         return result.ok ? { ok: true } : { ok: false, reason: result.reason };
     }
@@ -276,21 +262,20 @@ export class StateGrants {
      */
     async revoke(actorId: string, grantId: string, now: Date = new Date(), by?: string): Promise<Array<{ id: string; expires: number }>> {
         const table = this.table(now);
-        return this.db.transaction(async (tx) => {
-            const entry = await table.get(grantId, tx);
+        return table.transaction(async (t) => {
+            const entry = await t.get(grantId);
             if (entry === undefined || entry.kind === 'admins' || entry.kind === 'creator') throw new OrgError(404, 'No such grant.');
             const actor = await this.owners.nameOf(actorId);
             const orgNumbers = [subjectName(entry.subject).replace(/^org:/, ''), entry.owner];
-            const orgAdmin =
-                (await tx.query("SELECT 1 FROM org_member m JOIN org o ON o.id = m.org_id WHERE m.user_id::text = $1 AND m.role IN ('owner', 'admin') AND o.owner_number::text = ANY($2::text[])", [actorId, orgNumbers])).rows.length > 0;
+            const orgAdmin = await this.stores.directory.administers(actorId, orgNumbers);
             const mine = actor === entry.owner || actor === (await this.issuerOf(entry)) || (by ?? actorId) === entry.madeBy || actorId === entry.madeBy;
             if (!mine && !orgAdmin) throw new OrgError(403, 'Only who gave a grant, or the owner of the state, can revoke it.');
-            const revoked = await table.revoke(grantId, by ?? (UUID.test(actorId) ? actorId : undefined), tx);
+            const revoked = await t.revoke(grantId, by ?? (UUID.test(actorId) ? actorId : undefined));
             for (const id of revoked) this.revokedIds.add(id);
             const { address } = addressOfEntry(entry);
             const org = entry.kind === 'org-read' ? await this.owners.idOfName(subjectName(entry.subject)) : undefined;
             const orgId = org?.startsWith('org:') === true ? org.slice('org:'.length) : await this.orgOfAddress(address);
-            if (orgId !== undefined) await audit(tx, { orgId, actorId: by ?? actorId, action: 'grant.revoked', targetKind: 'grant', targetId: grantId, detail: { revoked } });
+            if (orgId !== undefined) await t.audit({ orgId, actorId: by ?? actorId, action: 'grant.revoked', targetKind: 'grant', targetId: grantId, detail: { revoked } });
             return revoked.map((id) => ({ id, expires: now.getTime() + TOKEN_LIFE_MS }));
         });
     }
@@ -301,37 +286,34 @@ export class StateGrants {
      */
     async sharedBy(ownerId: string): Promise<Permission[]> {
         const number = await this.owners.nameOf(ownerId);
-        return this.table(new Date()).find("(p.owner::text = $1 OR p.made_by::text = $2) AND p.kind NOT IN ('admins', 'creator', 'bound') ORDER BY p.created_at DESC, p.id LIMIT 500", [number, ownerId.toLowerCase()]);
+        return this.stores.permissions.sharedBy(number, ownerId);
     }
 
     /** The shares of a workspace's datasets that hold now, newest first */
     async datasetShares(workspaceId: string, now: Date = new Date()): Promise<GrantRecord[]> {
         return this.records(
-            await this.table(now).find("p.owner::text = $1 AND p.pattern LIKE '$.data.%' AND p.kind = 'share' AND p.revoked_at IS NULL AND (p.until IS NULL OR p.until > $2) ORDER BY p.created_at DESC LIMIT 500", [
-                await this.owners.nameOf(workspaceId),
-                now
-            ])
+            await this.table(now).held({ owner: await this.owners.nameOf(workspaceId), datasets: true, kinds: ACCESS_KIND.share, holdingAt: now, newestFirst: true, limit: 500 })
         );
     }
 
     /** The datasets shared with a workspace that hold now: read rights whose subject is the workspace, newest first */
     async datasetsSharedWith(workspaceId: string, now: Date = new Date()): Promise<GrantRecord[]> {
         return this.records(
-            await this.table(now).find("p.subject = $1 AND p.pattern LIKE '$.data.%' AND 'read' = ANY(p.rights) AND p.revoked_at IS NULL AND (p.until IS NULL OR p.until > $2) ORDER BY p.created_at DESC LIMIT 500", [
-                ownerSubject(await this.owners.nameOf(workspaceId)),
-                now
-            ])
+            await this.table(now).held({ subject: ownerSubject(await this.owners.nameOf(workspaceId)), datasets: true, right: 'read', holdingAt: now, newestFirst: true, limit: 500 })
         );
     }
 
     /** The share that lets a workspace read another's dataset now, if there is one */
     async datasetShare(readerId: string, owner: string, dataset: string, now: Date = new Date()): Promise<GrantRecord | undefined> {
-        const found = await this.table(now).find("p.subject = $1 AND p.owner::text = $2 AND p.pattern = $3 AND 'read' = ANY(p.rights) AND p.revoked_at IS NULL AND (p.until IS NULL OR p.until > $4) ORDER BY p.created_at DESC LIMIT 1", [
-            ownerSubject(await this.owners.nameOf(readerId)),
-            await this.owners.nameOf(owner),
-            `$.data.${dataset}`,
-            now
-        ]);
+        const found = await this.table(now).held({
+            subject: ownerSubject(await this.owners.nameOf(readerId)),
+            owner: await this.owners.nameOf(owner),
+            pattern: `$.data.${dataset}`,
+            right: 'read',
+            holdingAt: now,
+            newestFirst: true,
+            limit: 1
+        });
         return found.length === 0 ? undefined : (await this.records(found))[0];
     }
 
@@ -352,7 +334,7 @@ export class StateGrants {
         const pattern = `$.data.${dataset}`;
         const setting = await this.datasetSetting(workspaceId, dataset);
         const rights = boundRights(setting);
-        let existing = (await table.find("p.kind = 'bound' AND p.owner::text = $1 AND p.subject = $2 AND p.pattern = $3 AND p.revoked_at IS NULL", [owner, subject, pattern]))[0];
+        let existing = (await table.held({ kinds: ACCESS_KIND.bound, owner, subject, pattern, live: true }))[0];
         if (existing !== undefined && !(existing.rights.length === rights.length && rights.every((right) => existing?.rights.includes(right)))) {
             for (const id of await table.revoke(existing.id, undefined)) this.revokedIds.add(id);
             existing = undefined;
@@ -363,32 +345,14 @@ export class StateGrants {
         return { subject: person, grant };
     }
 
-    /** The id of a workspace's data part by its name */
-    private async datasetPartId(workspaceId: string, dataset: string): Promise<string | undefined> {
-        return this.db.transaction(
-            async (tx) => (await tx.query<{ id: string }>("SELECT id::text FROM part WHERE workspace_id = $1 AND kind = 'data' AND name = $2", [workspaceId, dataset])).rows[0]?.id,
-            { workspaceIds: [workspaceId] }
-        );
-    }
-
     /** What people using a workspace's apps may do to one of its datasets; the default when nobody set it */
     async datasetSetting(workspaceId: string, dataset: string): Promise<DatasetSetting> {
         return (await this.datasetSettings(workspaceId)).get(dataset) ?? DEFAULT_DATASET_SETTING;
     }
 
     /** The settings of a workspace's datasets that were set, by dataset name */
-    async datasetSettings(workspaceId: string): Promise<Map<string, DatasetSetting>> {
-        const rows = await this.db.transaction(
-            async (tx) =>
-                (
-                    await tx.query<{ name: string; bound_rights: 'write' | 'request'; request_days: number }>(
-                        "SELECT p.name, s.bound_rights, s.request_days FROM dataset_setting s JOIN part p ON p.workspace_id = s.workspace_id AND p.id = s.part_id AND p.kind = 'data' WHERE s.workspace_id = $1",
-                        [workspaceId]
-                    )
-                ).rows,
-            { workspaceIds: [workspaceId] }
-        );
-        return new Map(rows.map((row) => [row.name, { rights: row.bound_rights, requestDays: row.request_days }]));
+    datasetSettings(workspaceId: string): Promise<Map<string, DatasetSetting>> {
+        return this.stores.datasetSettings.settings(workspaceId);
     }
 
     /**
@@ -399,27 +363,19 @@ export class StateGrants {
     async setDatasetSetting(workspaceId: string, dataset: string, setting: DatasetSetting, by: string, now: Date = new Date()): Promise<number> {
         if (setting.rights !== 'write' && setting.rights !== 'request') throw new OrgError(400, 'People using the apps either write a dataset or request changes.');
         if (!Number.isInteger(setting.requestDays) || setting.requestDays < 1 || setting.requestDays > 30) throw new OrgError(400, 'Requests wait 1 to 30 days.');
-        const partId = await this.datasetPartId(workspaceId, dataset);
+        const partId = await this.stores.datasetSettings.partId(workspaceId, dataset);
         if (partId === undefined) throw new OrgError(404, 'No such dataset.');
         const previous = await this.datasetSetting(workspaceId, dataset);
-        await this.db.transaction(
-            (tx) =>
-                tx.query(
-                    `INSERT INTO dataset_setting (workspace_id, part_id, bound_rights, request_days, updated_at, updated_by) VALUES ($1, $2, $3, $4, $5, $6)
-                     ON CONFLICT (workspace_id, part_id) DO UPDATE SET bound_rights = $3, request_days = $4, updated_at = $5, updated_by = $6`,
-                    [workspaceId, partId, setting.rights, setting.requestDays, now, UUID.test(by) ? by : null]
-                ),
-            { workspaceIds: [workspaceId] }
-        );
+        await this.stores.datasetSettings.set(workspaceId, partId, setting, now, UUID.test(by) ? by : undefined);
         const owner = await this.owners.nameOf(workspaceId);
         const pattern = `$.data.${dataset}`;
         if (previous.rights !== setting.rights) {
-            const revoked = await this.table(now).revokeWhere("p.kind = 'bound' AND p.owner::text = $1 AND p.pattern = $2", [owner, pattern], UUID.test(by) ? by : undefined);
+            const revoked = await this.table(now).revokeAll({ kinds: ACCESS_KIND.bound, owner, pattern }, UUID.test(by) ? by : undefined);
             for (const id of revoked) this.revokedIds.add(id);
             return revoked.length;
         }
         if (setting.rights === 'request' && previous.requestDays !== setting.requestDays) {
-            await this.db.query("UPDATE permission SET request_days = $3 WHERE kind = 'bound' AND owner::text = $1 AND pattern = $2 AND revoked_at IS NULL", [owner, pattern, setting.requestDays]);
+            await this.stores.permissions.setRequestDays(owner, pattern, setting.requestDays);
         }
         return 0;
     }
@@ -434,8 +390,7 @@ export class StateGrants {
 
     /** Reads the entries revoked within a token's life, for `accessContext`; a server calls it every few seconds */
     async refreshRevoked(now: Date = new Date()): Promise<void> {
-        const rows = (await this.db.query<{ id: string }>('SELECT id::text FROM permission WHERE revoked_at IS NOT NULL AND revoked_at > $1', [new Date(now.getTime() - TOKEN_LIFE_MS)])).rows;
-        this.revokedIds = new Set(rows.map((row) => row.id));
+        this.revokedIds = new Set(await this.stores.permissions.revokedSince(new Date(now.getTime() - TOKEN_LIFE_MS)));
     }
 
     /** The org's standing read of a member's state in its apps: made the first time the org reads it, and kept until revoked */
@@ -444,7 +399,7 @@ export class StateGrants {
         const org = (await this.owners.nameOf(orgSubject(orgId))).slice('org:'.length);
         const table = this.table(now);
         const subject = membersSubject(org, 'admin');
-        const existing = (await table.find("p.kind = 'org-read' AND p.owner::text = $1 AND p.subject = $2 AND p.revoked_at IS NULL", [member, subject]))[0];
+        const existing = (await table.held({ kinds: ACCESS_KIND.orgRead, owner: member, subject, live: true }))[0];
         if (existing !== undefined) return existing.id;
         return (await table.make({ owner: member, pattern: '$.instance.*', subject, rights: ['read'], kind: 'org-read' })).id;
     }
@@ -454,8 +409,8 @@ export class StateGrants {
         const subject = await this.owners.idOfName(named);
         const orgId = await this.orgOfAddress(address);
         if (orgId === undefined || !(await this.policies.get(orgId)).grantsInOrg) return;
-        const member = (await this.db.query('SELECT 1 FROM org_member WHERE org_id = $1 AND (user_id::text = $2 OR $2 = $3)', [orgId, subject, orgSubject(orgId)])).rowCount ?? 0;
-        if (member === 0) throw new OrgError(403, "The org's policy keeps grants of its apps' state in the org.");
+        const member = subject === orgSubject(orgId) || (await this.stores.directory.isMember(orgId, subject));
+        if (!member) throw new OrgError(403, "The org's policy keeps grants of its apps' state in the org.");
     }
 
     /**
@@ -466,17 +421,14 @@ export class StateGrants {
         // a workspace is known by its id
         const address = await this.owners.addressById(named);
         const [owner = ''] = address.split('/');
-        const own = (await this.db.query<{ org_id: string; id: string }>("SELECT org_id::text, id::text FROM workspace WHERE id::text = $1 AND kind = 'org'", [owner])).rows[0];
-        if (own !== undefined) return own.org_id;
+        const own = await this.stores.directory.orgOfWorkspace(owner);
+        if (own !== undefined) return own.orgId;
         const appId = appOf(address);
         if (appId === undefined || appId === '*') return undefined;
-        const orgs = (await this.db.query<{ org_id: string; id: string }>("SELECT w.org_id::text, w.id::text FROM workspace w JOIN org_member m ON m.org_id = w.org_id WHERE m.user_id::text = $1 AND w.kind = 'org'", [owner])).rows;
+        const orgs = await this.stores.directory.orgWorkspacesOf(owner);
         if (orgs.length === 0) return undefined;
-        const holding = await this.db.transaction(
-            async (tx) => (await tx.query<{ workspace_id: string }>("SELECT workspace_id::text FROM part WHERE kind = 'apps' AND id::text = $1 AND workspace_id = ANY($2::uuid[])", [appId.toLowerCase(), orgs.map((org) => org.id)])).rows[0]?.workspace_id,
-            { workspaceIds: orgs.map((org) => org.id) }
-        );
-        return orgs.find((org) => org.id === holding)?.org_id;
+        const [holding] = await this.stores.apps.holding(appId, orgs.map((org) => org.workspaceId));
+        return orgs.find((org) => org.workspaceId === holding)?.orgId;
     }
 }
 

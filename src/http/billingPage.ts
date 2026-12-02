@@ -1,10 +1,10 @@
-import { escapeHtml } from '@punyts/stateui-mcp';
-import type { Credit } from '@punyts/statenet-pg/edge';
+import { escapeHtml } from '@punyts/statenet/stateui';
 import { billingTextsOf } from './billingText.js';
 import type { BillingSaid, BillingTexts } from './billingText.js';
 import { htmlOpen } from './pages.js';
 import type { PageLook } from './pages.js';
 import { fill } from './text.js';
+import type { Credit } from '@punyts/statenet/edge';
 
 /** What `GET /settings/billing` shows */
 export interface BillingView {

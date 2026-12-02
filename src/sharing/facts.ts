@@ -1,5 +1,5 @@
 import type { Services } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/statenet-pg';
+import type { EdgeDirectory } from '@punyts/statenet/edge';
 import type { StateGrants } from '../grants/StateGrants.js';
 import { datasetOf } from '../grants/StateGrants.js';
 import { principalsOf } from '../server/dataRoutes.js';
@@ -14,7 +14,7 @@ export interface SharedWithWorkspace {
 }
 
 /** The datasets other owners shared with a workspace, once each, with their model's fields where the owner's workspace opens */
-export async function sharedWithWorkspace(grants: StateGrants, db: Database, workspace: (workspaceId: string) => Promise<Services>, workspaceId: string): Promise<SharedWithWorkspace[]> {
+export async function sharedWithWorkspace(grants: StateGrants, directory: EdgeDirectory, workspace: (workspaceId: string) => Promise<Services>, workspaceId: string): Promise<SharedWithWorkspace[]> {
     const shares = await grants.datasetsSharedWith(workspaceId);
     const seen = new Set<string>();
     const datasets = shares.flatMap((share) => {
@@ -25,7 +25,7 @@ export async function sharedWithWorkspace(grants: StateGrants, db: Database, wor
     });
     if (datasets.length === 0) return [];
     const owners = await principalsOf(
-        db,
+        directory,
         datasets.map((data) => data.owner)
     );
     const found: SharedWithWorkspace[] = [];
@@ -50,8 +50,8 @@ export async function sharedWithWorkspace(grants: StateGrants, db: Database, wor
  * What the agent is told of the datasets other owners shared with a workspace, so an app can read one with
  * `uses.external`: each one's owner (name and id), name, model and fields. Undefined when none is shared
  */
-export async function sharedDataFacts(grants: StateGrants, db: Database, workspace: (workspaceId: string) => Promise<Services>, workspaceId: string): Promise<string | undefined> {
-    const datasets = await sharedWithWorkspace(grants, db, workspace, workspaceId);
+export async function sharedDataFacts(grants: StateGrants, directory: EdgeDirectory, workspace: (workspaceId: string) => Promise<Services>, workspaceId: string): Promise<string | undefined> {
+    const datasets = await sharedWithWorkspace(grants, directory, workspace, workspaceId);
     if (datasets.length === 0) return undefined;
     return [
         '<context name="shared-data">',

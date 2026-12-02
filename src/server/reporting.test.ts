@@ -1,5 +1,5 @@
 import { addListener, clearListeners, setCategories } from '@punyts/core';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { MockAgentModel } from '../testing/mockAgentModel.js';
 import { magneticTestDatabase } from '../testing/testDb.js';

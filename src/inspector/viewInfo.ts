@@ -1,7 +1,7 @@
 import { DEFAULT_TOKENS, flattenTokens, functionPaths, KIND_GROUPS, OVERLAY_KINDS, SHIPPED_OVERLAYS, themeTokens, tokenTypeOf } from '@punyts/stateui-app/core';
 import type { FunctionEntry, JsonObject, ThemeSource } from '@punyts/stateui-app/core';
-import { logicRunOrder } from '@punyts/stateui-mcp';
-import type { LogicDocument } from '@punyts/stateui-mcp';
+import { logicRunOrder } from '@punyts/stateui-app/core';
+import type { LogicDocument } from '@punyts/stateui-app/core';
 import { linkWrites } from './editInfo.js';
 import type { Shapes } from './editInfo.js';
 

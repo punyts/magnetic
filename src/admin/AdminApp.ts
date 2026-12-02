@@ -1,6 +1,6 @@
-import type { FeedbackFilter, FeedbackRow, Overview, PersonRow } from '@punyts/statenet-pg/edge';
 import { usd } from '../http/billingPage.js';
 import type { PageStatus } from '../pages/SeedPages.js';
+import type { FeedbackFilter, FeedbackRow, Overview, PersonRow } from '@punyts/statenet/edge';
 
 /** The system seed's admin app (stateui-mcp's `scripts/system/admin.mjs`), served at `/admin` and its sections */
 export const ADMIN_PAGE = 'magnetic-admin';

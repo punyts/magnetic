@@ -1,5 +1,5 @@
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from '../agent/AgentModel.js';
-import type { TokenUsage } from '@punyts/statenet-pg/edge';
+import type { TokenUsage } from '@punyts/statenet/edge';
 
 const USAGE = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
 

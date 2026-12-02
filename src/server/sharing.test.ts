@@ -1,6 +1,6 @@
 import { testWire } from '../testing/syncWire.js';
 import { randomUUID } from 'node:crypto';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { homeOf } from '../testing/homeOf.js';

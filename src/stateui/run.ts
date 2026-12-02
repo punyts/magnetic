@@ -1,4 +1,4 @@
-import type { UiToolDefinition } from '@punyts/stateui-mcp';
+import type { UiToolDefinition } from '@punyts/statenet/stateui';
 
 /** Runs one StateUI tool and returns its body, or throws with its message when it fails */
 export async function run(tools: readonly UiToolDefinition[], name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {

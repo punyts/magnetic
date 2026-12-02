@@ -1,15 +1,16 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Mailer } from '@punyts/statenet/edge';
-import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
-import type { Database } from '@punyts/statenet-pg';
+import { isOrgRole, type Mailer, OrgError, type PolicyChange } from '@punyts/statenet/edge';
+import type { Services } from '@punyts/stateui-mcp';
+import type { UiToolDefinition } from '@punyts/statenet/stateui';
+import type { MagneticStores } from './edgeStores.js';
 import type { User } from '@punyts/statenet/edge';
 import { AppAccess, isAppPermission, moveAppToOrg } from '../orgs/AppAccess.js';
 import type { AppInstances } from '../orgs/Instances.js';
-import { isOrgRole, OrgError, Orgs } from '@punyts/statenet-pg/edge';
+import { Orgs } from '@punyts/statenet-pg/edge';
 import type { Budgets } from '@punyts/statenet-pg/edge';
 import type { OrgDomains } from '@punyts/statenet-pg/edge';
 import { deleteOrg, exportOrg } from '../orgs/Lifecycle.js';
-import type { OrgPolicies, PolicyChange } from '@punyts/statenet-pg/edge';
+import type { OrgPolicies } from '@punyts/statenet-pg/edge';
 import type { OrgSso } from '@punyts/statenet-pg/edge';
 import type { OrgSaml } from '@punyts/statenet-pg/edge';
 import type { OrgScim } from '@punyts/statenet-pg/edge';
@@ -54,7 +55,7 @@ export interface OrgRouteContext {
     readonly mailer?: Mailer;
     /** Where a failed email is reported */
     readonly report?: (message: string, fields?: Record<string, unknown>) => void;
-    readonly db: Database;
+    readonly stores: MagneticStores;
     /** Removes and moves people's state, through the aggregate */
     readonly state: StateChanges;
     readonly orgs: Orgs;
@@ -315,7 +316,7 @@ export function orgRoutes(context: OrgRouteContext): (request: IncomingMessage, 
             return true;
         }
         if ((match = ROUTES.org.exec(path)) !== null && method === 'DELETE') {
-            const deleted = await deleteOrg(context.db, context.state, orgs, user.id, match[1] as string, text(await context.readJson(request), 'confirm'));
+            const deleted = await deleteOrg(context.stores, context.state, orgs, user.id, match[1] as string, text(await context.readJson(request), 'confirm'));
             await context.orgDeleted(deleted.workspaceId, deleted.members);
             sendJson(response, 200, { deleted: true });
             return true;
@@ -376,14 +377,14 @@ export function orgRoutes(context: OrgRouteContext): (request: IncomingMessage, 
         }
         if ((match = ROUTES.export.exec(path)) !== null && method === 'GET') {
             const org = await orgs.get(match[1] as string);
-            const exported = await exportOrg(context.db, orgs, user.id, match[1] as string);
+            const exported = await exportOrg(context.stores, orgs, user.id, match[1] as string);
             response.setHeader('Content-Disposition', `attachment; filename="${org?.slug ?? 'org'}-export.json"`);
             sendJson(response, 200, exported);
             return true;
         }
         if ((match = ROUTES.move.exec(path)) !== null && method === 'POST') {
             const orgId = text(await context.readJson(request), 'orgId');
-            const moved = await moveAppToOrg(context.db, context.state, async (workspaceId) => (await context.workspaces.get(workspaceId)).parts, { userId: user.id, appId: match[1] as string, orgId, functions: (await context.workspaces.get(user.id)).functions });
+            const moved = await moveAppToOrg({ ...context.stores, orgs: context.orgs }, context.state, async (workspaceId) => (await context.workspaces.get(workspaceId)).parts, { userId: user.id, appId: match[1] as string, orgId, functions: (await context.workspaces.get(user.id)).functions });
             // The person's own workspace held the app live: closing it ends its views, which reload into the org
             await context.workspaces.reopen(user.id);
             sendJson(response, 200, moved);

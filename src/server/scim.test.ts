@@ -1,15 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { SCIM_GROUP, SCIM_MEMBER } from '@punyts/statenet-pg/edge';
-import { SCIM_NEEDS_DOMAIN } from '@punyts/statenet-pg/edge';
 import { startMockOidcProvider } from '@punyts/statenet/edge/testing';
 import type { MockOidcProvider } from '@punyts/statenet/edge/testing';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
+import { SCIM_GROUP, SCIM_MEMBER, SCIM_NEEDS_DOMAIN } from '@punyts/statenet/edge';
 
 const noBrowser: PreviewBrowser = {
     open: async () => ({ rendered: false }),

@@ -1,6 +1,6 @@
-import type { Connections, Endpoint } from '@punyts/statenet-pg/edge';
-import { templateNames } from '@punyts/statenet-pg/edge';
+import type { Connections } from '@punyts/statenet-pg/edge';
 import { HTTP_EFFECT } from './httpEffect.js';
+import { type Endpoint, templateNames } from '@punyts/statenet/edge';
 
 /** The params an endpoint takes: the `{names}` of its path, query and body */
 export function paramsOf(endpoint: Endpoint): string[] {

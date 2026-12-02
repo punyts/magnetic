@@ -1,9 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Database } from '@punyts/statenet-pg';
-import type { User } from '@punyts/statenet/edge';
-import type { Connection, ConnectionAuth, Connections, Endpoint, Method } from '@punyts/statenet-pg/edge';
-import { METHODS } from '@punyts/statenet-pg/edge';
+import { type Connection, type ConnectionAuth, type Endpoint, type Method, METHODS, type User } from '@punyts/statenet/edge';
+import type { ConnectionStore, OrgStore } from '@punyts/statenet/edge';
 import { CallRefused, guardedCall } from '@punyts/statenet/edge';
 import type { GuardOptions } from '@punyts/statenet/edge';
 import { callEndpoint } from '../connections/httpEffect.js';
@@ -11,12 +9,10 @@ import { connectionsPage } from '../http/connectionsPage.js';
 import type { ManagedWorkspace } from '../http/connectionsPage.js';
 import type { Said } from '../http/connectionText.js';
 import type { PageLook } from '../http/pages.js';
-import type { Orgs } from '@punyts/statenet-pg/edge';
 
 export interface ConnectionRouteContext {
-    readonly db: Database;
-    readonly connections: Connections;
-    readonly orgs: Orgs;
+    readonly connections: ConnectionStore;
+    readonly orgs: OrgStore;
     readonly guard: GuardOptions;
     /** Whether a workspace's apps may call out: an org's `connections` policy may turn it off; default yes */
     readonly allowed?: (workspaceId: string) => Promise<boolean>;
@@ -34,8 +30,6 @@ export interface ConnectionRouteContext {
 const OAUTH_MINUTES = 10;
 /** How much of a Try's answer the page shows */
 const TRY_SHOWN = 4000;
-
-const hashOf = (value: string): string => createHash('sha256').update(value).digest('base64url');
 
 /**
  * `GET|POST /settings/connections` (`?w=<workspace>`): the connections of a workspace the person manages (their own,
@@ -173,14 +167,7 @@ export function connectionRoutes(context: ConnectionRouteContext) {
                 if (connection.auth.kind !== 'oauth-code') throw new CallRefused('This connection does not sign in with Connect.');
                 const state = randomBytes(32).toString('base64url');
                 const verifier = randomBytes(32).toString('base64url');
-                await context.db.query('DELETE FROM connection_oauth WHERE expires_at < now()');
-                await context.db.query('INSERT INTO connection_oauth (state_hash, connection_id, user_id, verifier, expires_at) VALUES ($1, $2, $3, $4, $5)', [
-                    hashOf(state),
-                    connection.id,
-                    user.id,
-                    verifier,
-                    new Date(Date.now() + OAUTH_MINUTES * 60_000)
-                ]);
+                await connections.pendOAuth(state, { connectionId: connection.id, userId: user.id, verifier, expiresAt: new Date(Date.now() + OAUTH_MINUTES * 60_000) });
                 const url = new URL(connection.auth.authorizeUrl);
                 url.searchParams.set('response_type', 'code');
                 url.searchParams.set('client_id', connection.auth.clientId);
@@ -199,12 +186,10 @@ export function connectionRoutes(context: ConnectionRouteContext) {
     /** `GET /connections/oauth/callback`: the provider sends the person back with a code, exchanged for tokens once */
     async function callback(request: IncomingMessage, response: ServerResponse, user: User, url: URL): Promise<void> {
         const state = url.searchParams.get('state') ?? '';
-        const pending = (
-            await context.db.query<{ connection_id: string; user_id: string; verifier: string; expires_at: Date }>('DELETE FROM connection_oauth WHERE state_hash = $1 RETURNING connection_id, user_id, verifier, expires_at', [hashOf(state)])
-        ).rows[0];
-        const connection = pending === undefined ? undefined : await connections.byId(pending.connection_id);
+        const pending = await connections.takeOAuth(state);
+        const connection = pending === undefined ? undefined : await connections.byId(pending.connectionId);
         const workspaceId = connection?.workspaceId ?? user.id;
-        if (pending === undefined || pending.user_id !== user.id || pending.expires_at.getTime() < Date.now() || connection === undefined || connection.auth.kind !== 'oauth-code') {
+        if (pending === undefined || pending.userId !== user.id || pending.expiresAt.getTime() < Date.now() || connection === undefined || connection.auth.kind !== 'oauth-code') {
             await show(response, request, user, workspaceId, { error: { key: 'connections.stale' } }, 400);
             return;
         }

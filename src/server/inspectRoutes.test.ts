@@ -1,5 +1,5 @@
 import { createStateUiTools } from '@punyts/stateui-mcp';
-import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { PreviewBrowser, UiToolDefinition } from '@punyts/statenet/stateui';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';

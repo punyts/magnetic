@@ -1,4 +1,4 @@
-import type { PreviewBrowser } from '@punyts/stateui-mcp';
+import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { profileOf, safeNext } from '@punyts/statenet/edge';
 import { startMockOidcProvider } from '@punyts/statenet/edge/testing';
