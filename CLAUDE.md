@@ -46,13 +46,13 @@ $0.15, so allowances move.
 - Options: `src/server/options.ts` parses flags and `MAGNETIC_*` variables; update `HELP_TEXT`, `options.test.ts` and
   the README with a new one. Development-only switches (dev users, HTTP providers, `--mock-agent`, `--seed`) refuse a
   non-loopback host.
-- Pages are StateUI apps, not server HTML (`docs/design/magnetic-editable.md`). Sign-in and the link page are
+- Pages are StateUI apps, not server HTML (`docs/design/magnetic-editable.md`). Sign-in, the link page, Your apps (`/`) and admin are
   apps of the system seed (owner 1, `statenet/seed/1`, built by stateui-mcp's `npm run system:build`), served by
   `src/pages/SeedPages.ts` and `src/http/appPage.ts` with the server's data; their own logic calls the server with request
-  effects, which get JSON answers. Your apps and the editor are each a `PageSpec` (`src/pages/PageSpec.ts`): an English definition with de/fr/es locales and a
+  effects, which get JSON answers. Admins edit them in drafts and publish them whole (`SeedPages`), and `?page=default` serves the seed's. The orgs boards and the editor are each a `PageSpec` (`src/pages/PageSpec.ts`): an English definition with de/fr/es locales and a
   contract of node ids (`@id`) a copy must keep, which the page script hears through a table (`src/http/raised.ts`). Magnetic's code version is made with the agent's own tools in the system
   workspace (`src/pages/PageApps.ts`); admins edit drafts in the pages workspace and publish them to `magnetic_page`
-  (`src/pages/SitePages.ts`); each person's Your apps and editor are copies they may change (`src/pages/PersonPages.ts`).
+  (`src/pages/SitePages.ts`); each person's editor is a copy they may change (`src/pages/PersonPages.ts`).
   A page talks to its server only through `$.data` and the reports of nodes with an `@id` (`stateui:raised`), never by node path. Versions are remade when a hash of
   their definition and texts changes, under an advisory lock (`src/storage/exclusive.ts`) because two servers race.
 - Text: `src/http/text.ts` has `EN` and `DE`/`FR`/`ES` typed against it (a missing key fails the typecheck), and pages

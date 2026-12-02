@@ -74,6 +74,8 @@ import { EDITOR, EDITOR_APP, EditorApps } from '../editor/EditorApp.js';
 import { isBlankApp, STARTER_APP_LAYOUT, starterScreen } from '../editor/StarterScreen.js';
 import { PageApps } from '../pages/PageApps.js';
 import { SeedPages } from '../pages/SeedPages.js';
+import type { SeededPage } from '../pages/SeedPages.js';
+import { ADMIN_PAGE } from '../admin/AdminApp.js';
 import { SCREENS } from '../screens/ScreensPage.js';
 import { STATENET } from '../statenet/StatenetPage.js';
 import { THEME } from '../theme/ThemePage.js';
@@ -173,6 +175,13 @@ const REVISION_NEEDED = 'Send "revision": the revision of the app the change was
 /** A state or node path a person points the agent at ("Ask the agent" in the State tab), and how many a turn takes */
 const FOCUS_PATH = /^\$\.(data|app|screens)(\.[A-Za-z0-9_-]{1,64}){0,16}$/;
 const MAX_FOCUS = 5;
+/** Magnetic's pages of the system seed that admins edit, by app name, as the admin's Pages list calls them */
+const SEEDED_PAGES: readonly SeededPage[] = [
+    { name: 'magnetic-signin', title: 'Sign in' },
+    { name: 'magnetic-link', title: 'The share link page' },
+    { name: HOME_PAGE, title: 'Your apps' },
+    { name: ADMIN_PAGE, title: 'Admin' }
+];
 /** The editor's pages that `views.ts` and `screens.ts` mount, by the path each is served at to a signed-in person */
 const EDITOR_PAGES: ReadonlyMap<string, PageSpec> = new Map([
     ['/assets/screens.json', SCREENS],
@@ -403,6 +412,11 @@ function wantsJson(request: IncomingMessage | undefined): boolean {
     return /application\/json/i.test(accept) && !/text\/html/i.test(accept);
 }
 
+/** `?page=default`: a seeded page as the seed has it, without an admin's published edit */
+function wantsDefault(request: IncomingMessage): boolean {
+    return new URL(request.url ?? '/', 'http://localhost').searchParams.get('page') === 'default';
+}
+
 /**
  * Sends the browser on to `location`: a `303`, or for a request that asks for JSON (`wantsJson`) `200 { next }`, with
  * the same cookies, which the page's logic then goes to (`navigate`)
@@ -604,7 +618,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             title: t['signin.title'],
             runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`,
             pageBundle,
-            app: await seedPages.document('magnetic-signin'),
+            app: await seedPages.document('magnetic-signin', { blueprint: wantsDefault(request) }),
             data: {
                 '$.data.signin': {
                     error: error ?? '',
@@ -627,7 +641,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             title,
             runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`,
             pageBundle,
-            app: await seedPages.document('magnetic-link'),
+            app: await seedPages.document('magnetic-link', { blueprint: wantsDefault(request) }),
             data: { '$.data.link': { title, message, remixToken: remix ?? '' } }
         });
     if (options.statenet !== undefined && box === undefined) throw new Error('A server of several (statenet) needs the secret key, which keeps the statenet\'s certificate authority');
@@ -857,12 +871,12 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     }
     /** Magnetic's own pages as its code makes them, in the system workspace */
     const pageApps = new PageApps(fixedWorkspace(SYSTEM_USER_ID), toolsOf, stamps, exclusive);
-    /** Magnetic's pages of the system seed (sign in, the link page) */
-    const seedPages = new SeedPages(fixedWorkspace(SYSTEM_USER_ID));
     /** Magnetic's own pages as admins edit and publish them (docs/design/magnetic-editable.md) */
     // The server's orgs, made before the pages: the company org holds Magnetic's own pages (docs/design/magnetic-orgs-and-invites.md)
     const serverOrgs = options.serverOrgs === undefined || options.serverOrgs.length === 0 ? [] : await exclusive('server-orgs', () => ensureServerOrgs({ orgs, policies, report: (message, fields) => options.report.info(message, fields) }, options.serverOrgs ?? []));
     const pagesWorkspaceId = serverOrgs.find((org) => org.pages === true)?.workspaceId ?? PAGES_WORKSPACE_ID;
+    /** Magnetic's pages of the system seed, as the seed has them or as an admin published them */
+    const seedPages = new SeedPages(fixedWorkspace(SYSTEM_USER_ID), db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, SEEDED_PAGES, exclusive);
     const sitePages = new SitePages(db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, pageApps, [EDITOR, STATENET, SCREENS, THEME, LOGIC, LOCALE, SIDE, APPS], exclusive);
     /** Each person's "Your apps", made from Magnetic's version and kept when they change it */
     /** Each person's editor, made from Magnetic's version and kept when they change it */
@@ -1201,13 +1215,19 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         admin: new Admin(db),
         admins,
         pages: sitePages,
+        seeded: seedPages,
         allowance: { ...(budgetLimits.perUserTotal !== undefined && { dollars: budgetLimits.perUserTotal }), ...(budgetLimits.allowanceUsers !== undefined && { people: budgetLimits.allowanceUsers }), monthly: budgetLimits.monthly, ...(beta !== undefined && { betaOrg: beta.slug }) },
         ...(beta !== undefined && { beta }),
         origin: () => publicOrigin ?? origin,
         signedIn,
         readForm,
-        lookOf,
-        sendPage: (response, html, status) => sendPage(response, html, status),
+        sendSeedPage: async (request, response, name, title, data, status) => {
+            // Admin pages are English only
+            const look: PageLook = { language: 'en', mode: (await lookOf(request, (await signedIn(request))?.user.id ?? '')).mode };
+            sendAppPage(request, response, appPage({ look, title, runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`, pageBundle, app: await seedPages.document(name, { blueprint: wantsDefault(request) }), data }), status);
+        },
+        wantsJson,
+        sendJson,
         redirect: (response, location) => redirect(response, location),
         report: (message, fields) => options.report.info(message, fields)
     });
@@ -1575,7 +1595,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         sendAppPage(
             request,
             response,
-            appPage({ look, title: t['home.pageTitle'], runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`, pageBundle, app: await seedPages.document(HOME_PAGE), data: homeData(data, look) })
+            appPage({ look, title: t['home.pageTitle'], runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`, pageBundle, app: await seedPages.document(HOME_PAGE, { blueprint: wantsDefault(request) }), data: homeData(data, look) })
         );
     }
 

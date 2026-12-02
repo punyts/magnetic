@@ -1,6 +1,20 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Admin is the system seed's page.** Breaking. `/admin`, `/admin/feedback`, `/admin/people` and `/admin/pages` serve
+  the seed's `magnetic-admin` app (English only) with the server's data (`src/admin/AdminApp.ts`: the numbers, the
+  feedback, the people and the pages, each a record by id); its own logic marks feedback done, gives agent use and
+  edits, publishes and resets pages through request effects, which get `{ next }` or `{ message }`. Forms keep
+  working. `src/http/adminPage.ts` is removed. Tests: `src/server/admin.test.ts`, `src/server/beta.test.ts`.
+- **Admins edit every seeded page again.** Sign-in, the link page, Your apps and admin are on the Pages list beside the
+  spec pages: Edit copies the seed's page into a draft in the pages workspace, Publish keeps the draft's page in
+  `magnetic_page` and serves it from then on, Reset puts the seed's back, and `?page=default` serves the seed's page
+  (`SeedPages`). A seed update leaves a published edit as it is and the list says the seed is newer; a database reset
+  loses it (owner, 2026-12-01). Tests: `src/server/sitePages.test.ts` ("should let an admin edit sign-in…", "should
+  refuse to publish a seeded page an admin never opened…").
+- **The reporting test makes the editor copy itself.** Fix: since Your apps is the seed's, `GET /` makes no copy;
+  the test posts `/editor`, and checks the app's own parts for a saved namespace. Test:
+  `src/server/reporting.test.ts`.
 - **Shows a computed value writes its rule with `onLoad: true`.** Rules run on change now (stateui-app), so the
   rule also runs at start to show the value before the first change; `computedOf` reads such a rule back. The
   inspector and link-chooser tests no longer count `hidden` as own state. Tests: `src/http/computedValue.test.ts`,
@@ -11,9 +25,8 @@
   at every start; `/signin`, a device link's page, a share link's page and the device-link page serve its
   `magnetic-signin` and `magnetic-link` apps (`SeedPages`) in place with the server's data, and the app's own logic signs
   in, uses a link and remixes through request effects. `appPage` lost its hearing, actions, own-state writes and the
-  `?page=default` fallback; `SIGN_IN`, `LINK` and their texts are gone, and admins no longer edit or publish these two
-  pages. A request that asks for JSON gets `200 { next }` (with the cookies) instead of a `303`, and `{ message }` where
-  it got a page; `readForm` takes a JSON object. Tests: `src/server/sitePages.test.ts`.
+  `?page=default` fallback; `SIGN_IN`, `LINK` and their texts are gone. A request that asks for JSON gets
+  `200 { next }` (with the cookies) instead of a `303`, and `{ message }` where it got a page; `readForm` takes a JSON object. Tests: `src/server/sitePages.test.ts`.
 - **The app page and the editor carry `/paths`.** Fix: `appShellPage` renders `data-paths` and `data-grant` for the
   instance the page syncs with (the person's own, or the test run's in the editor), signed with the same keys `/paths`
   checks. Test: `src/server/sharing.test.ts` ("should give the owner's app page and editor the /paths…").

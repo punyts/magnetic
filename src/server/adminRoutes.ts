@@ -1,12 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { User } from '../accounts/Accounts.js';
 import type { Admin, AdminList, FeedbackFilter } from '../admin/Admin.js';
+import { ADMIN_PAGE, adminData } from '../admin/AdminApp.js';
+import type { AdminSection, AllowanceInfo, BetaInfo } from '../admin/AdminApp.js';
 import type { Beta } from '../beta/Beta.js';
 import { FEEDBACK_KINDS } from '../feedback/Feedback.js';
-import { adminFeedbackPage, adminOverviewPage, adminPagesPage, adminPeoplePage } from '../http/adminPage.js';
-import type { AllowanceInfo, BetaInfo } from '../http/adminPage.js';
 import { usd } from '../http/billingPage.js';
-import type { PageLook } from '../http/pages.js';
+import type { SeedPages } from '../pages/SeedPages.js';
 import type { SitePages } from '../pages/SitePages.js';
 
 /** The most an admin may give at once, in dollars: a typo of a few zeros stays small */
@@ -17,6 +17,8 @@ export interface AdminRouteContext {
     readonly admins: AdminList;
     /** Magnetic's own pages, which admins edit and publish */
     readonly pages: SitePages;
+    /** The pages of the system seed, which admins edit in drafts and publish over the seed */
+    readonly seeded: SeedPages;
     readonly allowance: AllowanceInfo;
     /** The beta, when the server runs one (`--beta-org`) */
     readonly beta?: Beta;
@@ -24,11 +26,21 @@ export interface AdminRouteContext {
     readonly origin: () => string;
     readonly signedIn: (request: IncomingMessage) => Promise<{ readonly user: User } | undefined>;
     readonly readForm: (request: IncomingMessage) => Promise<URLSearchParams>;
-    readonly lookOf: (request: IncomingMessage, userId: string) => Promise<PageLook>;
-    readonly sendPage: (response: ServerResponse, html: string, status?: number) => void;
+    /** Sends the system seed's app `name` as the page, with the data it writes into the app once it is ready */
+    readonly sendSeedPage: (request: IncomingMessage, response: ServerResponse, name: string, title: string, data: Record<string, unknown>, status?: number) => Promise<void>;
+    readonly wantsJson: (request: IncomingMessage) => boolean;
+    readonly sendJson: (response: ServerResponse, status: number, body: unknown) => void;
     readonly redirect: (response: ServerResponse, location: string) => void;
     readonly report: (message: string, fields?: Record<string, unknown>) => void;
 }
+
+/** The admin app's tabs, by the path each is served at */
+const SECTIONS: ReadonlyMap<string, AdminSection> = new Map([
+    ['/admin', 'overview'],
+    ['/admin/feedback', 'feedback'],
+    ['/admin/people', 'people'],
+    ['/admin/pages', 'pages']
+]);
 
 const filterOf = (query: URLSearchParams): FeedbackFilter => {
     const status = query.get('status') ?? 'open';
@@ -36,23 +48,64 @@ const filterOf = (query: URLSearchParams): FeedbackFilter => {
     return { ...((status === 'open' || status === 'done') && { status }), ...(kind !== undefined && { kind }) };
 };
 
-/** Only a path on the admin Feedback page, so a form cannot send an admin elsewhere */
+/** Only a path on the admin Feedback page, so a request cannot send an admin elsewhere */
 const backTo = (value: string | null): string => (value !== null && /^\/admin\/feedback(\?[\w=&%.-]*)?$/.test(value) ? value : '/admin/feedback');
 
 /**
  * The operator's admin pages (docs/design/magnetic-admin.md): `/admin` (the numbers), `/admin/feedback` (what people
  * sent from the editor, with Done and Reopen), `/admin/people` (everyone in sign-in order, with Give) and `/admin/pages`
- * (Magnetic's own pages, with Edit, Publish and Reset). Only people
- * whose verified email is in `MAGNETIC_ADMIN_EMAILS` reach them; to anyone else there are no such pages. Answers true
- * when it handled the request
+ * (Magnetic's own pages, with Edit, Publish and Reset), as one app of the system seed (`magnetic-admin`) over four
+ * tabs, each path opening its tab. The app's request effects get JSON (`{ next }`, `{ message }`); a form post gets a
+ * redirect or the page with the error. Only people whose verified email is in `MAGNETIC_ADMIN_EMAILS` reach them; to
+ * anyone else there are no such pages. Answers true when it handled the request
  */
 export function adminRoutes(context: AdminRouteContext) {
-    const { admin, admins, beta, pages } = context;
+    const { admin, admins, beta, pages, seeded } = context;
 
     async function betaInfo(): Promise<BetaInfo | undefined> {
         if (beta === undefined) return undefined;
         const status = await beta.status();
         return { slug: status.slug, taken: status.taken, ...(status.places !== undefined && { places: status.places }), link: `${context.origin()}/beta/${beta.code}` };
+    }
+
+    /** The admin app on `section`, with every tab's data and what was just done or refused */
+    async function send(request: IncomingMessage, response: ServerResponse, section: AdminSection, filter: FeedbackFilter, said: { readonly notice?: string; readonly error?: string } = {}, status = 200): Promise<void> {
+        const statuses = [...(await seeded.status()), ...(await pages.status())];
+        const publishers = new Map<string, string>();
+        for (const page of statuses) if (page.published !== undefined) publishers.set(page.published.by, (await admin.personName(page.published.by)) ?? 'an admin');
+        const betaNow = await betaInfo();
+        const data = adminData({
+            section,
+            overview: await admin.overview(),
+            allowance: context.allowance,
+            ...(betaNow !== undefined && { beta: betaNow }),
+            feedback: await admin.feedback(filter),
+            filter,
+            people: await admin.people(beta?.slug),
+            pages: statuses,
+            publishers,
+            ...said
+        });
+        await context.sendSeedPage(request, response, ADMIN_PAGE, 'Magnetic admin', data, status);
+    }
+
+    /** A refusal: `{ message }` to a request effect, the page with the error to a form */
+    async function refuse(request: IncomingMessage, response: ServerResponse, section: AdminSection, message: string): Promise<void> {
+        if (context.wantsJson(request)) context.sendJson(response, 400, { message });
+        else await send(request, response, section, { status: 'open' }, { error: message }, 400);
+    }
+
+    /** What was just done, from the query of the address a request effect answered with */
+    async function noticeOf(section: AdminSection, query: URLSearchParams): Promise<string | undefined> {
+        const done = query.get('done');
+        if (section === 'feedback' && done !== null) return done === 'open' ? 'Opened again.' : 'Marked done.';
+        if (section === 'pages' && done === 'published') return 'Published: every visitor gets it now.';
+        if (section === 'pages' && done === 'reset') return "Back to Magnetic's own.";
+        const gave = query.get('gave');
+        if (section !== 'people' || gave === null) return undefined;
+        const name = await admin.personName(gave);
+        const amount = Number(query.get('dollars'));
+        return name === undefined || !(amount > 0) ? undefined : `Gave ${name} ${usd(amount)} of agent use.`;
     }
 
     return async (request: IncomingMessage, response: ServerResponse, method: string, path: string, query: URLSearchParams): Promise<boolean> => {
@@ -64,16 +117,11 @@ export function adminRoutes(context: AdminRouteContext) {
         }
         // Not an admin: the pages are not there for them, as for anyone else
         if (!(await admins.is(who.user.id))) return false;
-        const look = await context.lookOf(request, who.user.id);
 
-        if (method === 'GET' && path === '/admin') {
-            context.sendPage(response, adminOverviewPage(look, await admin.overview(), context.allowance, await betaInfo()));
-            return true;
-        }
-        if (method === 'GET' && path === '/admin/feedback') {
-            const filter = filterOf(query);
-            const done = query.get('done');
-            context.sendPage(response, adminFeedbackPage(look, await admin.feedback(filter), filter, done === null ? undefined : { notice: done === 'open' ? 'Opened again.' : 'Marked done.' }));
+        const section = SECTIONS.get(path);
+        if (method === 'GET' && section !== undefined) {
+            const notice = await noticeOf(section, query);
+            await send(request, response, section, section === 'feedback' ? filterOf(query) : { status: 'open' }, notice === undefined ? {} : { notice });
             return true;
         }
         const feedback = /^\/admin\/feedback\/([0-9a-f-]{36})$/.exec(path);
@@ -85,13 +133,6 @@ export function adminRoutes(context: AdminRouteContext) {
             context.redirect(response, `${back}${back.includes('?') ? '&' : '?'}done=${status}`);
             return true;
         }
-        if (method === 'GET' && path === '/admin/people') {
-            const gave = query.get('gave');
-            const name = gave === null ? undefined : await admin.personName(gave);
-            const amount = Number(query.get('dollars'));
-            context.sendPage(response, adminPeoplePage(look, await admin.people(beta?.slug), context.allowance, name === undefined || !(amount > 0) ? undefined : { notice: `Gave ${name} ${usd(amount)} of agent use.` }));
-            return true;
-        }
         const give = /^\/admin\/people\/([0-9a-f-]{36})\/give$/.exec(path);
         if (method === 'POST' && give !== null) {
             const userId = give[1] as string;
@@ -101,7 +142,7 @@ export function adminRoutes(context: AdminRouteContext) {
             const name = await admin.personName(userId);
             if (name === undefined) return false;
             if (!Number.isFinite(dollars) || dollars <= 0 || dollars > MAX_GIFT || Math.round(dollars * 100) !== dollars * 100) {
-                context.sendPage(response, adminPeoplePage(look, await admin.people(beta?.slug), context.allowance, { error: `Give between $0.01 and ${usd(MAX_GIFT)}, in cents at most.` }), 400);
+                await refuse(request, response, 'people', `Give between $0.01 and ${usd(MAX_GIFT)}, in cents at most.`);
                 return true;
             }
             await admin.give({ userId, dollars, note, by: who.user.id });
@@ -109,16 +150,29 @@ export function adminRoutes(context: AdminRouteContext) {
             context.redirect(response, `/admin/people?gave=${userId}&dollars=${dollars}`);
             return true;
         }
-        if (method === 'GET' && path === '/admin/pages') {
-            const statuses = await pages.status();
-            const names = new Map<string, string>();
-            for (const page of statuses) if (page.published !== undefined) names.set(page.published.by, (await admin.personName(page.published.by)) ?? 'an admin');
-            const done = query.get('done');
-            const notice = done === 'published' ? 'Published: every visitor gets it now.' : done === 'reset' ? "Back to Magnetic's own." : undefined;
-            context.sendPage(response, adminPagesPage(look, statuses, names, notice === undefined ? undefined : { notice }));
+        const page = /^\/admin\/pages\/([a-z0-9-]{1,63})\/(edit|publish|reset)$/.exec(path);
+        const seededPage = page === null ? undefined : seeded.page(page[1] as string);
+        if (method === 'POST' && page !== null && seededPage !== undefined) {
+            const what = page[2] as 'edit' | 'publish' | 'reset';
+            if (what === 'edit') {
+                context.redirect(response, `/edit/${encodeURIComponent(await seeded.draft(seededPage))}`);
+                return true;
+            }
+            if (what === 'reset') {
+                await seeded.reset(seededPage);
+                context.report("Page reset to Magnetic's", { page: seededPage.name, by: who.user.id });
+                context.redirect(response, '/admin/pages?done=reset');
+                return true;
+            }
+            const published = await seeded.publish(seededPage, who.user.id);
+            if ('refused' in published) {
+                await refuse(request, response, 'pages', `${seededPage.title} was not published: ${published.refused.join(' ')}`);
+                return true;
+            }
+            context.report('Page published', { page: seededPage.name, by: who.user.id });
+            context.redirect(response, '/admin/pages?done=published');
             return true;
         }
-        const page = /^\/admin\/pages\/([a-z0-9-]{1,63})\/(edit|publish|reset)$/.exec(path);
         if (method === 'POST' && page !== null) {
             const spec = pages.spec(page[1] as string);
             if (spec === undefined) return false;
@@ -129,14 +183,13 @@ export function adminRoutes(context: AdminRouteContext) {
             }
             if (what === 'reset') {
                 await pages.reset(spec);
-                context.report('Page reset to Magnetic\'s', { page: spec.name, by: who.user.id });
+                context.report("Page reset to Magnetic's", { page: spec.name, by: who.user.id });
                 context.redirect(response, '/admin/pages?done=reset');
                 return true;
             }
             const published = await pages.publish(spec, who.user.id);
             if ('refused' in published) {
-                const statuses = await pages.status();
-                context.sendPage(response, adminPagesPage(look, statuses, new Map(), { error: `${spec.title} was not published:`, reasons: published.refused }), 400);
+                await refuse(request, response, 'pages', `${spec.title} was not published: ${published.refused.join(' ')}`);
                 return true;
             }
             context.report('Page published', { page: spec.name, by: who.user.id });

@@ -36,6 +36,11 @@ describe('The admin pages over HTTP', () => {
         return { cookie, id: (await magnetic.sessions.find(cookie.split('=')[1] as string))?.userId as string };
     };
     const get = (path: string, cookie: string): Promise<Response> => fetch(`${magnetic.origin}${path}`, { redirect: 'manual', headers: { Cookie: cookie } });
+    /** The data the admin app's page writes into it, by state path */
+    const data = async (path: string, cookie: string): Promise<Record<string, Record<string, unknown>>> => {
+        const html = await (await get(path, cookie)).text();
+        return JSON.parse(/<script type="application\/json" id="page-app-data">(.*?)<\/script>/s.exec(html)?.[1] as string) as Record<string, Record<string, unknown>>;
+    };
     const post = (path: string, cookie: string, form: Record<string, string>): Promise<Response> =>
         fetch(`${magnetic.origin}${path}`, { method: 'POST', redirect: 'manual', headers: { Cookie: cookie, Origin: magnetic.origin, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form).toString() });
 
@@ -78,27 +83,33 @@ describe('The admin pages over HTTP', () => {
     });
 
     it('should show the numbers, with the open feedback and the places left', async () => {
-        const html = await (await get('/admin', admin)).text();
-        expect(html).toContain('<dt>People</dt><dd><a href="/admin/people">3</a></dd>');
-        expect(html).toContain('<dt>Open feedback</dt><dd><a href="/admin/feedback">1</a></dd>');
-        expect(html).toContain('$5.00 once, to the first 2 people. No places are left.');
+        // Act
+        const page = await data('/admin', admin);
+
+        // Assert
+        expect(page['$.data.admin']).toMatchObject({ section: 'overview', people: '3', openFeedback: '1', agentThisMonth: '$0.00 of $100.00' });
+        expect(page['$.data.admin']?.['freeLine']).toContain('$5.00 once, to the first 2 people. No places are left.');
     });
 
-    it('should list open feedback, escaped, and mark it done and open again', async () => {
+    it('should list open feedback and mark it done and open again, by form and by request effect', async () => {
         // Act
-        const open = await (await get('/admin/feedback', admin)).text();
-        const id = /action="\/admin\/feedback\/([0-9a-f-]{36})"/.exec(open)?.[1] as string;
+        const open = await data('/admin/feedback', admin);
+        const id = Object.keys(open['$.data.feedback'] ?? {})[0] as string;
         const done = await post(`/admin/feedback/${id}`, admin, { status: 'done', back: '/admin/feedback?status=open' });
-        const after = await (await get('/admin/feedback?status=open', admin)).text();
-        const all = await (await get('/admin/feedback?status=all&kind=bug', admin)).text();
+        const after = await data('/admin/feedback?status=open&done=done', admin);
+        const all = await data('/admin/feedback?status=all&kind=bug', admin);
+        const effect = await fetch(`${magnetic.origin}/admin/feedback/${id}`, { method: 'POST', headers: { Cookie: admin, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'done', back: '/admin/feedback?status=all&kind=bug', at: '1' }) });
         const elsewhere = await post(`/admin/feedback/${id}`, admin, { status: 'open', back: 'https://evil.example/' });
 
         // Assert
-        expect(open).toContain('The &lt;chart&gt; is blank');
-        expect(open).toContain('in sales · phone');
+        expect(open['$.data.feedback']?.[id]).toMatchObject({ id, title: 'Bug · bob', text: 'The <chart> is blank', open: true, closed: false });
+        expect((open['$.data.feedback']?.[id] as { note: string }).note).toContain('in sales · phone');
         expect(done.headers.get('location')).toBe('/admin/feedback?status=open&done=done');
-        expect(after).toContain('Nothing here.');
-        expect(all).toContain('The &lt;chart&gt; is blank');
+        expect(after['$.data.feedback']).toEqual({});
+        expect(after['$.data.admin']).toMatchObject({ section: 'feedback', notice: 'Marked done.', status: 'open', statusNow: 'open', back: '/admin/feedback?status=open' });
+        expect(Object.keys(all['$.data.feedback'] ?? {})).toEqual([id]);
+        expect(all['$.data.admin']).toMatchObject({ status: 'all', kind: 'bug' });
+        expect(await effect.json()).toEqual({ next: '/admin/feedback?status=all&kind=bug&done=done' });
         expect(elsewhere.headers.get('location')).toBe('/admin/feedback?done=open');
         expect((await post(`/admin/feedback/${id}`, bob, { status: 'done' })).status).toBe(404);
     });
@@ -111,14 +122,17 @@ describe('The admin pages over HTTP', () => {
         // Act
         const refused = await post(`/admin/people/${carolId}/give`, admin, { dollars: '5000', note: 'typo' });
         const given = await post(`/admin/people/${carolId}/give`, admin, { dollars: '$2.50', note: 'Beta tester' });
-        const page = await (await get(given.headers.get('location') as string, admin)).text();
+        const page = await data(given.headers.get('location') as string, admin);
+        const refusedAsEffect = await fetch(`${magnetic.origin}/admin/people/${carolId}/give`, { method: 'POST', headers: { Cookie: admin, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ dollars: '0', at: '1' }) });
 
         // Assert
         expect(refused.status).toBe(400);
         expect(given.headers.get('location')).toBe(`/admin/people?gave=${carolId}&dollars=2.5`);
-        expect(page).toContain('Gave carol $2.50 of agent use.');
-        expect(page.indexOf('<strong>alice</strong>')).toBeLessThan(page.indexOf('<strong>bob</strong>'));
-        expect(page.indexOf('<strong>bob</strong>')).toBeLessThan(page.indexOf('<strong>carol</strong>'));
+        expect(page['$.data.admin']).toMatchObject({ section: 'people', notice: 'Gave carol $2.50 of agent use.' });
+        expect(Object.values(page['$.data.people'] ?? {}).map((row) => (row as { name: string }).name)).toEqual(['alice', 'bob', 'carol']);
+        expect(page['$.data.people']?.[carolId]).toMatchObject({ free: '$0.00', given: '$2.50', left: '$2.50' });
+        expect(refusedAsEffect.status).toBe(400);
+        expect(await refusedAsEffect.json()).toEqual({ message: 'Give between $0.01 and $500.00, in cents at most.' });
         expect(await budgets.check(carolId)).toBeUndefined();
         expect((await magnetic.database.query("SELECT kind, dollars::float AS dollars, note FROM agent_credit WHERE user_id = $1", [carolId])).rows).toEqual([{ kind: 'gift', dollars: 2.5, note: 'Beta tester' }]);
         expect((await post(`/admin/people/${carolId}/give`, bob, { dollars: '5' })).status).toBe(404);

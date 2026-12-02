@@ -91,6 +91,7 @@ describe('Reporting of Magnetic', () => {
 
         // Act
         await fetch(`${magnetic.origin}/?q=query-value`, { headers: { Cookie: cookie } });
+        await fetch(`${magnetic.origin}/editor`, { method: 'POST', headers: { Cookie: cookie, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/json' }, body: '{}' });
         const turn = await fetch(`${magnetic.origin}/edit/${appId}/turns`, { method: 'POST', redirect: 'manual', headers: { Cookie: cookie, Origin: magnetic.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: `Add a title saying ${secretWords}` }) });
         while (magnetic.turns.isRunning(userId)) await new Promise((resolve) => setTimeout(resolve, 10));
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -110,7 +111,7 @@ describe('Reporting of Magnetic', () => {
         expect(of('magnetic.agent', 'Model answered')[0]?.details).toMatchObject({ appId, stop: 'tool_use', ms: expect.any(Number) });
         expect(of('magnetic.pages').map((each) => each.message)).toContain("Person's copy made");
         expect(of('magnetic.storage', 'Lock taken')[0]?.details).toMatchObject({ key: expect.any(String), waitedMs: expect.any(Number) });
-        expect(of('magnetic.statenet', 'State saved').map((each) => each.details)).toContainEqual({ namespace: expect.stringMatching(/\/instance\//), revision: expect.any(Number), changes: expect.any(Number), epoch: expect.any(Number), ms: expect.any(Number) });
+        expect(of('magnetic.statenet', 'State saved').map((each) => each.details)).toContainEqual({ namespace: expect.stringMatching(/\/component\/notes$/), revision: expect.any(Number), changes: expect.any(Number), epoch: expect.any(Number), ms: expect.any(Number) });
         const everything = JSON.stringify(reported);
         for (const value of [secretWords, token, 'alice.reporting@example.com', 'query-value', 'Notes']) expect(everything).not.toContain(value);
         expect(lines.some((line) => line.startsWith('[magnetic] magnetic.agent Turn ended {'))).toBe(true);

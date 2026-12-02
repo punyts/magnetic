@@ -73,7 +73,7 @@ describe('The beta link', () => {
         // Act
         const org = await magnetic.orgs.bySlug('beta');
         const overview = await page('/admin', 'alice');
-        link = /value="https?:\/\/[^/]+(\/beta\/[A-Za-z0-9_-]+)"/.exec(overview)?.[1] as string;
+        link = /"betaLink":"https?:\/\/[^/]+(\/beta\/[A-Za-z0-9_-]+)"/.exec(overview)?.[1] as string;
 
         // Assert
         expect(org?.name).toBe('Magnetic beta');
@@ -128,8 +128,8 @@ describe('The beta link', () => {
         expect(await budgets.check(users['dan']?.id as string)).toMatch(/^The beta has reached its 2 people, who each got \$5 of free agent use\. We’ll contact you when we run the next beta test\./);
         expect(await page('/admin', 'alice')).toContain('2 of 2 places taken');
         const people = await page('/admin/people', 'alice');
-        expect(people).toContain('Beta place 1');
-        expect(people).toContain('Beta place 2');
+        expect(people).toContain('(beta 1)');
+        expect(people).toContain('(beta 2)');
         expect(await page('/settings/billing', 'dan')).toContain('This beta has reached its 2 people, who each got $5.00 of free agent use. We’ll contact you when we run the next beta test.');
     });
 
