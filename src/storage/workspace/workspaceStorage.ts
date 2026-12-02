@@ -3,6 +3,7 @@ import type { AppFolderStore, InstanceNamespaceStore, OwnerNames, ServicesStorag
 import type { BatchSave } from '@punyts/state-sync/authority';
 import { PgStreamStore } from '@punyts/statenet-pg';
 import type { Database } from '@punyts/statenet-pg';
+import { PgReleasedBodies } from '@punyts/stateui-pg';
 import { PgUiErrorLog } from './PgUiErrorLog.js';
 import { lockKey, workspaceDb } from './WorkspaceDb.js';
 import type { WorkspaceDb } from './WorkspaceDb.js';
@@ -38,7 +39,7 @@ class PgAppFolderStore implements AppFolderStore {
 
 /**
  * One workspace's storage in Postgres, for `createServices({ storage })`: its namespaces (parts, datasets, instances)
- * through the aggregate, the owner's stream store (stored media, `stream` and `stream_chunk`), preview errors, and what goes
+ * through the aggregate, the bodies of released versions (`part_release`, the library's read by every workspace), the owner's stream store (stored media, `stream` and `stream_chunk`), preview errors, and what goes
  * with an app when it is deleted.
  * Every table adapter is made for this workspace and sets it on each transaction, so row-level security shows nothing
  * of any other
@@ -63,6 +64,7 @@ export function pgWorkspaceStorage(db: Database, workspaceId: string, options: P
                     { workspaceIds: [workspaceId] }
                 )
         },
+        releases: new PgReleasedBodies(db),
         errorLog: new PgUiErrorLog(workspace),
         appFolders: new PgAppFolderStore(workspace),
         // Every person's instance of a deleted app and the owner's test run, each namespace whole, at its head's epoch

@@ -291,7 +291,7 @@ describe('Magnetic limits', () => {
     });
 
     // A start installs every seed owner, the library's thousand namespaces among them
-    it('should install the seed owners, the library with its releases, and give a new workspace the showcase and the demo apps as its starters', async () => {
+    it('should install the seed owners, the library with its released bodies, give a new workspace the showcase and the demo apps as its starters, and let it link a library part', async () => {
         // Arrange
         const magnetic = await start({ starter: 'showcase' });
         try {
@@ -310,8 +310,14 @@ describe('Magnetic limits', () => {
             // the person's own workspace is in the scope, so row security would show a copy there
             const session = await magnetic.sessions.find(cookie.split('=')[1]);
             if (session === undefined) throw new Error('Not signed in');
+            const released = await magnetic.database.transaction(async (tx) => (await tx.query<{ count: string }>("SELECT count(*) FROM part_release WHERE kind = 'models' AND name = 'universal--role--role'")).rows[0]?.count, { workspaceIds: [LIBRARY_WORKSPACE_ID] });
+            expect(Number(released)).toBe(1);
+            const taken = await (await magnetic.workspaces.get(session.userId)).useCases.takeLibraryPart.execute({ take: 'link', from: 'library.model.universal.role.role' });
+            expect(taken.kind).toBe('taken');
             const copied = await magnetic.database.transaction(async (tx) => (await tx.query<{ address: string }>("SELECT address FROM namespace_head WHERE address LIKE '%/model/universal--role--role' AND address NOT LIKE '4/%'")).rows, { workspaceIds: [session.userId, LIBRARY_WORKSPACE_ID, DEMO_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID] });
-            expect(copied).toEqual([]);
+            expect(copied).toHaveLength(1);
+            const linked = await (await magnetic.workspaces.get(session.userId)).parts.findByName('models', 'universal--role--role');
+            expect(linked?.link?.version).toBeDefined();
         } finally {
             await magnetic.stop();
         }

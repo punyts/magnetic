@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **A workspace keeps its released bodies and reads the library's.** `pgWorkspaceStorage` gives the services
+  `PgReleasedBodies`, so releases diff against the kept body and every workspace links and copies library parts
+  (`ui_version` take). Test: `src/server/startMagnetic.test.ts` ("should install the seed owners, the library with
+  its released bodies…").
 - **The apps boards and the editor's pages are apps of the system seed.** `/orgs`, `/orgs/me` and `/orgs/<id>` serve
   `magnetic-apps` through `appPage` with the board's data (`src/apps/AppsBoard.ts`); the editor and its views
   (`/assets/{editor,screens,statenet,theme,logic,locale,side}.json`) are served by `SeedPages` from an admin's published
