@@ -1,6 +1,15 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **An agent's changes over the token socket name the agent.** An agent signed in as a person opens the write-token
+  socket with its bearer access token: it acts as the person, and `agentOf` gives the node the agent's id, so the
+  changes it orders are logged with the agent as their actor (a person's device's, with the person's owner number).
+  Each agent has an id (`agent_token.agent_id`, kept across refreshes; `AgentTokens.find` answers `agentId`), so the
+  baseline changed: reset the database. A bearer that is not a live agent token refuses the socket even with a
+  session cookie. `WriteTokenHost.device` and `workspaceNode`'s device take the agent a step acts for. Tests:
+  `src/server/writeTokens.test.ts` ("should log a person's device's changes as the person's, and an agent's as the
+  agent's", "should refuse a token socket with an agent's bearer token that is not one"),
+  `src/accounts/agentTokens.test.ts`.
 - **Admin is the system seed's page.** Breaking. `/admin`, `/admin/feedback`, `/admin/people` and `/admin/pages` serve
   the seed's `magnetic-admin` app (English only) with the server's data (`src/admin/AdminApp.ts`: the numbers, the
   feedback, the people and the pages, each a record by id); its own logic marks feedback done, gives agent use and

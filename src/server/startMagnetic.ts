@@ -15,7 +15,7 @@ import { ClaudeModel } from '../agent/AgentModel.js';
 import type { AgentModel } from '../agent/AgentModel.js';
 import { AGENT_COOKIE, AgentSessions, fromThisMachine } from '../agent/AgentSessions.js';
 import { AgentTurns, CONTEXT_TOGGLES, DEFAULT_TURN_LIMITS, withheldTools } from '../agent/AgentTurns.js';
-import { agentRoutes } from '../agent/agentRoutes.js';
+import { agentRoutes, bearerOf } from '../agent/agentRoutes.js';
 import type { SignInButton } from '../agent/agentRoutes.js';
 import { AgentTokens } from '../accounts/AgentTokens.js';
 import type { ContextToggle, TurnLimits } from '../agent/AgentTurns.js';
@@ -726,15 +726,18 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
      * The node's write tokens (docs/design/statenet-write-token.md): a device of a signed-in person takes the authority
      * of a path it may write, on a socket of the server's own origin (`TOKEN_PATH`), and gives it back as one batch to
      * the aggregate; the server's own steps over several parts take them in its process. An org's policy may keep
-     * devices from taking them, or shorten the offline lease
+     * devices from taking them, or shorten the offline lease. An agent signed in as a person (a bearer access token)
+     * opens the socket as that person, and the changes it orders name the agent as their actor
      */
     const writeTokens = writeTokenHost(
         statenet === undefined ? (local as LocalNode).tokens : meshWriteTokens(statenet, { aggregate: aggregateLink, ...(tokenContext !== undefined && { context: tokenContext }), policy: tokenPolicy }),
         {
             subjectOf: async (request) => {
-                const who = await signedIn(request);
-                return who === undefined ? undefined : owners.nameOf(who.user.id);
+                const bearer = bearerOf(request);
+                const userId = bearer !== undefined ? (await agentTokens.find(bearer))?.userId : (await signedIn(request))?.user.id;
+                return userId === undefined ? undefined : owners.nameOf(userId);
             },
+            agentOf: async (request) => (await agentTokens.find(bearerOf(request)))?.agentId,
             origin: (from) => from !== undefined && (from === origin || from === publicOrigin || from === networkOrigin)
         }
     );
@@ -763,7 +766,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 let made: Services | undefined;
                 const services = createServices({
                     storage,
-                    statenet: workspaceNode(ownerNode, (subject) => writeTokens.device(subject), namespaceWorkspaces, workspaceId),
+                    statenet: workspaceNode(ownerNode, (subject, agent) => writeTokens.device(subject, agent), namespaceWorkspaces, workspaceId),
                     ownerId: workspaceId,
                     owners,
                     report: options.report,

@@ -54,7 +54,7 @@ describe('AgentTokens', () => {
         const id3 = await tokens.ask(userId, Sessions.keyOf(session), { redirectUri: REDIRECT, challenge, state: 's3' });
         const pair = await tokens.exchange((await tokens.allow(id3, Sessions.keyOf(session)))?.code, verifier, REDIRECT);
         expect(pair?.expiresIn).toBe(3600);
-        expect(await tokens.find(pair?.accessToken)).toEqual({ userId });
+        expect(await tokens.find(pair?.accessToken)).toEqual({ userId, agentId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
     });
 
     it('should refuse an ask allowed from another session', async () => {
@@ -71,7 +71,7 @@ describe('AgentTokens', () => {
         expect(allowed).toBeUndefined();
     });
 
-    it('should rotate the refresh token, and end the access an hour on', async () => {
+    it("should rotate the refresh token, keep the agent's id, and end the access an hour on", async () => {
         // Arrange
         let now = new Date('2026-11-20T10:00:00Z');
         const { userId, session } = await person(() => now);
@@ -79,6 +79,7 @@ describe('AgentTokens', () => {
         const { verifier, challenge } = pkce();
         const id = await tokens.ask(userId, Sessions.keyOf(session), { redirectUri: REDIRECT, challenge, state: '' });
         const first = await tokens.exchange((await tokens.allow(id, Sessions.keyOf(session)))?.code, verifier, REDIRECT);
+        const agentId = (await tokens.find(first?.accessToken))?.agentId;
 
         // Act
         now = new Date('2026-11-20T11:00:01Z');
@@ -88,7 +89,8 @@ describe('AgentTokens', () => {
 
         // Assert
         expect(expired).toBeUndefined();
-        expect(await tokens.find(second?.accessToken)).toEqual({ userId });
+        expect(agentId).toBeDefined();
+        expect(await tokens.find(second?.accessToken)).toEqual({ userId, agentId });
         expect(reused).toBeUndefined();
     });
 

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Database } from '@punyts/statenet-pg';
 
 /** How long the person has to allow an agent, and the agent to trade its code, after the ask */
@@ -108,7 +108,7 @@ export class AgentTokens {
         ).rows[0];
         if (row === undefined || row.session_expires === null) return undefined;
         if (row.redirect_uri !== redirectUri || hashOf(verifier) !== row.challenge) return undefined;
-        return this.issue(row.user_id, row.session_hash, row.session_expires);
+        return this.issue(randomUUID(), row.user_id, row.session_hash, row.session_expires);
     }
 
     /** Trades a refresh token for a new pair; the old pair stops working. `undefined` once it is used, expired or its session ended */
@@ -116,38 +116,41 @@ export class AgentTokens {
         if (refreshToken === undefined || !TOKEN.test(refreshToken)) return undefined;
         const now = this.now();
         const row = (
-            await this.db.query<{ user_id: string; session_hash: string; session_expires: Date | null }>(
+            await this.db.query<{ agent_id: string; user_id: string; session_hash: string; session_expires: Date | null }>(
                 `DELETE FROM agent_token t WHERE refresh_hash = $1 AND t.refresh_expires_at > $2
-                 RETURNING user_id, session_hash, (SELECT s.expires_at FROM session s WHERE s.token_hash = t.session_hash AND s.expires_at > $2) AS session_expires`,
+                 RETURNING agent_id::text AS agent_id, user_id, session_hash, (SELECT s.expires_at FROM session s WHERE s.token_hash = t.session_hash AND s.expires_at > $2) AS session_expires`,
                 [hashOf(refreshToken), now]
             )
         ).rows[0];
         if (row === undefined || row.session_expires === null) return undefined;
-        return this.issue(row.user_id, row.session_hash, row.session_expires);
+        return this.issue(row.agent_id, row.user_id, row.session_hash, row.session_expires);
     }
 
-    /** The person an access token acts as, while it and its session last */
-    async find(accessToken: string | undefined): Promise<{ readonly userId: string } | undefined> {
+    /**
+     * The person an access token acts as, and the agent's id, while it and its session last. The id stays the same
+     * across refreshes: it is the actor of the changes the agent makes for the person
+     */
+    async find(accessToken: string | undefined): Promise<{ readonly userId: string; readonly agentId: string } | undefined> {
         if (accessToken === undefined || !TOKEN.test(accessToken)) return undefined;
         const now = this.now();
         const row = (
-            await this.db.query<{ user_id: string }>(
-                'SELECT t.user_id FROM agent_token t JOIN session s ON s.token_hash = t.session_hash WHERE t.access_hash = $1 AND t.access_expires_at > $2 AND s.expires_at > $2',
+            await this.db.query<{ user_id: string; agent_id: string }>(
+                'SELECT t.user_id, t.agent_id::text AS agent_id FROM agent_token t JOIN session s ON s.token_hash = t.session_hash WHERE t.access_hash = $1 AND t.access_expires_at > $2 AND s.expires_at > $2',
                 [hashOf(accessToken), now]
             )
         ).rows[0];
-        return row === undefined ? undefined : { userId: row.user_id };
+        return row === undefined ? undefined : { userId: row.user_id, agentId: row.agent_id };
     }
 
-    private async issue(userId: string, sessionKey: string, sessionExpires: Date): Promise<AgentTokenPair> {
+    private async issue(agentId: string, userId: string, sessionKey: string, sessionExpires: Date): Promise<AgentTokenPair> {
         const accessToken = newToken();
         const refreshToken = newToken();
         const now = this.now();
         const refreshEnds = new Date(Math.min(now.getTime() + REFRESH_MS, sessionExpires.getTime()));
         await this.db.query('DELETE FROM agent_token WHERE refresh_expires_at <= $1', [now]);
         await this.db.query(
-            'INSERT INTO agent_token (access_hash, refresh_hash, user_id, session_hash, created_at, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-            [hashOf(accessToken), hashOf(refreshToken), userId, sessionKey, now, new Date(Math.min(now.getTime() + ACCESS_MS, refreshEnds.getTime())), refreshEnds]
+            'INSERT INTO agent_token (access_hash, refresh_hash, agent_id, user_id, session_hash, created_at, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+            [hashOf(accessToken), hashOf(refreshToken), agentId, userId, sessionKey, now, new Date(Math.min(now.getTime() + ACCESS_MS, refreshEnds.getTime())), refreshEnds]
         );
         return { accessToken, refreshToken, expiresIn: Math.max(1, Math.floor((Math.min(now.getTime() + ACCESS_MS, refreshEnds.getTime()) - now.getTime()) / 1000)) };
     }

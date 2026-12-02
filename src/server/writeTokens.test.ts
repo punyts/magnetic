@@ -1,9 +1,11 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { createDeviceKey, createTokenDevice, TokenRefusedError } from '@punyts/state-sync';
 import type { TokenDevice, TokenNodeMessage } from '@punyts/state-sync';
 import type { PreviewBrowser, UiPart } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
+import { AgentTokens } from '../accounts/AgentTokens.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
@@ -82,9 +84,32 @@ describe('write tokens at a Magnetic node', () => {
         return { app, address: `${alice.owner}/instance/${app.id}.test`, authority };
     }
 
-    /** A device signed in with `cookie` as `subject`, over the token socket */
-    async function deviceOf(cookie: string, subject: string): Promise<TokenDevice> {
-        const ws = new WebSocket(magnetic.writeTokens?.url as string, { headers: { Origin: magnetic.origin, Cookie: cookie } });
+    /** An agent's access token for the person signed in with `cookie`: the ask, the person allowing it, and the trade of the code */
+    async function agentTokenFor(cookie: string): Promise<string> {
+        const redirect = 'http://127.0.0.1:53111/callback';
+        const verifier = randomBytes(32).toString('base64url');
+        const challenge = createHash('sha256').update(verifier).digest('base64url');
+        const ask = `/agent/authorize?response_type=code&client_id=stateui-mcp&redirect_uri=${encodeURIComponent(redirect)}&code_challenge=${challenge}&code_challenge_method=S256&state=st`;
+        const page = await (await fetch(`${magnetic.origin}${ask}`, { headers: { Cookie: cookie } })).text();
+        const id = /"id":"([A-Za-z0-9_-]{43})"/.exec(page)?.[1] as string;
+        const allowed = await fetch(`${magnetic.origin}/agent/allow/${id}`, { redirect: 'manual', headers: { Cookie: cookie } });
+        const code = new URL(allowed.headers.get('location') as string).searchParams.get('code') as string;
+        const answer = await fetch(`${magnetic.origin}/agent/token`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirect }).toString()
+        });
+        return ((await answer.json()) as { access_token: string }).access_token;
+    }
+
+    /** Who made a change the aggregate logged, by the change's id */
+    async function actorOf(address: string, id: string): Promise<string | null | undefined> {
+        return (await test.db.query<{ actor: string | null }>('SELECT actor FROM state_change WHERE address = $1 AND id = $2 AND seq = 0', [address, id])).rows[0]?.actor;
+    }
+
+    /** A device signed in as `subject` with these headers (a session cookie, or an agent's bearer token), over the token socket */
+    async function deviceWith(headers: Record<string, string>, subject: string): Promise<TokenDevice> {
+        const ws = new WebSocket(magnetic.writeTokens?.url as string, { headers: { Origin: magnetic.origin, ...headers } });
         await new Promise((resolve, reject) => ws.once('open', resolve).once('error', reject));
         const device = createTokenDevice({ key: await createDeviceKey(), subject, heartbeatMs: 1_000 });
         ws.on('message', (data) => device.receive(JSON.parse(data.toString()) as TokenNodeMessage));
@@ -92,6 +117,50 @@ describe('write tokens at a Magnetic node', () => {
         devices.push({ device, ws });
         return device;
     }
+
+    /** A device signed in with `cookie` as `subject`, over the token socket */
+    const deviceOf = (cookie: string, subject: string): Promise<TokenDevice> => deviceWith({ Cookie: cookie }, subject);
+
+    it("should log a person's device's changes as the person's, and an agent's as the agent's", async () => {
+        // Arrange
+        const notes = await runningApp('actors');
+        const agentToken = await agentTokenFor(alice.cookie);
+        const agentId = (await new AgentTokens(test.db).find(agentToken))?.agentId;
+        const person = await deviceOf(alice.cookie, alice.owner);
+        const agent = await deviceWith({ Authorization: `Bearer ${agentToken}` }, alice.owner);
+
+        // Act
+        const byPerson = await person.take({ scope: [{ address: notes.address, pattern: '$' }] });
+        byPerson.order(notes.address, { id: 'person-1', path: '$.app.byPerson', op: 'set', value: 1 });
+        await byPerson.return();
+        const byAgent = await agent.take({ scope: [{ address: notes.address, pattern: '$' }] });
+        byAgent.order(notes.address, { id: 'agent-1', path: '$.app.byAgent', op: 'set', value: 2 });
+        await byAgent.return();
+
+        // Assert
+        expect(agentId).toMatch(/^[0-9a-f-]{36}$/);
+        expect(await actorOf(notes.address, 'person-1')).toBe(alice.owner);
+        expect(await actorOf(notes.address, 'agent-1')).toBe(agentId);
+        expect(notes.authority.get('$.app')).toMatchObject({ byPerson: 1, byAgent: 2 });
+    });
+
+    it("should refuse a token socket with an agent's bearer token that is not one", async () => {
+        // Arrange
+        const ws = new WebSocket(magnetic.writeTokens?.url as string, { headers: { Origin: magnetic.origin, Cookie: alice.cookie, Authorization: `Bearer ${'x'.repeat(43)}` } });
+
+        // Act
+        const status = await new Promise<number | undefined>((resolve) => {
+            ws.once('unexpected-response', (_request, response) => resolve(response.statusCode));
+            ws.once('open', () => {
+                ws.close();
+                resolve(101);
+            });
+            ws.once('error', () => resolve(undefined));
+        });
+
+        // Assert
+        expect(status).toBe(401);
+    });
 
     it('should hand a device two of its person\'s namespaces, take back what it ordered as one batch, and order them again at the node', async () => {
         // Arrange

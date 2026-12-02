@@ -41,8 +41,8 @@ export interface AgentRouteContext {
     readonly workspace: (userId: string) => Promise<AgentWorkspace | { readonly refused: string }>;
 }
 
-/** A bearer token in `Authorization` */
-function bearerOf(request: IncomingMessage): string | undefined {
+/** A bearer token in `Authorization`: an agent's access token */
+export function bearerOf(request: IncomingMessage): string | undefined {
     const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '');
     return match?.[1];
 }

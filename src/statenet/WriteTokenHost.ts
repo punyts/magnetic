@@ -39,6 +39,8 @@ export function meshWriteTokens(node: StatenetNode, options: MeshTokensOptions):
 export interface WriteTokenHostOptions {
     /** The owner number of the person a device's request signs in as; undefined refuses it */
     readonly subjectOf: (request: IncomingMessage) => Promise<string | undefined>;
+    /** The id of the agent acting for that person, when the request is an agent's: the actor of the changes it orders */
+    readonly agentOf?: (request: IncomingMessage) => Promise<string | undefined>;
     /** Whether a socket from this origin is let in: the server's own pages */
     readonly origin: (origin: string | undefined) => boolean;
 }
@@ -47,8 +49,11 @@ export interface WriteTokenHost {
     readonly tokens: WriteTokens;
     /** Takes an upgrade of the server's HTTP server on `TOKEN_PATH`; false for any other path */
     upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): boolean;
-    /** A token device of `subject` in this process, for the server's own writes (a part step over several namespaces) */
-    device(subject: string): Promise<TokenDevice>;
+    /**
+     * A token device of `subject` in this process, for the server's own writes (a part step over several namespaces);
+     * with `agent`, the agent acting for them, whose id its changes name as their actor
+     */
+    device(subject: string, agent?: string): Promise<TokenDevice>;
     close(): void;
 }
 
@@ -58,7 +63,7 @@ export interface WriteTokenHost {
  * its process
  */
 export function writeTokenHost(tokens: WriteTokens, options: WriteTokenHostOptions): WriteTokenHost {
-    const sockets = createTokenSockets({ tokens, subjectOf: options.subjectOf, origin: options.origin });
+    const sockets = createTokenSockets({ tokens, subjectOf: options.subjectOf, ...(options.agentOf !== undefined && { agentOf: options.agentOf }), origin: options.origin });
     const devices = inProcessDevices(tokens);
     return {
         tokens,
@@ -67,7 +72,7 @@ export function writeTokenHost(tokens: WriteTokens, options: WriteTokenHostOptio
             sockets.upgrade(request, socket, head);
             return true;
         },
-        device: (subject) => devices.device(subject),
+        device: (subject, agent) => devices.device(subject, agent),
         close: () => {
             devices.close();
             sockets.close();

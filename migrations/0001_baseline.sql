@@ -469,9 +469,11 @@ CREATE TABLE agent_code (
 CREATE INDEX agent_code_by_expiry ON agent_code USING btree (expires_at);
 
 -- A token pair: the access token for an hour, the refresh token, used once, for 30 days and never past its session
+-- agent_id names the agent across its refreshes: the actor of the changes it makes (an id, never a name)
 CREATE TABLE agent_token (
     access_hash text NOT NULL,
     refresh_hash text NOT NULL,
+    agent_id uuid NOT NULL,
     user_id uuid NOT NULL,
     session_hash text NOT NULL,
     created_at timestamp with time zone NOT NULL,
