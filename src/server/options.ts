@@ -1,7 +1,7 @@
 import { isIP } from 'node:net';
 import { AGENT_WEB_MODES } from '../agent/webTools.js';
 import type { AgentWeb } from '../agent/webTools.js';
-import { parseCategories } from './reporting.js';
+import { parseCategories } from '@punyts/statenet/edge';
 
 export interface CliOptions {
     /** The command: run the server (default), apply the migrations, or import a file data folder */

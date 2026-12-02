@@ -4,7 +4,7 @@ import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { startMagnetic } from '../server/startMagnetic.js';
 import type { RunningMagnetic } from '../server/startMagnetic.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import { signatureOf, Stripe } from './Stripe.js';
+import { signatureOf, Stripe } from '@punyts/statenet/edge';
 
 const silent = { info: () => undefined };
 const noBrowser: PreviewBrowser = {

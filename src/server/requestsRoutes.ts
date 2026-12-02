@@ -1,14 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Services } from '@punyts/stateui-mcp';
 import type { Database } from '@punyts/statenet-pg';
-import type { User } from '../accounts/Accounts.js';
+import type { User } from '@punyts/statenet/edge';
 import type { StateGrants } from '../grants/StateGrants.js';
 import type { ManagedWorkspace } from '../http/connectionsPage.js';
 import type { PageLook } from '../http/pages.js';
 import { requestPage, requestsPage } from '../http/requestsPage.js';
 import type { ListedRequest, RequestsSaid } from '../http/requestsPage.js';
 import { requestsTextsOf } from '../http/requestsText.js';
-import type { Orgs } from '../orgs/Orgs.js';
+import type { Orgs } from '@punyts/statenet-pg/edge';
 import type { PendingRequests } from '../requests/PendingRequests.js';
 import type { OwnerNumbers } from '../statenet/OwnerNumbers.js';
 import { managedWorkspaces, principalsOf } from './dataRoutes.js';

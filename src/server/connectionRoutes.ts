@@ -1,17 +1,17 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Database } from '@punyts/statenet-pg';
-import type { User } from '../accounts/Accounts.js';
-import type { Connection, ConnectionAuth, Connections, Endpoint, Method } from '../connections/Connections.js';
-import { METHODS } from '../connections/Connections.js';
-import { CallRefused, guardedCall } from '../connections/guard.js';
-import type { GuardOptions } from '../connections/guard.js';
+import type { User } from '@punyts/statenet/edge';
+import type { Connection, ConnectionAuth, Connections, Endpoint, Method } from '@punyts/statenet-pg/edge';
+import { METHODS } from '@punyts/statenet-pg/edge';
+import { CallRefused, guardedCall } from '@punyts/statenet/edge';
+import type { GuardOptions } from '@punyts/statenet/edge';
 import { callEndpoint } from '../connections/httpEffect.js';
 import { connectionsPage } from '../http/connectionsPage.js';
 import type { ManagedWorkspace } from '../http/connectionsPage.js';
 import type { Said } from '../http/connectionText.js';
 import type { PageLook } from '../http/pages.js';
-import type { Orgs } from '../orgs/Orgs.js';
+import type { Orgs } from '@punyts/statenet-pg/edge';
 
 export interface ConnectionRouteContext {
     readonly db: Database;

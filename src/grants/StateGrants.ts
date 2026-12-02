@@ -1,11 +1,11 @@
 import { addressPath, checkAccess, MAX_REQUEST_MS, ownerOfAddress, readGrant, signGrant } from '@punyts/state-sync/authority';
 import type { Access, GrantContext, GrantRight } from '@punyts/state-sync/authority';
 import type { Database } from '@punyts/statenet-pg';
-import { membersSubject, ownerSubject, PermissionError, Permissions, type Permission } from '../permissions/Permissions.js';
-import { audit, OrgError } from '../orgs/Orgs.js';
-import type { OrgPolicies } from '../orgs/Policies.js';
+import { membersSubject, ownerSubject, PermissionError, Permissions, type Permission } from '@punyts/statenet-pg/edge';
+import { audit, OrgError } from '@punyts/statenet-pg/edge';
+import type { OrgPolicies } from '@punyts/statenet-pg/edge';
 import type { OwnerNumbers } from '../statenet/OwnerNumbers.js';
-import type { OwnerKeys } from './OwnerKeys.js';
+import type { OwnerKeys } from '@punyts/statenet-pg/edge';
 
 /** How long a signed token lives: grants are short-lived and signed again while they are used */
 export const TOKEN_LIFE_MS = 4 * 3_600_000;

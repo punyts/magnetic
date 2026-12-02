@@ -1,16 +1,16 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { GrantRight } from '@punyts/state-sync/authority';
 import type { Database } from '@punyts/statenet-pg';
-import type { User } from '../accounts/Accounts.js';
-import type { OwnerKeys } from '../grants/OwnerKeys.js';
+import type { User } from '@punyts/statenet/edge';
+import type { OwnerKeys } from '@punyts/statenet-pg/edge';
 import { subjectName, type StateGrants } from '../grants/StateGrants.js';
-import { Permissions, type Permission } from '../permissions/Permissions.js';
+import { Permissions, type Permission } from '@punyts/statenet-pg/edge';
 import { sharedPage } from '../http/orgSettings.js';
 import { orgTextsOf } from '../http/orgText.js';
 import type { PageLook } from '../http/pages.js';
-import { OrgError } from '../orgs/Orgs.js';
+import { OrgError } from '@punyts/statenet-pg/edge';
 import type { OwnerNumbers } from '../statenet/OwnerNumbers.js';
-import type { Orgs } from '../orgs/Orgs.js';
+import type { Orgs } from '@punyts/statenet-pg/edge';
 
 export interface GrantRouteContext {
     readonly db: Database;

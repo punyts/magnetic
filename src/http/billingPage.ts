@@ -1,5 +1,5 @@
 import { escapeHtml } from '@punyts/stateui-mcp';
-import type { Credit } from '../billing/Credits.js';
+import type { Credit } from '@punyts/statenet-pg/edge';
 import { billingTextsOf } from './billingText.js';
 import type { BillingSaid, BillingTexts } from './billingText.js';
 import { htmlOpen } from './pages.js';

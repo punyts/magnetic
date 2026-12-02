@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { RESERVED_OWNERS, SEED_OWNERS } from '@punyts/statenet';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
-import { Accounts } from '../accounts/Accounts.js';
+import { Accounts } from '@punyts/statenet-pg/edge';
 import { DEMO_WORKSPACE_ID, LIBRARY_WORKSPACE_ID, PAGES_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 

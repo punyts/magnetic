@@ -1,5 +1,5 @@
 import { escapeHtml } from '@punyts/stateui-mcp';
-import type { Language } from '../prefs/Preferences.js';
+import type { Language } from '@punyts/statenet-pg/edge';
 import { usd } from './billingPage.js';
 import { htmlOpen } from './pages.js';
 import type { PageLook } from './pages.js';

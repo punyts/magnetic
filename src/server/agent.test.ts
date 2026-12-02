@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { NodeClient } from '@punyts/stateui-mcp';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
-import { AgentTokens } from '../accounts/AgentTokens.js';
+import { AgentTokens } from '@punyts/statenet-pg/edge';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';

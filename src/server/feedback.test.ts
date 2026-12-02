@@ -1,8 +1,8 @@
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Feedback, FEEDBACK_PER_HOUR } from '../feedback/Feedback.js';
-import { feedbackMessage, memoryMailer } from '../mail/Mailer.js';
+import { Feedback, FEEDBACK_PER_HOUR } from '@punyts/statenet-pg/edge';
+import { feedbackMessage, memoryMailer } from '@punyts/statenet/edge';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';

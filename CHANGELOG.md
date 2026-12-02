@@ -1,6 +1,15 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The edge's protocols and stores left for statenet** (docs/design/statenet-seed.md, stage 5a). Breaking: sign-in
+  (OIDC, SAML metadata), secrets, cookies, SCIM, mail, Stripe, the outside-call guard, local TLS, route reporting and
+  the stand-in providers are imported from `@punyts/statenet/edge` (and `/edge/testing`); accounts, sessions, orgs,
+  permissions, grants, owner keys, budgets, credits, chats, connections, preferences, feedback, beta and admin from
+  `@punyts/statenet-pg/edge`; `localClaims` from `@punyts/statenet-pg`. Their tables run as
+  `STATENET_EDGE_MIGRATIONS` before Magnetic's, whose baseline keeps `magnetic_page`, `editor_view`, `preview_error`,
+  `app_move`, `dataset_setting`, `statenet_namespace` and the system owners' rows; reset the database. The index no
+  longer re-exports the moved modules. `docker-compose.yml` moved to the workspace (`docker/db.compose.yml`,
+  `npm run db`, `npm run db:reset`). Tests: the whole suite against the split schema.
 - **A workspace keeps its released bodies and reads the library's.** `pgWorkspaceStorage` gives the services
   `PgReleasedBodies`, so releases diff against the kept body and every workspace links and copies library parts
   (`ui_version` take). Test: `src/server/startMagnetic.test.ts` ("should install the seed owners, the library with

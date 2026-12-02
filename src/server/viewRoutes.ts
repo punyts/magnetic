@@ -1,9 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { PART_KEYS } from '@punyts/stateui-mcp';
 import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
-import type { User } from '../accounts/Accounts.js';
-import type { Connections } from '../connections/Connections.js';
-import { CallRefused } from '../connections/guard.js';
+import type { User } from '@punyts/statenet/edge';
+import type { Connections } from '@punyts/statenet-pg/edge';
+import { CallRefused } from '@punyts/statenet/edge';
 import { isKeptView, keptPlaceOf } from '../editor/EditorViews.js';
 import type { EditorViews } from '../editor/EditorViews.js';
 import { LOGIC_GROUPS as GROUPS } from '../logic/LogicPage.js';

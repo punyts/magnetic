@@ -7,7 +7,7 @@ import type { WorkspaceSavesOptions } from '@punyts/stateui-pg';
 import { PgEpochStorage } from '@punyts/statenet-pg';
 import type { Database, Queryable } from '@punyts/statenet-pg';
 import type { WorkspaceNamespaces } from '../storage/workspace/workspaceStorage.js';
-import { msSince } from '../server/reporting.js';
+import { msSince } from '@punyts/statenet/edge';
 
 /** A load, save or removal of a namespace under `magnetic.statenet`: its address, revision and counts, never its state */
 function reportNamespace(action: 'loaded' | 'saved' | 'removed', address: string, started: number, stored?: { readonly revision: number; readonly log: readonly unknown[] }, epoch?: number): void {

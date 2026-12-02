@@ -1,4 +1,4 @@
-import type { FeedbackFilter, FeedbackRow, Overview, PersonRow } from './Admin.js';
+import type { FeedbackFilter, FeedbackRow, Overview, PersonRow } from '@punyts/statenet-pg/edge';
 import { usd } from '../http/billingPage.js';
 import type { PageStatus } from '../pages/SeedPages.js';
 

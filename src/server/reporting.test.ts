@@ -3,7 +3,7 @@ import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { MockAgentModel } from '../testing/mockAgentModel.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import { listenToLibraries, routeOf } from './reporting.js';
+import { listenToLibraries, routeOf } from '@punyts/statenet/edge';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
 

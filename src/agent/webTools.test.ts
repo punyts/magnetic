@@ -1,4 +1,4 @@
-import { isWebDomain } from '../orgs/Policies.js';
+import { isWebDomain } from '@punyts/statenet-pg/edge';
 import { describeWebResult, hostOf, webErrorOf, webTools } from './webTools.js';
 
 describe('webTools', () => {

@@ -1,4 +1,4 @@
-import type { Language } from '../prefs/Preferences.js';
+import type { Language } from '@punyts/statenet-pg/edge';
 
 /**
  * The words of the Connections page, in each language Magnetic speaks. English is the source; every other language

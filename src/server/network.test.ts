@@ -6,7 +6,7 @@ import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { WebSocket } from 'ws';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import { localTls } from './localTls.js';
+import { localTls } from '@punyts/statenet/edge';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
 

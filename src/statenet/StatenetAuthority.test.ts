@@ -1,6 +1,6 @@
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SecretBox } from '../auth/secrets.js';
+import { SecretBox } from '@punyts/statenet/edge';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { STATENET_AUTHORITY } from './directoryView.js';
 import { StatenetAuthority } from './StatenetNode.js';

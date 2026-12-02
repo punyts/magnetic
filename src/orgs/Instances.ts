@@ -9,8 +9,8 @@ import type { StateGrants } from '../grants/StateGrants.js';
 const STATE = new PgStateStore();
 import { allows } from './AppAccess.js';
 import type { AppAccess } from './AppAccess.js';
-import { atLeast, audit, OrgError } from './Orgs.js';
-import type { OrgRole } from './Orgs.js';
+import { atLeast, audit, OrgError } from '@punyts/statenet-pg/edge';
+import type { OrgRole } from '@punyts/statenet-pg/edge';
 
 /** One member's instance of an org app, as the list of who uses it shows it */
 export interface InstanceSummary {

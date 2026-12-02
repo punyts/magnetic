@@ -11,10 +11,10 @@ import { configureFileLogger, startFileLogger, stopFileLogger } from '@punyts/co
 import { createTestDatabase } from '@punyts/statenet-pg/testing';
 import { createStateUiTools } from '@punyts/stateui-mcp';
 import { generateKeyPair, startRelayNode } from '@punyts/statenet';
-import { MockAgentModel, signatureOf, startMagnetic, startMockOidcProvider } from '../dist/index.js';
+import { MockAgentModel, startMagnetic } from '../dist/index.js';
+import { memoryMailer, SecretBox, signatureOf } from '@punyts/statenet/edge';
+import { startMockOidcProvider } from '@punyts/statenet/edge/testing';
 import { ALL_MIGRATIONS } from '../dist/storage/db.js';
-import { memoryMailer } from '../dist/mail/Mailer.js';
-import { SecretBox } from '../dist/auth/secrets.js';
 import { startMagneticAggregate } from '../dist/statenet/MagneticAggregate.js';
 import { StatenetAuthority } from '../dist/statenet/StatenetNode.js';
 import { roleDatabases } from '../dist/testing/testDb.js';

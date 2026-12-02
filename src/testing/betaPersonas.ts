@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Database, Queryable } from '@punyts/statenet-pg';
-import { BETA_ORG_NAME, betaTaken } from '../beta/Beta.js';
-import { Orgs } from '../orgs/Orgs.js';
-import { OrgPolicies } from '../orgs/Policies.js';
+import { BETA_ORG_NAME, betaTaken } from '@punyts/statenet-pg/edge';
+import { Orgs } from '@punyts/statenet-pg/edge';
+import { OrgPolicies } from '@punyts/statenet-pg/edge';
 
 /**
  * The people of a beta on a development server (`--seed beta` or `--seed beta-full`), so each state of the beta can be
@@ -151,7 +151,7 @@ export interface SeededBeta {
  * Seeds the beta: the beta org and the company org with the admin as their owner (so the server invites no one), the personas with their spend, gifts, payments and feedback, and
  * testers holding places until only `PLACES_LEFT` are left. People already there are left as they are, so it runs on
  * every start; the testers' places are added or taken away to fit the scenario. `newbie` is never made: they sign in
- * fresh after a reset of the database (`npm run magnetic:reset`)
+ * fresh after a reset of the database (`npm run db:reset`)
  */
 export async function seedBeta(db: Database, options: { readonly scenario: BetaScenario; readonly slug: string; readonly places: number; readonly allowance: number; readonly budget?: number; readonly internal?: { readonly slug: string; readonly budget?: number }; readonly now?: Date }): Promise<SeededBeta> {
     const now = options.now ?? new Date();

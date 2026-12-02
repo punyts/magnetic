@@ -25,7 +25,7 @@ jobs:
         runs-on: ubuntu-24.04
         timeout-minutes: 60
         services:
-            # The database `npm run magnetic:db` starts locally: Postgres 16 with pgvector, on port 5433
+            # The database `npm run db` starts locally: Postgres 16 with pgvector, on port 5433
             postgres:
                 image: pgvector/pgvector:pg16
                 env:

@@ -7,7 +7,7 @@ git repo (`punyts/magnetic`) inside the punyts workspace; read `../CLAUDE.md` fi
 (`HELP_TEXT`) is the list of options, and the README's table follows it.
 
 ## Run it locally (from the workspace root)
-1. `npm run magnetic:db`: Postgres in Docker on `127.0.0.1:5433` (start Docker Desktop first).
+1. `npm run db`: Postgres in Docker on `127.0.0.1:5433` (start Docker Desktop first).
 2. `npm run magnetic:build` after changing Magnetic or a library it uses: the server runs from `dist/`.
 3. Then one of:
    - `npm run magnetic:beta`: the beta as the host runs it (`beta.dev.env`: $5 each for 100 places; the `beta` org
@@ -19,7 +19,7 @@ git repo (`punyts/magnetic`) inside the punyts workspace; read `../CLAUDE.md` fi
 4. Open `http://127.0.0.1:4300/`, never `localhost`: the sign-in cookie and redirects are on the origin it listens on.
 
 All of these use `--migrate`, `--mock-provider` (sign in as a random test person) and, except `live`, `--mock-agent`
-(scripted, no API calls). `npm run magnetic:reset` deletes the local database volume and starts it empty.
+(scripted, no API calls). `npm run db:reset` deletes the local database volume and starts it empty.
 
 ### The seeded beta (`--seed beta|beta-full`, `src/testing/betaPersonas.ts`)
 Sign-in buttons for: Avery, the admin (owns the beta org and `ai-minion`, so the server invites no one; opens
@@ -59,8 +59,10 @@ $0.15, so allowances move.
   only through `$.data` and the reports of nodes with an `@id` (`stateui:raised`), never by node path.
 - Text: `src/http/text.ts` has `EN` and `DE`/`FR`/`ES` typed against it (a missing key fails the typecheck), and pages
   have their own `*Text.ts` files (billing, connections, data, orgs). Admin pages are English only.
-- Database: Magnetic's tables are in `migrations/0001_baseline.sql`. While Magnetic has no users a schema change edits
-  that file, and the database is reset (`npm run magnetic:reset` locally; resetting the hosted one is the owner's call).
+- Database: the edge's tables (people, orgs, permissions, budgets and the rest) are `@punyts/statenet-pg`'s
+  `edge-migrations/`, its stores in `@punyts/statenet-pg/edge`; Magnetic's own tables (pages, editor views, preview
+  errors, app moves, dataset settings) are in `migrations/0001_baseline.sql`. While Magnetic has no users a schema change edits
+  that file, and the database is reset (`npm run db:reset` locally; resetting the hosted one is the owner's call).
   StateUI's workspace tables come from `@punyts/stateui-pg`. Only stateui-pg's workspace tables have row-level security;
   a new workspace-scoped table must copy that policy and be queried through `db.transaction(…, { workspaceIds })`. The
   server connects as `magnetic_app`, granted every table by `migrate --app-role`; hosted, `--aggregate-role
@@ -69,10 +71,11 @@ $0.15, so allowances move.
   e2e server run as those roles (`roleDatabases` in `src/testing/testDb.ts`). The development `magnetic` user is a
   superuser and bypasses row-level security.
 - Generate UUIDs in code (`randomUUID()`), not in SQL.
-- Orgs the server keeps: `src/orgs/ServerOrgs.ts` (`--internal-org`, `--beta-org`, made at start; admins invited as
+- Orgs the server keeps: `ServerOrgs` (`@punyts/statenet-pg/edge`, `statenet-pg/src/edge/orgs/ServerOrgs.ts`) (`--internal-org`, `--beta-org`, made at start; admins invited as
   owners, the actor `MAGNETIC`). Invites: `src/server/inviteRoutes.ts`, signed in or not
   (docs/design/magnetic-orgs-and-invites.md).
-- Budgets: `src/agent/Budgets.ts` (spend ledger `agent_request`; credits, payments and gifts in `agent_credit`); the
-  beta's places: `src/beta/Beta.ts`.
+- Budgets: `statenet-pg/src/edge/agent/Budgets.ts` (spend ledger `agent_request`; credits, payments and gifts in `agent_credit`); the
+  beta's places: `statenet-pg/src/edge/beta/Beta.ts`. Sign-in protocols, secrets, SCIM, mail and Stripe are
+  `@punyts/statenet/edge` (docs/design/statenet-seed.md, stage 5).
 - Logging: `report.info(message, fields)`; never log secrets, prompts or provider response bodies.
 - `brand/logo.svg` and `src/http/logo.ts` hold the same logo; keep them the same.

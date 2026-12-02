@@ -1,12 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { HttpError } from '@punyts/stateui-mcp';
 import type { ToolOutcome, UiToolDefinition } from '@punyts/stateui-mcp';
-import type { AgentTokens } from '../accounts/AgentTokens.js';
-import { isAgentAsk } from '../accounts/AgentTokens.js';
-import type { User } from '../accounts/Accounts.js';
-import { Sessions } from '../accounts/Sessions.js';
+import type { AgentTokens } from '@punyts/statenet-pg/edge';
+import { isAgentAsk } from '@punyts/statenet-pg/edge';
+import type { User } from '@punyts/statenet/edge';
+import { Sessions } from '@punyts/statenet-pg/edge';
 import { fill, textsOf } from '../http/text.js';
-import { languageOf } from '../prefs/Preferences.js';
+import { languageOf } from '@punyts/statenet-pg/edge';
 import { asAgent } from './acting.js';
 
 /** The one button of a sign-in page: a device link's "Continue as", or allowing an agent */

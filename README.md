@@ -26,7 +26,7 @@ keep the two the same).
 From the workspace:
 
 ```bash
-npm run magnetic:db      # Postgres 16 with pgvector in Docker, on 127.0.0.1:5433 (magnetic/docker-compose.yml)
+npm run db      # Postgres 16 with pgvector in Docker, on 127.0.0.1:5433 (docker/db.compose.yml)
 npm run magnetic:build   # the libraries Magnetic uses, Magnetic itself and the runtime bundle
 npm run magnetic         # http://127.0.0.1:4300/, with the development users alice and bob, a mock provider and the mock agent
 ```
@@ -38,7 +38,7 @@ npm run magnetic:dev        # builds the UI libraries, then npm run magnetic
 npm run magnetic:live       # the real Claude API, with ANTHROPIC_API_KEY from the workspace .env; costs money
 npm run magnetic:beta       # the beta as the host runs it (beta.dev.env: org beta, $5 each for 100 places, $500 a month), seeded with people to sign in as (--seed beta)
 npm run magnetic:beta-full  # the same with all 100 places taken (--seed beta-full)
-npm run magnetic:reset      # deletes the local database volume and starts Postgres again, empty
+npm run db:reset      # deletes the local database volume and starts Postgres again, empty
 ```
 
 The beta's seed (`src/testing/betaPersonas.ts`, `docs/design/magnetic-beta.md`) offers a sign-in button for each of
@@ -687,7 +687,7 @@ keep the two the same).
 From the workspace:
 
 ```bash
-npm run magnetic:db      # Postgres 16 with pgvector in Docker, on 127.0.0.1:5433 (magnetic/docker-compose.yml)
+npm run db      # Postgres 16 with pgvector in Docker, on 127.0.0.1:5433 (docker/db.compose.yml)
 npm run magnetic:build   # the libraries Magnetic uses, Magnetic itself and the runtime bundle
 npm run magnetic         # http://127.0.0.1:4300/, with the development users alice and bob, a mock provider and the mock agent
 ```
@@ -699,7 +699,7 @@ npm run magnetic:dev        # builds the UI libraries, then npm run magnetic
 npm run magnetic:live       # the real Claude API, with ANTHROPIC_API_KEY from the workspace .env; costs money
 npm run magnetic:beta       # the beta as the host runs it (beta.dev.env: org beta, $5 each for 100 places, $500 a month), seeded with people to sign in as (--seed beta)
 npm run magnetic:beta-full  # the same with all 100 places taken (--seed beta-full)
-npm run magnetic:reset      # deletes the local database volume and starts Postgres again, empty
+npm run db:reset      # deletes the local database volume and starts Postgres again, empty
 ```
 
 The beta's seed (`src/testing/betaPersonas.ts`, `docs/design/magnetic-beta.md`) offers a sign-in button for each of
@@ -1348,7 +1348,7 @@ keep the two the same).
 From the workspace:
 
 ```bash
-npm run magnetic:db      # Postgres 16 with pgvector in Docker, on 127.0.0.1:5433 (magnetic/docker-compose.yml)
+npm run db      # Postgres 16 with pgvector in Docker, on 127.0.0.1:5433 (docker/db.compose.yml)
 npm run magnetic:build   # the libraries Magnetic uses, Magnetic itself and the runtime bundle
 npm run magnetic         # http://127.0.0.1:4300/, with the development users alice and bob, a mock provider and the mock agent
 ```
@@ -1360,7 +1360,7 @@ npm run magnetic:dev        # builds the UI libraries, then npm run magnetic
 npm run magnetic:live       # the real Claude API, with ANTHROPIC_API_KEY from the workspace .env; costs money
 npm run magnetic:beta       # the beta as the host runs it (beta.dev.env: org beta, $5 each for 100 places, $500 a month), seeded with people to sign in as (--seed beta)
 npm run magnetic:beta-full  # the same with all 100 places taken (--seed beta-full)
-npm run magnetic:reset      # deletes the local database volume and starts Postgres again, empty
+npm run db:reset      # deletes the local database volume and starts Postgres again, empty
 ```
 
 The beta's seed (`src/testing/betaPersonas.ts`, `docs/design/magnetic-beta.md`) offers a sign-in button for each of
@@ -2157,7 +2157,7 @@ People can share part of their own state with someone else, read or write, and s
   token, which lives four hours; `POST /grants/<id>/revoke` revokes a grant and everything passed on from it.
 - **Shared by me** (`/settings/shared`, `GET /grants`) lists every permission entry on your state and apps and every
   one you made (links, who opened them, app access, shares), with who holds it, when it was last used and Revoke.
-- **Permissions** (`src/permissions/Permissions.ts`, table `permission`): every right above is an entry of an owner
+- **Permissions** (`statenet-pg/src/edge/permissions/Permissions.ts`, table `permission`): every right above is an entry of an owner
   number, a path pattern, a subject, rights and a parent; `allows(person, owner, path, right)` is the one check.
 - An org reads its members' state in its apps through a standing grant (made the first time it reads, revoked when
   they leave); the support view reads through it and writes the grant's id to the audit log. With the policy
@@ -2267,7 +2267,7 @@ editor offers Continue.
 
 ```bash
 npm run build
-npm test        # needs the database: npm run magnetic:db, or PUNYTS_TEST_DATABASE_URL. Each test file gets a schema of its own. vitest: accounts, sessions, workspaces, the options, budgets, grants, provider sign-in against the mock provider, agent turns against recorded answers, sharing and revoking, and the server over HTTP and WebSockets
+npm test        # needs the database: npm run db, or PUNYTS_TEST_DATABASE_URL. Each test file gets a schema of its own. vitest: accounts, sessions, workspaces, the options, budgets, grants, provider sign-in against the mock provider, agent turns against recorded answers, sharing and revoking, and the server over HTTP and WebSockets
 npm run e2e     # builds, then the Playwright suite: the whole UI as a person uses it, at desktop and phone sizes
 npm run e2e:report   # the last run's report, with a trace and a screenshot of each failure
 ```

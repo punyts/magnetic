@@ -1,5 +1,5 @@
-import type { Connection, ConnectionAuth, Endpoint } from '../connections/Connections.js';
-import { METHODS } from '../connections/Connections.js';
+import type { Connection, ConnectionAuth, Endpoint } from '@punyts/statenet-pg/edge';
+import { METHODS } from '@punyts/statenet-pg/edge';
 import { escapeHtml } from '@punyts/stateui-mcp';
 import { connectionTextsOf } from './connectionText.js';
 import type { ConnectionTexts, Said } from './connectionText.js';

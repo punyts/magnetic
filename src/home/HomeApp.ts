@@ -1,4 +1,4 @@
-import type { Preferences } from '../prefs/Preferences.js';
+import type { Preferences } from '@punyts/statenet-pg/edge';
 import { fill, textsOf } from '../http/text.js';
 
 /** The system seed's app of "Your apps" (stateui-mcp's `scripts/system/home.mjs`), served at `/` */

@@ -3,10 +3,10 @@ import type { IncomingMessage, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
-import { SecretBox } from '../auth/secrets.js';
+import { SecretBox } from '@punyts/statenet/edge';
 import { magneticTestDatabase } from '../testing/testDb.js';
-import { Connections } from './Connections.js';
-import { CallRefused, checkUrl, guardedCall, isBlockedAddress } from './guard.js';
+import { Connections } from '@punyts/statenet-pg/edge';
+import { CallRefused, checkUrl, guardedCall, isBlockedAddress } from '@punyts/statenet/edge';
 import { CallLimits, httpEffect, urlOf } from './httpEffect.js';
 import { connectionFacts } from './facts.js';
 

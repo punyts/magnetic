@@ -1,8 +1,8 @@
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { profileOf, safeNext } from '../auth/OidcSignIn.js';
-import { startMockOidcProvider } from '../testing/mockOidcProvider.js';
-import type { MockOidcProvider } from '../testing/mockOidcProvider.js';
+import { profileOf, safeNext } from '@punyts/statenet/edge';
+import { startMockOidcProvider } from '@punyts/statenet/edge/testing';
+import type { MockOidcProvider } from '@punyts/statenet/edge/testing';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
 import type { Database } from '@punyts/statenet-pg';

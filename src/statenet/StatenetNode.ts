@@ -9,9 +9,9 @@ import { listenToPartChanges } from '@punyts/stateui-pg';
 import { PgDirectory, PgOwnershipStore } from '@punyts/statenet-pg';
 import type { PartChanges } from '@punyts/stateui-pg';
 import type { Database } from '@punyts/statenet-pg';
-import type { SecretBox } from '../auth/secrets.js';
-import { databaseExclusive } from '../storage/exclusive.js';
-import type { Exclusive } from '../storage/exclusive.js';
+import type { SecretBox } from '@punyts/statenet/edge';
+import { databaseExclusive } from '@punyts/statenet-pg/edge';
+import type { Exclusive } from '@punyts/statenet-pg/edge';
 import { readDirectoryView, STATENET_AUTHORITY } from './directoryView.js';
 import type { NamespaceWorkspaces } from './StateNamespaces.js';
 

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { generateKeyPair, startRelayNode } from '@punyts/statenet';
 import type { RelayNode } from '@punyts/statenet';
-import { SecretBox } from '../auth/secrets.js';
+import { SecretBox } from '@punyts/statenet/edge';
 import { startMagneticAggregate } from '../statenet/MagneticAggregate.js';
 import type { MagneticAggregate } from '../statenet/MagneticAggregate.js';
 import { StatenetAuthority } from '../statenet/StatenetNode.js';

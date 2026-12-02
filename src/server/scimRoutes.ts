@@ -1,12 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { report } from '@punyts/core';
-import { msSince } from './reporting.js';
-import type { OrgScim, ScimDirectory, ScimOutcome } from '../orgs/Scim.js';
-import type { Orgs } from '../orgs/Orgs.js';
-import { parseFilter } from '../scim/filter.js';
-import type { FilterTerm } from '../scim/filter.js';
-import { applyPatch, patchOperationsOf } from '../scim/patch.js';
-import { GROUP_SCHEMA, groupInputOf, groupResourceOf, listOf, MAX_RESULTS, resourceTypes, schemas, ScimError, serviceProviderConfig, USER_SCHEMA, userInputOf, userResourceOf } from '../scim/schemas.js';
+import { msSince } from '@punyts/statenet/edge';
+import type { OrgScim, ScimDirectory, ScimOutcome } from '@punyts/statenet-pg/edge';
+import type { Orgs } from '@punyts/statenet-pg/edge';
+import { parseFilter } from '@punyts/statenet/edge';
+import type { FilterTerm } from '@punyts/statenet/edge';
+import { applyPatch, patchOperationsOf } from '@punyts/statenet/edge';
+import { GROUP_SCHEMA, groupInputOf, groupResourceOf, listOf, MAX_RESULTS, resourceTypes, schemas, ScimError, serviceProviderConfig, USER_SCHEMA, userInputOf, userResourceOf } from '@punyts/statenet/edge';
 import { closeLostViews } from './orgRoutes.js';
 import type { OrgRouteContext } from './orgRoutes.js';
 

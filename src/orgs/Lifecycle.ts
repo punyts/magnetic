@@ -1,8 +1,8 @@
 import { PgStateStore } from '@punyts/statenet-pg';
 import type { Database } from '@punyts/statenet-pg';
-import { Permissions } from '../permissions/Permissions.js';
-import { audit, OrgError } from './Orgs.js';
-import type { Orgs } from './Orgs.js';
+import { Permissions } from '@punyts/statenet-pg/edge';
+import { audit, OrgError } from '@punyts/statenet-pg/edge';
+import type { Orgs } from '@punyts/statenet-pg/edge';
 import type { StateChanges } from '../statenet/StateNamespaces.js';
 
 const STATE = new PgStateStore();

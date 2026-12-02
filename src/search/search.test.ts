@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startMagnetic } from '../server/startMagnetic.js';
 import type { MagneticOptions, RunningMagnetic } from '../server/startMagnetic.js';
 import { hashEmbedder } from '@punyts/stateui-pg';
-import { Chats } from '../agent/Chats.js';
+import { Chats } from '@punyts/statenet-pg/edge';
 import { Search } from './Search.js';
 import { similarTool } from './similar.js';
 import type { RecordSimilarity } from '@punyts/stateui-pg';

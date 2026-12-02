@@ -1,8 +1,8 @@
 import type { FunctionCode, LogicEffectAnswer, LogicEffectFunction } from '@punyts/stateui-app/core';
 import type { InstanceCatalog, LogicInstance } from '@punyts/stateui-mcp';
-import type { Connection, Connections, ConnectionSecrets, Endpoint } from './Connections.js';
-import { CallRefused, guardedCall } from './guard.js';
-import type { GuardedAnswer, GuardOptions } from './guard.js';
+import type { Connection, Connections, ConnectionSecrets, Endpoint } from '@punyts/statenet-pg/edge';
+import { CallRefused, guardedCall } from '@punyts/statenet/edge';
+import type { GuardedAnswer, GuardOptions } from '@punyts/statenet/edge';
 
 /** Its name in the host's catalog */
 const HTTP_NAME = 'http';

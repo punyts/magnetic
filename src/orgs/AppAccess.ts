@@ -3,10 +3,10 @@ import { copyAppParts } from '@punyts/stateui-mcp';
 import type { UiPartRepository } from '@punyts/stateui-mcp';
 import type { Database, Queryable } from '@punyts/statenet-pg';
 import type { FunctionEntry } from '@punyts/stateui-app/core';
-import { atLeast, audit, OrgError } from './Orgs.js';
-import type { OrgRole } from './Orgs.js';
+import { atLeast, audit, OrgError } from '@punyts/statenet-pg/edge';
+import type { OrgRole } from '@punyts/statenet-pg/edge';
 import type { StateChanges } from '../statenet/StateNamespaces.js';
-import { appPattern, groupSubject, membersSubject, ownerSubject, Permissions, type Permission, type Right } from '../permissions/Permissions.js';
+import { appPattern, groupSubject, membersSubject, ownerSubject, Permissions, type Permission, type Right } from '@punyts/statenet-pg/edge';
 import { isMadeAppId } from '../inspector/constants.js';
 
 export const APP_PERMISSIONS = ['view', 'use', 'edit', 'manage'] as const;

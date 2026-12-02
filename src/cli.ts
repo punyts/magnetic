@@ -1,32 +1,32 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
-import { localSecretKey, localTls } from './server/localTls.js';
-import { sesMailer } from './mail/Mailer.js';
+import { localSecretKey, localTls } from '@punyts/statenet/edge';
+import { sesMailer } from '@punyts/statenet/edge';
 import { join } from 'node:path';
 import { generateKeyPair } from '@punyts/statenet';
-import { SecretBox } from './auth/secrets.js';
+import { SecretBox } from '@punyts/statenet/edge';
 import { StatenetAuthority } from './statenet/StatenetNode.js';
 import { startMagneticAggregate } from './statenet/MagneticAggregate.js';
 import { createReporter } from '@punyts/core';
 import { HELP_TEXT, parseOptions, UsageError } from './server/options.js';
-import { listenToLibraries } from './server/reporting.js';
-import { linkedInProvider } from './auth/OidcSignIn.js';
+import { listenToLibraries } from '@punyts/statenet/edge';
+import { linkedInProvider } from '@punyts/statenet/edge';
 import { startMagnetic } from './server/startMagnetic.js';
 import { EmbeddingIndex, grantAggregateEmbeddings, hashEmbedder, localEmbedder, PART_SOURCE, queueAllRecords } from '@punyts/stateui-pg';
 import { assertMigrated, createDatabase, grantAggregateRole, grantAppRole, migrate } from '@punyts/statenet-pg';
 import type { Embedder } from '@punyts/stateui-pg';
-import { CHAT_SOURCE } from './agent/Chats.js';
+import { CHAT_SOURCE } from '@punyts/statenet-pg/edge';
 import { EMBEDDING_SOURCES } from './search/Search.js';
-import { Feedback } from './feedback/Feedback.js';
+import { Feedback } from '@punyts/statenet-pg/edge';
 import { AGGREGATE_READS, ALL_MIGRATIONS } from './storage/db.js';
 import { importPeople } from './storage/importFiles.js';
-import type { OidcProvider } from './auth/OidcSignIn.js';
+import type { OidcProvider } from '@punyts/statenet/edge';
 import { MockAgentModel } from './testing/mockAgentModel.js';
-import { startMockOidcProvider } from './testing/mockOidcProvider.js';
+import { startMockOidcProvider } from '@punyts/statenet/edge/testing';
 import { seedBeta } from './testing/betaPersonas.js';
-import { BETA_ORG_NAME } from './beta/Beta.js';
-import type { ServerOrg } from './orgs/ServerOrgs.js';
+import { BETA_ORG_NAME } from '@punyts/statenet-pg/edge';
+import type { ServerOrg } from '@punyts/statenet-pg/edge';
 import type { SeededBeta } from './testing/betaPersonas.js';
 
 /** The embedder the options name; the local model only when its package is installed, as it never falls back to another */

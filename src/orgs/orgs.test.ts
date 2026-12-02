@@ -5,15 +5,15 @@ import type { ServicesStorage, StatenetParts, UiPartRepository } from '@punyts/s
 import { workspaceSaves } from '@punyts/stateui-pg';
 import { PgEpochStorage, PgStreamStore } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
-import { Accounts } from '../accounts/Accounts.js';
-import { Chats } from '../agent/Chats.js';
-import { Grants } from '../sharing/Grants.js';
+import { Accounts } from '@punyts/statenet-pg/edge';
+import { Chats } from '@punyts/statenet-pg/edge';
+import { Grants } from '@punyts/statenet-pg/edge';
 import { aggregateStorage, NamespaceWorkspaces, StateWriter } from '../statenet/StateNamespaces.js';
 import { pgWorkspaceStorage } from '../storage/workspace/workspaceStorage.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { AppAccess, moveAppToOrg } from './AppAccess.js';
-import { OrgError, Orgs } from './Orgs.js';
-import { Permissions } from '../permissions/Permissions.js';
+import { OrgError, Orgs } from '@punyts/statenet-pg/edge';
+import { Permissions } from '@punyts/statenet-pg/edge';
 
 let test: TestDatabase;
 let orgs: Orgs;

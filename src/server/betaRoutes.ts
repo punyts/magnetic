@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { User } from '../accounts/Accounts.js';
-import type { Budgets } from '../agent/Budgets.js';
-import type { Beta } from '../beta/Beta.js';
+import type { User } from '@punyts/statenet/edge';
+import type { Budgets } from '@punyts/statenet-pg/edge';
+import type { Beta } from '@punyts/statenet-pg/edge';
 import { betaPage } from '../http/betaPage.js';
 import type { BetaView } from '../http/betaPage.js';
 import type { PageLook } from '../http/pages.js';

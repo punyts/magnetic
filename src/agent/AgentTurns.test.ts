@@ -6,8 +6,8 @@ import { withPartialAnswer } from './AgentModel.js';
 import type { AgentModel, ModelListener, ModelMessage, ModelRequest } from './AgentModel.js';
 import { AgentTurns, changesApp, CHECK_FAILED_NOTE, LIMIT_REACHED_NOTE } from './AgentTurns.js';
 import type { AgentEvent, ContextToggle, TurnLimits, TurnView } from './AgentTurns.js';
-import type { Budgets, ChargeDetail } from './Budgets.js';
-import type { ChatEntry, Chats } from './Chats.js';
+import type { Budgets, ChargeDetail } from '@punyts/statenet-pg/edge';
+import type { ChatEntry, Chats } from '@punyts/statenet-pg/edge';
 
 type Hints = UiToolDefinition['annotations'];
 const READ: Hints = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };

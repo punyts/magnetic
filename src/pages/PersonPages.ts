@@ -1,10 +1,10 @@
 import { report } from '@punyts/core';
 import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
-import { msSince } from '../server/reporting.js';
+import { msSince } from '@punyts/statenet/edge';
 import { run } from '../stateui/run.js';
-import type { Stamps } from '../storage/Stamps.js';
-import { alone, userAppsLock } from '../storage/exclusive.js';
-import type { Exclusive } from '../storage/exclusive.js';
+import type { Stamps } from '@punyts/statenet-pg/edge';
+import { alone, userAppsLock } from '@punyts/statenet-pg/edge';
+import type { Exclusive } from '@punyts/statenet-pg/edge';
 
 /** Where a person's copy of a page comes from: Magnetic's version of it now, an admin's published edit or the seed's */
 export interface PageSource {

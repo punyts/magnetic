@@ -4,9 +4,9 @@ import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
 import type { Hearing } from '../http/raised.js';
 import { PersonPages } from '../pages/PersonPages.js';
 import type { PageSource } from '../pages/PersonPages.js';
-import type { Stamps } from '../storage/Stamps.js';
-import { alone } from '../storage/exclusive.js';
-import type { Exclusive } from '../storage/exclusive.js';
+import type { Stamps } from '@punyts/statenet-pg/edge';
+import { alone } from '@punyts/statenet-pg/edge';
+import type { Exclusive } from '@punyts/statenet-pg/edge';
 
 /** The name of each person's editor, an app of their own in their workspace */
 export const EDITOR_APP = 'magnetic-editor';

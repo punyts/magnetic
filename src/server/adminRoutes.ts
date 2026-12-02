@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { User } from '../accounts/Accounts.js';
-import type { Admin, AdminList, FeedbackFilter } from '../admin/Admin.js';
+import type { User } from '@punyts/statenet/edge';
+import type { Admin, AdminList, FeedbackFilter } from '@punyts/statenet-pg/edge';
 import { ADMIN_PAGE, adminData } from '../admin/AdminApp.js';
 import type { AdminSection, AllowanceInfo, BetaInfo } from '../admin/AdminApp.js';
-import type { Beta } from '../beta/Beta.js';
-import { FEEDBACK_KINDS } from '../feedback/Feedback.js';
+import type { Beta } from '@punyts/statenet-pg/edge';
+import { FEEDBACK_KINDS } from '@punyts/statenet-pg/edge';
 import { usd } from '../http/billingPage.js';
 import type { SeedPages } from '../pages/SeedPages.js';
 

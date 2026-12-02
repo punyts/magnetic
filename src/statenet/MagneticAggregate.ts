@@ -3,7 +3,7 @@ import { MESH_PROTOCOL, startAggregateNode } from '@punyts/statenet';
 import type { AggregateNode, DirectoryView, ListedRelay, RelayListing } from '@punyts/statenet';
 import { PgDirectory } from '@punyts/statenet-pg';
 import type { Database } from '@punyts/statenet-pg';
-import type { SecretBox } from '../auth/secrets.js';
+import type { SecretBox } from '@punyts/statenet/edge';
 import { readDirectoryView } from './directoryView.js';
 import { aggregateStorage } from './StateNamespaces.js';
 import { StatenetAuthority } from './StatenetNode.js';
