@@ -3,8 +3,7 @@ import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
 import type { Database } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EDITOR } from '../editor/EditorApp.js';
-import { ensureModels } from '../pages/PageSpec.js';
+import { EDITOR_MODELS } from '../editor/EditorApp.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
@@ -193,8 +192,8 @@ describe("The editor's view routes", () => {
 
     it("should leave Magnetic's own page models out of a person's statenet", async () => {
         // Arrange: the models the person's copy of the editor writes into their workspace
-        await ensureModels(tools, EDITOR.models);
-        const pageModels = Object.keys(EDITOR.models);
+        await fetch(`${magnetic.origin}/editor`, { method: 'POST', headers: { Cookie: alice, Origin: magnetic.origin } });
+        const pageModels = EDITOR_MODELS;
 
         // Act
         const answer = await get('graph');

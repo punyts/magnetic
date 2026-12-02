@@ -1,23 +1,84 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { copyAppParts, starterId } from '@punyts/stateui-mcp';
-import type { Services, UiToolDefinition } from '@punyts/stateui-mcp';
+import type { CreateUiPartInput, Services, UiPart, UiToolDefinition } from '@punyts/stateui-mcp';
 import type { Database } from '@punyts/statenet-pg';
 import { run } from '../stateui/run.js';
 import type { Stamps } from '../storage/Stamps.js';
 import { alone } from '../storage/exclusive.js';
 import type { Exclusive } from '../storage/exclusive.js';
-import type { PageAppDocument } from './PageApps.js';
-import { englishOf } from './SitePages.js';
-import type { PageStatus } from './SitePages.js';
+import { contractGaps } from './contracts.js';
+import type { PageContract } from './contracts.js';
+import type { PageSource } from './PersonPages.js';
 
 /** Keeps two servers from making, publishing or resetting a draft of a seeded page at once */
 const SEED_PAGES_LOCK = 'seed-pages';
+
+/** A page app as a page mounts it: its assembled document and icons */
+export interface PageAppDocument {
+    readonly document: Record<string, unknown>;
+    readonly icons: Record<string, string>;
+}
 
 /** A page of the system seed that admins edit, by its app name */
 export interface SeededPage {
     readonly name: string;
     /** What the admin's Pages list calls it */
     readonly title: string;
+    /** What its page script needs of it (the editor and its views): an edit that drops part of it is not published */
+    readonly contract?: PageContract;
+}
+
+/** A page as the admin's Pages list shows it */
+export interface PageStatus {
+    readonly name: string;
+    readonly title: string;
+    /** The draft's id, once an admin opened it */
+    readonly draftId?: string;
+    /** Whether the draft differs from what is served */
+    readonly unpublished: boolean;
+    readonly published?: { readonly by: string; readonly at: Date };
+    /** The seed's page changed since the published edit's draft was copied from it */
+    readonly newer: boolean;
+}
+
+/** A part as a publish keeps it: what `copyAppParts` needs to make it again */
+interface KeptPart {
+    readonly id: string;
+    readonly kind: UiPart['kind'];
+    readonly name: string;
+    readonly body: unknown;
+}
+
+/** The English of each content text of an assembled document's screens, by `<screen> <path from root>` */
+export function englishOf(document: Record<string, unknown>): Record<string, string> {
+    const texts: Record<string, string> = {};
+    const visit = (value: unknown, at: string): void => {
+        if (typeof value !== 'object' || value === null || Array.isArray(value)) return;
+        for (const [key, inner] of Object.entries(value)) {
+            if (key.startsWith('_') && typeof inner === 'string') texts[`${at}.${key}`] = inner;
+            else if (!key.startsWith('<-') && key !== 'on') visit(inner, `${at}.${key}`);
+        }
+    };
+    for (const [screen, body] of Object.entries((document['screens'] as Record<string, { root?: unknown }> | undefined) ?? {})) visit(body.root, `${screen} root`);
+    return texts;
+}
+
+/** A store of parts in memory, over a publish's parts, which `copyAppParts` reads from or writes to */
+function memoryParts(parts: KeptPart[] = []) {
+    return {
+        parts,
+        findById: async <K extends UiPart['kind']>(kind: K, id: string) => parts.find((part) => part.kind === kind && part.id === id) as UiPart<K> | undefined,
+        findByName: async <K extends UiPart['kind']>(kind: K, name: string) => parts.find((part) => part.kind === kind && part.name === name) as UiPart<K> | undefined,
+        createAll: async (inputs: readonly CreateUiPartInput<UiPart['kind']>[]) => {
+            const made = inputs.map((input) => ({ id: input.id ?? randomUUID(), kind: input.kind, name: input.name, body: input.body, revision: 1, createdAt: new Date(), updatedAt: new Date() }));
+            // The app comes last from a copy: keep it first, where a person's copy starts from
+            for (const part of made) {
+                if (part.kind === 'apps') parts.unshift(part as KeptPart);
+                else parts.push(part as KeptPart);
+            }
+            return { kind: 'created' as const, parts: made as unknown as UiPart[] };
+        }
+    };
 }
 
 type Workspace = () => Promise<{ readonly services: Services; readonly release: () => void }>;
@@ -30,12 +91,14 @@ interface DraftStamp {
     readonly publishedRevision?: number;
 }
 
-/** An admin's published edit of a seeded page (`magnetic_page`, its `document` the whole page and `parts` empty) */
+/** An admin's published edit of a seeded page (`magnetic_page`): the whole page, and the parts a person's copy is made from */
 interface PublishedEdit {
     readonly stamp: string;
     readonly base: string;
     readonly document: Record<string, unknown>;
     readonly icons: Record<string, string>;
+    /** The app (first) and every part it reaches */
+    readonly parts: readonly KeptPart[];
     readonly by: string;
     readonly at: Date;
 }
@@ -50,9 +113,11 @@ const hashOf = (document: Record<string, unknown>): string => createHash('sha256
  * the pages workspace, opened in the editor like any app; Publish keeps the draft's page in `magnetic_page`, which the
  * page serves from then on. A seed update does not change a published edit; the Pages list says the seed is newer, and
  * edits are lost when the database is reset (owner, 2026-12-01). `?page=default` serves the blueprint; Reset drops the
- * edit and the draft
+ * edit and the draft. A page with a contract (the editor and its views) is published only while the edit keeps it.
+ *
+ * It is the `PageSource` of the people's own editors: copied from the published edit, else from the seed
  */
-export class SeedPages {
+export class SeedPages implements PageSource {
     private readonly read = new Map<string, Promise<PageAppDocument & { readonly hash: string }>>();
     private readonly cache = new Map<string, PublishedEdit>();
 
@@ -123,12 +188,19 @@ export class SeedPages {
                 const validation = await run(tools, 'ui_validate', { app: page.name }).catch((error: unknown) => ({ valid: false, errors: [error instanceof Error ? error.message : String(error)] }));
                 if (validation['valid'] === false) return { refused: ((validation['errors'] as unknown[] | undefined) ?? ['It does not validate']).map((error) => (typeof error === 'string' ? error : String((error as { message?: unknown }).message ?? JSON.stringify(error)))) };
                 const drafted = await this.assembled(services, draft.id);
+                const gaps = page.contract === undefined ? [] : contractGaps(page.contract, drafted.document);
+                if (gaps.length > 0) return { refused: gaps };
                 const english = englishOf(drafted.document);
                 dropChangedTranslations(drafted.document, kept.english, english);
+                // The parts, kept to copy each person's own editor from
+                const bundle = memoryParts();
+                const copied = await copyAppParts(services.parts, bundle, draft.id, { name: page.name, keepId: true, functions: services.functions });
+                if (copied.kind !== 'copied') return { refused: [copied.kind === 'failed' ? copied.reason : 'The draft is gone'] };
+                if (copied.missingFunctions !== undefined && copied.missingFunctions.length > 0) return { refused: copied.missingFunctions.map((path) => `It names ${path}, a function this server does not run`) };
                 await this.db.query(
-                    `INSERT INTO magnetic_page (name, stamp, base, document, icons, parts, english, published_by, published_at) VALUES ($1, $2, $3, $4, $5, '[]', $6, $7, now())
+                    `INSERT INTO magnetic_page (name, stamp, base, document, icons, parts, english, published_by, published_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
                      ON CONFLICT (name) DO UPDATE SET stamp = EXCLUDED.stamp, base = EXCLUDED.base, document = EXCLUDED.document, icons = EXCLUDED.icons, parts = EXCLUDED.parts, english = EXCLUDED.english, published_by = EXCLUDED.published_by, published_at = EXCLUDED.published_at`,
-                    [page.name, randomUUID(), kept.base, JSON.stringify(drafted.document), JSON.stringify(drafted.icons), JSON.stringify(english), userId]
+                    [page.name, randomUUID(), kept.base, JSON.stringify(drafted.document), JSON.stringify(drafted.icons), JSON.stringify(bundle.parts), JSON.stringify(english), userId]
                 );
                 await this.stamps.set(this.workspaceId, `seed-draft:${page.name}`, { ...kept, publishedRevision: draft.revision });
                 this.cache.delete(page.name);
@@ -176,6 +248,33 @@ export class SeedPages {
         return statuses;
     }
 
+    /** Changes whenever Magnetic's version of a page does: a publish, or a seed update while none is published */
+    async stamp(name: string): Promise<string> {
+        return (await this.published(name))?.stamp ?? (await this.blueprint(name)).hash;
+    }
+
+    /** Copies Magnetic's version of a page into a workspace (a person's own editor): the published edit, else the seed's */
+    async make(name: string, services: Services): Promise<{ id: string; revision: number }> {
+        const published = await this.published(name);
+        const copy = async (from: Parameters<typeof copyAppParts>[0], id: string): Promise<{ id: string; revision: number }> => {
+            const copied = await copyAppParts(from, services.parts, id, { name });
+            if (copied.kind !== 'copied') throw new Error(`The page ${name} could not be copied: ${copied.kind === 'failed' ? copied.reason : 'not found'}`);
+            return { id: copied.app.id, revision: copied.app.revision };
+        };
+        let made: { id: string; revision: number };
+        if (published !== undefined && published.parts.length > 0) made = await copy(memoryParts([...published.parts]), (published.parts[0] as KeptPart).id);
+        else {
+            const { services: system, release } = await this.system();
+            try {
+                made = await copy(system.parts, starterId(`apps/${name}`));
+            } finally {
+                release();
+            }
+        }
+        services.resyncParts();
+        return made;
+    }
+
     private async published(name: string): Promise<PublishedEdit | undefined> {
         const stamp = (await this.db.query<{ stamp: string }>('SELECT stamp FROM magnetic_page WHERE name = $1', [name])).rows[0]?.stamp;
         if (stamp === undefined) {
@@ -185,13 +284,13 @@ export class SeedPages {
         const cached = this.cache.get(name);
         if (cached?.stamp === stamp) return cached;
         const row = (
-            await this.db.query<{ stamp: string; base: string; document: Record<string, unknown>; icons: Record<string, string>; published_by: string; published_at: Date }>(
-                'SELECT stamp, base, document, icons, published_by, published_at FROM magnetic_page WHERE name = $1',
+            await this.db.query<{ stamp: string; base: string; document: Record<string, unknown>; icons: Record<string, string>; parts: KeptPart[]; published_by: string; published_at: Date }>(
+                'SELECT stamp, base, document, icons, parts, published_by, published_at FROM magnetic_page WHERE name = $1',
                 [name]
             )
         ).rows[0];
         if (row === undefined) return undefined;
-        const edit: PublishedEdit = { stamp: row.stamp, base: row.base, document: row.document, icons: row.icons, by: row.published_by, at: row.published_at };
+        const edit: PublishedEdit = { stamp: row.stamp, base: row.base, document: row.document, icons: row.icons, parts: row.parts, by: row.published_by, at: row.published_at };
         this.cache.set(name, edit);
         return edit;
     }

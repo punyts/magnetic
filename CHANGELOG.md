@@ -1,6 +1,20 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The apps boards and the editor's pages are apps of the system seed.** `/orgs`, `/orgs/me` and `/orgs/<id>` serve
+  `magnetic-apps` through `appPage` with the board's data (`src/apps/AppsBoard.ts`); the editor and its views
+  (`/assets/{editor,screens,statenet,theme,logic,locale,side}.json`) are served by `SeedPages` from an admin's published
+  edit or the seed. Admins edit and publish all of them in the Pages list; a page with a contract
+  (`src/pages/contracts.ts`: the ids its script hears, the keys it finds, its own map in `ownMaps.ts`) is not published
+  without it. Each person's editor is copied from the published edit or the seed (`PersonPages` over `PageSource`).
+  Breaking: `PageSpec`, `PageApps`, `SitePages`, `AppsPage`, `http/apps.ts` (with `/assets/apps.js` and
+  `apps.css`), `stateui/localize.ts` and `stateui/theme.ts` are gone. Tests: `src/server/sitePages.test.ts` ("should
+  serve the editor and each view on its canvas from the system seed...", "should copy each person's own editor from
+  the seed...", "should show the orgs level as a board...").
+- **An agent's tool calls and Magnetic's own agent's turns name the agent.** `/agent/call` runs the tool as the
+  bearer token's agent (`src/agent/acting.ts`, `asAgent`), and a turn of the in-app agent as `MAGNETIC_AGENT_ID`;
+  each workspace's services read `actingAgent` as their `agent`, so part writes and tokens log the agent as their
+  actor. Test: `src/server/agent.test.ts` ("should name the agent as the actor of the parts its tool calls write...").
 - **An agent's changes over the token socket name the agent.** An agent signed in as a person opens the write-token
   socket with its bearer access token: it acts as the person, and `agentOf` gives the node the agent's id, so the
   changes it orders are logged with the agent as their actor (a person's device's, with the person's owner number).

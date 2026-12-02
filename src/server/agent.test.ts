@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { NodeClient } from '@punyts/stateui-mcp';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
+import { AgentTokens } from '../accounts/AgentTokens.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
@@ -136,6 +137,37 @@ describe('An agent signed in as a person', () => {
         const screens = await (await magnetic.workspaces.get(aliceId)).useCases.listParts?.execute({ kind: 'screens', app: 'notes' });
         expect(JSON.stringify(screens)).toContain('From the agent');
         expect(appId).toBeDefined();
+    });
+
+    it('should name the agent as the actor of the parts its tool calls write, and the person of the parts they write', async () => {
+        // Arrange: the person makes the app, so its part names them
+        const cookie = await signIn('alice');
+        const made = await fetch(`${magnetic.origin}/new`, { method: 'POST', redirect: 'manual', headers: { Cookie: cookie, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=Ledger' });
+        const appId = ((await made.json()) as { id: string }).id;
+        const tokens = await agentFor(cookie);
+        const agentId = (await new AgentTokens(test.db).find(tokens.access_token))?.agentId;
+        /** Who made the newest change of the app's part, once the aggregate saved it as `until` asks */
+        const writer = async (until: (actor: string | null | undefined) => boolean): Promise<string | null | undefined> => {
+            let actor: string | null | undefined;
+            for (let tries = 0; tries < 50; tries++) {
+                actor = (await test.db.query<{ updated_by: string | null }>('SELECT updated_by FROM part WHERE id = $1', [appId])).rows[0]?.updated_by;
+                if (until(actor)) return actor;
+                await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            return actor;
+        };
+        const byPerson = await writer((actor) => typeof actor === 'string');
+
+        // Act: the agent adds a screen, which the app's part holds
+        const written = await call(tokens, 'ui_screen_create', { app: 'ledger', name: 'totals', title: 'Totals', expectedRevision: 1, root: { component: 'panel' } });
+        const byAgent = await writer((actor) => actor === agentId);
+
+        // Assert
+        expect(written.outcome.isError).toBe(false);
+        expect(agentId).toMatch(/^[0-9a-f-]{36}$/);
+        expect(byPerson).toMatch(/.+/);
+        expect(byPerson).not.toBe(agentId);
+        expect(byAgent).toBe(agentId);
     });
 
     it('should not reach another person\'s apps, and should stop when the person signs out', async () => {

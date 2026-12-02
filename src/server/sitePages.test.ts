@@ -2,9 +2,16 @@ import { starterId } from '@punyts/stateui-mcp';
 import type { PreviewBrowser } from '@punyts/stateui-mcp';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EDITOR } from '../editor/EditorApp.js';
+import { EDITOR, EDITOR_APP } from '../editor/EditorApp.js';
 import { SYSTEM_USER_ID } from '../inspector/constants.js';
-import { contractGaps } from '../pages/PageSpec.js';
+import { contractGaps } from '../pages/contracts.js';
+import type { PageContract } from '../pages/contracts.js';
+import { LOCALE } from '../locale/LocalePage.js';
+import { LOGIC } from '../logic/LogicPage.js';
+import { SCREENS } from '../screens/ScreensPage.js';
+import { SIDE } from '../side/SidePage.js';
+import { STATENET } from '../statenet/StatenetPage.js';
+import { THEME } from '../theme/ThemePage.js';
 import { magneticTestDatabase } from '../testing/testDb.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
@@ -34,7 +41,7 @@ describe("A page's contract", () => {
         const document = { screens: { home: { root: { component: 'panel', children: { a: { component: 'button', '@id': kept } } } } } };
 
         // Act
-        const gaps = contractGaps({ ...EDITOR, keys: ['a', 'b'] }, document);
+        const gaps = contractGaps({ ...EDITOR, own: {}, keys: ['a', 'b'] }, document);
 
         // Assert
         expect(gaps).toEqual([...lost.map((id) => `No part has the id "${id}"`), 'No part is called "b"']);
@@ -161,5 +168,45 @@ describe("Magnetic's own pages, edited", () => {
         expect(signedIn.headers.get('set-cookie')).toMatch(/^[^=]+=[^;]+;/);
         expect(used.status).toBe(400);
         expect(((await used.json()) as { message: string }).message.length).toBeGreaterThan(0);
+    });
+    it("should serve the editor and each view on its canvas from the system seed, each keeping its page script's contract", async () => {
+        // Arrange
+        const views: [string, PageContract][] = [['screens', SCREENS], ['statenet', STATENET], ['theme', THEME], ['logic', LOGIC], ['locale', LOCALE], ['side', SIDE]];
+
+        // Act
+        const editor = (await (await get('/assets/editor.json?editor=code', bob)).json()) as { document: Record<string, unknown> };
+        const served = await Promise.all(views.map(async ([path]) => ((await (await get(`/assets/${path}.json`, bob)).json()) as { document: Record<string, unknown> }).document));
+        const anonymous = await get('/assets/screens.json');
+
+        // Assert
+        expect(contractGaps(EDITOR, editor.document)).toEqual([]);
+        expect(Object.keys(EDITOR.own).length).toBeGreaterThan(0);
+        for (const [index, [, contract]] of views.entries()) expect(contractGaps(contract, served[index])).toEqual([]);
+        expect(anonymous.status).toBe(401);
+    });
+
+    it("should copy each person's own editor from the seed, and list it first on their own board", async () => {
+        // Act
+        const made = (await (await fetch(`${magnetic.origin}/editor`, { method: 'POST', headers: { Cookie: bob, Origin: magnetic.origin } })).json()) as { id: string };
+        const data = await block('/orgs/me?app=' + made.id, 'page-app-data', bob);
+        const { document } = await block('/orgs/me', 'page-app-document', bob);
+        const board = data['$.data.board'] as { tiles: { id: string; title: string; column: string; row: number; selected: boolean }[]; into: string; out: string; selectedBox: object; filled: boolean };
+
+        // Assert
+        expect(JSON.stringify(document)).toContain('"viewport"');
+        expect(board.tiles[0]).toMatchObject({ id: made.id, title: 'Magnetic', column: 'c0', row: 0, selected: true });
+        expect(board).toMatchObject({ into: `/edit/${made.id}`, out: '/orgs?org=me', selectedBox: { x: 0, y: 0, width: 320, height: 120 }, filled: true });
+        expect((await get('/assets/editor.json', bob)).status).toBe(200);
+        expect(made.id).not.toBe(EDITOR_APP);
+    });
+
+    it('should show the orgs level as a board of the own space, with no level out', async () => {
+        // Act
+        const data = await block('/orgs', 'page-app-data', bob);
+        const board = data['$.data.board'] as { tiles: { id: string; href: string }[]; out: string; upHref: string; selectedBox: object };
+
+        // Assert
+        expect(board.tiles[0]).toMatchObject({ id: 'me', href: '/orgs/me' });
+        expect(board).toMatchObject({ out: '', upHref: '/', selectedBox: {} });
     });
 });

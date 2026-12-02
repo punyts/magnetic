@@ -12,6 +12,7 @@ import type { ImageHostMemory } from './imageHosts.js';
 import { WEB_INSTRUCTIONS } from './instructions.js';
 import { describeWebResult, hostOf, NO_WEB, WEB_TOOL_NAMES, webErrorOf, webTools } from './webTools.js';
 import type { TurnWeb } from './webTools.js';
+import { asAgent, MAGNETIC_AGENT_ID } from './acting.js';
 
 /** The facts a person can add to a turn with the toggles above the chat box */
 export const CONTEXT_TOGGLES = ['theme', 'layout', 'data', 'logic', 'screens', 'locale'] as const;
@@ -306,7 +307,8 @@ export class AgentTurns {
             free();
             throw error;
         }
-        const finished = this.run(userId, workspace, app, text, toggles, model, abort.signal, focus, web, view)
+        // Every write the turn makes names Magnetic's agent as its actor
+        const finished = asAgent(MAGNETIC_AGENT_ID, () => this.run(userId, workspace, app, text, toggles, model, abort.signal, focus, web, view))
             .catch((error: unknown) => this.options.report.info('Agent turn could not be recorded', { userId, appId: app.id, error: error instanceof Error ? error.message : String(error) }))
             .finally(() => {
                 workspace.release();

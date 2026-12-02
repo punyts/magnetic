@@ -1,5 +1,5 @@
 import { escapeHtml } from '@punyts/stateui-mcp';
-import type { PageAppDocument } from '../pages/PageApps.js';
+import type { PageAppDocument } from '../pages/SeedPages.js';
 import { FAVICON_LINK } from './logo.js';
 import { htmlOpen, schemeCss } from './pages.js';
 import type { PageLook } from './pages.js';

@@ -4,7 +4,6 @@ import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
 import { chromium } from 'playwright';
 import type { Browser, Locator, Page } from 'playwright';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { EDITOR_ICONS } from '../editor/EditorApp.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
 import type { Database } from '@punyts/statenet-pg';
@@ -427,7 +426,8 @@ describe.skipIf(!installed)("The editor's inspector in a browser (Chromium throu
 
     it("should draw the old editor's icons (41fa580) from the editor's own icon set, not the nearest icons of the set", async () => {
         // Arrange: each button by its accessible name, with the icon of the old editor it shows
-        const BUTTONS: [string, keyof typeof EDITOR_ICONS][] = [
+        const icons = ((await (await fetch(`${magnetic.origin}/assets/editor.json?editor=code`, { headers: { Cookie: alice } })).json()) as { document: { icons: Record<string, { outline: (string | { d: string })[] }> } }).document.icons;
+        const BUTTONS: [string, string][] = [
             ['Show the chat', 'chat'],
             ['Send', 'send'],
             ['Use the app (V)', 'pointer'],
@@ -439,7 +439,7 @@ describe.skipIf(!installed)("The editor's inspector in a browser (Chromium throu
             ['Appearance and language', 'prefs'],
             ['Report a bug or send feedback', 'bug']
         ];
-        const dataOf = (name: keyof typeof EDITOR_ICONS): string[] => EDITOR_ICONS[name].outline.map((path) => (typeof path === 'string' ? path : path.d));
+        const dataOf = (name: string): string[] => (icons[name]?.outline ?? []).map((path) => (typeof path === 'string' ? path : path.d));
 
         // Act
         const drawn = await Promise.all(BUTTONS.map(([button]) => editor.getByRole('button', { name: button, exact: true }).first().locator('svg path').evaluateAll((paths) => paths.map((path) => path.getAttribute('d')))));

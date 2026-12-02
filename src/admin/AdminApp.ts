@@ -1,6 +1,6 @@
 import type { FeedbackFilter, FeedbackRow, Overview, PersonRow } from './Admin.js';
 import { usd } from '../http/billingPage.js';
-import type { PageStatus } from '../pages/SitePages.js';
+import type { PageStatus } from '../pages/SeedPages.js';
 
 /** The system seed's admin app (stateui-mcp's `scripts/system/admin.mjs`), served at `/admin` and its sections */
 export const ADMIN_PAGE = 'magnetic-admin';

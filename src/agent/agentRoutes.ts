@@ -7,6 +7,7 @@ import type { User } from '../accounts/Accounts.js';
 import { Sessions } from '../accounts/Sessions.js';
 import { fill, textsOf } from '../http/text.js';
 import { languageOf } from '../prefs/Preferences.js';
+import { asAgent } from './acting.js';
 
 /** The one button of a sign-in page: a device link's "Continue as", or allowing an agent */
 export interface SignInButton {
@@ -65,10 +66,10 @@ export function bearerOf(request: IncomingMessage): string | undefined {
 export function agentRoutes(context: AgentRouteContext) {
     const { tokens } = context;
 
-    /** The person a bearer token acts as, or a 401 answered */
-    async function agentOf(request: IncomingMessage, response: ServerResponse): Promise<string | undefined> {
+    /** The person a bearer token acts as and the agent's id, or a 401 answered */
+    async function agentOf(request: IncomingMessage, response: ServerResponse): Promise<{ readonly userId: string; readonly agentId: string } | undefined> {
         const found = await tokens.find(bearerOf(request));
-        if (found !== undefined) return found.userId;
+        if (found !== undefined) return found;
         response.setHeader('WWW-Authenticate', 'Bearer error="invalid_token"');
         context.sendJson(response, 401, { error: 'invalid_token', message: 'Sign in again' });
         return undefined;
@@ -118,8 +119,8 @@ export function agentRoutes(context: AgentRouteContext) {
         context.sendJson(response, 200, { access_token: pair.accessToken, refresh_token: pair.refreshToken, token_type: 'Bearer', expires_in: pair.expiresIn });
     }
 
-    /** Runs one tool in the person's workspace, as their own agent's tools run there */
-    async function call(userId: string, body: unknown): Promise<{ status: number; outcome: ToolOutcome }> {
+    /** Runs one tool in the person's workspace, as their own agent's tools run there, with the agent as the actor of its writes */
+    async function call({ userId, agentId }: { readonly userId: string; readonly agentId: string }, body: unknown): Promise<{ status: number; outcome: ToolOutcome }> {
         const name = typeof body === 'object' && body !== null ? (body as { name?: unknown }).name : undefined;
         const args = typeof body === 'object' && body !== null ? ((body as { arguments?: unknown }).arguments ?? {}) : undefined;
         if (typeof name !== 'string' || typeof args !== 'object' || args === null || Array.isArray(args)) return { status: 400, outcome: { isError: true, body: { error: 'bad-request', message: 'Send { name, arguments }' } } };
@@ -130,7 +131,7 @@ export function agentRoutes(context: AgentRouteContext) {
             if (tool === undefined) return { status: 200, outcome: { isError: true, body: { error: 'unknown-tool', message: `Unknown tool: ${name}` } } };
             let outcome: ToolOutcome;
             try {
-                outcome = await tool.run(args as Record<string, unknown>);
+                outcome = await asAgent(agentId, () => tool.run(args as Record<string, unknown>));
             } catch (error) {
                 outcome = { isError: true, body: { error: 'internal-error', message: error instanceof Error ? error.message : String(error) } };
             }
@@ -159,7 +160,7 @@ export function agentRoutes(context: AgentRouteContext) {
             return true;
         }
         if (method === 'GET' && path === '/agent/tools') {
-            const userId = await agentOf(request, response);
+            const userId = (await agentOf(request, response))?.userId;
             if (userId === undefined) return true;
             const workspace = await context.workspace(userId);
             if ('refused' in workspace) {
@@ -174,9 +175,9 @@ export function agentRoutes(context: AgentRouteContext) {
             return true;
         }
         if (method === 'POST' && path === '/agent/call') {
-            const userId = await agentOf(request, response);
-            if (userId === undefined) return true;
-            const { status, outcome } = await call(userId, await context.readJson(request));
+            const agent = await agentOf(request, response);
+            if (agent === undefined) return true;
+            const { status, outcome } = await call(agent, await context.readJson(request));
             context.sendJson(response, status, outcome);
             return true;
         }

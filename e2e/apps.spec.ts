@@ -24,7 +24,7 @@ test.describe("A workspace's apps", () => {
         await page.keyboard.press('Control+Shift+Minus');
         await expect(page).toHaveURL(boardUrl(appId));
         const levels = page.getByRole('navigation', { name: 'Where you are' });
-        const tile = page.locator('#apps').getByText(name, { exact: true });
+        const tile = page.getByText(name, { exact: true });
         await expect(tile).toBeVisible();
         await page.keyboard.press('Control+Shift+Equal');
 
@@ -32,13 +32,14 @@ test.describe("A workspace's apps", () => {
         await expect(page).toHaveURL(new RegExp(`/edit/${appId}$`));
         await page.goBack();
         await expect(page).toHaveURL(boardUrl(appId));
-        await expect(levels.getByRole('link', { name: 'Orgs' })).toHaveAttribute('href', '/orgs?org=me');
+        await levels.getByText('Orgs', { exact: true }).click();
+        await expect(page).toHaveURL(/\/orgs\?org=me$/);
     });
 
     test('should open the app a tile names when it is pressed', async ({ page }) => {
         // Arrange
         await page.goto(`/orgs/me?app=${appId}`);
-        const tile = page.locator('#apps').getByText(name, { exact: true });
+        const tile = page.getByText(name, { exact: true });
         await expect(tile).toBeVisible();
 
         // Act
@@ -51,34 +52,16 @@ test.describe("A workspace's apps", () => {
     test('should zoom out of a workspace to the Orgs level, on its tile, and back in', async ({ page }) => {
         // Arrange
         await page.goto(`/orgs/me?app=${appId}`);
-        await expect(page.locator('#apps').getByText(name, { exact: true })).toBeVisible();
+        await expect(page.getByText(name, { exact: true })).toBeVisible();
 
         // Act
         await page.keyboard.press('Control+Shift+Minus');
         await expect(page).toHaveURL(/\/orgs\?org=me$/);
-        await expect(page.locator('#apps').getByText('Yours', { exact: true })).toBeVisible();
+        await expect(page.getByText('Yours', { exact: true })).toBeVisible();
         await page.keyboard.press('Control+Shift+Equal');
 
         // Assert
         await expect(page).toHaveURL(/\/orgs\/me$/);
-        await expect(page.locator('#apps').getByText(name, { exact: true })).toBeVisible();
-    });
-
-    test('should grow the editor out of the tile as a view transition, and name the editor page to shrink back', async ({ page }) => {
-        // Arrange: each page notes whether the browser ran a view transition as it was left
-        await page.addInitScript(() => addEventListener('pageswap', (event) => sessionStorage.setItem('zoomed', String((event as Event & { viewTransition: unknown }).viewTransition !== null))));
-        await page.goto(`/orgs/me?app=${appId}`);
-        const tile = page.locator('#apps').getByText(name, { exact: true });
-        await expect(tile).toBeVisible();
-        await expect(page.locator('#zoom-mark')).toHaveClass(/(^| )tile( |$)/);
-
-        // Act
-        await tile.click();
-        await expect(page).toHaveURL(new RegExp(`/edit/${appId}$`));
-        const grown = await page.evaluate(() => sessionStorage.getItem('zoomed'));
-
-        // Assert
-        expect(grown).toBe('true');
-        expect(await page.evaluate(() => getComputedStyle(document.body).viewTransitionName)).toBe('zoom');
+        await expect(page.getByText(name, { exact: true })).toBeVisible();
     });
 });

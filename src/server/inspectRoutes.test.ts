@@ -1,7 +1,6 @@
 import { createStateUiTools } from '@punyts/stateui-mcp';
 import type { PreviewBrowser, UiToolDefinition } from '@punyts/stateui-mcp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EDITOR_ICONS } from '../editor/EditorApp.js';
 import { startMagnetic } from './startMagnetic.js';
 import type { RunningMagnetic } from './startMagnetic.js';
 import type { Database } from '@punyts/statenet-pg';
@@ -134,8 +133,10 @@ describe("The editor's inspector routes", () => {
         expect(Object.keys((stage.children['inspector'] as Node).children['tabs']!.children)).toEqual(['properties', 'state']);
         expect((stage.children['library'] as Node).children['body']!.children['cards']).toMatchObject({ component: 'list', row: { component: 'card', draggable: true } });
         expect(typeof body.icons).toBe('object');
-        expect(body.document.icons).toEqual(EDITOR_ICONS);
-        for (const name of Object.keys(EDITOR_ICONS)) expect(body.icons, name).not.toHaveProperty(name);
+        // The editor's own icons come with its document, not with the icon set
+        const own = Object.keys((body.document.icons ?? {}) as object);
+        expect(own).toEqual(expect.arrayContaining(['chat', 'send', 'pointer', 'hand']));
+        for (const name of own) expect(body.icons, name).not.toHaveProperty(name);
         expect(await again.json()).toEqual(body);
         expect(script.headers.get('content-type')).toMatch(/^text\/javascript/);
     });

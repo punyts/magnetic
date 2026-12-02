@@ -7,7 +7,6 @@ import type { Beta } from '../beta/Beta.js';
 import { FEEDBACK_KINDS } from '../feedback/Feedback.js';
 import { usd } from '../http/billingPage.js';
 import type { SeedPages } from '../pages/SeedPages.js';
-import type { SitePages } from '../pages/SitePages.js';
 
 /** The most an admin may give at once, in dollars: a typo of a few zeros stays small */
 export const MAX_GIFT = 500;
@@ -15,8 +14,6 @@ export const MAX_GIFT = 500;
 export interface AdminRouteContext {
     readonly admin: Admin;
     readonly admins: AdminList;
-    /** Magnetic's own pages, which admins edit and publish */
-    readonly pages: SitePages;
     /** The pages of the system seed, which admins edit in drafts and publish over the seed */
     readonly seeded: SeedPages;
     readonly allowance: AllowanceInfo;
@@ -60,7 +57,7 @@ const backTo = (value: string | null): string => (value !== null && /^\/admin\/f
  * anyone else there are no such pages. Answers true when it handled the request
  */
 export function adminRoutes(context: AdminRouteContext) {
-    const { admin, admins, beta, pages, seeded } = context;
+    const { admin, admins, beta, seeded } = context;
 
     async function betaInfo(): Promise<BetaInfo | undefined> {
         if (beta === undefined) return undefined;
@@ -70,7 +67,7 @@ export function adminRoutes(context: AdminRouteContext) {
 
     /** The admin app on `section`, with every tab's data and what was just done or refused */
     async function send(request: IncomingMessage, response: ServerResponse, section: AdminSection, filter: FeedbackFilter, said: { readonly notice?: string; readonly error?: string } = {}, status = 200): Promise<void> {
-        const statuses = [...(await seeded.status()), ...(await pages.status())];
+        const statuses = await seeded.status();
         const publishers = new Map<string, string>();
         for (const page of statuses) if (page.published !== undefined) publishers.set(page.published.by, (await admin.personName(page.published.by)) ?? 'an admin');
         const betaNow = await betaInfo();
@@ -170,29 +167,6 @@ export function adminRoutes(context: AdminRouteContext) {
                 return true;
             }
             context.report('Page published', { page: seededPage.name, by: who.user.id });
-            context.redirect(response, '/admin/pages?done=published');
-            return true;
-        }
-        if (method === 'POST' && page !== null) {
-            const spec = pages.spec(page[1] as string);
-            if (spec === undefined) return false;
-            const what = page[2] as 'edit' | 'publish' | 'reset';
-            if (what === 'edit') {
-                context.redirect(response, `/edit/${encodeURIComponent(await pages.draft(spec))}`);
-                return true;
-            }
-            if (what === 'reset') {
-                await pages.reset(spec);
-                context.report("Page reset to Magnetic's", { page: spec.name, by: who.user.id });
-                context.redirect(response, '/admin/pages?done=reset');
-                return true;
-            }
-            const published = await pages.publish(spec, who.user.id);
-            if ('refused' in published) {
-                await refuse(request, response, 'pages', `${spec.title} was not published: ${published.refused.join(' ')}`);
-                return true;
-            }
-            context.report('Page published', { page: spec.name, by: who.user.id });
             context.redirect(response, '/admin/pages?done=published');
             return true;
         }

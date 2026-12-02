@@ -267,11 +267,12 @@ workspace, and stops when you sign out of that browser.
 - **A workspace's apps** (`/orgs/<org>`, `/orgs/me` for the person's own; docs/design/magnetic-zoom.md, stage 3) are
   a board of cards under a level bar (Your apps › the workspace), in rows of five on a canvas that pans and zooms. An
   org's are the apps of its workspace the person may open; their own are their own apps and those shared with them by
-  link. A press on a card, or Ctrl+Shift+= on the selected card or else the one most in view, opens the editor (for
+  link. A press on a card, or Ctrl+Shift+= on the selected card or else the first, opens the editor (for
   `manage`, `edit` and their own) or the running app; `?app=<id>` selects and centers
   that app's card, where zooming out of the editor arrives; Ctrl+Shift+- goes to the Orgs level. Anyone not in the org
   gets 404. The page is Magnetic's
-  `magnetic-apps` (`/assets/apps.json`), driven by `/assets/apps.js`; the server writes the cards into the page.
+  `magnetic-apps`, an app of the system seed served by `appPage`; the server gives the cards in its data
+  (`src/apps/AppsBoard.ts`).
 - **The Orgs level** (`/orgs`; docs/design/magnetic-zoom.md, stage 4) is the same board with the person's own space
   (Yours) and each org they are in as cards; a card opens that workspace's board, and `?org=<id>` (`?org=me`) selects
   one. Its bar links back to Your apps.
@@ -927,11 +928,12 @@ workspace, and stops when you sign out of that browser.
 - **A workspace's apps** (`/orgs/<org>`, `/orgs/me` for the person's own; docs/design/magnetic-zoom.md, stage 3) are
   a board of cards under a level bar (Your apps › the workspace), in rows of five on a canvas that pans and zooms. An
   org's are the apps of its workspace the person may open; their own are their own apps and those shared with them by
-  link. A press on a card, or Ctrl+Shift+= on the selected card or else the one most in view, opens the editor (for
+  link. A press on a card, or Ctrl+Shift+= on the selected card or else the first, opens the editor (for
   `manage`, `edit` and their own) or the running app; `?app=<id>` selects and centers
   that app's card, where zooming out of the editor arrives; Ctrl+Shift+- goes to the Orgs level. Anyone not in the org
   gets 404. The page is Magnetic's
-  `magnetic-apps` (`/assets/apps.json`), driven by `/assets/apps.js`; the server writes the cards into the page.
+  `magnetic-apps`, an app of the system seed served by `appPage`; the server gives the cards in its data
+  (`src/apps/AppsBoard.ts`).
 - **The Orgs level** (`/orgs`; docs/design/magnetic-zoom.md, stage 4) is the same board with the person's own space
   (Yours) and each org they are in as cards; a card opens that workspace's board, and `?org=<id>` (`?org=me`) selects
   one. Its bar links back to Your apps.
@@ -1587,11 +1589,12 @@ workspace, and stops when you sign out of that browser.
 - **A workspace's apps** (`/orgs/<org>`, `/orgs/me` for the person's own; docs/design/magnetic-zoom.md, stage 3) are
   a board of cards under a level bar (Your apps › the workspace), in rows of five on a canvas that pans and zooms. An
   org's are the apps of its workspace the person may open; their own are their own apps and those shared with them by
-  link. A press on a card, or Ctrl+Shift+= on the selected card or else the one most in view, opens the editor (for
+  link. A press on a card, or Ctrl+Shift+= on the selected card or else the first, opens the editor (for
   `manage`, `edit` and their own) or the running app; `?app=<id>` selects and centers
   that app's card, where zooming out of the editor arrives; Ctrl+Shift+- goes to the Orgs level. Anyone not in the org
   gets 404. The page is Magnetic's
-  `magnetic-apps` (`/assets/apps.json`), driven by `/assets/apps.js`; the server writes the cards into the page.
+  `magnetic-apps`, an app of the system seed served by `appPage`; the server gives the cards in its data
+  (`src/apps/AppsBoard.ts`).
 - **The Orgs level** (`/orgs`; docs/design/magnetic-zoom.md, stage 4) is the same board with the person's own space
   (Yours) and each org they are in as cards; a card opens that workspace's board, and `?org=<id>` (`?org=me`) selects
   one. Its bar links back to Your apps.

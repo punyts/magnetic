@@ -18,6 +18,7 @@ import { AgentTurns, CONTEXT_TOGGLES, DEFAULT_TURN_LIMITS, withheldTools } from 
 import { agentRoutes, bearerOf } from '../agent/agentRoutes.js';
 import type { SignInButton } from '../agent/agentRoutes.js';
 import { AgentTokens } from '../accounts/AgentTokens.js';
+import { actingAgent } from '../agent/acting.js';
 import type { ContextToggle, TurnLimits } from '../agent/AgentTurns.js';
 import { Budgets, DEFAULT_BUDGETS } from '../agent/Budgets.js';
 import type { BudgetLimits } from '../agent/Budgets.js';
@@ -26,9 +27,8 @@ import { agentSystemPrompt } from '../agent/instructions.js';
 import { AGENT_MODELS, modelChoice } from '../agent/models.js';
 import { NO_WEB } from '../agent/webTools.js';
 import type { AgentWeb, TurnWeb } from '../agent/webTools.js';
-import { APPS_CSS, APPS_JS, appsPage } from '../http/apps.js';
-import type { AppTile } from '../http/apps.js';
-import { APPS } from '../apps/AppsPage.js';
+import { APPS_PAGE, appsBoard } from '../apps/AppsBoard.js';
+import type { AppTile } from '../apps/AppsBoard.js';
 import { privacyPage } from '../http/privacy.js';
 import type { PrivacyContact } from '../http/privacy.js';
 import { databaseExclusive } from '../storage/exclusive.js';
@@ -68,11 +68,9 @@ import { bindingsOf, childPlacements, copiedTree, isUnsafeOperation, scopePartsF
 import type { ScopeParts } from '../inspector/editInfo.js';
 import type { Shapes } from '../inspector/editInfo.js';
 import { COMPONENT_CATEGORIES, DEMO_WORKSPACE_ID, isMadeAppId, LIBRARY_WORKSPACE_ID, MAX_NODE_OPERATIONS, PAGES_WORKSPACE_ID, SHOWCASE_WORKSPACE_ID, SYSTEM_USER_ID } from '../inspector/constants.js';
-import { SitePages } from '../pages/SitePages.js';
 import { appLanguages, isLanguageCode, LAYOUTS, matchLanguage } from '@punyts/stateui-app/core';
-import { EDITOR, EDITOR_APP, EditorApps } from '../editor/EditorApp.js';
+import { EDITOR, EDITOR_APP, EDITOR_MODELS, EditorApps } from '../editor/EditorApp.js';
 import { isBlankApp, STARTER_APP_LAYOUT, starterScreen } from '../editor/StarterScreen.js';
-import { PageApps } from '../pages/PageApps.js';
 import { SeedPages } from '../pages/SeedPages.js';
 import type { SeededPage } from '../pages/SeedPages.js';
 import { ADMIN_PAGE } from '../admin/AdminApp.js';
@@ -83,8 +81,8 @@ import { LOCALE } from '../locale/LocalePage.js';
 import { localeLibrary, nodeLocale } from '../locale/localeInfo.js';
 import { LOGIC } from '../logic/LogicPage.js';
 import { SIDE } from '../side/SidePage.js';
-import type { PageAppDocument } from '../pages/PageApps.js';
-import type { PageSpec } from '../pages/PageSpec.js';
+import type { PageAppDocument } from '../pages/SeedPages.js';
+import type { PageContract } from '../pages/contracts.js';
 import { APP_PAGE_CSS, APP_PAGE_JS, appPage } from '../http/appPage.js';
 import { run } from '../stateui/run.js';
 import type { HomeCard, HomeData } from '../home/HomeApp.js';
@@ -180,17 +178,18 @@ const SEEDED_PAGES: readonly SeededPage[] = [
     { name: 'magnetic-signin', title: 'Sign in' },
     { name: 'magnetic-link', title: 'The share link page' },
     { name: HOME_PAGE, title: 'Your apps' },
-    { name: ADMIN_PAGE, title: 'Admin' }
+    { name: ADMIN_PAGE, title: 'Admin' },
+    { name: APPS_PAGE, title: 'The apps boards' },
+    ...[EDITOR, SCREENS, STATENET, THEME, LOGIC, LOCALE, SIDE].map((contract) => ({ name: contract.name, title: contract.title, contract }))
 ];
 /** The editor's pages that `views.ts` and `screens.ts` mount, by the path each is served at to a signed-in person */
-const EDITOR_PAGES: ReadonlyMap<string, PageSpec> = new Map([
+const EDITOR_PAGES: ReadonlyMap<string, PageContract> = new Map([
     ['/assets/screens.json', SCREENS],
     ['/assets/statenet.json', STATENET],
     ['/assets/theme.json', THEME],
     ['/assets/logic.json', LOGIC],
     ['/assets/locale.json', LOCALE],
-    ['/assets/side.json', SIDE],
-    ['/assets/apps.json', APPS]
+    ['/assets/side.json', SIDE]
 ]);
 
 /** An app part, as the views find it */
@@ -769,6 +768,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                     statenet: workspaceNode(ownerNode, (subject, agent) => writeTokens.device(subject, agent), namespaceWorkspaces, workspaceId),
                     ownerId: workspaceId,
                     owners,
+                    // The agent whose tool call or turn makes a write, its actor; a person's own writes name the owner
+                    agent: actingAgent,
                     report: options.report,
                     origin: () => origin,
                     agentAnswers: false,
@@ -872,18 +873,13 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             }
         });
     }
-    /** Magnetic's own pages as its code makes them, in the system workspace */
-    const pageApps = new PageApps(fixedWorkspace(SYSTEM_USER_ID), toolsOf, stamps, exclusive);
-    /** Magnetic's own pages as admins edit and publish them (docs/design/magnetic-editable.md) */
     // The server's orgs, made before the pages: the company org holds Magnetic's own pages (docs/design/magnetic-orgs-and-invites.md)
     const serverOrgs = options.serverOrgs === undefined || options.serverOrgs.length === 0 ? [] : await exclusive('server-orgs', () => ensureServerOrgs({ orgs, policies, report: (message, fields) => options.report.info(message, fields) }, options.serverOrgs ?? []));
     const pagesWorkspaceId = serverOrgs.find((org) => org.pages === true)?.workspaceId ?? PAGES_WORKSPACE_ID;
     /** Magnetic's pages of the system seed, as the seed has them or as an admin published them */
     const seedPages = new SeedPages(fixedWorkspace(SYSTEM_USER_ID), db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, SEEDED_PAGES, exclusive);
-    const sitePages = new SitePages(db, pagesWorkspaceId, fixedWorkspace(pagesWorkspaceId), toolsOf, stamps, pageApps, [EDITOR, STATENET, SCREENS, THEME, LOGIC, LOCALE, SIDE, APPS], exclusive);
-    /** Each person's "Your apps", made from Magnetic's version and kept when they change it */
     /** Each person's editor, made from Magnetic's version and kept when they change it */
-    const editors = new EditorApps(toolsOf, stamps, exclusive, () => sitePages);
+    const editors = new EditorApps(toolsOf, stamps, () => seedPages, exclusive);
     /** The component library as the Add tab lists it */
     const library = loadCatalogFile()
         .components.filter((component) => component.name !== 'app')
@@ -1108,7 +1104,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const localeTexts = localeLibrary(loadCatalogFile(), loadComponentOverlay);
     // The editor's views: Screens, Statenet, Theme, Logic and Locale (docs/design/magnetic-show-views.md)
     const handleViews = viewRoutes({
-        pageModels: new Set(Object.keys(EDITOR.models)),
+        pageModels: new Set(EDITOR_MODELS),
         toolsOf: (services) => toolsOf(services),
         readJson: (request) => readJsonBody(request, MAX_FORM_BYTES),
         sendJson,
@@ -1217,7 +1213,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
     const handleAdmin = adminRoutes({
         admin: new Admin(db),
         admins,
-        pages: sitePages,
         seeded: seedPages,
         allowance: { ...(budgetLimits.perUserTotal !== undefined && { dollars: budgetLimits.perUserTotal }), ...(budgetLimits.allowanceUsers !== undefined && { people: budgetLimits.allowanceUsers }), monthly: budgetLimits.monthly, ...(beta !== undefined && { betaOrg: beta.slug }) },
         ...(beta !== undefined && { beta }),
@@ -1492,7 +1487,8 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         const changed = (at: Date): string => fill(t['home.changed'], { date: at.toLocaleDateString(look.language === 'en' ? 'en-GB' : look.language, { day: 'numeric', month: 'short', year: 'numeric' }) });
         const newest = (a: { readonly updatedAt: Date }, b: { readonly updatedAt: Date }): number => b.updatedAt.getTime() - a.updatedAt.getTime();
         const query = new URL(request.url ?? '/', 'http://localhost').searchParams;
-        const page = { runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`, pageBundle, look };
+        const sendBoard = async (title: string, data: Record<string, unknown>): Promise<void> =>
+            sendAppPage(request, response, appPage({ look, title, runtimeUrl: `${runtimeOriginOf(request)}/runtime/${runtime.hash}.html`, pageBundle, app: await seedPages.document(APPS_PAGE, { blueprint: wantsDefault(request) }), data }));
         if (which === undefined) {
             const orgWords = orgTextsOf(look.language);
             const roleWords = (role: string): string => orgWords[`orgs.role.${role}` as keyof typeof orgWords] ?? role;
@@ -1500,7 +1496,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 { id: 'me', title: t['shell.ownWorkspace'], note: t['apps.ownSpace'], href: '/orgs/me' },
                 ...(await orgs.of(user.id)).map((org) => ({ id: org.id, title: org.name, note: fill(t['home.orgNote'], { role: roleWords(org.role) }), href: `/orgs/${encodeURIComponent(org.id)}` }))
             ];
-            sendAppPage(request, response, appsPage({ ...page, name: t['apps.orgs'], label: t['apps.orgsBoard'], pick: 'org', ...(query.get('org') !== null && { selected: query.get('org') as string }), levels: [{ label: t['apps.yourApps'], href: '/' }, { label: t['apps.orgs'] }], tiles: spaces }));
+            await sendBoard(t['apps.orgs'], appsBoard({ up: { label: t['apps.yourApps'], href: '/' }, here: t['apps.orgs'], ...(query.get('org') !== null && { selected: query.get('org') as string }), tiles: spaces }));
             return;
         }
         let name: string;
@@ -1537,7 +1533,7 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
                 });
         }
         const out = `/orgs?org=${encodeURIComponent(which)}`;
-        sendAppPage(request, response, appsPage({ ...page, name, label: t['apps.board'], pick: 'app', ...(query.get('app') !== null && { selected: query.get('app') as string }), out, levels: [{ label: t['apps.orgs'], href: out }, { label: name }], tiles }));
+        await sendBoard(name, appsBoard({ up: { label: t['apps.orgs'], href: out }, here: name, out, ...(query.get('app') !== null && { selected: query.get('app') as string }), tiles }));
     }
 
     /** `GET /`: the person's "Your apps", a page of the system seed, with the lists and the person as its data */
@@ -1905,14 +1901,6 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
             sendAsset(response, 'text/javascript', SCREENS_JS);
             return true;
         }
-        if (method === 'GET' && path === '/assets/apps.js') {
-            sendAsset(response, 'text/javascript', APPS_JS);
-            return true;
-        }
-        if (method === 'GET' && path === '/assets/apps.css') {
-            sendAsset(response, 'text/css', APPS_CSS);
-            return true;
-        }
         if (method === 'GET' && path === '/assets/views.js') {
             sendAsset(response, 'text/javascript', VIEWS_JS);
             return true;
@@ -1924,30 +1912,29 @@ export async function startMagnetic(options: MagneticOptions): Promise<RunningMa
         const editorPage = method === 'GET' ? EDITOR_PAGES.get(path) : undefined;
         if (editorPage !== undefined) {
             if ((await signedIn(request)) === undefined) throw new HttpError(401, 'Sign in first', 'unauthorized');
-            const spec = editorPage;
-            // What an admin published, or Magnetic's own when that does not load
+            // What an admin published, or the seed's when that does not load
             try {
-                sendJson(response, 200, await sitePages.served(spec));
+                sendJson(response, 200, await seedPages.document(editorPage.name));
             } catch (error) {
-                options.report.info('A published page of the editor did not load', { page: spec.name, error: error instanceof Error ? error.message : String(error) });
-                sendJson(response, 200, await sitePages.codeDocument(spec));
+                options.report.info('A published page of the editor did not load', { page: editorPage.name, error: error instanceof Error ? error.message : String(error) });
+                sendJson(response, 200, await seedPages.document(editorPage.name, { blueprint: true }));
             }
             return true;
         }
         if (method === 'GET' && path === '/assets/editor.json') {
             const who = await signedIn(request);
             if (who === undefined) throw new HttpError(401, 'Sign in first', 'unauthorized');
-            // Magnetic's own: what an admin published (`default`), or the code's (`code`), the last to fall back to
+            // Magnetic's own: what an admin published (`default`), or the seed's (`code`), the last to fall back to
             const which = url.searchParams.get('editor');
             if (which === 'default' || which === 'code') {
-                sendJson(response, 200, { ...(which === 'code' ? await sitePages.codeDocument(EDITOR) : await sitePages.served(EDITOR)), fallback: true });
+                sendJson(response, 200, { ...(await seedPages.document(EDITOR_APP, { blueprint: which === 'code' })), fallback: true });
                 return true;
             }
             try {
                 sendJson(response, 200, await editors.document(await workspaces.get(who.user.id), who.user.id));
             } catch (error) {
                 options.report.info('A person\'s editor did not load', { error: error instanceof Error ? error.message : String(error) });
-                sendJson(response, 200, { ...(await sitePages.served(EDITOR)), fallback: true });
+                sendJson(response, 200, { ...(await seedPages.document(EDITOR_APP)), fallback: true });
             }
             return true;
         }
