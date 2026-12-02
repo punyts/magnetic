@@ -183,14 +183,14 @@ describe('The Link chooser over the component library', () => {
             linkGroups(scope, path, name, (shapes['text'] as { properties: Record<string, LinkProperty> }).properties[name] as LinkProperty).flatMap((group) => group.targets.map((target) => target.path));
 
         // Act
-        const hidden = targetsOf(plain, PLAIN, 'hidden');
+        const tone = targetsOf(plain, PLAIN, 'tone');
         const text = targetsOf(plain, PLAIN, '_text');
         const rowText = targetsOf(row, IN_ROW, '_text');
-        const own = findings(applied(base, [{ op: 'set', path: `${PLAIN}.<-hidden`, value: '$.data.draft.read' }]));
+        const own = findings(applied(base, [{ op: 'set', path: `${PLAIN}.<-tone`, value: '$.data.draft.read' }]));
         const outside = findings(applied(base, [{ op: 'remove', path: `${PLAIN}._text` }, { op: 'set', path: `${PLAIN}.<-_text`, value: '$row.title' }]));
 
         // Assert: what is left out is what the validator would warn of or refuse
-        expect(hidden.some((path) => path.startsWith('$.') || path.startsWith('$row'))).toBe(false);
+        expect(tone.some((path) => path.startsWith('$.') || path.startsWith('$row'))).toBe(false);
         expect(own.some((finding) => finding.includes('SUI-LINK-OWN'))).toBe(true);
         expect(text.some((path) => path.startsWith('$row.'))).toBe(false);
         expect(outside.some((finding) => finding.includes('SUI-LINK-ROW'))).toBe(true);

@@ -548,7 +548,7 @@ describe("The editor's inspector routes", () => {
         // No record goes out with the fields
         expect(JSON.stringify(row)).not.toContain('First');
         expect(field['row']).toBeNull();
-        expect(field['own']).toEqual(expect.arrayContaining(['hidden', 'size']));
+        expect(field['own']).toEqual(expect.arrayContaining(['size']));
         expect(field['own']).not.toContain('value');
         expect(field['links']).toEqual({});
         const shelf = (field['parts'] as { path: string }[]).find((part) => part.path === `${home}.shelf`);

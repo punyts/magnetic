@@ -589,7 +589,7 @@ describe('What the inspector writes and what a node may name', () => {
         const field = scopeOf(DOCUMENT, `${HOME}.entry.children.pages`, SHAPES, PARTS);
 
         // Assert
-        expect(heading?.own).toEqual(['hidden', 'tone']);
+        expect(heading?.own).toEqual(['tone']);
         expect(heading?.links).toEqual({ hidden: '#entry.hidden' });
         expect(field?.own).toEqual([]);
         expect(field?.links).toEqual({ value: '$.data.draft.pages' });

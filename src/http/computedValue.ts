@@ -191,14 +191,15 @@ export function computedFormula(choice: ComputedChoice, expression?: string): st
 
 /**
  * The rule that shows a choice in a property of the part named `name`: on a change of the dataset (or of the path an
- * expression reads), a `set` of `#<name>.<property>` to the value as text. Null when the choice cannot be made
+ * expression reads) and once at start (`onLoad`), a `set` of `#<name>.<property>` to the value as text. Null when the
+ * choice cannot be made
  */
-export function computedRule(name: string, property: string, choice: ComputedChoice, expression?: string): { when: { path: string }; do: Record<string, unknown>[] } | null {
+export function computedRule(name: string, property: string, choice: ComputedChoice, expression?: string): { when: { path: string }; onLoad: true; do: Record<string, unknown>[] } | null {
     const formula = computedFormula(choice, expression);
     if (formula === null) return null;
     const trigger = choice.kind === 'expression' ? expressionTrigger(formula) : (choice.into as string);
     if (trigger === null) return null;
-    return { when: { path: trigger }, do: [{ command: 'set', target: '#' + name + '.' + property, value: '{{ string(' + formula + ') }}' }] };
+    return { when: { path: trigger }, onLoad: true, do: [{ command: 'set', target: '#' + name + '.' + property, value: '{{ string(' + formula + ') }}' }] };
 }
 
 /**
@@ -221,7 +222,7 @@ export function computedOf(rule: unknown, name: string): ComputedReadBack | unde
     if (first === undefined || sets.length !== rule['do'].length) return undefined;
     const property = String(first['target']).slice(prefix.length);
     const other: ComputedReadBack = { property, choice: null, expression: null };
-    if (!keys(rule, 'when', 'do') || rule['do'].length !== 1 || !keys(first, 'command', 'target', 'value') || typeof first['value'] !== 'string') return other;
+    if (!(keys(rule, 'when', 'do') || (keys(rule, 'when', 'onLoad', 'do') && rule['onLoad'] === true)) || rule['do'].length !== 1 || !keys(first, 'command', 'target', 'value') || typeof first['value'] !== 'string') return other;
     const inner = /^\{\{ string\((.*)\) \}\}$/s.exec(first['value']);
     if (!inner) return other;
     const formula = inner[1] as string;

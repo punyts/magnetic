@@ -1,6 +1,10 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Shows a computed value writes its rule with `onLoad: true`.** Rules run on change now (stateui-app), so the
+  rule also runs at start to show the value before the first change; `computedOf` reads such a rule back. The
+  inspector and link-chooser tests no longer count `hidden` as own state. Tests: `src/http/computedValue.test.ts`,
+  `src/server/inspectRoutes.test.ts`, `src/inspector/editInfo.test.ts`, `src/http/linkSweep.test.ts`.
 - **The page runs on the page's `core` runtime package.** The start no longer checks for a page bundle, which every
   runtime bundle has; `/assets/page/` serves the other packages beside it (stateui-mcp).
 - **Sign-in and the link page are the system seed's.** Breaking. The system seed (owner 1, `statenet/seed/1`) is installed

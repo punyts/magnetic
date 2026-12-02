@@ -68,7 +68,7 @@ describe('Shows a computed value', () => {
         const sum = computedRule('total', '_text', { kind: 'sum', into: '$.data.books', field: 'pages' });
 
         // Assert
-        expect(count).toEqual({ when: { path: '$.data.books' }, do: [{ command: 'set', target: '#count._text', value: '{{ string(size($.data.books)) }}' }] });
+        expect(count).toEqual({ when: { path: '$.data.books' }, onLoad: true, do: [{ command: 'set', target: '#count._text', value: '{{ string(size($.data.books)) }}' }] });
         expect(sum?.do[0]?.['value']).toBe("{{ string(sum($.data.books, 'pages')) }}");
     });
 
