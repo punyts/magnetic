@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **The server left for statenet and stateui-pg** (docs/design/statenet-seed.md, stage 5c). Breaking: `src/`, the CLI,
+  the route and browser tests, the e2e suite, its Playwright, Vitest and TypeScript configs, `beta.dev.env` and the CI
+  are gone. The routes, pages and agent service are `@punyts/statenet/edge`; the composer and CLI are
+  `stateui-pg serve`; the e2e suite and CI are the workspace's (`e2e/`, `.github/workflows/ci.yml`). The package
+  holds the README, this changelog, CLAUDE.md, the licence and `brand/`.
 - **The node services left for statenet** (docs/design/statenet-seed.md, stage 5b). Breaking: `src/statenet/` keeps
   only `StatenetPage.ts`; the node, the aggregate, the authority, owner numbers, `StateWriter`, the write tokens'
   socket and `workspaceNode` come from `@punyts/statenet/node` and `@punyts/statenet/stateui`, their storage from
