@@ -12,7 +12,9 @@ import { HELP_TEXT, parseOptions, UsageError } from './options.js';
 import { listenToLibraries } from '@punyts/statenet/edge';
 import { linkedInProvider } from '@punyts/statenet/edge';
 import { startPgEdge } from './backend.js';
-import { EMBEDDING_SOURCES, EmbeddingIndex, grantAggregateEmbeddings, hashEmbedder, localEmbedder, PART_SOURCE, queueAllRecords, workspaceSaves } from '@punyts/stateui-pg';
+import { EMBEDDING_SOURCES, EmbeddingIndex, exportKnownEmbeddings, grantAggregateEmbeddings, hashEmbedder, loadKnownEmbeddings, localEmbedder, PART_SOURCE, queueAllRecords, workspaceSaves } from '@punyts/stateui-pg';
+import type { KnownEmbeddingsFile } from '@punyts/stateui-pg';
+import { SEED_DIR, SEED_OWNERS } from '@punyts/statenet';
 import { aggregateStorage, assertMigrated, createDatabase, grantAggregateRole, grantAppRole, migrate, PgAuthorityKeys, PgDirectory } from '@punyts/statenet-pg';
 import type { Embedder } from '@punyts/stateui-pg';
 import { Feedback } from '@punyts/statenet-pg/edge';
@@ -100,6 +102,14 @@ async function main(): Promise<void> {
             if (embedder !== undefined) {
                 await new EmbeddingIndex(database, embedder, EMBEDDING_SOURCES).ensureIndex();
                 process.stdout.write(`magnetic: the search index of ${embedder.model} is ready\n`);
+                // The vectors the seeds ship for this model (seed-embeddings), so a server does not embed them again
+                for (const owner of Object.values(SEED_OWNERS)) {
+                    const text = await readFile(join(SEED_DIR, `${owner}.embeddings.json`), 'utf8').catch(() => undefined);
+                    if (text === undefined) continue;
+                    const file = JSON.parse(text) as KnownEmbeddingsFile;
+                    if (file.model !== embedder.model || file.dimensions !== embedder.dimensions) continue;
+                    process.stdout.write(`magnetic: seed ${owner} has ${await loadKnownEmbeddings(database, file)} vectors of ${embedder.model}\n`);
+                }
             }
         } finally {
             await database.close();
@@ -199,6 +209,29 @@ async function main(): Promise<void> {
             const index = new EmbeddingIndex(database, embedder, EMBEDDING_SOURCES);
             await index.drain();
             process.stdout.write(`magnetic: everything is embedded with ${embedder.model}\n`);
+        } finally {
+            await database.close();
+        }
+        return;
+    }
+    if (options.command === 'seed-embeddings') {
+        try {
+            if (embedder === undefined) throw new Error('seed-embeddings needs an embedder: --embedding local or hash');
+            await migrate(database, ALL_MIGRATIONS);
+            const index = new EmbeddingIndex(database, embedder, EMBEDDING_SOURCES);
+            // The record fields models mark `embed: true`; the export keeps the seeds' only
+            await queueAllRecords(database);
+            for (const owner of Object.values(SEED_OWNERS)) {
+                // The seed's workspace, from the addresses its namespaces were installed at
+                const workspaceIds = (await database.query<{ workspace_id: string }>('SELECT DISTINCT workspace_id FROM statenet_namespace WHERE address LIKE $1', [`${owner}/%`])).rows.map((row) => row.workspace_id);
+                if (workspaceIds.length === 0) throw new Error(`seed ${owner} is not installed in this database: start a server on it first`);
+                // The migration owner role sees past row-level security
+                await database.query("INSERT INTO embedding_job (workspace_id, source_kind, source_id) SELECT workspace_id, $1, kind || '/' || id FROM part WHERE workspace_id = ANY($2::uuid[])", [PART_SOURCE, workspaceIds]);
+                await index.drain();
+                const file = await exportKnownEmbeddings(database, embedder.model, embedder.dimensions, workspaceIds);
+                await writeFile(join(SEED_DIR, `${owner}.embeddings.json`), `${JSON.stringify(file)}\n`);
+                process.stdout.write(`magnetic: wrote ${Object.keys(file.vectors).length} vectors of seed ${owner}\n`);
+            }
         } finally {
             await database.close();
         }

@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **`magnetic seed-embeddings`, and `migrate` loads the seeds' vectors.** The command embeds the installed seeds with
+  the configured model and writes `statenet/seed/<owner>.embeddings.json`; `migrate` loads the files of its model, so
+  a server after a reset copies the library seed's 2,523 vectors instead of embedding them. Covered by
+  `options.test.ts` and stateui-pg's `embeddings.test.ts`.
 - **The server tests that start a full server allow four minutes.** A fresh install of the library seed (2,523
   namespaces) takes about 70 seconds; `appRole.test.ts` and `startEdge.test.ts` gave 60 to 120.
 - **The server is back here, as `magnetic`.** stateui-pg's `serve` moved to this package: `pgEdgeBackend`,

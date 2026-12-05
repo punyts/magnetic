@@ -29,7 +29,8 @@ What it builds on:
 
 ## The command
 
-`magnetic [serve|migrate|import|reindex|feedback|aggregate|relay-certificate]`; `magnetic --help` lists every option.
+`magnetic [serve|migrate|import|reindex|seed-embeddings|feedback|aggregate|relay-certificate]`; `magnetic --help` lists
+every option.
 Its environment variables are `EDGE_*`, such as `EDGE_DATABASE_URL`, `EDGE_SECRET_KEY`, `EDGE_PUBLIC_ORIGIN`;
 `EDGE_MAIL_SERVICE` names the service in the emails and is needed with `EDGE_MAIL_FROM`. The service's name, the
 beta's places, the amounts of agent use to buy, the server orgs' names and the operator and privacy contact are not

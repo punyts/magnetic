@@ -5,7 +5,7 @@ import { parseCategories } from '@punyts/statenet/edge';
 
 export interface CliOptions {
     /** The command: run the server (default), apply the migrations, or import a file data folder */
-    command: 'serve' | 'migrate' | 'import' | 'reindex' | 'relay-certificate' | 'feedback' | 'aggregate';
+    command: 'serve' | 'migrate' | 'import' | 'reindex' | 'seed-embeddings' | 'relay-certificate' | 'feedback' | 'aggregate';
     /** What makes the vectors of semantic search: the local CPU model, word hashing (no model), or nothing */
     embedding: 'local' | 'hash' | 'off';
     /** Where the local model is kept; it is downloaded there on first use */
@@ -103,6 +103,9 @@ Commands:
                          database, then exit. A workspace already in the database is skipped
   reindex                Queue every part, chat and embedded record field to be embedded again with the current model, embed
                          them, then exit (after changing --embedding)
+  seed-embeddings        Embed the seeds' parts and records in a database the seeds are installed in, with the
+                         current model, and write each seed's vectors beside it (<owner>.embeddings.json), then exit.
+                         migrate loads those files, so a server copies a seed's vectors instead of embedding them
   feedback               Print the latest bugs, comments and feature requests sent from the editor, then exit
   aggregate              Run the statenet's aggregate: the one writer of people's state, which relays link up
                          to (--mesh-port, --node-id). Connects as the aggregate's role; needs EDGE_SECRET_KEY
@@ -410,7 +413,7 @@ export function parseOptions(argv: readonly string[], env: Readonly<Record<strin
     let report = parseCategories(env['PUNYTS_REPORT'] ?? '');
 
     let first = 0;
-    if (argv[0] === 'serve' || argv[0] === 'migrate' || argv[0] === 'import' || argv[0] === 'reindex' || argv[0] === 'relay-certificate' || argv[0] === 'feedback' || argv[0] === 'aggregate') {
+    if (argv[0] === 'serve' || argv[0] === 'migrate' || argv[0] === 'import' || argv[0] === 'reindex' || argv[0] === 'seed-embeddings' || argv[0] === 'relay-certificate' || argv[0] === 'feedback' || argv[0] === 'aggregate') {
         command = argv[0];
         first = 1;
     }
