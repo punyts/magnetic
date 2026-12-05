@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **The server tests that start a full server allow four minutes.** A fresh install of the library seed (2,523
+  namespaces) takes about 70 seconds; `appRole.test.ts` and `startEdge.test.ts` gave 60 to 120.
 - **The server is back here, as `magnetic`.** stateui-pg's `serve` moved to this package: `pgEdgeBackend`,
   `chromiumAgentBrowsers`, `startPgEdge`, `ALL_MIGRATIONS`, the options and the CLI are `@punyts/magnetic`, and
   `edgeTestDatabase` and `roleDatabases` are `@punyts/magnetic/testing`. Breaking: the bin is `magnetic` (was

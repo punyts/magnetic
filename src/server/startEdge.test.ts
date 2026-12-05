@@ -93,7 +93,7 @@ describe('Magnetic', () => {
         alice = await signIn(magnetic.origin, 'alice');
         bob = await signIn(magnetic.origin, 'bob');
         aliceApp = await createApp(magnetic, alice, 'notes');
-    });
+    }, 240_000);
 
     afterAll(async () => {
         await magnetic.stop();
@@ -325,5 +325,5 @@ describe('Magnetic limits', () => {
         } finally {
             await magnetic.stop();
         }
-    }, 120_000);
+    }, 240_000);
 });
