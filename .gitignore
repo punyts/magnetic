@@ -1,9 +1,5 @@
 node_modules/
 dist/
-data/
 coverage/
-e2e-results/
-e2e-report/
-e2e-logs/
-e2e-blobs/
-e2e-timings.json
+# The CLI's data directory (the secret key, local TLS) when it runs from here
+data/

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- **The server is back here, as `magnetic`.** stateui-pg's `serve` moved to this package: `pgEdgeBackend`,
+  `chromiumAgentBrowsers`, `startPgEdge`, `ALL_MIGRATIONS`, the options and the CLI are `@punyts/magnetic`, and
+  `edgeTestDatabase` and `roleDatabases` are `@punyts/magnetic/testing`. Breaking: the bin is `magnetic` (was
+  `stateui-pg`), the CLI's lines start `magnetic:` and the advisory locks report as `magnetic.lock` (was
+  `stateui-pg.lock`). The route tests are `src/**/*.test.ts`, the browser tests `npm run test:browser`; the search
+  route test moved here (`src/server/search.test.ts`).
+
 ## 0.1.0 (unreleased)
 - **The server left for statenet and stateui-pg** (docs/design/statenet-seed.md, stage 5c). Breaking: `src/`, the CLI,
   the route and browser tests, the e2e suite, its Playwright, Vitest and TypeScript configs, `beta.dev.env` and the CI
