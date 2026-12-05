@@ -114,11 +114,11 @@ describe('parseOptions', () => {
         const key = { EDGE_SECRET_KEY: 'a-secret-key-of-enough-length' };
 
         // Act
-        const fromEnv = parseOptions([], { ...key, EDGE_BETA_ORG: 'beta', EDGE_BETA_BUDGET: '500', EDGE_INTERNAL_ORG: 'ai-minion', EDGE_INTERNAL_BUDGET: '50' });
+        const fromEnv = parseOptions([], { ...key, EDGE_BETA_ORG: 'beta', EDGE_BETA_BUDGET: '500', EDGE_INTERNAL_ORG: 'geekshake', EDGE_INTERNAL_BUDGET: '50' });
         const fromFlags = parseOptions(['--internal-org', 'acme', '--internal-budget', '20', '--beta-org', 'trial', '--beta-budget', '100'], key);
 
         // Assert
-        expect(fromEnv).toMatchObject({ betaOrg: 'beta', betaBudget: 500, internalOrg: 'ai-minion', internalBudget: 50 });
+        expect(fromEnv).toMatchObject({ betaOrg: 'beta', betaBudget: 500, internalOrg: 'geekshake', internalBudget: 50 });
         expect(fromFlags).toMatchObject({ betaOrg: 'trial', betaBudget: 100, internalOrg: 'acme', internalBudget: 20 });
         expect(parseOptions([], {})).toMatchObject({ betaBudget: undefined, internalOrg: undefined, internalBudget: undefined });
         expect(() => parseOptions(['--beta-budget', '5'], {})).toThrow('--beta-budget is for --beta-org');
