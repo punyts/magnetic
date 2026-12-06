@@ -125,7 +125,7 @@ describe('The org settings pages', () => {
         expect(accepted.headers.get('set-cookie')).toBeNull();
         expect(used.status).toBe(404);
         expect(promoted.status).toBe(303);
-        expect(promoted.headers.get('location')).toBe(`/settings/orgs/${orgId}?done`);
+        expect(promoted.headers.get('location')).toBe(`/settings/orgs/${orgId}?done=people#people`);
         expect(saved).toContain('Saved.');
         expect(await magnetic.orgs.role(orgId, bobId)).toBe('builder');
     });
@@ -293,7 +293,13 @@ describe('The org settings pages', () => {
         expect(adminPage).toMatch(/name="requireSso" value="on" checked disabled/);
         // On until an admin unticks it: the admin's form above left it unticked
         expect(ownerPage).toMatch(/name="connections" value="on" checked>/);
+        expect(ownerPage).toContain('<a class="home" href="/"');
+        expect(ownerPage).toContain('<a href="#policies">Policies</a>');
+        expect(adminPage).not.toContain('href="#danger"');
+        // Each model's box posts the model's name
+        expect(ownerPage).toContain('name="agentModels" value="claude-haiku-5-5"');
         expect(byAdmin.status).toBe(303);
+        expect(byAdmin.headers.get('location')).toBe(`/settings/orgs/${orgId}?done=policies#policies`);
         expect(await magnetic.policies.get(orgId)).toEqual({ personalWorkspaces: true, externalLinks: true, autoJoin: false, requireSso: true, grantsInOrg: false, connections: false, agentWeb: false, deviceTokens: true, agentModels: ['claude-haiku-5-5'], retentionDays: 90 });
         expect(domain.status).toBe(303);
         expect(domainByAdmin.status).toBe(403);
