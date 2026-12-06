@@ -39,11 +39,11 @@ describe('routeOf', () => {
             routeOf('/scim/v2/0b9c2f1e-6a1d-4c8e-9f00-1a2b3c4d5e6f/Users/someone'),
             routeOf('/agent/allow/token'),
             routeOf('/'),
-            routeOf('/assets/magnetic.css')
+            routeOf('/assets/page.css')
         ];
 
         // Assert
-        expect(routes).toEqual(['/signin/link/:id', '/edit/:id/views/layers', '/s/:id', '/beta/:id', '/scim/v2/:id/Users/:id', '/agent/allow/:id', '/', '/assets/magnetic.css']);
+        expect(routes).toEqual(['/signin/link/:id', '/edit/:id/views/layers', '/s/:id', '/beta/:id', '/scim/v2/:id/Users/:id', '/agent/allow/:id', '/', '/assets/page.css']);
     });
 });
 

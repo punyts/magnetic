@@ -110,8 +110,7 @@ describe('A server behind a proxy, at two public origins', () => {
         // Assert
         expect(page.status).toBe(200);
         expect(page.headers['content-type']).toContain('text/html');
-        expect(page.body).toContain('Magnetic is run by Example Operator');
-        expect(page.body).toContain('href="mailto:privacy@magnetic.example"');
+        expect(page.body).toContain('"values":{"brand":"Magnetic","operator":"Example Operator","email":"privacy@magnetic.example"}');
         expect(page.body).toContain('Anthropic');
     });
 

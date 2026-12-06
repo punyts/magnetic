@@ -34,10 +34,16 @@ describe("An app reading another owner's dataset through a share", () => {
     let magnetic: RunningPgEdge;
     const people: Record<string, { id: string; cookie: string; tools: readonly UiToolDefinition[] }> = {};
 
-    /** A form posted to the Data page as a person: the page's status and text */
+    /**
+     * A change posted to the Data page as a person, as its request effect sends it: the answer's status, and the text of
+     * the page it names (its app data is in it as JSON) or the refusal
+     */
     async function post(who: string, fields: Record<string, string>): Promise<{ status: number; text: string }> {
-        const answer = await fetch(`${magnetic.origin}/settings/data`, { method: 'POST', headers: { cookie: people[who]?.cookie ?? '', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
-        return { status: answer.status, text: await answer.text() };
+        const cookie = people[who]?.cookie ?? '';
+        const answer = await fetch(`${magnetic.origin}/settings/data`, { method: 'POST', headers: { cookie, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
+        const body = (await answer.json()) as { next?: string; message?: string };
+        if (body.next === undefined) return { status: answer.status, text: body.message ?? '' };
+        return { status: answer.status, text: await (await fetch(`${magnetic.origin}${body.next}`, { headers: { cookie } })).text() };
     }
 
     /** What bob's menu app reads at $.external */
@@ -76,12 +82,12 @@ describe("An app reading another owner's dataset through a share", () => {
         const again = await post('alice', { w: people['alice']?.id ?? '', do: 'share', dataset: 'price-list', to: 'bob@example.test' });
         expect(again.text).toContain('price-list is already shared with bob');
         const bobsPage = await (await fetch(`${magnetic.origin}/settings/data`, { headers: { cookie: people['bob']?.cookie ?? '' } })).text();
-        expect(bobsPage).toContain('Shared with this workspace');
-        expect(bobsPage).toContain('<code>price-list</code></td><td>alice (alice@example.test)</td>');
-        expect(bobsPage).toContain(`{&quot;owner&quot;:&quot;${people['alice']?.id}&quot;,&quot;dataset&quot;:&quot;price-list&quot;}`);
+        expect(bobsPage).toContain('"hasTheirs":true');
+        expect(bobsPage).toContain('"dataset":"price-list","owner":"alice (alice@example.test)"');
+        expect(bobsPage).toContain(JSON.stringify(JSON.stringify({ owner: people['alice']?.id, dataset: 'price-list' })));
         // Shared by me lists it too, as every grant
         const sharedByMe = await (await fetch(`${magnetic.origin}/settings/shared`, { headers: { cookie: people['alice']?.cookie ?? '' } })).text();
-        expect(sharedByMe).toContain('<td>the dataset price-list</td>');
+        expect(sharedByMe).toContain('"what":"the dataset price-list · $ · read"');
     });
 
     it('should refuse sharing with an unknown email, a dataset the workspace lacks, and a workspace the person does not manage', async () => {
@@ -126,7 +132,7 @@ describe("An app reading another owner's dataset through a share", () => {
         const stopped = await post('alice', { w: people['alice']?.id ?? '', do: 'stop', id: share?.id ?? '' });
 
         // Assert
-        expect(stopped.text).toContain('price-list is no longer shared with bob (bob@example.test).');
+        expect(stopped.text).toContain('price-list is no longer shared with them.');
         await expect.poll(external, { timeout: 10_000 }).toEqual({});
         expect(await (await fetch(`${magnetic.origin}/settings/data`, { headers: { cookie: people['bob']?.cookie ?? '' } })).text()).toContain('No one has shared a dataset with Yours.');
     });
@@ -144,6 +150,6 @@ describe("An app reading another owner's dataset through a share", () => {
 
         // Assert
         expect(outside.status).toBe(403);
-        expect(outside.text).toContain("The org&#39;s policy keeps grants of its apps&#39; state in the org.");
+        expect(outside.text).toContain("The org's policy keeps grants of its apps' state in the org.");
     });
 });

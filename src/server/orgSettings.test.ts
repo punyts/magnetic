@@ -24,6 +24,17 @@ const noBrowser: PreviewBrowser = {
     close: async () => undefined
 };
 
+type PageData = Record<string, Record<string, unknown>>;
+
+/** What a page's app is sent with: its data by state path */
+const dataOf = (html: string): PageData => JSON.parse(/<script type="application\/json" id="page-app-data">(.*?)<\/script>/s.exec(html)?.[1] as string) as PageData;
+
+/** The screen a page's app opens on: its document's start, home when it has none */
+const startOf = (html: string): string => (JSON.parse(/<script type="application\/json" id="page-app-document">(.*?)<\/script>/s.exec(html)?.[1] as string) as { document: { start?: string } }).document.start ?? 'home';
+
+/** The records of a list in the page data, in order */
+const listOf = (data: PageData, path: string): Array<Record<string, unknown>> => Object.values(data[path] ?? {}) as Array<Record<string, unknown>>;
+
 describe('The org settings pages', () => {
     let database: TestDatabase;
     let magnetic: RunningPgEdge;
@@ -40,12 +51,25 @@ describe('The org settings pages', () => {
 
     const page = (path: string, cookie?: string): Promise<Response> => fetch(`${magnetic.origin}${path}`, { redirect: 'manual', ...(cookie !== undefined && { headers: { Cookie: cookie } }) });
 
-    /** Posts a form as the browser does, from the page itself */
-    const post = (path: string, cookie: string | undefined, fields: Record<string, string | string[]>): Promise<Response> => {
-        const body = new URLSearchParams();
-        for (const [name, value] of Object.entries(fields)) for (const each of Array.isArray(value) ? value : [value]) body.append(name, each);
-        return fetch(`${magnetic.origin}${path}`, { method: 'POST', redirect: 'manual', headers: { ...(cookie !== undefined && { Cookie: cookie }), Origin: magnetic.origin, 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
-    };
+    /** The data of a page as the person sees it */
+    const dataAt = async (path: string, cookie?: string): Promise<PageData> => dataOf(await (await page(path, cookie)).text());
+
+    /** Posts a change as the page's app does: flat JSON fields, answered with JSON */
+    const post = (path: string, cookie: string | undefined, fields: Record<string, string>): Promise<Response> =>
+        fetch(`${magnetic.origin}${path}`, { method: 'POST', redirect: 'manual', headers: { ...(cookie !== undefined && { Cookie: cookie }), Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
+
+    /** Posts a form as a browser does without the page's app */
+    const postForm = (path: string, cookie: string, fields: Record<string, string>): Promise<Response> =>
+        fetch(`${magnetic.origin}${path}`, { method: 'POST', redirect: 'manual', headers: { Cookie: cookie, Origin: magnetic.origin, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields).toString() });
+
+    /** Where a change's answer sends the page next */
+    const nextOf = async (response: Response): Promise<string> => ((await response.json()) as { next: string }).next;
+
+    /** Why a change was refused */
+    const messageOf = async (response: Response): Promise<string> => ((await response.json()) as { message: string }).message;
+
+    /** The token of an invite's link in the answer to making it */
+    const inviteTokenOf = async (response: Response): Promise<string> => /\/invites\/([A-Za-z0-9_-]{43})$/.exec(((await response.json()) as { invited: { link: string } }).invited.link)?.[1] as string;
 
     function openSocket(appId: string, cookie: string): Promise<WebSocket | number> {
         return new Promise((resolve, reject) => {
@@ -75,65 +99,73 @@ describe('The org settings pages', () => {
         // Act
         const visitor = await page('/settings/orgs');
         const bad = await post('/settings/orgs', alice, { name: 'Acme', slug: 'A' });
+        const badForm = await postForm('/settings/orgs', alice, { name: 'Acme', slug: 'A' });
+        const badFormData = dataOf(await badForm.text());
         const made = await post('/settings/orgs', alice, { name: 'Acme & Co', slug: 'acme' });
-        orgId = (made.headers.get('location') ?? '').split('/').at(-1) as string;
-        const list = await (await page('/settings/orgs', alice)).text();
+        const next = await nextOf(made);
+        orgId = next.split('/').at(-1) as string;
+        const list = await dataAt('/settings/orgs', alice);
         const org = await page(`/settings/orgs/${orgId}`, alice);
         const html = await org.text();
+        const data = dataOf(html);
 
         // Assert
         expect(visitor.status).toBe(303);
         expect(visitor.headers.get('location')).toBe('/signin?next=%2Fsettings%2Forgs');
         expect(bad.status).toBe(400);
-        expect(await bad.text()).toContain('A slug is 2 to 63');
-        expect(made.status).toBe(303);
-        expect(list).toContain(`href="/settings/orgs/${orgId}"`);
-        expect(list).toContain('Acme &amp; Co');
+        expect(await messageOf(bad)).toContain('A slug is 2 to 63');
+        expect(badForm.status).toBe(400);
+        expect(badFormData['$.data.orgs']?.['error']).toContain('A slug is 2 to 63');
+        expect(made.status).toBe(200);
+        expect(next).toMatch(/^\/settings\/orgs\/[0-9a-f-]{36}$/);
+        expect(list['$.data.orgList']?.[orgId]).toMatchObject({ name: 'Acme & Co', href: `/settings/orgs/${orgId}` });
         expect(org.status).toBe(200);
         expect(org.headers.get('content-security-policy')).toContain("default-src 'none'");
-        expect(html).toContain('You are an owner here.');
-        expect(html).toContain('Invite someone');
-        expect(html).toContain('Audit log');
-        expect(html).toContain('org.created');
+        expect(startOf(html)).toBe('owner');
+        expect(data['$.data.org']).toMatchObject({ title: 'Acme & Co', under: 'You are an owner here.', section: 'people', noInvited: true, noScimToken: true });
+        expect(listOf(data, '$.data.inviteRoles').map((option) => option['id'])).toEqual(['owner', 'admin', 'builder', 'member']);
+        expect(listOf(data, '$.data.audit').map((event) => event['what'])).toContain('org.created');
     });
 
     it('should make an invite link shown once, and let an admin change a role and see it saved', async () => {
         // Act
         const invited = await post(`/settings/orgs/${orgId}`, alice, { do: 'invite', email: 'Bob@Acme.test', role: 'member' });
-        const html = await invited.text();
-        const token = /\/invites\/([A-Za-z0-9_-]{43})/.exec(html)?.[1] as string;
+        const answer = ((await invited.json()) as { invited: { line: string; link: string } }).invited;
+        const token = /\/invites\/([A-Za-z0-9_-]{43})$/.exec(answer.link)?.[1] as string;
         const visitor = await page(`/invites/${token}`);
+        const visitorData = dataOf(await visitor.text());
         const offered = await page(`/invites/${token}`, bob);
-        const offeredHtml = await offered.text();
+        const offeredData = dataOf(await offered.text());
         const accepted = await post(`/invites/${token}`, bob, {});
+        const acceptedCookie = accepted.headers.get('set-cookie');
+        const acceptedNext = await nextOf(accepted);
         const used = await page(`/invites/${token}`, bob);
         const promoted = await post(`/settings/orgs/${orgId}`, alice, { do: 'role', userId: bobId, role: 'builder' });
-        const saved = await (await page(promoted.headers.get('location') as string, alice)).text();
+        const promotedNext = await nextOf(promoted);
+        const saved = await dataAt(promotedNext, alice);
 
         // Assert
         expect(invited.status).toBe(200);
-        expect(html).toContain('Send this link to bob@acme.test');
+        expect(answer.line).toContain('Send this link to bob@acme.test');
+        expect(answer.link).toBe(`${magnetic.origin}/invites/${token}`);
         expect(visitor.status).toBe(200);
-        expect(await visitor.text()).toContain('name="name"');
+        expect(visitorData['$.data.invite']).toMatchObject({ gone: false, signedIn: false });
         expect(offered.status).toBe(200);
-        expect(offeredHtml).not.toContain('name="name"');
-        expect(offeredHtml).toContain('From alice.');
-        expect(offeredHtml).toContain('Join Acme &amp; Co');
-        expect(offeredHtml).toContain('as a member, with the email bob@acme.test');
-        expect(accepted.status).toBe(303);
-        expect(accepted.headers.get('location')).toBe(`/settings/orgs/${orgId}`);
-        expect(accepted.headers.get('set-cookie')).toBeNull();
+        expect(offeredData['$.data.invite']).toMatchObject({ title: 'Join Acme & Co', from: 'From alice.', signedIn: true });
+        expect(offeredData['$.data.invite']?.['under']).toContain('as a member, with the email bob@acme.test');
+        expect(accepted.status).toBe(200);
+        expect(acceptedNext).toBe(`/settings/orgs/${orgId}`);
+        expect(acceptedCookie).toBeNull();
         expect(used.status).toBe(404);
-        expect(promoted.status).toBe(303);
-        expect(promoted.headers.get('location')).toBe(`/settings/orgs/${orgId}?done=people#people`);
-        expect(saved).toContain('Saved.');
+        expect(promoted.status).toBe(200);
+        expect(promotedNext).toBe(`/settings/orgs/${orgId}?done=people`);
+        expect(saved['$.data.org']).toMatchObject({ notice: 'Saved.', noNotice: false, section: 'people' });
         expect(await magnetic.orgs.role(orgId, bobId)).toBe('builder');
     });
 
     it('should let someone with no account join from the invite link: it confirms the address, makes the account and signs them in', async () => {
         // Arrange
-        const invited = await post(`/settings/orgs/${orgId}`, alice, { do: 'invite', email: 'Cleo@Acme.test', role: 'member' });
-        const token = /\/invites\/([A-Za-z0-9_-]{43})/.exec(await invited.text())?.[1] as string;
+        const token = await inviteTokenOf(await post(`/settings/orgs/${orgId}`, alice, { do: 'invite', email: 'Cleo@Acme.test', role: 'member' }));
 
         // Act
         const joined = await post(`/invites/${token}`, undefined, { name: 'Cleo Park' });
@@ -142,8 +174,8 @@ describe('The org settings pages', () => {
         const again = await page(`/invites/${token}`);
 
         // Assert
-        expect(joined.status).toBe(303);
-        expect(joined.headers.get('location')).toBe(`/settings/orgs/${orgId}`);
+        expect(joined.status).toBe(200);
+        expect(await nextOf(joined)).toBe(`/settings/orgs/${orgId}`);
         expect(session).toBeDefined();
         const user = (await magnetic.database.query<{ name: string; email: string; email_verified: boolean }>('SELECT name, email, email_verified FROM app_user WHERE id = $1', [session?.userId])).rows[0];
         expect(user).toEqual({ name: 'Cleo Park', email: 'cleo@acme.test', email_verified: true });
@@ -155,7 +187,7 @@ describe('The org settings pages', () => {
         // Arrange
         const own = await fetch(`${magnetic.origin}/new`, { method: 'POST', headers: { Cookie: bob, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=diary' });
         const ownId = ((await own.json()) as { id: string }).id;
-        const offered = await (await page(`/settings/orgs/${orgId}`, bob)).text();
+        const offered = await dataAt(`/settings/orgs/${orgId}`, bob);
 
         // Act
         const made = await post(`/settings/orgs/${orgId}`, bob, { do: 'makeApp', name: 'Field Notes' });
@@ -163,21 +195,22 @@ describe('The org settings pages', () => {
         const bad = await post(`/settings/orgs/${orgId}`, bob, { do: 'makeApp', name: '123' });
 
         // Assert
-        expect(offered).toContain(`<option value="${ownId}">diary</option>`);
-        expect(made.status).toBe(303);
-        expect(made.headers.get('location')).toMatch(/^\/edit\/[0-9a-f-]{36}$/);
-        expect(moved.status).toBe(303);
-        expect(moved.headers.get('location')).toBe(`/edit/${ownId}`);
+        expect(offered['$.data.org']).toMatchObject({ notBuilder: false, noOwnApps: false });
+        expect(listOf(offered, '$.data.ownApps')).toContainEqual({ id: ownId, name: 'diary' });
+        expect(made.status).toBe(200);
+        expect(await nextOf(made)).toMatch(/^\/edit\/[0-9a-f-]{36}$/);
+        expect(moved.status).toBe(200);
+        expect(await nextOf(moved)).toBe(`/edit/${ownId}`);
         expect(await (await magnetic.workspaces.get(bobId)).instanceViews.find(ownId)).toBeUndefined();
         expect((await (await page(`/edit/${ownId}`, bob)).status)).toBe(200);
         expect(bad.status).toBe(400);
-        expect(await bad.text()).toContain('Give the app a name that starts with a letter.');
+        expect(await messageOf(bad)).toContain('Give the app a name that starts with a letter.');
     });
 
     it("should list a builder's org apps on Your apps with the org's name, and let them open one to the whole org from Share", async () => {
         // Arrange
         const made = await post(`/settings/orgs/${orgId}`, bob, { do: 'makeApp', name: 'Team Board' });
-        const appId = (made.headers.get('location') ?? '').split('/').at(-1) as string;
+        const appId = (await nextOf(made)).split('/').at(-1) as string;
         const own = await fetch(`${magnetic.origin}/new`, { method: 'POST', headers: { Cookie: bob, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=sketches' });
         const ownId = ((await own.json()) as { id: string }).id;
         const share = async (id: string): Promise<{ org: { open: boolean } | null }> => (await (await page(`/edit/${id}/share`, bob)).json()) as { org: { open: boolean } | null };
@@ -202,16 +235,21 @@ describe('The org settings pages', () => {
 
     it("should show a builder the org without its admin parts, and refuse an admin's change with the reason", async () => {
         // Act
-        const bobPage = await (await page(`/settings/orgs/${orgId}`, bob)).text();
+        const bobHtml = await (await page(`/settings/orgs/${orgId}`, bob)).text();
+        const bobData = dataOf(bobHtml);
         const refused = await post(`/settings/orgs/${orgId}`, bob, { do: 'role', userId: aliceId, role: 'member' });
+        const refusedForm = await postForm(`/settings/orgs/${orgId}`, bob, { do: 'role', userId: aliceId, role: 'member' });
         const stranger = await page(`/settings/orgs/${randomUUID()}`, bob);
 
         // Assert
-        expect(bobPage).toContain('You are a builder here.');
-        expect(bobPage).not.toContain('Invite someone');
-        expect(bobPage).not.toContain('Audit log');
+        expect(startOf(bobHtml)).toBe('home');
+        expect(bobData['$.data.org']).toMatchObject({ under: 'You are a builder here.', notBuilder: false, noRoleForm: true });
+        expect(bobData['$.data.audit']).toBeUndefined();
+        expect(bobData['$.data.domains']).toBeUndefined();
         expect(refused.status).toBe(403);
-        expect(await refused.text()).toContain('Your role in the org does not allow this.');
+        expect(await messageOf(refused)).toBe('Your role in the org does not allow this.');
+        expect(refusedForm.status).toBe(403);
+        expect(dataOf(await refusedForm.text())['$.data.org']).toMatchObject({ error: 'Your role in the org does not allow this.', noError: false });
         expect(stranger.status).toBe(404);
     });
 
@@ -228,14 +266,15 @@ describe('The org settings pages', () => {
         // Act
         const socket = await openSocket(appId, bob);
         const closed = new Promise<number>((resolve) => (socket as WebSocket).once('close', (code) => resolve(code)));
-        const aliceSees = await (await page(`/settings/orgs/${orgId}`, alice)).text();
+        const aliceSees = await dataAt(`/settings/orgs/${orgId}`, alice);
         const ungrouped = await post(`/settings/orgs/${orgId}`, alice, { do: 'ungroup', groupId, userId: bobId });
 
         // Assert
-        expect(given.status).toBe(303);
+        expect(given.status).toBe(200);
+        expect(await nextOf(given)).toBe(`/settings/orgs/${orgId}?done=apps`);
         expect(typeof socket).not.toBe('number');
-        expect(aliceSees).toContain('Group: Warehouse');
-        expect(ungrouped.status).toBe(303);
+        expect(aliceSees['$.data.apps']?.[appId]).toMatchObject({ access: 'Group: Warehouse: Use', noManage: false });
+        expect(ungrouped.status).toBe(200);
         expect(await closed).toBe(1008);
         expect(await openSocket(appId, bob)).toBe(404);
     });
@@ -254,17 +293,18 @@ describe('The org settings pages', () => {
         );
 
         // Act
-        const orgHtml = await (await page(`/settings/orgs/${orgId}`, alice)).text();
+        const orgData = await dataAt(`/settings/orgs/${orgId}`, alice);
         const support = await page(`/settings/orgs/${orgId}/apps/${appId}/instances/${bobId}`, alice);
-        const supportHtml = await support.text();
+        const supportData = dataOf(await support.text());
         const byBob = await page(`/settings/orgs/${orgId}/apps/${appId}/instances/${bobId}`, bob);
 
         // Assert
-        expect(orgHtml).toContain('Every member may use it.');
-        expect(orgHtml).toContain(`/settings/orgs/${orgId}/apps/${appId}/instances/${bobId}`);
+        expect((orgData['$.data.apps']?.[appId] as { access: string }).access).toContain('Every member may use it.');
+        expect(orgData['$.data.apps']?.[appId]).toMatchObject({ openNext: 'false' });
+        expect(orgData['$.data.appUsers']?.[`${appId}-${bobId}`]).toMatchObject({ href: `/settings/orgs/${orgId}/apps/${appId}/instances/${bobId}`, noLink: false });
         expect(support.status).toBe(200);
-        expect(supportHtml).toContain('bob in expenses');
-        expect(supportHtml).toContain('&quot;claim&quot;');
+        expect(supportData['$.data.support']).toMatchObject({ title: 'bob in expenses', backHref: `/settings/orgs/${orgId}` });
+        expect(JSON.parse(supportData['$.data.support']?.['instance'] as string)).toMatchObject({ route: { screen: 'claim' } });
         expect(byBob.status).toBe(403);
         expect((await magnetic.orgs.auditLog(aliceId, orgId)).some((event) => event['action'] === 'instance.support_view')).toBe(true);
     });
@@ -275,37 +315,37 @@ describe('The org settings pages', () => {
         await magnetic.policies.set(aliceId, orgId, { requireSso: true });
 
         // Act
-        const ownerPage = await (await page(`/settings/orgs/${orgId}`, alice)).text();
-        const adminPage = await (await page(`/settings/orgs/${orgId}`, bob)).text();
-        const byAdmin = await post(`/settings/orgs/${orgId}`, bob, { do: 'policy', externalLinks: 'on', personalWorkspaces: 'on', agentModels: ['claude-haiku-5-5'], retentionDays: '90', monthlyBudget: '' });
+        const ownerHtml = await (await page(`/settings/orgs/${orgId}`, alice)).text();
+        const ownerPage = dataOf(ownerHtml);
+        const adminHtml = await (await page(`/settings/orgs/${orgId}`, bob)).text();
+        const adminPage = dataOf(adminHtml);
+        const byAdmin = await post(`/settings/orgs/${orgId}`, bob, { do: 'policy', externalLinks: 'true', personalWorkspaces: 'true', agentModels: 'claude-haiku-5-5', retentionDays: '90', monthlyBudget: '' });
         const domain = await post(`/settings/orgs/${orgId}`, alice, { do: 'addDomain', domain: 'acme.test' });
         const domainByAdmin = await post(`/settings/orgs/${orgId}`, bob, { do: 'addDomain', domain: 'other.test' });
         const notThere = await post(`/settings/orgs/${orgId}`, alice, { do: 'verifyDomain', domain: 'acme.test' });
-        const noKey = await post(`/settings/orgs/${orgId}`, alice, { do: 'sso', issuer: 'https://login.acme.test', clientId: 'magnetic', clientSecret: 'secret', enabled: 'on' });
-        const after = await (await page(`/settings/orgs/${orgId}`, alice)).text();
+        const noKey = await post(`/settings/orgs/${orgId}`, alice, { do: 'sso', issuer: 'https://login.acme.test', clientId: 'magnetic', clientSecret: 'secret', enabled: 'true' });
+        const after = await dataAt(`/settings/orgs/${orgId}`, alice);
 
         // Assert
-        expect(ownerPage).toContain('Policies');
-        expect(ownerPage).toContain('Delete the org');
-        expect(ownerPage).toContain('This server has no secret key');
-        expect(adminPage).toContain('Agent spend this month');
-        expect(adminPage).not.toContain('Delete the org');
-        expect(adminPage).toMatch(/name="requireSso" value="on" checked disabled/);
-        // On until an admin unticks it: the admin's form above left it unticked
-        expect(ownerPage).toMatch(/name="connections" value="on" checked>/);
-        expect(ownerPage).toContain('<a class="home" href="/"');
-        expect(ownerPage).toContain('<a href="#policies">Policies</a>');
-        expect(adminPage).not.toContain('href="#danger"');
-        // Each model's box posts the model's name
-        expect(ownerPage).toContain('name="agentModels" value="claude-haiku-5-5"');
-        expect(byAdmin.status).toBe(303);
-        expect(byAdmin.headers.get('location')).toBe(`/settings/orgs/${orgId}?done=policies#policies`);
+        expect(startOf(ownerHtml)).toBe('owner');
+        expect(startOf(adminHtml)).toBe('admin');
+        // This server has no secret key: no SSO to set up
+        expect(ownerPage['$.data.org']).toMatchObject({ noSso: true, hasSso: false, ownerSso: '1', requireSso: true });
+        expect(adminPage['$.data.org']).toMatchObject({ ownerSso: '', requireSso: true, spendLine: '$0.00 spent; no org budget.' });
+        expect(adminPage['$.data.spend']).toEqual({});
+        // On until an admin unticks it: the admin's change below leaves it off
+        expect(ownerPage['$.data.org']?.['connections']).toBe(true);
+        // Each model is a choice by its name
+        expect(listOf(ownerPage, '$.data.models')).toContainEqual({ id: 'claude-haiku-5-5', name: 'claude-haiku-5-5' });
+        expect(byAdmin.status).toBe(200);
+        expect(await nextOf(byAdmin)).toBe(`/settings/orgs/${orgId}?done=policies`);
         expect(await magnetic.policies.get(orgId)).toEqual({ personalWorkspaces: true, externalLinks: true, autoJoin: false, requireSso: true, grantsInOrg: false, connections: false, agentWeb: false, deviceTokens: true, agentModels: ['claude-haiku-5-5'], retentionDays: 90 });
-        expect(domain.status).toBe(303);
+        expect(domain.status).toBe(200);
         expect(domainByAdmin.status).toBe(403);
         expect(notThere.status).toBe(409);
         expect(noKey.status).toBe(409);
-        expect(after).toContain('_magnetic-challenge.acme.test');
+        expect(after['$.data.org']).toMatchObject({ agentModels: ['claude-haiku-5-5'], retentionDays: '90' });
+        expect(listOf(after, '$.data.domains')).toEqual([expect.objectContaining({ domain: 'acme.test', verified: false, record: expect.stringContaining('_magnetic-challenge.acme.test') as unknown })]);
         await magnetic.policies.set(aliceId, orgId, { requireSso: null, externalLinks: null, connections: null, agentWeb: null, agentModels: null, retentionDays: null });
         await magnetic.database.query("UPDATE org_member SET role = 'member' WHERE org_id = $1 AND user_id = $2", [orgId, bobId]);
     });
@@ -316,27 +356,26 @@ describe('The org settings pages', () => {
         const tooMany = Array.from({ length: 51 }, (_, index) => `site${String.fromCharCode(97 + (index % 26))}${index}.example.com`).join('\n');
 
         // Act
-        const saved = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', connections: 'on', agentWeb: 'on', agentWebDomains: 'Docs.Example.com\nwiki.example.org, docs.example.com', retentionDays: '', monthlyBudget: '' });
-        const shown = await (await page(`/settings/orgs/${orgId}`, alice)).text();
+        const saved = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'true', connections: 'true', agentWeb: 'true', agentWebDomains: 'Docs.Example.com\nwiki.example.org, docs.example.com', retentionDays: '', monthlyBudget: '' });
+        const shown = await dataAt(`/settings/orgs/${orgId}`, alice);
         const afterSave = await magnetic.policies.get(orgId);
-        const badHost = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', agentWeb: 'on', agentWebDomains: 'https://example.com/path', retentionDays: '', monthlyBudget: '' });
-        const ipHost = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', agentWeb: 'on', agentWebDomains: '10.0.0.1', retentionDays: '', monthlyBudget: '' });
-        const overCap = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', agentWeb: 'on', agentWebDomains: tooMany, retentionDays: '', monthlyBudget: '' });
-        const off = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', connections: 'on', agentWebDomains: '', retentionDays: '', monthlyBudget: '' });
+        const badHost = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'true', agentWeb: 'true', agentWebDomains: 'https://example.com/path', retentionDays: '', monthlyBudget: '' });
+        const ipHost = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'true', agentWeb: 'true', agentWebDomains: '10.0.0.1', retentionDays: '', monthlyBudget: '' });
+        const overCap = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'true', agentWeb: 'true', agentWebDomains: tooMany, retentionDays: '', monthlyBudget: '' });
+        const off = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'true', connections: 'true', agentWeb: 'false', agentWebDomains: '', retentionDays: '', monthlyBudget: '' });
         const afterOff = await magnetic.policies.get(orgId);
 
         // Assert
         expect(before.agentWeb).toBe(true);
         expect(before.agentWebDomains).toBeUndefined();
-        expect(saved.status).toBe(303);
+        expect(saved.status).toBe(200);
         expect(afterSave).toMatchObject({ agentWeb: true, agentWebDomains: ['docs.example.com', 'wiki.example.org'] });
-        expect(shown).toMatch(/name="agentWeb" value="on" checked>/);
-        expect(shown).toContain('docs.example.com\nwiki.example.org</textarea>');
+        expect(shown['$.data.org']).toMatchObject({ agentWeb: true, agentWebDomains: 'docs.example.com\nwiki.example.org' });
         expect(badHost.status).toBe(400);
-        expect(await badHost.text()).toContain('List 1 to 50 different host names');
+        expect(await messageOf(badHost)).toContain('List 1 to 50 different host names');
         expect(ipHost.status).toBe(400);
         expect(overCap.status).toBe(400);
-        expect(off.status).toBe(303);
+        expect(off.status).toBe(200);
         expect(afterOff.agentWeb).toBe(false);
         expect(afterOff.agentWebDomains).toBeUndefined();
         await magnetic.policies.set(aliceId, orgId, { agentWeb: null });
@@ -351,7 +390,7 @@ describe('The org settings pages', () => {
             );
 
         // Act
-        const idn = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'on', connections: 'on', agentWeb: 'on', agentWebDomains: 'пример.рф\nxn--80ak6aa92e.xn--p1ai', retentionDays: '', monthlyBudget: '' });
+        const idn = await post(`/settings/orgs/${orgId}`, alice, { do: 'policy', personalWorkspaces: 'true', connections: 'true', agentWeb: 'true', agentWebDomains: 'пример.рф\nxn--80ak6aa92e.xn--p1ai', retentionDays: '', monthlyBudget: '' });
         const afterIdn = await magnetic.policies.get(orgId);
         await write(['docs.example.com', 'Bad Entry!']);
         const partly = await magnetic.policies.get(orgId);
@@ -359,7 +398,7 @@ describe('The org settings pages', () => {
         const none = await magnetic.policies.get(orgId);
 
         // Assert
-        expect(idn.status).toBe(303);
+        expect(idn.status).toBe(200);
         expect(afterIdn.agentWebDomains).toEqual(['xn--e1afmkfd.xn--p1ai', 'xn--80ak6aa92e.xn--p1ai']);
         expect(partly).toMatchObject({ agentWeb: true, agentWebDomains: ['docs.example.com'] });
         expect(none.agentWeb).toBe(false);
@@ -372,8 +411,8 @@ describe('The org settings pages', () => {
         const left = await post(`/settings/orgs/${orgId}`, bob, { do: 'leave' });
 
         // Assert
-        expect(left.status).toBe(303);
-        expect(left.headers.get('location')).toBe('/settings/orgs');
+        expect(left.status).toBe(200);
+        expect(await nextOf(left)).toBe('/settings/orgs');
         expect(await magnetic.orgs.role(orgId, bobId)).toBeUndefined();
     });
 });

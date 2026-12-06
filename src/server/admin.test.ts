@@ -162,7 +162,7 @@ describe('The admin pages over HTTP', () => {
         expect(refused.status).toBe(400);
         expect(((await refused.json()) as { message: string }).message).toMatch(/^Not saved: .*whole number.*email address/);
         expect(after['$.data.admin']).toMatchObject({ notice: 'Saved: every page uses them now.', siteName: 'Acme Apps', siteContact: 'privacy@acme.example' });
-        expect(privacy).toContain('Acme Apps is run by Acme Ltd');
+        expect(privacy).toContain('"values":{"brand":"Acme Apps","operator":"Acme Ltd","email":"privacy@acme.example"}');
         expect(signInPage).toContain('<title>Sign in to Acme Apps</title>');
         expect(magnetic.settings.current).toMatchObject({ places: 2, topUps: [10, 25] });
         expect((await post('/admin/settings', bob, { siteName: 'Bob' })).status).toBe(404);

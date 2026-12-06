@@ -62,9 +62,13 @@ describe('Buying agent use after the allowance', () => {
         return new Response(JSON.stringify({ id: `cs_test_${asked.length}`, url: `https://checkout.stripe.com/c/pay/cs_test_${asked.length}` }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     };
 
-    const page = async (query = ''): Promise<string> => (await fetch(`${magnetic.origin}/settings/billing${query}`, { headers: { cookie: alice.cookie } })).text();
-    const buy = (amount: string): Promise<Response> =>
-        fetch(`${magnetic.origin}/settings/billing`, { method: 'POST', redirect: 'manual', headers: { cookie: alice.cookie, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ amount }).toString() });
+    /** What the Agent use app is given: its data by state path */
+    const page = async (query = ''): Promise<Record<string, Record<string, Record<string, unknown>>>> => {
+        const html = await (await fetch(`${magnetic.origin}/settings/billing${query}`, { headers: { cookie: alice.cookie } })).text();
+        return JSON.parse(/<script type="application\/json" id="page-app-data">(.*?)<\/script>/s.exec(html)?.[1] as string) as Record<string, Record<string, Record<string, unknown>>>;
+    };
+    const buy = (amount: string, site = 'same-origin'): Promise<Response> =>
+        fetch(`${magnetic.origin}/settings/billing/pay?amount=${amount}`, { redirect: 'manual', headers: { cookie: alice.cookie, 'Sec-Fetch-Site': site } });
     const deliver = (body: string, secret = WEBHOOK_SECRET): Promise<Response> =>
         fetch(`${magnetic.origin}/billing/stripe`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Stripe-Signature': signatureOf(body, secret) }, body });
 
@@ -93,15 +97,17 @@ describe('Buying agent use after the allowance', () => {
         await test.drop();
     });
 
-    it('should show the allowance and the amounts to add, and let the form go on to Stripe', async () => {
-        const answer = await fetch(`${magnetic.origin}/settings/billing`, { headers: { cookie: alice.cookie } });
-        const html = await answer.text();
-        expect(html).toContain('<dt>Included with your account</dt><dd>$5.00</dd>');
-        expect(html).toContain('<dt>Left</dt><dd><strong>$5.00</strong></dd>');
-        expect(html).toContain('>Add $10.00</button>');
-        expect(html).toContain('>Add $25.00</button>');
-        expect(html).toContain('No payments yet.');
-        expect(answer.headers.get('content-security-policy')).toContain("form-action 'self' https://checkout.stripe.com");
+    it('should show the allowance and the amounts to add, each leaving for its checkout page', async () => {
+        // Act
+        const data = await page();
+
+        // Assert
+        expect(data['$.data.billing']).toMatchObject({ included: '$5.00', left: '$5.00', limited: true, canAdd: true, notice: '', error: '' });
+        expect(Object.values(data['$.data.topUps'] ?? {})).toEqual([
+            { id: 'r0', label: 'Add $10.00', href: '/settings/billing/pay?amount=10' },
+            { id: 'r1', label: 'Add $25.00', href: '/settings/billing/pay?amount=25' }
+        ]);
+        expect(data['$.data.payments']).toEqual({});
     });
 
     it('should start a checkout for an amount on offer, with the person on it, and refuse any other amount', async () => {
@@ -118,8 +124,10 @@ describe('Buying agent use after the allowance', () => {
         expect(form.get('metadata[user_id]')).toBe(alice.id);
         expect(form.get('success_url')).toBe(`${magnetic.origin}/settings/billing?paid={CHECKOUT_SESSION_ID}`);
         const odd = await buy('7');
-        expect(odd.status).toBe(400);
-        expect(await odd.text()).toContain('Choose one of the amounts offered.');
+        expect(odd.headers.get('location')).toBe('/settings/billing?error=badAmount');
+        expect((await page('?error=badAmount'))['$.data.billing']?.['error']).toBe('Choose one of the amounts offered.');
+        // another site's link starts no checkout
+        expect((await buy('10', 'cross-site')).headers.get('location')).toBe('/settings/billing?error=badAmount');
         expect(asked).toHaveLength(1);
     });
 
@@ -127,7 +135,7 @@ describe('Buying agent use after the allowance', () => {
         // Arrange: alice spent her allowance, more than a day's limit too
         await magnetic.budgets.charge(alice.id, 5.5);
         expect(await magnetic.budgets.check(alice.id)).toBe('You have used your $5 of agent use. Add more under Agent use on Your apps. Everything else still works: your apps, editing by hand and sharing.');
-        expect(await page('?paid=cs_test_1')).toContain('Your payment is being confirmed');
+        expect((await page('?paid=cs_test_1'))['$.data.billing']).toMatchObject({ notice: expect.stringContaining('Your payment is being confirmed'), pending: '/settings/billing?paid=cs_test_1' });
 
         // Act
         const body = paidEvent('cs_test_1', alice.id, 1000);
@@ -137,10 +145,9 @@ describe('Buying agent use after the allowance', () => {
         // Assert: $10 added once; paid use is not held to the daily limit
         expect((await magnetic.budgets.spent(alice.id)).bought).toBe(10);
         expect(await magnetic.budgets.check(alice.id)).toBeUndefined();
-        const html = await page('?paid=cs_test_1');
-        expect(html).toContain('$10.00 of agent use is added. Thank you.');
-        expect(html).toContain('<dt>Left</dt><dd><strong>$9.50</strong></dd>');
-        expect(html).toMatch(/<td>Payment<\/td><td>\$10\.00<\/td>/);
+        const data = await page('?paid=cs_test_1');
+        expect(data['$.data.billing']).toMatchObject({ notice: '$10.00 of agent use is added. Thank you.', left: '$9.50', pending: '' });
+        expect(Object.values(data['$.data.payments'] ?? {})).toContainEqual(expect.objectContaining({ what: 'Payment', amount: '$10.00' }));
     });
 
     it('should add nothing for a forged event or one for no one', async () => {
@@ -156,7 +163,7 @@ describe('Buying agent use after the allowance', () => {
 
         // Assert: the refunded total, not the sum of the news
         expect((await magnetic.budgets.spent(alice.id)).bought).toBe(0);
-        expect(await page()).toMatch(/<td>Refund<\/td><td>−\$10\.00<\/td>/);
+        expect(Object.values((await page())['$.data.payments'] ?? {})).toContainEqual(expect.objectContaining({ what: 'Refund', amount: '−$10.00' }));
         expect(await magnetic.budgets.check(alice.id)).toContain('your $5 of agent use');
     });
 });

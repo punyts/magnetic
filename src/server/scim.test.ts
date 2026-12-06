@@ -120,8 +120,16 @@ describe('SCIM provisioning per org', () => {
     /** The close code of an open view socket, once it closes */
     const closeOf = (socket: WebSocket | number): Promise<number> => (typeof socket === 'number' ? Promise.resolve(socket) : new Promise((resolve) => socket.once('close', (code) => resolve(code))));
 
-    /** The token on the settings page just after it was made */
-    const tokenOf = (page: string): string | undefined => /role="status">[^<]*<br><code class="link">([A-Za-z0-9_-]{43})<\/code>/.exec(page)?.[1];
+    /** Posts a change to an org's settings page as its app does: flat JSON fields, answered with JSON */
+    const change = (org: string, cookie: string, fields: Record<string, string>): Promise<Response> =>
+        fetch(`${magnetic.origin}/settings/orgs/${org}`, { method: 'POST', redirect: 'manual', headers: { Cookie: cookie, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
+
+    /** The token in the answer to turning SCIM on or making a new token: shown only then */
+    const tokenOf = async (response: Response): Promise<string> => ((await response.json()) as { scimToken: string }).scimToken;
+
+    /** What an org's settings page is sent with: its data by state path */
+    const pageData = async (org: string, cookie: string): Promise<Record<string, Record<string, unknown>>> =>
+        JSON.parse(/<script type="application\/json" id="page-app-data">(.*?)<\/script>/s.exec(await (await get(`/settings/orgs/${org}`, cookie)).text())?.[1] as string) as Record<string, Record<string, unknown>>;
 
     const groupNames = async (userId: string): Promise<string[]> =>
         (await magnetic.database.query<{ name: string }>('SELECT g.name FROM org_group g JOIN org_group_member gm ON gm.group_id = g.id WHERE g.org_id = $1 AND gm.user_id = $2 ORDER BY g.name', [orgId, userId])).rows.map((row) => row.name);
@@ -162,13 +170,12 @@ describe('SCIM provisioning per org', () => {
         const plain = (await magnetic.orgs.create(aliceId, { name: 'Plain', slug: 'plain' })).id;
 
         // Act
-        const byAdmin = await form(`/settings/orgs/${orgId}`, bob, { do: 'scimOn' });
-        const noDomain = await form(`/settings/orgs/${plain}`, alice, { do: 'scimOn' });
-        const turnedOn = await form(`/settings/orgs/${orgId}`, alice, { do: 'scimOn' });
-        const page = await turnedOn.text();
-        token = tokenOf(page) as string;
-        const again = await (await get(`/settings/orgs/${orgId}`, alice)).text();
-        const adminPage = await (await get(`/settings/orgs/${orgId}`, bob)).text();
+        const byAdmin = await change(orgId, bob, { do: 'scimOn' });
+        const noDomain = await change(plain, alice, { do: 'scimOn' });
+        const turnedOn = await change(orgId, alice, { do: 'scimOn' });
+        token = await tokenOf(turnedOn);
+        const again = await pageData(orgId, alice);
+        const adminPage = await pageData(orgId, bob);
         const config = await scim('GET', '/ServiceProviderConfig');
         const types = (await (await scim('GET', '/ResourceTypes')).json()) as { totalResults: number };
         const schemas = (await (await scim('GET', '/Schemas')).json()) as { Resources: Array<{ id: string }> };
@@ -179,14 +186,13 @@ describe('SCIM provisioning per org', () => {
         // Assert
         expect(byAdmin.status).toBe(403);
         expect(noDomain.status).toBe(409);
-        expect(await noDomain.text()).toContain(SCIM_NEEDS_DOMAIN.slice(0, 30));
+        expect(((await noDomain.json()) as { message: string }).message).toBe(SCIM_NEEDS_DOMAIN);
         expect(turnedOn.status).toBe(200);
         expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-        expect(page).toContain(`/scim/v2/${orgId}`);
-        expect(again).not.toContain(token);
-        expect(again).toContain('Make a new token');
-        expect(adminPage).not.toContain('Make a new token');
-        expect(adminPage).toContain('only people the identity provider pushes join');
+        expect(again['$.data.org']).toMatchObject({ scimBaseUrl: `${magnetic.origin}/scim/v2/${orgId}`, noScim: false, scimIsOn: true, scimIsOff: false });
+        expect(JSON.stringify(again)).not.toContain(token);
+        // An admin sees that SCIM is on, but not its token or its switch
+        expect(adminPage['$.data.org']).toMatchObject({ noScim: false, scimIsOn: false, scimCounts: '' });
         expect(config.status).toBe(200);
         expect(config.headers.get('content-type')).toContain('application/scim+json');
         expect(((await config.json()) as { patch: { supported: boolean } }).patch.supported).toBe(true);
@@ -234,8 +240,8 @@ describe('SCIM provisioning per org', () => {
         const pushed = await scim('POST', '/Users', entraUser('kim@acme.test', 'Kim'));
         const members = (await (await json(`/orgs/${orgId}/members`, alice, 'GET')).json()) as { members: Array<{ userId: string; scim?: boolean }> };
         const removal = await json(`/orgs/${orgId}/members/${kim.userId}`, alice, 'DELETE');
-        const leaving = await form(`/settings/orgs/${orgId}`, kim.cookie, { do: 'leave' });
-        const page = await (await get(`/settings/orgs/${orgId}`, alice)).text();
+        const leaving = await change(orgId, kim.cookie, { do: 'leave' });
+        const page = await pageData(orgId, alice);
 
         // Assert
         expect(pushed.status).toBe(201);
@@ -244,7 +250,8 @@ describe('SCIM provisioning per org', () => {
         expect(removal.status).toBe(409);
         expect(((await removal.json()) as { message: string }).message).toBe(SCIM_MEMBER);
         expect(leaving.status).toBe(409);
-        expect(page).toContain('Managed by your identity provider');
+        expect(((await leaving.json()) as { message: string }).message).toBe(SCIM_MEMBER);
+        expect(page['$.data.members']?.[kim.userId]).toMatchObject({ noRemove: true, line: expect.stringContaining('Managed by your identity provider') as unknown });
     });
 
     it('should refuse an email outside the verified domains, a second user with the same email, and a filter it does not take', async () => {
@@ -311,7 +318,7 @@ describe('SCIM provisioning per org', () => {
         const olive = await signIn('olive@solo.test');
         const solo = (await magnetic.orgs.create(olive.userId, { name: 'Solo', slug: 'solo' })).id;
         await verify(olive.cookie, solo, 'solo.test');
-        const soloToken = tokenOf(await (await form(`/settings/orgs/${solo}`, olive.cookie, { do: 'scimOn' })).text()) as string;
+        const soloToken = await tokenOf(await change(solo, olive.cookie, { do: 'scimOn' }));
         const pushed = (await (await scim('POST', '/Users', oktaUser('olive@solo.test', 'Olive'), soloToken, solo)).json()) as { id: string };
 
         // Act
@@ -432,26 +439,27 @@ describe('SCIM provisioning per org', () => {
         // Arrange
         const held = (await (await scim('POST', '/Users', oktaUser('max@acme.test', 'Max'))).json()) as { id: string };
         await scim('POST', '/Groups', { schemas: [GROUP], displayName: 'Support', members: [{ value: held.id }] });
-        const newToken = tokenOf(await (await form(`/settings/orgs/${orgId}`, alice, { do: 'scimToken' })).text()) as string;
+        const newToken = await tokenOf(await change(orgId, alice, { do: 'scimToken' }));
         const oldToken = await scim('GET', '/Users');
         token = newToken;
         const kimId = (await magnetic.database.query<{ id: string }>("SELECT id FROM app_user WHERE email = 'kim@acme.test'")).rows[0]?.id as string;
 
         // Act
-        const off = await form(`/settings/orgs/${orgId}`, alice, { do: 'scimOff' });
+        const off = await change(orgId, alice, { do: 'scimOff' });
         const afterOff = await scim('GET', '/Users');
         const groups = await magnetic.orgs.groups(aliceId, orgId);
         const heldRows = (await magnetic.database.query('SELECT 1 FROM scim_user WHERE org_id = $1', [orgId])).rows.length;
-        const page = await (await get(`/settings/orgs/${orgId}`, alice)).text();
+        const page = await pageData(orgId, alice);
 
         // Assert
         expect(oldToken.status).toBe(401);
-        expect(off.status).toBe(303);
+        expect(off.status).toBe(200);
+        expect(((await off.json()) as { next: string }).next).toBe(`/settings/orgs/${orgId}?done=signin`);
         expect(afterOff.status).toBe(401);
         expect(heldRows).toBe(0);
         expect(groups.find((group) => group.name === 'Support')?.scim).toBeUndefined();
         expect(groups.find((group) => group.name === 'Field Ops')).toBeDefined();
         expect(await magnetic.orgs.role(orgId, kimId)).toBe('builder');
-        expect(page).toContain('Turn on SCIM');
+        expect(page['$.data.org']).toMatchObject({ noScim: true, scimIsOn: false, scimIsOff: true });
     });
 });

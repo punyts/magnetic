@@ -87,7 +87,7 @@ describe('The beta link', () => {
         expect((await get(`/beta/${code.slice(0, -1)}x`, 'bob')).status).toBe(404);
         expect((await post('/admin/beta', 'alice')).status).toBe(404);
         expect((await get(link)).headers.get('location')).toBe(`/signin?next=${encodeURIComponent(link)}`);
-        expect(await page(link, 'alice')).toContain('You run the beta org');
+        expect(await page(link, 'alice')).toContain('"$.data.beta":{"state":"runs"');
     });
 
     it('should take no place from someone the org invited, and leave the invite to accept for its role', async () => {
@@ -122,10 +122,10 @@ describe('The beta link', () => {
         const bobAgain = await page(link, 'bob');
 
         // Assert
-        expect(bobPage).toContain('You have $5.00 of agent use, on us.');
-        expect(bobAgain).toContain('You have $5.00 of agent use, on us.');
+        expect(bobPage).toContain('{"state":"in","values":{"amount":"$5.00"}}');
+        expect(bobAgain).toContain('{"state":"in","values":{"amount":"$5.00"}}');
         expect(await budgets.check(users['bob']?.id as string)).toBeUndefined();
-        expect(danPage).toContain('It has reached its 2 people. We’ll contact you when we run the next beta test.');
+        expect(danPage).toContain('{"state":"full","values":{"places":"2"}}');
         expect(await budgets.allowanceOf(users['dan']?.id as string)).toBe(0);
         expect(await budgets.check(users['dan']?.id as string)).toMatch(/^The beta has reached its 2 people, who each got \$5 of free agent use\. We’ll contact you when we run the next beta test\./);
         expect(await page('/admin', 'alice')).toContain('2 of 2 places taken');
@@ -201,7 +201,7 @@ describe('Signing up in the beta', () => {
         expect(await byEmail.text()).toContain('No organisation signs in here');
         expect(make.status).toBe(403);
         expect(await make.text()).toContain('Making an org is not open yet.');
-        expect(await (await get('/settings/orgs', bob.cookie)).text()).not.toContain('Make an org');
+        expect(await (await get('/settings/orgs', bob.cookie)).text()).toContain('"noMaking":true');
     });
 
     it('should leave people out of the beta org when they sign in, let the link put them in, and say on the sign-in page when it is full', async () => {

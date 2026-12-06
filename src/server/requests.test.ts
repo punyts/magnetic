@@ -49,14 +49,23 @@ describe('Requests of people using your apps (docs/design/statenet-requests.md, 
         return (response.headers.get('set-cookie') ?? '').split(';')[0] as string;
     };
     const idOf = async (cookie: string): Promise<string> => (await magnetic.sessions.find(cookie.split('=')[1]))?.userId as string;
+    /**
+     * A page, or a change as the page's request effect sends it (JSON), followed to the page its answer names; the page's
+     * app data is in its HTML as JSON
+     */
     const page = async (path: string, cookie: string, form?: Record<string, string>): Promise<{ status: number; html: string }> => {
+        if (form === undefined) {
+            const response = await fetch(`${magnetic.origin}${path}`, { redirect: 'manual', headers: { Cookie: cookie, Origin: magnetic.origin } });
+            return { status: response.status, html: await response.text() };
+        }
         const response = await fetch(`${magnetic.origin}${path}`, {
-            method: form === undefined ? 'GET' : 'POST',
+            method: 'POST',
             redirect: 'manual',
-            headers: { Cookie: cookie, Origin: magnetic.origin, ...(form !== undefined && { 'Content-Type': 'application/x-www-form-urlencoded' }) },
-            ...(form !== undefined && { body: new URLSearchParams(form).toString() })
+            headers: { Cookie: cookie, Origin: magnetic.origin, Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify(form)
         });
-        return { status: response.status, html: await response.text() };
+        const answer = (await response.json()) as { next?: string; message?: string };
+        return answer.next === undefined ? { status: response.status, html: answer.message ?? '' } : page(answer.next, cookie);
     };
     const address = (): string => `${magnetic.owners.of(aliceId)}/data/menu`;
 
@@ -116,7 +125,7 @@ describe('Requests of people using your apps (docs/design/statenet-requests.md, 
         // Assert
         expect(saved.status).toBe(200);
         expect(saved.html).toContain('Saved for menu');
-        expect(saved.html).toMatch(/value="request" checked/);
+        expect(saved.html).toContain('"rights":"request"');
         expect(readGrant(before.grant as string)?.rights).toEqual(['read', 'write']);
         const claims = readGrant(after.grant as string);
         expect(claims?.rights).toEqual(['read', 'request']);
@@ -136,11 +145,11 @@ describe('Requests of people using your apps (docs/design/statenet-requests.md, 
         const decided = await page(href, alice, { do: 'approve', note: '' });
 
         // Assert
-        expect(list).toContain('<code>menu</code>');
+        expect(list).toContain('"dataset":"menu"');
         expect(list).toMatch(/bob/i);
         expect(detail.status).toBe(200);
         expect(detail.html).toContain('The record tea');
-        expect(detail.html).toContain('<td><code>price</code></td><td><code>3</code></td><td><code>4</code></td>');
+        expect(detail.html).toContain('"name":"price","now":"3","asked":"4"');
         expect(decided.html).toContain('The change to menu is saved.');
         expect((await magnetic.namespaceAt(address()))?.get('$.data.records.tea')).toEqual({ name: 'Tea', price: 4 });
         // pending_request is written by the save that follows the decision's answer

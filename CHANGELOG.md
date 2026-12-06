@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The route tests read the pages' app data.** `orgSettings.test.ts`, `scim.test.ts`, `billing.test.ts`,
+  `requests.test.ts`, `sharedData.test.ts`, `beta.test.ts` and `admin.test.ts` check the `page-app-data` each
+  page is sent with and post changes as JSON, as the pages' apps do, following `next`.
 - **`magnetic seed-embeddings`, and `migrate` loads the seeds' vectors.** The command embeds the installed seeds with
   the configured model and writes `statenet/seed/<owner>.embeddings.json`; `migrate` loads the files of its model, so
   a server after a reset copies the library seed's 2,523 vectors instead of embedding them. Covered by
