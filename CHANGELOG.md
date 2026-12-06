@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Test the error page.** `sitePages.test.ts` opens an address that leads nowhere as a German browser (`magnetic-error`,
+  status 404) and as a request (JSON).
 - **The route tests read the pages' app data.** `orgSettings.test.ts`, `scim.test.ts`, `billing.test.ts`,
   `requests.test.ts`, `sharedData.test.ts`, `beta.test.ts` and `admin.test.ts` check the `page-app-data` each
   page is sent with and post changes as JSON, as the pages' apps do, following `next`.

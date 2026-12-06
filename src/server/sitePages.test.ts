@@ -218,6 +218,24 @@ describe("Magnetic's own pages, edited", () => {
         expect(made.id).not.toBe(EDITOR_APP);
     });
 
+    it('should show an address that leads nowhere as the error page in the person\'s language, and as JSON to a request', async () => {
+        // Arrange
+        const address = `${magnetic.origin}/no/such/page`;
+
+        // Act
+        const page = await fetch(address, { headers: { Cookie: bob, Accept: 'text/html,*/*;q=0.8', 'Accept-Language': 'de' } });
+        const html = await page.text();
+        const data = JSON.parse(/<script type="application\/json" id="page-app-data">(.*?)<\/script>/s.exec(html)?.[1] as string) as Record<string, unknown>;
+        const asked = await fetch(address, { headers: { Cookie: bob } });
+
+        // Assert
+        expect(page.status).toBe(404);
+        expect(html).toContain('<title>Diese Seite gibt es nicht · Magnetic</title>');
+        expect(data['$.data.error']).toEqual({ notNotFound: false, notRefused: true, notFailed: true, again: '/no/such/page' });
+        expect(asked.status).toBe(404);
+        expect(await asked.json()).toMatchObject({ error: 'not_found' });
+    });
+
     it('should show the orgs level as a board of the own space, with no level out', async () => {
         // Act
         const data = await block('/orgs', 'page-app-data', bob);
