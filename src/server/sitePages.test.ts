@@ -236,6 +236,24 @@ describe("Magnetic's own pages, edited", () => {
         expect(await asked.json()).toMatchObject({ error: 'not_found' });
     });
 
+    it("should name where Ctrl+Shift+- opens a page in the editor: Your apps the person's own copy, Magnetic's other pages their draft for an admin only", async () => {
+        // Arrange
+        const editOf = async (path: string, cookie: string): Promise<string | undefined> =>
+            /<body [^>]*data-edit="([^"]*)"/.exec(await (await fetch(`${magnetic.origin}${path}`, { redirect: 'manual', headers: { Cookie: cookie, Accept: 'text/html' } })).text())?.[1];
+
+        // Act
+        const home = await editOf('/', bob);
+        const adminError = await editOf('/no/such/page', admin);
+        const bobError = await editOf('/no/such/page', bob);
+        const opened = await effect('/admin/pages/magnetic-error/edit', {}, admin);
+
+        // Assert
+        expect(home).toBe('/home');
+        expect(adminError).toBe('/admin/pages/magnetic-error/edit');
+        expect(bobError).toBeUndefined();
+        expect(((await opened.json()) as { next: string }).next).toMatch(/^\/edit\/[0-9a-f-]+$/);
+    });
+
     it('should show the orgs level as a board of the own space, with no level out', async () => {
         // Act
         const data = await block('/orgs', 'page-app-data', bob);

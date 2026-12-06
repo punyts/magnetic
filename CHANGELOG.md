@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **A test for the editor chord on Magnetic's pages.** `sitePages.test.ts` checks Your apps names the person's copy,
+  the error page names its draft to an admin and nothing to anyone else, and the draft opens.
 - **Tests for translated emails and the board's own state.** `mail.test.ts` checks an invite in German and a sign-in
   link in French and the language each mail is given; `ScreensPage.test.ts` checks the board's state is on its nodes.
 - **Test the error page.** `sitePages.test.ts` opens an address that leads nowhere as a German browser (`magnetic-error`,
