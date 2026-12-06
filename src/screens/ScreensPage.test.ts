@@ -34,7 +34,7 @@ describe('The screens board page', () => {
         await test.drop();
     });
 
-    it('should serve a signed-in person the canvas around the board of screens, in every language, with the node ids the page script hears', async () => {
+    it('should serve a signed-in person the canvas around the board of screens, in every language, with the node ids the page script hears and its state on its nodes', async () => {
         // Act
         const anonymous = await fetch(`${magnetic.origin}/assets/screens.json`);
         const served = await fetch(`${magnetic.origin}/assets/screens.json`, { headers: { Cookie: alice } });
@@ -46,10 +46,11 @@ describe('The screens board page', () => {
         const home = body.document.screens.home;
         expect(Object.keys(home.locales ?? {}).sort()).toEqual(['de', 'es', 'fr']);
         const canvas = home.root.children?.[SCREENS_KEYS.canvas] as Node;
-        expect(canvas).toMatchObject({ component: 'viewport', '<-zoom': '$.data.screens.view.zoom', '<-inset': '$.data.screens.inset' });
+        expect(canvas).toMatchObject({ component: 'viewport', x: 0, y: 0, zoom: 1, inset: { top: 0, right: 0, bottom: 0, left: 0 }, hand: false });
+        expect(JSON.stringify(body.document)).not.toContain('$.data.screens');
         expect(canvas).toMatchObject({ '@id': 'canvas' });
         const board = canvas.content as Node;
-        expect(board).toMatchObject({ component: 'board', key: 'id', columnField: 'column', orderField: 'row', bare: true, '<-records': '$.data.screens.tiles', '<-movable': '$.data.screens.names' });
+        expect(board).toMatchObject({ component: 'board', key: 'id', columnField: 'column', orderField: 'row', bare: true, records: [], movable: false });
         expect(board).toMatchObject({ '@id': 'board' });
         const card = (board.card as Node).children?.['tile'] as Node;
         expect(card.children?.['app']).toMatchObject({ component: 'embeddedApp', '<-live': '$row.live', '<-active': '$row.active', '<-appScreen': '$row.id' });

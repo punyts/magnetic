@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Tests for translated emails and the board's own state.** `mail.test.ts` checks an invite in German and a sign-in
+  link in French and the language each mail is given; `ScreensPage.test.ts` checks the board's state is on its nodes.
 - **Test the error page.** `sitePages.test.ts` opens an address that leads nowhere as a German browser (`magnetic-error`,
   status 404) and as a request (JSON).
 - **The route tests read the pages' app data.** `orgSettings.test.ts`, `scim.test.ts`, `billing.test.ts`,

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PreviewBrowser } from '@punyts/statenet/stateui';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { edgeTestDatabase } from '../testing/testDb.js';
-import { inviteMessage, memoryMailer } from '@punyts/statenet/edge';
+import { inviteMessage, memoryMailer, signInMessage } from '@punyts/statenet/edge';
 import type { InviteMail, Mailer } from '@punyts/statenet/edge';
 import { startPgEdge } from '../backend.js';
 import type { RunningPgEdge } from '../backend.js';
@@ -26,16 +26,30 @@ const noBrowser: PreviewBrowser = {
 describe('Invite emails', () => {
     it('should say who invited whom to what, with the link and when it ends, and escape what people typed in the HTML', () => {
         // Act
-        const message = inviteMessage({ to: 'ada@example.com', orgName: 'Acme <Labs>', inviterName: 'Ana "A" Ng', role: 'a builder', link: 'https://magnetic.example/invites/abc', expiresAt: '2026-11-23T10:00:00.000Z' }, 'Magnetic');
+        const message = inviteMessage({ to: 'ada@example.com', orgName: 'Acme <Labs>', inviterName: 'Ana "A" Ng', role: 'builder', link: 'https://magnetic.example/invites/abc', expiresAt: '2026-11-23T10:00:00.000Z', language: 'en' }, 'Magnetic');
 
         // Assert
         expect(message.subject).toBe('Ana "A" Ng invited you to Acme <Labs> on Magnetic');
         expect(message.text).toContain('as a builder');
-        expect(message.text).toContain('Join: https://magnetic.example/invites/abc');
-        expect(message.text).toContain('until Mon, 23 Nov 2026');
+        expect(message.text).toContain('Join Acme <Labs>: https://magnetic.example/invites/abc');
+        expect(message.text).toContain('until November 23, 2026');
         expect(message.html).toContain('Acme &#60;Labs&#62;');
         expect(message.html).not.toContain('<Labs>');
         expect(message.html).toContain('href="https://magnetic.example/invites/abc"');
+    });
+
+    it('should write an invite and a sign-in link in the language it is given', () => {
+        // Act
+        const invite = inviteMessage({ to: 'ada@example.com', orgName: 'Acme', inviterName: 'Ana', role: 'member', link: 'https://magnetic.example/invites/abc', expiresAt: '2026-11-23T10:00:00.000Z', language: 'de' }, 'Magnetic');
+        const signIn = signInMessage({ to: 'ada@example.com', link: 'https://magnetic.example/signin/link/abc', minutes: 10, language: 'fr' }, 'Magnetic');
+
+        // Assert
+        expect(invite.subject).toBe('Ana hat dich zu Acme auf Magnetic eingeladen');
+        expect(invite.text).toContain('als Mitglied beizutreten');
+        expect(invite.text).toContain('bis 23. November 2026');
+        expect(invite.html).toContain('<strong>Acme</strong>');
+        expect(signIn.subject).toBe('Se connecter à Magnetic');
+        expect(signIn.text).toContain('pendant 10 minutes');
     });
 });
 
@@ -84,7 +98,7 @@ describe('Invites emailed by the server', () => {
 
         // Assert
         expect(mailed.mailed).toBe(true);
-        expect(mailer.sent).toEqual([{ to: 'ada@example.com', orgName: 'Acme', inviterName: 'alice', role: 'a builder', link: mailed.link, expiresAt: expect.any(String) }]);
+        expect(mailer.sent).toEqual([{ to: 'ada@example.com', orgName: 'Acme', inviterName: 'alice', role: 'builder', link: mailed.link, expiresAt: expect.any(String), language: 'en' }]);
         expect(unmailed.status).toBe(201);
         expect(unmailedBody).toMatchObject({ mailed: false, link: expect.stringContaining('/invites/') });
         expect(mailer.sent).toHaveLength(1);
@@ -115,7 +129,7 @@ describe('Invites emailed by the server', () => {
         expect(unknownPage).toContain('If an account uses nobody@example.com, we sent it a link to sign in.');
         expect(invalid.status).toBe(400);
         expect(link).toMatch(/\/signin\/link\/[A-Za-z0-9_-]{43}$/);
-        expect(mailer.signInSent[0]).toMatchObject({ to: 'alice@example.com', minutes: expect.any(Number) });
+        expect(mailer.signInSent[0]).toMatchObject({ to: 'alice@example.com', minutes: expect.any(Number), language: 'en' });
         expect(confirm.status).toBe(200);
         expect(used.status).toBe(303);
         expect((await magnetic.sessions.find(session.split('=')[1] as string))?.userId).toBe(aliceId);
@@ -159,8 +173,8 @@ describe("The server's own orgs", () => {
         expect(acmePolicy).toMatchObject({ personalWorkspaces: false, monthlyBudget: 50 });
         expect(betaPolicy).toMatchObject({ personalWorkspaces: false, monthlyBudget: 500 });
         expect(mailer.sent.map((mail) => [mail.to, mail.orgName, mail.inviterName, mail.role])).toEqual([
-            ['owner@example.com', 'acme', 'Magnetic', 'an owner'],
-            ['owner@example.com', 'Magnetic beta', 'Magnetic', 'an owner']
+            ['owner@example.com', 'acme', 'Magnetic', 'owner'],
+            ['owner@example.com', 'Magnetic beta', 'Magnetic', 'owner']
         ]);
         expect(mailer.sent[0]?.link).toMatch(/\/invites\/[A-Za-z0-9_-]{43}$/);
         expect((await test.db.query('SELECT created_by FROM org_invite')).rows).toEqual([{ created_by: null }, { created_by: null }]);
