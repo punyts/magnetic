@@ -164,6 +164,7 @@
               },
               "datasets": {
                 "component": "table",
+                "stackBelow": "sm",
                 "<-items": "$.data.datasets",
                 "columns": {
                   "name": {
@@ -379,6 +380,7 @@
               },
               "shared": {
                 "component": "table",
+                "stackBelow": "sm",
                 "hidden": true,
                 "<-items": "$.data.theirs",
                 "columns": {

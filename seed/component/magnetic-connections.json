@@ -154,6 +154,7 @@
               },
               "connections": {
                 "component": "table",
+                "stackBelow": "sm",
                 "<-items": "$.data.connections",
                 "columns": {
                   "name": {
@@ -252,6 +253,7 @@
                   },
                   "endpoints": {
                     "component": "table",
+                    "stackBelow": "sm",
                     "<-items": "$.data.endpoints",
                     "_empty": "No endpoints yet: an app can call only the endpoints named here.",
                     "columns": {

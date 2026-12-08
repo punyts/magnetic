@@ -192,6 +192,7 @@ function screen() {
                                 },
                                 table: {
                                     component: 'table',
+                                    stackBelow: 'sm',
                                     '<-items': '$.data.people',
                                     striped: true,
                                     columns: {

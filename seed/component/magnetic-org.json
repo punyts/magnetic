@@ -2458,6 +2458,7 @@
                       },
                       "table": {
                         "component": "table",
+                        "stackBelow": "sm",
                         "<-items": "$.data.spend",
                         "striped": true,
                         "columns": {
@@ -2503,6 +2504,7 @@
                       },
                       "table": {
                         "component": "table",
+                        "stackBelow": "sm",
                         "<-items": "$.data.audit",
                         "striped": true,
                         "columns": {
@@ -5157,6 +5159,7 @@
                       },
                       "table": {
                         "component": "table",
+                        "stackBelow": "sm",
                         "<-items": "$.data.spend",
                         "striped": true,
                         "columns": {
@@ -5202,6 +5205,7 @@
                       },
                       "table": {
                         "component": "table",
+                        "stackBelow": "sm",
                         "<-items": "$.data.audit",
                         "striped": true,
                         "columns": {

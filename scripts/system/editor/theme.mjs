@@ -252,6 +252,7 @@ export const THEME = pageSpec({
                     },
                     tokens: {
                         component: 'table',
+                        stackBelow: 'sm',
                         _empty: t['views.noTheme'],
                         placement: { height: '480px' },
                         'own:hidden': `${T}.noTheme`,

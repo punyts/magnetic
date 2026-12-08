@@ -158,6 +158,7 @@ function opened() {
             endpointsTitle: { component: 'text', textRole: 'heading', element: 'h3', _text: t('endpoints') },
             endpoints: {
                 component: 'table',
+                stackBelow: 'sm',
                 '<-items': '$.data.endpoints',
                 _empty: t('noEndpoints'),
                 columns: {
@@ -228,6 +229,7 @@ function screen() {
         none: { component: 'text', muted: true, hidden: true, '<-_text': `${C}.noneLine` },
         connections: {
             component: 'table',
+            stackBelow: 'sm',
             '<-items': '$.data.connections',
             columns: {
                 name: { _title: t('column.name'), field: 'name' },

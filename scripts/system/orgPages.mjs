@@ -397,6 +397,7 @@ const spendTab = () =>
         total: { component: 'text', '<-_text': `${O}.spendLine` },
         table: {
             component: 'table',
+            stackBelow: 'sm',
             '<-items': '$.data.spend',
             striped: true,
             columns: { person: { _title: o('orgs.person'), field: 'person' }, app: { _title: o('orgs.app'), field: 'app' }, dollars: { _title: o('orgs.dollars'), field: 'dollars', align: 'end' }, requests: { _title: o('orgs.requests'), field: 'requests', align: 'end', hideBelow: 'md' } }
@@ -408,6 +409,7 @@ const auditTab = () =>
         about: line(o('orgs.auditText')),
         table: {
             component: 'table',
+            stackBelow: 'sm',
             '<-items': '$.data.audit',
             striped: true,
             columns: { when: { _title: o('orgs.when'), field: 'when', width: '160px' }, who: { _title: o('orgs.who'), field: 'who' }, what: { _title: o('orgs.what'), field: 'what' }, detail: { _title: o('orgs.detail'), field: 'detail', hideBelow: 'md' } }

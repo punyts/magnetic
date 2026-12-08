@@ -41,6 +41,7 @@ function screen() {
         ...saidAlerts(R),
         list: {
             component: 'table',
+            stackBelow: 'sm',
             '<-items': '$.data.requestList',
             _empty: t('none'),
             columns: {
@@ -62,6 +63,7 @@ function screen() {
                 heading: { component: 'text', textRole: 'label', '<-_text': `${R}.heading` },
                 changes: {
                     component: 'table',
+                    stackBelow: 'sm',
                     '<-items': '$.data.changes',
                     columns: {
                         name: { _title: t('field'), field: 'name' },

@@ -76,6 +76,7 @@ function screen() {
         history: { component: 'text', textRole: 'heading', element: 'h2', _text: t('history') },
         payments: {
             component: 'table',
+            stackBelow: 'sm',
             '<-items': '$.data.payments',
             _empty: t('none'),
             columns: {

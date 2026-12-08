@@ -509,6 +509,7 @@
           },
           "tokens": {
             "component": "table",
+            "stackBelow": "sm",
             "_empty": "This app has no theme yet. Make one with New theme.",
             "placement": {
               "height": "480px"

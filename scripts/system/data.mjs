@@ -56,6 +56,7 @@ function screen() {
         none: { component: 'text', muted: true, hidden: true, '<-_text': `${D}.noneLine` },
         datasets: {
             component: 'table',
+            stackBelow: 'sm',
             '<-items': '$.data.datasets',
             columns: {
                 name: { _title: t('column.dataset'), field: 'name' },
@@ -127,6 +128,7 @@ function screen() {
         theirsIntro: { component: 'text', muted: true, hidden: true, _text: t('theirsIntro') },
         shared: {
             component: 'table',
+            stackBelow: 'sm',
             hidden: true,
             '<-items': '$.data.theirs',
             columns: {

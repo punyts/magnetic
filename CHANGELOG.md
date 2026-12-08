@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **Page tables stack into cards on a phone.** The tables of the admin, billing, connections, data, org, requests and
+  Theme pages set `stackBelow` `sm`, so below 480 px of layout their rows are cards of label and value lines. The two
+  inspector tables in the editor side panel keep their columns: that panel is narrower than 480 px on any screen. Test:
+  `npm test` (the seed is the build of its sources).
 - **The Theme page picks facets.** A row of six pickers (colors, type, spacing, shape, shadows, motion) names the
   theme's facet of each kind; the theme org's facets are left out of the presets. Test: `test/systemSeed.test.ts`.
 - **The home avatar sets corners.** `corners: "rounded"` replaces avatar's removed `shape: "square"`. Test:
