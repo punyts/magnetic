@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Not an npm workspace.** The workspace's setup no longer clones magnetic (`npm run clone:magnetic` does), and it
+  has no dependencies: its build and test use the workspace's root `node_modules`. Test: `test/systemSeed.test.ts`.
 - **Magnetic as StateUI only.** The server moved to `punyts/statenet-server` with this repo's history, and this
   package now holds Magnetic's system seed: `seed/` (was statenet's `seed/1`), `seed.embeddings.json`, the build that
   makes it (`scripts/buildSystemSeed.mjs`, `scripts/system/`, `npm run system:build`; was stateui-mcp's) and `brand/`.

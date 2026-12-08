@@ -2,7 +2,9 @@
 
 Magnetic, the AI app builder, as StateUI documents: its system seed (owner 1) and the build that makes it. This folder
 is its own git repo (`punyts/magnetic`) inside the punyts workspace; read `../CLAUDE.md` first. It holds no server
-code: statenet-server (`../statenet-server`) serves it with `--product ../magnetic`. Design:
+code: statenet-server (`../statenet-server`) serves it with `--product ../magnetic`. It is not an npm workspace and has no
+dependencies: `npm run clone:magnetic` in the workspace clones it, and its build and test use the workspace's root
+`node_modules` (`npm test --prefix magnetic` from the root). Design:
 `../docs/design/statenet-server.md`, `magnetic-pages-stateui.md`, `statenet-seed.md` (stage 4).
 
 ## What is here

@@ -27,11 +27,5 @@
         "app-builder"
     ],
     "author": "",
-    "license": "MIT",
-    "devDependencies": {
-        "@punyts/stateui-app": "^0.1.0",
-        "@punyts/stateui-mcp": "^0.1.0",
-        "@punyts/statenet": "^0.1.0",
-        "vitest": "^4.1.10"
-    }
+    "license": "MIT"
 }
