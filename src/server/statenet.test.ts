@@ -2,7 +2,7 @@ import { testWire } from '../testing/syncWire.js';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import type { PreviewBrowser } from '@punyts/statenet/stateui';
-import type { UiPart } from '@punyts/statenet/stateui';
+import type { UiPart, UiToolDefinition } from '@punyts/statenet/stateui';
 import { assertMigrated } from '@punyts/statenet-pg';
 import type { TestDatabase } from '@punyts/statenet-pg/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -41,6 +41,13 @@ const noBrowser: PreviewBrowser = {
     closePage: async () => undefined,
     close: async () => undefined
 };
+
+/** Runs a tool and gives its answer, or throws with the refusal */
+async function tool(tools: readonly UiToolDefinition[], name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const outcome = await tools.find((candidate) => candidate.name === name)?.run(args as never);
+    if (outcome === undefined || outcome.isError) throw new Error(`${name}: ${JSON.stringify(outcome?.body)}`);
+    return outcome.body as Record<string, unknown>;
+}
 
 type Frame = { type: string; [key: string]: unknown };
 
@@ -298,6 +305,27 @@ describe('several Magnetic servers on one database', () => {
         expect(await direct).toMatch(/permission denied/);
         expect((await test.db.query('SELECT workspace_id::text AS w FROM statenet_namespace WHERE address = $1', [address])).rows).toEqual([{ w: aliceId }]);
     });
+
+    it("should hand a dataset over after a model change reloaded it at a server that did not hold it, with a view open there", async () => {
+        // Arrange: an app over a dataset, built with tools at server one and watched from server two
+        const services = await one.workspaces.get(aliceId);
+        const atOne = one.toolsOf(services);
+        await tool(atOne, 'ui_model_write', { model: 'habit', operations: [{ op: 'set', field: 'name', type: 'string' }, { op: 'set', field: 'done', type: 'boolean', default: false }] });
+        await tool(atOne, 'ui_data_write', { dataset: 'habits', model: 'habit', operations: [{ op: 'set', path: 'h1', value: { name: 'Water', done: true } }, { op: 'set', path: 'h2', value: { name: 'Walk' } }] });
+        await tool(atOne, 'ui_app_create', { name: 'habits-app', data: { habits: { dataset: 'habits' } }, home: { component: 'panel', children: { kept: { component: 'stat', _label: 'Kept', value: 0 } } } });
+        await tool(atOne, 'ui_preview', { app: 'habits-app' });
+        const view = await viewAt(two, (await services.parts.findByName('apps', 'habits-app')) as UiPart<'apps'>);
+        await tool(atOne, 'ui_model_write', { model: 'habit', expectedRevision: 1, operations: [{ op: 'set', field: 'short', type: 'string' }] });
+
+        // Act: a write at each server, so the dataset moves to two and back
+        const atTwo = await tool(two.toolsOf(await two.workspaces.get(aliceId)), 'ui_data_write', { dataset: 'habits', operations: [{ op: 'set', path: 'h2.short', value: 'Walk' }] });
+        const atOneAgain = await tool(atOne, 'ui_data_write', { dataset: 'habits', operations: [{ op: 'set', path: 'h1.short', value: 'Water' }] });
+
+        // Assert
+        expect(atTwo).toMatchObject({ dataset: 'habits' });
+        expect(atOneAgain).toMatchObject({ dataset: 'habits' });
+        view.ws.close();
+    }, 60_000);
 
     it('should let another server take over the instances of a server that stops, at once', async () => {
         // Arrange

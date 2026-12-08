@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **A test for a dataset after a model change on two servers.** `statenet.test.ts` builds an app over a dataset with
+  tools at server one, opens a view at server two, changes the model and writes the dataset at each server; before
+  statenet's `DatasetModels.prime` fix the write at server two never finished.
 - **A test for the editor chord on Magnetic's pages.** `sitePages.test.ts` checks Your apps names the person's copy,
   the error page names its draft to an admin and nothing to anyone else, and the draft opens.
 - **Tests for translated emails and the board's own state.** `mail.test.ts` checks an invite in German and a sign-in
