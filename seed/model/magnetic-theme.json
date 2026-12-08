@@ -70,6 +70,58 @@
     "refusal": {
       "type": "string",
       "default": ""
+    },
+    "facetsLocked": {
+      "type": "boolean",
+      "default": false
+    },
+    "paletteFacets": {
+      "type": "object",
+      "default": {}
+    },
+    "paletteFacet": {
+      "type": "string",
+      "default": "-"
+    },
+    "typographyFacets": {
+      "type": "object",
+      "default": {}
+    },
+    "typographyFacet": {
+      "type": "string",
+      "default": "-"
+    },
+    "spacingFacets": {
+      "type": "object",
+      "default": {}
+    },
+    "spacingFacet": {
+      "type": "string",
+      "default": "-"
+    },
+    "shapeFacets": {
+      "type": "object",
+      "default": {}
+    },
+    "shapeFacet": {
+      "type": "string",
+      "default": "-"
+    },
+    "elevationFacets": {
+      "type": "object",
+      "default": {}
+    },
+    "elevationFacet": {
+      "type": "string",
+      "default": "-"
+    },
+    "motionFacets": {
+      "type": "object",
+      "default": {}
+    },
+    "motionFacet": {
+      "type": "string",
+      "default": "-"
     }
   }
 }

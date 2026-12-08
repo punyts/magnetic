@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **The Theme page picks facets.** A row of six pickers (colors, type, spacing, shape, shadows, motion) names the
+  theme's facet of each kind; the theme org's facets are left out of the presets. Test: `test/systemSeed.test.ts`.
 - **The home avatar sets corners.** `corners: "rounded"` replaces avatar's removed `shape: "square"`. Test:
   `test/systemSeed.test.ts`.
 - **Not an npm workspace.** The workspace's setup no longer clones magnetic (`npm run clone:magnetic` does), and it

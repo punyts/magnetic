@@ -249,6 +249,79 @@
             },
             "@id": "sharedPart"
           },
+          "facets": {
+            "component": "panel",
+            "padding": "none",
+            "hidden": false,
+            "layout": {
+              "type": "row",
+              "gap": "sm",
+              "wrap": true
+            },
+            "children": {
+              "paletteFacet": {
+                "component": "selectField",
+                "_label": "Colors",
+                "width": "18ch",
+                "size": "sm",
+                "<-options": "$.data.theme.paletteFacets",
+                "<-value": "$.data.theme.paletteFacet",
+                "<-disabled": "$.data.theme.facetsLocked",
+                "@id": "paletteFacet"
+              },
+              "typographyFacet": {
+                "component": "selectField",
+                "_label": "Type",
+                "width": "18ch",
+                "size": "sm",
+                "<-options": "$.data.theme.typographyFacets",
+                "<-value": "$.data.theme.typographyFacet",
+                "<-disabled": "$.data.theme.facetsLocked",
+                "@id": "typographyFacet"
+              },
+              "spacingFacet": {
+                "component": "selectField",
+                "_label": "Spacing",
+                "width": "18ch",
+                "size": "sm",
+                "<-options": "$.data.theme.spacingFacets",
+                "<-value": "$.data.theme.spacingFacet",
+                "<-disabled": "$.data.theme.facetsLocked",
+                "@id": "spacingFacet"
+              },
+              "shapeFacet": {
+                "component": "selectField",
+                "_label": "Shape",
+                "width": "18ch",
+                "size": "sm",
+                "<-options": "$.data.theme.shapeFacets",
+                "<-value": "$.data.theme.shapeFacet",
+                "<-disabled": "$.data.theme.facetsLocked",
+                "@id": "shapeFacet"
+              },
+              "elevationFacet": {
+                "component": "selectField",
+                "_label": "Shadows",
+                "width": "18ch",
+                "size": "sm",
+                "<-options": "$.data.theme.elevationFacets",
+                "<-value": "$.data.theme.elevationFacet",
+                "<-disabled": "$.data.theme.facetsLocked",
+                "@id": "elevationFacet"
+              },
+              "motionFacet": {
+                "component": "selectField",
+                "_label": "Motion",
+                "width": "18ch",
+                "size": "sm",
+                "<-options": "$.data.theme.motionFacets",
+                "<-value": "$.data.theme.motionFacet",
+                "<-disabled": "$.data.theme.facetsLocked",
+                "@id": "motionFacet"
+              }
+            },
+            "@id": "facetsPart"
+          },
           "specimens": {
             "component": "panel",
             "padding": "none",
@@ -626,6 +699,28 @@
                 }
               }
             },
+            "facets": {
+              "children": {
+                "paletteFacet": {
+                  "_label": "Farben"
+                },
+                "typographyFacet": {
+                  "_label": "Schrift"
+                },
+                "spacingFacet": {
+                  "_label": "Abstände"
+                },
+                "shapeFacet": {
+                  "_label": "Formen"
+                },
+                "elevationFacet": {
+                  "_label": "Schatten"
+                },
+                "motionFacet": {
+                  "_label": "Bewegung"
+                }
+              }
+            },
             "specimens": {
               "children": {
                 "light": {
@@ -816,6 +911,28 @@
                 }
               }
             },
+            "facets": {
+              "children": {
+                "paletteFacet": {
+                  "_label": "Couleurs"
+                },
+                "typographyFacet": {
+                  "_label": "Typographie"
+                },
+                "spacingFacet": {
+                  "_label": "Espacements"
+                },
+                "shapeFacet": {
+                  "_label": "Formes"
+                },
+                "elevationFacet": {
+                  "_label": "Ombres"
+                },
+                "motionFacet": {
+                  "_label": "Animation"
+                }
+              }
+            },
             "specimens": {
               "children": {
                 "light": {
@@ -1003,6 +1120,28 @@
                   "cloneShared": {
                     "_title": "Copiar para esta app"
                   }
+                }
+              }
+            },
+            "facets": {
+              "children": {
+                "paletteFacet": {
+                  "_label": "Colores"
+                },
+                "typographyFacet": {
+                  "_label": "Tipografía"
+                },
+                "spacingFacet": {
+                  "_label": "Espaciado"
+                },
+                "shapeFacet": {
+                  "_label": "Formas"
+                },
+                "elevationFacet": {
+                  "_label": "Sombras"
+                },
+                "motionFacet": {
+                  "_label": "Movimiento"
                 }
               }
             },

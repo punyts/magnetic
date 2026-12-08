@@ -3,11 +3,15 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SEED_OWNERS, seedDirOf } from '@punyts/statenet';
 
-/** The theme org's themes (statenet's seed of owner 5): each one's part name and summary */
+/** The theme org's themes (statenet's seed of owner 5): each one's part name and summary; its facets are not themes an app lists */
 const THEMES_DIR = join(seedDirOf(SEED_OWNERS.themes), 'theme');
 const THEMES = readdirSync(THEMES_DIR)
     .filter((file) => file.endsWith('.json'))
-    .map((file) => ({ name: file.slice(0, -'.json'.length), summary: JSON.parse(readFileSync(join(THEMES_DIR, file), 'utf8')).summary }));
+    .map((file) => ({ name: file.slice(0, -'.json'.length), state: JSON.parse(readFileSync(join(THEMES_DIR, file), 'utf8')) }))
+    .filter(({ state }) => state.facet === undefined)
+    .map(({ name, state }) => ({ name, summary: state.summary }));
+/** The kinds of facet a theme names (docs/design/theme-facets.md), in the order they apply */
+export const FACET_KINDS = ['palette', 'typography', 'spacing', 'shape', 'elevation', 'motion'];
 /** The app name of the Theme view's page, in every workspace that has it */
 export const THEME_APP = 'magnetic-theme';
 /** The modes the page shows a column and a specimen for: the modes every theme has */
@@ -42,6 +46,7 @@ export const THEME_HEARING = {
     'create.press': { name: 'create', from: '$.data.theme.preset' },
     'editAll.press': { name: 'editAll' },
     'refused.close': { name: 'dismiss' },
+    ...Object.fromEntries(FACET_KINDS.map((kind) => [`${kind}Facet.change`, { name: `${kind}Facet` }])),
     ...Object.fromEntries(['all', ...THEME_MODES].map((column) => [`${column}Value.change`, { name: 'token', from: 'row', merge: column }]))
 };
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });
@@ -145,7 +150,9 @@ export const THEME = pageSpec({
             field('refusal', 'string', ''),
             field('noRefusal', 'boolean', true),
             field('refusalOpen', 'boolean', true),
-            field('noBack', 'boolean', true)
+            field('noBack', 'boolean', true),
+            field('facetsLocked', 'boolean', false),
+            ...FACET_KINDS.flatMap((kind) => [field(`${kind}Facets`, 'object', {}), field(`${kind}Facet`, 'string', '-')])
         ]
     },
     definition: () => {
@@ -219,6 +226,22 @@ export const THEME = pageSpec({
                                 cloneShared: tool(t['views.cloneForApp'], 'cloneShared')
                             }
                         }
+                    },
+                    facets: {
+                        component: 'panel',
+                        padding: 'none',
+                        'own:hidden': `${T}.noTheme`,
+                        layout: { type: 'row', gap: 'sm', wrap: true },
+                        children: Object.fromEntries(FACET_KINDS.map((kind) => [`${kind}Facet`, {
+                            component: 'selectField',
+                            _label: t[`views.facet.${kind}`],
+                            width: '18ch',
+                            size: 'sm',
+                            '<-options': `${T}.${kind}Facets`,
+                            '<-value': `${T}.${kind}Facet`,
+                            '<-disabled': `${T}.facetsLocked`,
+                            '@id': `${kind}Facet`
+                        }]))
                     },
                     specimens: {
                         component: 'panel',

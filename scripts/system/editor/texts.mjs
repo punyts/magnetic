@@ -1533,5 +1533,41 @@ export const EDITOR_TEXTS = {
         "de": "JSON des Teils",
         "fr": "JSON de la partie",
         "es": "JSON de la parte"
+    },
+    "views.facet.palette": {
+        "en": "Colors",
+        "de": "Farben",
+        "fr": "Couleurs",
+        "es": "Colores"
+    },
+    "views.facet.typography": {
+        "en": "Type",
+        "de": "Schrift",
+        "fr": "Typographie",
+        "es": "Tipografía"
+    },
+    "views.facet.spacing": {
+        "en": "Spacing",
+        "de": "Abstände",
+        "fr": "Espacements",
+        "es": "Espaciado"
+    },
+    "views.facet.shape": {
+        "en": "Shape",
+        "de": "Formen",
+        "fr": "Formes",
+        "es": "Formas"
+    },
+    "views.facet.elevation": {
+        "en": "Shadows",
+        "de": "Schatten",
+        "fr": "Ombres",
+        "es": "Sombras"
+    },
+    "views.facet.motion": {
+        "en": "Motion",
+        "de": "Bewegung",
+        "fr": "Animation",
+        "es": "Movimiento"
     }
 };
