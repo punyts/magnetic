@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **The home avatar sets corners.** `corners: "rounded"` replaces avatar's removed `shape: "square"`. Test:
+  `test/systemSeed.test.ts`.
 - **Not an npm workspace.** The workspace's setup no longer clones magnetic (`npm run clone:magnetic` does), and it
   has no dependencies: its build and test use the workspace's root `node_modules`. Test: `test/systemSeed.test.ts`.
 - **Magnetic as StateUI only.** The server moved to `punyts/statenet-server` with this repo's history, and this

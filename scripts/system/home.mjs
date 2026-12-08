@@ -112,7 +112,7 @@ function appGrid() {
                     padding: 'none',
                     layout: { type: 'row', gap: 'sm', align: 'start' },
                     children: {
-                        mark: { component: 'avatar', shape: 'square', size: 'md', '<-_name': '$row.name' },
+                        mark: { component: 'avatar', corners: 'rounded', size: 'md', '<-_name': '$row.name' },
                         words: {
                             component: 'panel',
                             padding: 'none',

@@ -223,7 +223,7 @@
                               "children": {
                                 "mark": {
                                   "component": "avatar",
-                                  "shape": "square",
+                                  "corners": "rounded",
                                   "size": "md",
                                   "<-_name": "$row.name"
                                 },
