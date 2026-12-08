@@ -1,0 +1,657 @@
+// The words of Magnetic's settings pages that are StateUI apps of the system seed (Agent use, Connections, Data and
+// Requests), in English and each other language Magnetic speaks: the English is the page's own text, and the other
+// languages are written as each screen's locale (scripts/buildSystemSeed.mjs, `app.texts`). What the server says
+// (names, amounts, notices and refusals) it writes into the page's data in the person's language.
+
+/** The billing page's words by key, in en, de, fr and es */
+export const BILLING_TEXTS = {
+    "billing.title": {
+        "en": "Agent use",
+        "de": "Agentennutzung",
+        "fr": "Utilisation de l’agent",
+        "es": "Uso del agente"
+    },
+    "billing.back": {
+        "en": "Your apps",
+        "de": "Deine Apps",
+        "fr": "Vos applications",
+        "es": "Tus aplicaciones"
+    },
+    "billing.intro": {
+        "en": "The agent is the only part of Magnetic that costs money. Everything else stays free: your apps, editing by hand, sharing and data.",
+        "de": "Der Agent ist der einzige Teil von Magnetic, der Geld kostet. Alles andere bleibt kostenlos: deine Apps, Bearbeiten von Hand, Teilen und Daten.",
+        "fr": "L’agent est la seule partie de Magnetic qui coûte de l’argent. Tout le reste reste gratuit : vos applications, la modification à la main, le partage et les données.",
+        "es": "El agente es la única parte de Magnetic que cuesta dinero. Todo lo demás sigue siendo gratis: tus aplicaciones, la edición a mano, compartir y los datos."
+    },
+    "billing.included": {
+        "en": "Included with your account",
+        "de": "In deinem Konto enthalten",
+        "fr": "Inclus avec votre compte",
+        "es": "Incluido con tu cuenta"
+    },
+    "billing.added": {
+        "en": "Added",
+        "de": "Hinzugefügt",
+        "fr": "Ajouté",
+        "es": "Añadido"
+    },
+    "billing.used": {
+        "en": "Used",
+        "de": "Verbraucht",
+        "fr": "Utilisé",
+        "es": "Usado"
+    },
+    "billing.left": {
+        "en": "Left",
+        "de": "Übrig",
+        "fr": "Restant",
+        "es": "Disponible"
+    },
+    "billing.noLimit": {
+        "en": "Agent use has no limit per person on this server.",
+        "de": "Auf diesem Server ist die Agentennutzung pro Person nicht begrenzt.",
+        "fr": "L’utilisation de l’agent n’a pas de limite par personne sur ce serveur.",
+        "es": "En este servidor el uso del agente no tiene límite por persona."
+    },
+    "billing.add": {
+        "en": "Add agent use",
+        "de": "Agentennutzung hinzufügen",
+        "fr": "Ajouter de l’utilisation de l’agent",
+        "es": "Añadir uso del agente"
+    },
+    "billing.addHint": {
+        "en": "You pay on Stripe's page: Magnetic never sees your card. Each dollar adds a dollar of agent use, spent at the prices of the models.",
+        "de": "Du bezahlst auf der Seite von Stripe: Magnetic sieht deine Karte nie. Jeder Dollar fügt einen Dollar Agentennutzung hinzu, verbraucht zu den Preisen der Modelle.",
+        "fr": "Vous payez sur la page de Stripe : Magnetic ne voit jamais votre carte. Chaque dollar ajoute un dollar d’utilisation de l’agent, dépensé aux prix des modèles.",
+        "es": "Pagas en la página de Stripe: Magnetic nunca ve tu tarjeta. Cada dólar añade un dólar de uso del agente, gastado a los precios de los modelos."
+    },
+    "billing.unavailable": {
+        "en": "Adding agent use is not available on this server.",
+        "de": "Auf diesem Server kann keine Agentennutzung hinzugefügt werden.",
+        "fr": "Ce serveur ne permet pas d’ajouter de l’utilisation de l’agent.",
+        "es": "En este servidor no se puede añadir uso del agente."
+    },
+    "billing.history": {
+        "en": "Payments",
+        "de": "Zahlungen",
+        "fr": "Paiements",
+        "es": "Pagos"
+    },
+    "billing.none": {
+        "en": "No payments yet.",
+        "de": "Noch keine Zahlungen.",
+        "fr": "Aucun paiement pour l’instant.",
+        "es": "Aún no hay pagos."
+    },
+    "billing.column.date": {
+        "en": "Date",
+        "de": "Datum",
+        "fr": "Date",
+        "es": "Fecha"
+    },
+    "billing.column.what": {
+        "en": "What",
+        "de": "Was",
+        "fr": "Quoi",
+        "es": "Qué"
+    },
+    "billing.column.amount": {
+        "en": "Amount",
+        "de": "Betrag",
+        "fr": "Montant",
+        "es": "Importe"
+    },
+    "billing.checkAgain": {
+        "en": "Check again",
+        "de": "Erneut prüfen",
+        "fr": "Vérifier à nouveau",
+        "es": "Comprobar de nuevo"
+    }
+};
+
+/** The connections page's words by key, in en, de, fr and es */
+export const CONNECTIONS_TEXTS = {
+    "connections.title": {
+        "en": "Connections",
+        "de": "Verbindungen",
+        "fr": "Connexions",
+        "es": "Conexiones"
+    },
+    "connections.back": {
+        "en": "Your apps",
+        "de": "Deine Apps",
+        "fr": "Vos applications",
+        "es": "Tus aplicaciones"
+    },
+    "connections.intro": {
+        "en": "Outside APIs the apps of a workspace can call. Their keys and secrets stay on the server: no app, page or agent ever sees them. An app calls only the endpoints named here, on the connection's own host.",
+        "de": "Externe APIs, die die Apps eines Bereichs aufrufen können. Ihre Schlüssel und Geheimnisse bleiben auf dem Server: Keine App, keine Seite und kein Agent sieht sie je. Eine App ruft nur die hier genannten Endpunkte auf, auf dem Host der Verbindung.",
+        "fr": "Les API externes que les applications d’un espace peuvent appeler. Leurs clés et secrets restent sur le serveur : aucune application, page ni agent ne les voit jamais. Une application n’appelle que les points d’accès nommés ici, sur l’hôte de la connexion.",
+        "es": "Las API externas que pueden llamar las aplicaciones de un espacio. Sus claves y secretos se quedan en el servidor: ninguna aplicación, página ni agente los ve nunca. Una aplicación solo llama a los puntos de acceso nombrados aquí, en el host de la conexión."
+    },
+    "connections.makeTitle": {
+        "en": "Make a connection",
+        "de": "Eine Verbindung anlegen",
+        "fr": "Créer une connexion",
+        "es": "Crear una conexión"
+    },
+    "connections.name": {
+        "en": "Name",
+        "de": "Name",
+        "fr": "Nom",
+        "es": "Nombre"
+    },
+    "connections.baseUrl": {
+        "en": "Base URL",
+        "de": "Basis-URL",
+        "fr": "URL de base",
+        "es": "URL base"
+    },
+    "connections.secret": {
+        "en": "Key or client secret",
+        "de": "Schlüssel oder Client-Secret",
+        "fr": "Clé ou secret client",
+        "es": "Clave o secreto de cliente"
+    },
+    "connections.redirect": {
+        "en": "For OAuth sign-in, register this redirect URI with the provider:",
+        "de": "Für die OAuth-Anmeldung registriere diese Weiterleitungs-URI beim Anbieter:",
+        "fr": "Pour la connexion OAuth, enregistrez cette URI de redirection auprès du fournisseur :",
+        "es": "Para el inicio de sesión OAuth, registra esta URI de redirección en el proveedor:"
+    },
+    "connections.make": {
+        "en": "Make the connection",
+        "de": "Verbindung anlegen",
+        "fr": "Créer la connexion",
+        "es": "Crear la conexión"
+    },
+    "connections.signIn": {
+        "en": "Sign-in",
+        "de": "Anmeldung",
+        "fr": "Authentification",
+        "es": "Autenticación"
+    },
+    "connections.kind.none": {
+        "en": "None",
+        "de": "Keine",
+        "fr": "Aucune",
+        "es": "Ninguna"
+    },
+    "connections.kind.key": {
+        "en": "A key",
+        "de": "Ein Schlüssel",
+        "fr": "Une clé",
+        "es": "Una clave"
+    },
+    "connections.kind.oauthClient": {
+        "en": "OAuth 2, client credentials",
+        "de": "OAuth 2, Client-Credentials",
+        "fr": "OAuth 2, identifiants client",
+        "es": "OAuth 2, credenciales de cliente"
+    },
+    "connections.kind.oauthCode": {
+        "en": "OAuth 2, someone signs in (Connect)",
+        "de": "OAuth 2, jemand meldet sich an (Verbinden)",
+        "fr": "OAuth 2, quelqu’un se connecte (Connecter)",
+        "es": "OAuth 2, alguien inicia sesión (Conectar)"
+    },
+    "connections.forKey": {
+        "en": "For a key",
+        "de": "Für einen Schlüssel",
+        "fr": "Pour une clé",
+        "es": "Para una clave"
+    },
+    "connections.sentIn": {
+        "en": "Sent in",
+        "de": "Gesendet in",
+        "fr": "Envoyée dans",
+        "es": "Enviada en"
+    },
+    "connections.in.header": {
+        "en": "a header",
+        "de": "einem Header",
+        "fr": "un en-tête",
+        "es": "un encabezado"
+    },
+    "connections.in.query": {
+        "en": "the query",
+        "de": "der Query",
+        "fr": "la requête",
+        "es": "la consulta"
+    },
+    "connections.keyName": {
+        "en": "Header or parameter name",
+        "de": "Name des Headers oder Parameters",
+        "fr": "Nom de l’en-tête ou du paramètre",
+        "es": "Nombre del encabezado o parámetro"
+    },
+    "connections.keyPrefix": {
+        "en": "Before the key",
+        "de": "Vor dem Schlüssel",
+        "fr": "Avant la clé",
+        "es": "Antes de la clave"
+    },
+    "connections.forOauth": {
+        "en": "For OAuth 2",
+        "de": "Für OAuth 2",
+        "fr": "Pour OAuth 2",
+        "es": "Para OAuth 2"
+    },
+    "connections.clientId": {
+        "en": "Client id",
+        "de": "Client-ID",
+        "fr": "Identifiant client",
+        "es": "ID de cliente"
+    },
+    "connections.tokenUrl": {
+        "en": "Token URL",
+        "de": "Token-URL",
+        "fr": "URL du jeton",
+        "es": "URL del token"
+    },
+    "connections.authorizeUrl": {
+        "en": "Sign-in URL (for Connect)",
+        "de": "Anmelde-URL (für Verbinden)",
+        "fr": "URL de connexion (pour Connecter)",
+        "es": "URL de inicio de sesión (para Conectar)"
+    },
+    "connections.scope": {
+        "en": "Scope",
+        "de": "Scope",
+        "fr": "Portée",
+        "es": "Alcance"
+    },
+    "connections.keep": {
+        "en": "Keep it",
+        "de": "Behalten",
+        "fr": "Garder",
+        "es": "Guardar"
+    },
+    "connections.endpoints": {
+        "en": "Endpoints",
+        "de": "Endpunkte",
+        "fr": "Points d’accès",
+        "es": "Puntos de acceso"
+    },
+    "connections.noEndpoints": {
+        "en": "No endpoints yet: an app can call only the endpoints named here.",
+        "de": "Noch keine Endpunkte: Eine App kann nur die hier genannten Endpunkte aufrufen.",
+        "fr": "Pas encore de point d’accès : une application ne peut appeler que les points d’accès nommés ici.",
+        "es": "Aún no hay puntos de acceso: una aplicación solo puede llamar a los nombrados aquí."
+    },
+    "connections.column.name": {
+        "en": "Name",
+        "de": "Name",
+        "fr": "Nom",
+        "es": "Nombre"
+    },
+    "connections.column.call": {
+        "en": "Call",
+        "de": "Aufruf",
+        "fr": "Appel",
+        "es": "Llamada"
+    },
+    "connections.column.answers": {
+        "en": "Answers",
+        "de": "Antwortet",
+        "fr": "Répond",
+        "es": "Responde"
+    },
+    "connections.try": {
+        "en": "Try",
+        "de": "Testen",
+        "fr": "Essayer",
+        "es": "Probar"
+    },
+    "connections.remove": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "fr": "Retirer",
+        "es": "Quitar"
+    },
+    "connections.addEndpoint": {
+        "en": "Add an endpoint",
+        "de": "Einen Endpunkt hinzufügen",
+        "fr": "Ajouter un point d’accès",
+        "es": "Añadir un punto de acceso"
+    },
+    "connections.method": {
+        "en": "Method",
+        "de": "Methode",
+        "fr": "Méthode",
+        "es": "Método"
+    },
+    "connections.path": {
+        "en": "Path",
+        "de": "Pfad",
+        "fr": "Chemin",
+        "es": "Ruta"
+    },
+    "connections.query": {
+        "en": "Query, one per line",
+        "de": "Query, einer pro Zeile",
+        "fr": "Requête, une par ligne",
+        "es": "Consulta, una por línea"
+    },
+    "connections.body": {
+        "en": "JSON body (POST, PUT, PATCH)",
+        "de": "JSON-Body (POST, PUT, PATCH)",
+        "fr": "Corps JSON (POST, PUT, PATCH)",
+        "es": "Cuerpo JSON (POST, PUT, PATCH)"
+    },
+    "connections.records": {
+        "en": "Records at (a dotted path in the answer; empty for the whole answer)",
+        "de": "Datensätze unter (ein Pfad mit Punkten in der Antwort; leer für die ganze Antwort)",
+        "fr": "Enregistrements à (un chemin à points dans la réponse ; vide pour toute la réponse)",
+        "es": "Registros en (una ruta con puntos en la respuesta; vacío para toda la respuesta)"
+    },
+    "connections.addTheEndpoint": {
+        "en": "Add the endpoint",
+        "de": "Endpunkt hinzufügen",
+        "fr": "Ajouter le point d’accès",
+        "es": "Añadir el punto de acceso"
+    },
+    "connections.change": {
+        "en": "Change the address or sign-in",
+        "de": "Adresse oder Anmeldung ändern",
+        "fr": "Changer l’adresse ou l’authentification",
+        "es": "Cambiar la dirección o la autenticación"
+    },
+    "connections.save": {
+        "en": "Save",
+        "de": "Speichern",
+        "fr": "Enregistrer",
+        "es": "Guardar"
+    },
+    "connections.delete": {
+        "en": "Delete",
+        "de": "Löschen",
+        "fr": "Supprimer",
+        "es": "Eliminar"
+    },
+    "connections.open": {
+        "en": "Open",
+        "de": "Öffnen",
+        "fr": "Ouvrir",
+        "es": "Abrir"
+    },
+    "connections.workspace": {
+        "en": "Workspace",
+        "de": "Arbeitsbereich",
+        "fr": "Espace",
+        "es": "Espacio"
+    },
+    "connections.endpoint": {
+        "en": "Endpoint",
+        "de": "Endpunkt",
+        "fr": "Point d’accès",
+        "es": "Endpoint"
+    },
+    "connections.params": {
+        "en": "Params, such as city=oslo&units=metric",
+        "de": "Parameter, etwa city=oslo&units=metric",
+        "fr": "Paramètres, par exemple city=oslo&units=metric",
+        "es": "Parámetros, por ejemplo city=oslo&units=metric"
+    },
+    "connections.tryTitle": {
+        "en": "Try an endpoint",
+        "de": "Einen Endpunkt testen",
+        "fr": "Essayer un point d’accès",
+        "es": "Probar un endpoint"
+    },
+    "connections.deleteTitle": {
+        "en": "Delete the connection",
+        "de": "Die Verbindung löschen",
+        "fr": "Supprimer la connexion",
+        "es": "Eliminar la conexión"
+    }
+};
+
+/** The data page's words by key, in en, de, fr and es */
+export const DATA_TEXTS = {
+    "data.title": {
+        "en": "Data",
+        "de": "Daten",
+        "fr": "Données",
+        "es": "Datos"
+    },
+    "data.back": {
+        "en": "Your apps",
+        "de": "Deine Apps",
+        "fr": "Vos apps",
+        "es": "Tus apps"
+    },
+    "data.intro": {
+        "en": "Share a dataset with another person or org: their apps can read it, live, but never change it. You can stop sharing it at any time.",
+        "de": "Teile einen Datensatz mit einer anderen Person oder Organisation: Ihre Apps können ihn live lesen, aber nie ändern. Du kannst das Teilen jederzeit beenden.",
+        "fr": "Partagez un jeu de données avec une autre personne ou organisation : ses apps peuvent le lire, en direct, mais jamais le modifier. Vous pouvez arrêter de le partager à tout moment.",
+        "es": "Comparte un conjunto de datos con otra persona u organización: sus apps pueden leerlo, en vivo, pero nunca cambiarlo. Puedes dejar de compartirlo en cualquier momento."
+    },
+    "data.ours": {
+        "en": "This workspace's datasets",
+        "de": "Die Datensätze dieses Arbeitsbereichs",
+        "fr": "Les jeux de données de cet espace",
+        "es": "Los conjuntos de datos de este espacio"
+    },
+    "data.sharedWith": {
+        "en": "Shared with",
+        "de": "Geteilt mit",
+        "fr": "Partagé avec",
+        "es": "Compartido con"
+    },
+    "data.notShared": {
+        "en": "Not shared with anyone.",
+        "de": "Mit niemandem geteilt.",
+        "fr": "Partagé avec personne.",
+        "es": "No compartido con nadie."
+    },
+    "data.stop": {
+        "en": "Stop sharing",
+        "de": "Nicht mehr teilen",
+        "fr": "Arrêter le partage",
+        "es": "Dejar de compartir"
+    },
+    "data.shareWith": {
+        "en": "Share with (an email, or an org's short name)",
+        "de": "Teilen mit (einer E-Mail oder dem Kurznamen einer Organisation)",
+        "fr": "Partager avec (un e-mail, ou le nom court d’une organisation)",
+        "es": "Compartir con (un correo, o el nombre corto de una organización)"
+    },
+    "data.share": {
+        "en": "Share",
+        "de": "Teilen",
+        "fr": "Partager",
+        "es": "Compartir"
+    },
+    "data.theirs": {
+        "en": "Shared with this workspace",
+        "de": "Mit diesem Arbeitsbereich geteilt",
+        "fr": "Partagé avec cet espace",
+        "es": "Compartido con este espacio"
+    },
+    "data.theirsIntro": {
+        "en": "Ask the agent to use one in an app: it reads the records, and sees each change.",
+        "de": "Bitte den Agenten, einen davon in einer App zu verwenden: Sie liest die Einträge und sieht jede Änderung.",
+        "fr": "Demandez à l’agent d’en utiliser un dans une app : elle lit les enregistrements et voit chaque changement.",
+        "es": "Pide al agente que use uno en una app: lee los registros y ve cada cambio."
+    },
+    "data.column.dataset": {
+        "en": "Dataset",
+        "de": "Datensatz",
+        "fr": "Jeu de données",
+        "es": "Conjunto de datos"
+    },
+    "data.column.owner": {
+        "en": "Shared by",
+        "de": "Geteilt von",
+        "fr": "Partagé par",
+        "es": "Compartido por"
+    },
+    "data.column.read": {
+        "en": "How an app reads it",
+        "de": "So liest eine App ihn",
+        "fr": "Comment une app le lit",
+        "es": "Cómo lo lee una app"
+    },
+    "data.users": {
+        "en": "People using your apps",
+        "de": "Personen, die deine Apps nutzen",
+        "fr": "Les personnes qui utilisent vos apps",
+        "es": "Las personas que usan tus apps"
+    },
+    "data.usersWrite": {
+        "en": "Their changes are saved at once",
+        "de": "Ihre Änderungen werden sofort gespeichert",
+        "fr": "Leurs changements sont enregistrés tout de suite",
+        "es": "Sus cambios se guardan al momento"
+    },
+    "data.usersRequest": {
+        "en": "Their changes wait for your approval",
+        "de": "Ihre Änderungen warten auf deine Zustimmung",
+        "fr": "Leurs changements attendent votre accord",
+        "es": "Sus cambios esperan tu aprobación"
+    },
+    "data.requestDays": {
+        "en": "A change waits up to (days)",
+        "de": "Eine Änderung wartet höchstens (Tage)",
+        "fr": "Un changement attend au plus (jours)",
+        "es": "Un cambio espera como mucho (días)"
+    },
+    "data.saveSetting": {
+        "en": "Save",
+        "de": "Speichern",
+        "fr": "Enregistrer",
+        "es": "Guardar"
+    },
+    "data.review": {
+        "en": "Review them",
+        "de": "Ansehen",
+        "fr": "Les voir",
+        "es": "Verlos"
+    },
+    "data.unavailable": {
+        "en": "This server cannot share data: it has no signing key.",
+        "de": "Dieser Server kann keine Daten teilen: Er hat keinen Signaturschlüssel.",
+        "fr": "Ce serveur ne peut pas partager de données : il n’a pas de clé de signature.",
+        "es": "Este servidor no puede compartir datos: no tiene clave de firma."
+    },
+    "data.open": {
+        "en": "Open",
+        "de": "Öffnen",
+        "fr": "Ouvrir",
+        "es": "Abrir"
+    },
+    "data.workspace": {
+        "en": "Workspace",
+        "de": "Arbeitsbereich",
+        "fr": "Espace",
+        "es": "Espacio"
+    }
+};
+
+/** The requests page's words by key, in en, de, fr and es */
+export const REQUESTS_TEXTS = {
+    "requests.title": {
+        "en": "Requests",
+        "de": "Anfragen",
+        "fr": "Demandes",
+        "es": "Solicitudes"
+    },
+    "requests.back": {
+        "en": "Your apps",
+        "de": "Deine Apps",
+        "fr": "Vos apps",
+        "es": "Tus apps"
+    },
+    "requests.intro": {
+        "en": "Changes people using your apps asked for. Nothing is saved until you approve it.",
+        "de": "Änderungen, um die Personen gebeten haben, die deine Apps nutzen. Nichts wird gespeichert, bevor du zustimmst.",
+        "fr": "Les changements demandés par les personnes qui utilisent vos apps. Rien n’est enregistré avant votre accord.",
+        "es": "Los cambios que pidieron las personas que usan tus apps. Nada se guarda hasta que lo apruebes."
+    },
+    "requests.none": {
+        "en": "No changes wait for your approval.",
+        "de": "Keine Änderungen warten auf deine Zustimmung.",
+        "fr": "Aucun changement n’attend votre accord.",
+        "es": "Ningún cambio espera tu aprobación."
+    },
+    "requests.column.dataset": {
+        "en": "Dataset",
+        "de": "Datensatz",
+        "fr": "Jeu de données",
+        "es": "Conjunto de datos"
+    },
+    "requests.column.by": {
+        "en": "Asked by",
+        "de": "Angefragt von",
+        "fr": "Demandé par",
+        "es": "Pedido por"
+    },
+    "requests.column.at": {
+        "en": "Asked",
+        "de": "Angefragt",
+        "fr": "Demandé",
+        "es": "Pedido"
+    },
+    "requests.column.until": {
+        "en": "Waits until",
+        "de": "Wartet bis",
+        "fr": "Attend jusqu’au",
+        "es": "Espera hasta"
+    },
+    "requests.open": {
+        "en": "Open",
+        "de": "Öffnen",
+        "fr": "Ouvrir",
+        "es": "Abrir"
+    },
+    "requests.field": {
+        "en": "Field",
+        "de": "Feld",
+        "fr": "Champ",
+        "es": "Campo"
+    },
+    "requests.now": {
+        "en": "Now",
+        "de": "Jetzt",
+        "fr": "Maintenant",
+        "es": "Ahora"
+    },
+    "requests.asked": {
+        "en": "Asked for",
+        "de": "Angefragt",
+        "fr": "Demandé",
+        "es": "Pedido"
+    },
+    "requests.note": {
+        "en": "A note for them (optional)",
+        "de": "Eine Notiz für sie (optional)",
+        "fr": "Une note pour eux (facultatif)",
+        "es": "Una nota para ellos (opcional)"
+    },
+    "requests.approve": {
+        "en": "Approve",
+        "de": "Zustimmen",
+        "fr": "Accepter",
+        "es": "Aprobar"
+    },
+    "requests.reject": {
+        "en": "Reject",
+        "de": "Ablehnen",
+        "fr": "Refuser",
+        "es": "Rechazar"
+    },
+    "requests.change": {
+        "en": "The change",
+        "de": "Die Änderung",
+        "fr": "Le changement",
+        "es": "El cambio"
+    }
+};
+
+/** The English of a text of a table */
+export function textOf(table, key) {
+    const text = table[key];
+    if (text === undefined) throw new Error(`No text ${key}`);
+    return text.en;
+}

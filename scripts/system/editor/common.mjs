@@ -1,0 +1,60 @@
+// What the editor's pages (the editor and the views on its canvas) share: their texts, the page spec that turns a
+// node's own state (`own:<property>`) into an `@id` the page script writes it by, and Magnetic's lists they show.
+import { readFileSync } from 'node:fs';
+import { ownTree, ownWrites } from './own.mjs';
+import { EDITOR_TEXTS } from './texts.mjs';
+
+export { hiddenBy } from './own.mjs';
+
+/** The keys a page asked for, so the texts file holds only those (`scripts/system/editor/texts.mjs`) */
+export const USED_TEXTS = new Set();
+
+/** The texts of a language by key, as Magnetic's `textsOf` gives them; a key Magnetic has no text for throws */
+export function textsOf(language) {
+    return new Proxy(
+        {},
+        {
+            get: (_, key) => {
+                if (typeof key !== 'string') return undefined;
+                const text = EDITOR_TEXTS[key];
+                if (text === undefined) throw new Error(`No text ${key}`);
+                USED_TEXTS.add(key);
+                return text[language] ?? text.en;
+            }
+        }
+    );
+}
+
+/** The ids of the nodes a page script hears: each `<id>.<event>` of a hearing table without its event (which may hold a dot: `key.space`) */
+export function hearingIds(hearing) {
+    return [...new Set(Object.keys(hearing).map((key) => key.slice(0, key.indexOf('.'))))];
+}
+
+/** Magnetic's logo, the same as `scripts/system/logo.svg` */
+export const LOGO_SVG = readFileSync(new URL('../logo.svg', import.meta.url), 'utf8');
+
+/** The component categories, in the order the library shows them */
+export const COMPONENT_CATEGORIES = ['layout', 'navigation', 'forms', 'data', 'feedback', 'overlays', 'content', 'conversation', 'graphics'];
+export const LANGUAGES = ['en', 'de', 'fr', 'es'];
+export const LANGUAGE_NAMES = { en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' };
+export const MODES = ['system', 'light', 'dark'];
+
+/**
+ * A page's spec from its source: each node marked with `own:<property>` holds that state itself, with an `@id` the
+ * page script writes it by; the fields leave the model, and the sample sets them on the nodes (Magnetic's
+ * `src/pages/own.ts`, whose page scripts keep the same `own` maps)
+ */
+export function pageSpec(source) {
+    const { records, ...rest } = source;
+    const owned = ownTree(source.definition(), source.models, records);
+    const sample = source.sample === undefined ? undefined : Object.fromEntries(
+        ownWrites(owned.own, Object.entries(source.sample).map(([path, value]) => ({ path, value })), (target) => owned.paths[target]).map((write) => [write.path, write.value])
+    );
+    return {
+        ...rest,
+        models: owned.models,
+        definition: () => ownTree(source.definition(), source.models, records).definition,
+        ...(sample !== undefined && { sample }),
+        own: owned.own
+    };
+}

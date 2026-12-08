@@ -1,5 +1,4 @@
 node_modules/
-dist/
 coverage/
-# The CLI's data directory (the secret key, local TLS) when it runs from here
-data/
+# Screenshots of the pages (npm run system:build -- --shots <dir>)
+system-shots/

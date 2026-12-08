@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Magnetic as StateUI only.** The server moved to `punyts/statenet-server` with this repo's history, and this
+  package now holds Magnetic's system seed: `seed/` (was statenet's `seed/1`), `seed.embeddings.json`, the build that
+  makes it (`scripts/buildSystemSeed.mjs`, `scripts/system/`, `npm run system:build`; was stateui-mcp's) and `brand/`.
+  The editor's theme presets are read from statenet's theme seed. Breaking: `src/`, the CLI and the route tests are
+  gone (statenet-server's now). Test: `test/systemSeed.test.ts`.
 - **A test for a dataset after a model change on two servers.** `statenet.test.ts` builds an app over a dataset with
   tools at server one, opens a view at server two, changes the model and writes the dataset at each server; before
   statenet's `DatasetModels.prime` fix the write at server two never finished.
