@@ -357,9 +357,11 @@ const MODELS = {
     ]
 };
 /**
- * The editor's own icons: the glyphs of the old hand-written editor, as 24×24 outline path data the app carries of its
- * own (ui_icons_write's format), so its buttons draw them rather than the nearest icons of the set. `minus` and `plus`
- * win over the set's icons of those names. The old `prefs` circle is a path here, since an app icon is path data only
+ * The editor's own icons: the glyphs of the old hand-written editor, as 24×24 outline path data, written as icon parts of
+ * Magnetic's owner (ui_icons_write), so its buttons draw them rather than the nearest icons of the icons org. An owner's
+ * icon wins over the org's of the same name, so Magnetic's pages that name `minus` or `plus` draw these (the same
+ * strokes). A person's copy of the editor takes them along. The old `prefs` circle is a path here, since an icon is path
+ * data only
  */
 export const EDITOR_ICONS = {
     chat: { outline: ['M4 5h16v11H9l-5 4z'] },
@@ -1231,7 +1233,7 @@ function definition() {
         paths: { model: 'inspector-path', scope: 'person' },
         feed: { model: 'inspector-change', scope: 'person' }
     };
-    return { title: t['editor.title'], data, icons: EDITOR_ICONS, app: { seeThrough: true }, home: editorScreen(t) };
+    return { title: t['editor.title'], data, app: { seeThrough: true }, home: editorScreen(t) };
 }
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
 const SPEC = pageSpec({

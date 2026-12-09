@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **The editor's glyphs are icon parts.** `system:build` writes `EDITOR_ICONS` as owner 1's icon parts (`seed/icon/`) with `ui_icons_write` instead of giving them to `ui_app_create`; a person's copy of the editor takes them along. Covered by `test/systemSeed.test.ts`.
 - **Page tables stack into cards on a phone.** The tables of the admin, billing, connections, data, org, requests and
   Theme pages set `stackBelow` `sm`, so below 480 px of layout their rows are cards of label and value lines. The two
   inspector tables in the editor side panel keep their columns: that panel is narrower than 480 px on any screen. Test:

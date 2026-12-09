@@ -19,7 +19,7 @@ import { busyApp } from './system/busy.mjs';
 import { errorApp } from './system/error.mjs';
 import { connectionsApp } from './system/connections.mjs';
 import { dataApp } from './system/data.mjs';
-import { EDITOR } from './system/editor/editor.mjs';
+import { EDITOR, EDITOR_ICONS } from './system/editor/editor.mjs';
 import { EDITOR_PAGES } from './system/editor/pages.mjs';
 import { EDITOR_TEXTS } from './system/editor/texts.mjs';
 import { homeApp } from './system/home.mjs';
@@ -125,6 +125,9 @@ export async function buildSystem(tools, shots, only) {
 
     // A person's settings: the model the edge checks `<person>/settings` against (its `@local` is added on export)
     await step('ui_model_write', { model: PERSON_SETTINGS_MODEL, operations: PERSON_SETTINGS_FIELDS });
+
+    // The editor's own icons, as icon parts of Magnetic's owner, which every page of it may name
+    await step('ui_icons_write', { operations: Object.entries(EDITOR_ICONS).map(([name, icon]) => ({ op: 'set', name, ...icon })) });
 
     for (const app of SYSTEM_PAGES().filter((page) => only === undefined || only.includes(page.name))) {
         for (const [model, operations] of Object.entries(app.models)) {

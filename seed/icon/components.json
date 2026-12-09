@@ -1,0 +1,11 @@
+{
+  "@part": {
+    "id": "97fb1cc3-d433-52ea-8a04-f53e93c8e4f9",
+    "kind": "icons",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "outline": [
+    "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z",
+    "M17 14v6M14 17h6"
+  ]
+}
