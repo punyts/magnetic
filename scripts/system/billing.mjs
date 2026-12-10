@@ -2,7 +2,8 @@
 // the amounts they may add and their payments. The server writes them into $.data (statenet's
 // src/edge/settings/BillingApp.ts, `billingData`) in the person's language, with the amounts and the notices filled
 // in; the page acts alone: an amount leaves for the server's checkout page, which sends the person on to Stripe, and
-// Check again loads the page again with the payment it waits for.
+// Check again loads the page again with the payment it waits for. The packs the library sells or leases are listed
+// with how the person's workspace holds each, and a pack not held leaves for the buy page (`/library/buy`).
 import { field, nodeAt, shownWhile } from './pages.mjs';
 import { go, pageLogic, pressed, pressWrites, recordModel, saidAlerts, settingsScreen, text, whenThere } from './settingsPage.mjs';
 import { BILLING_TEXTS, textOf } from './settingsTexts.mjs';
@@ -26,9 +27,13 @@ const MODEL = {
         text('added'),
         text('used'),
         text('left'),
-        // The page an amount's press leaves for
-        text('go')
+        // The page an amount's or a pack's press leaves for
+        text('go'),
+        // True when the library offers packs for sale or lease
+        field('hasPacks', 'boolean', false)
     ],
+    'magnetic-pack': recordModel(['id', 'title', 'price', 'status']),
+    'magnetic-pack-offer': recordModel(['id', 'label', 'href']),
     'magnetic-top-up': recordModel(['id', 'label', 'href']),
     'magnetic-payment': recordModel(['id', 'date', 'what', 'amount'])
 };
@@ -73,6 +78,33 @@ function screen() {
             }
         },
         unavailable: { component: 'alert', tone: 'info', hidden: true, _text: t('unavailable') },
+        packs: {
+            component: 'panel',
+            bordered: true,
+            hidden: true,
+            _title: t('packs'),
+            _description: t('packsHint'),
+            layout: { type: 'column', gap: 'sm' },
+            children: {
+                offered: {
+                    component: 'table',
+                    stackBelow: 'sm',
+                    '<-items': '$.data.packs',
+                    columns: {
+                        title: { _title: t('column.pack'), field: 'title' },
+                        price: { _title: t('column.price'), field: 'price' },
+                        status: { _title: t('column.status'), field: 'status', align: 'end' }
+                    }
+                },
+                buy: {
+                    component: 'list',
+                    '<-items': '$.data.packOffers',
+                    overflow: 'visible',
+                    rowHeight: 'md',
+                    row: { component: 'button', variant: 'solid', '<-_title': '$row.label', on: pressWrites(`${B}.go`) }
+                }
+            }
+        },
         history: { component: 'text', textRole: 'heading', element: 'h2', _text: t('history') },
         payments: {
             component: 'table',
@@ -99,7 +131,9 @@ export function billingApp() {
             data: {
                 billing: { model: 'magnetic-billing', scope: 'person' },
                 topUps: { model: 'magnetic-top-up', scope: 'person' },
-                payments: { model: 'magnetic-payment', scope: 'person' }
+                payments: { model: 'magnetic-payment', scope: 'person' },
+                packs: { model: 'magnetic-pack', scope: 'person' },
+                packOffers: { model: 'magnetic-pack-offer', scope: 'person' }
             },
             home: screen()
         },
@@ -111,6 +145,7 @@ export function billingApp() {
             ...shownWhile('balance', `${B}.limited`, nodeAt('balance')),
             ...shownWhile('add', `${B}.canAdd`, nodeAt('add')),
             ...shownWhile('unavailable', `${B}.unavailable`, nodeAt('unavailable')),
+            ...shownWhile('packs', `${B}.hasPacks`, nodeAt('packs')),
             'rules.check': { when: { path: pressed('check') }, do: [go(`${B}.pending`)] },
             // An amount leaves for the server's checkout page, which sends the person on to Stripe
             ...whenThere('amount', `${B}.go`, go(`${B}.go`))
@@ -128,7 +163,15 @@ export function billingApp() {
                 included: '$5.00',
                 added: '$10.00',
                 used: '$5.50',
-                left: '$9.50'
+                left: '$9.50',
+                hasPacks: true
+            },
+            '$.data.packs': {
+                k0: { id: 'k0', title: 'Shop kit', price: '$9.00', status: 'For sale' },
+                k1: { id: 'k1', title: 'Store photos', price: '$4.00 / month', status: 'Leased' }
+            },
+            '$.data.packOffers': {
+                k0: { id: 'k0', label: 'Buy Shop kit for $9.00', href: '/library/buy?pack=library.bundle.common.shop.kit' }
             },
             '$.data.topUps': {
                 a10: { id: 'a10', label: 'Add $10.00', href: '/settings/billing/pay?amount=10' },

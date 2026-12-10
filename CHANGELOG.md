@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **Packs on the Agent use page.** A Packs section lists the library's packs for sale or lease with their price and
+  how the person's workspace holds each, and a Buy or Lease button for each not held, which leaves for
+  `/library/buy` (models `magnetic-pack`, `magnetic-pack-offer`; `hasPacks` on `magnetic-billing`). Covered by
+  `test/systemSeed.test.ts` and statenet-server's `src/billing/billing.test.ts`.
 - **The editor's glyphs are icon parts.** `system:build` writes `EDITOR_ICONS` as owner 1's icon parts (`seed/icon/`) with `ui_icons_write` instead of giving them to `ui_app_create`; a person's copy of the editor takes them along. Covered by `test/systemSeed.test.ts`.
 - **Page tables stack into cards on a phone.** The tables of the admin, billing, connections, data, org, requests and
   Theme pages set `stackBelow` `sm`, so below 480 px of layout their rows are cards of label and value lines. The two

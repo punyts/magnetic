@@ -106,6 +106,36 @@ export const BILLING_TEXTS = {
         "de": "Erneut prüfen",
         "fr": "Vérifier à nouveau",
         "es": "Comprobar de nuevo"
+    },
+    "billing.packs": {
+        "en": "Packs",
+        "de": "Pakete",
+        "fr": "Packs",
+        "es": "Paquetes"
+    },
+    "billing.packsHint": {
+        "en": "Packs from the library that are sold or leased. A pack bought is yours for good; a leased pack is yours while the lease runs. Once it is yours, ask the agent to take it into your workspace.",
+        "de": "Pakete aus der Bibliothek, die verkauft oder vermietet werden. Ein gekauftes Paket gehört dir für immer, ein gemietetes, solange die Miete läuft. Sobald es dir gehört, bitte den Agenten, es in deinen Arbeitsbereich zu übernehmen.",
+        "fr": "Les packs de la bibliothèque vendus ou loués. Un pack acheté est à vous pour de bon ; un pack loué l’est tant que la location court. Une fois qu’il est à vous, demandez à l’agent de le prendre dans votre espace de travail.",
+        "es": "Paquetes de la biblioteca que se venden o se alquilan. Un paquete comprado es tuyo para siempre; uno alquilado, mientras dure el alquiler. Cuando sea tuyo, pide al agente que lo lleve a tu espacio de trabajo."
+    },
+    "billing.column.pack": {
+        "en": "Pack",
+        "de": "Paket",
+        "fr": "Pack",
+        "es": "Paquete"
+    },
+    "billing.column.price": {
+        "en": "Price",
+        "de": "Preis",
+        "fr": "Prix",
+        "es": "Precio"
+    },
+    "billing.column.status": {
+        "en": "Status",
+        "de": "Status",
+        "fr": "Statut",
+        "es": "Estado"
     }
 };
 

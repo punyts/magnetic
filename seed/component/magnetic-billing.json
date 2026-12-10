@@ -21,6 +21,14 @@
       "payments": {
         "model": "magnetic-payment",
         "scope": "person"
+      },
+      "packs": {
+        "model": "magnetic-pack",
+        "scope": "person"
+      },
+      "packOffers": {
+        "model": "magnetic-pack-offer",
+        "scope": "person"
       }
     }
   },
@@ -279,6 +287,57 @@
                 "hidden": true,
                 "_text": "Adding agent use is not available on this server."
               },
+              "packs": {
+                "component": "panel",
+                "bordered": true,
+                "hidden": true,
+                "_title": "Packs",
+                "_description": "Packs from the library that are sold or leased. A pack bought is yours for good; a leased pack is yours while the lease runs. Once it is yours, ask the agent to take it into your workspace.",
+                "layout": {
+                  "type": "column",
+                  "gap": "sm"
+                },
+                "children": {
+                  "offered": {
+                    "component": "table",
+                    "stackBelow": "sm",
+                    "<-items": "$.data.packs",
+                    "columns": {
+                      "title": {
+                        "_title": "Pack",
+                        "field": "title"
+                      },
+                      "price": {
+                        "_title": "Price",
+                        "field": "price"
+                      },
+                      "status": {
+                        "_title": "Status",
+                        "field": "status",
+                        "align": "end"
+                      }
+                    }
+                  },
+                  "buy": {
+                    "component": "list",
+                    "<-items": "$.data.packOffers",
+                    "overflow": "visible",
+                    "rowHeight": "md",
+                    "row": {
+                      "component": "button",
+                      "variant": "solid",
+                      "<-_title": "$row.label",
+                      "on": {
+                        "press": {
+                          "command": "set",
+                          "target": "$.data.billing.go",
+                          "value": "$row.href"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
               "history": {
                 "component": "text",
                 "textRole": "heading",
@@ -380,6 +439,25 @@
                 "unavailable": {
                   "_text": "Auf diesem Server kann keine Agentennutzung hinzugefügt werden."
                 },
+                "packs": {
+                  "_title": "Pakete",
+                  "_description": "Pakete aus der Bibliothek, die verkauft oder vermietet werden. Ein gekauftes Paket gehört dir für immer, ein gemietetes, solange die Miete läuft. Sobald es dir gehört, bitte den Agenten, es in deinen Arbeitsbereich zu übernehmen.",
+                  "children": {
+                    "offered": {
+                      "columns": {
+                        "title": {
+                          "_title": "Paket"
+                        },
+                        "price": {
+                          "_title": "Preis"
+                        },
+                        "status": {
+                          "_title": "Status"
+                        }
+                      }
+                    }
+                  }
+                },
                 "history": {
                   "_text": "Zahlungen"
                 },
@@ -470,6 +548,25 @@
                 "unavailable": {
                   "_text": "Ce serveur ne permet pas d’ajouter de l’utilisation de l’agent."
                 },
+                "packs": {
+                  "_title": "Packs",
+                  "_description": "Les packs de la bibliothèque vendus ou loués. Un pack acheté est à vous pour de bon ; un pack loué l’est tant que la location court. Une fois qu’il est à vous, demandez à l’agent de le prendre dans votre espace de travail.",
+                  "children": {
+                    "offered": {
+                      "columns": {
+                        "title": {
+                          "_title": "Pack"
+                        },
+                        "price": {
+                          "_title": "Prix"
+                        },
+                        "status": {
+                          "_title": "Statut"
+                        }
+                      }
+                    }
+                  }
+                },
                 "history": {
                   "_text": "Paiements"
                 },
@@ -559,6 +656,25 @@
                 },
                 "unavailable": {
                   "_text": "En este servidor no se puede añadir uso del agente."
+                },
+                "packs": {
+                  "_title": "Paquetes",
+                  "_description": "Paquetes de la biblioteca que se venden o se alquilan. Un paquete comprado es tuyo para siempre; uno alquilado, mientras dure el alquiler. Cuando sea tuyo, pide al agente que lo lleve a tu espacio de trabajo.",
+                  "children": {
+                    "offered": {
+                      "columns": {
+                        "title": {
+                          "_title": "Paquete"
+                        },
+                        "price": {
+                          "_title": "Precio"
+                        },
+                        "status": {
+                          "_title": "Estado"
+                        }
+                      }
+                    }
+                  }
                 },
                 "history": {
                   "_text": "Pagos"
@@ -697,6 +813,19 @@
           {
             "command": "set",
             "target": "$.screens.home.children.page.children.unavailable.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-packs": {
+        "when": {
+          "path": "$.data.billing.hasPacks"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.packs.hidden",
             "value": "{{ empty($trigger) || $trigger == false }}"
           }
         ]

@@ -1,0 +1,21 @@
+{
+  "@part": {
+    "id": "7b609b96-a4b1-5956-ac1a-94b5d8496ec2",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "price": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    }
+  }
+}
