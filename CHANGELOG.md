@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Licensed under FSL-1.1-ALv2 instead of MIT.** The Functional Source License 1.1 allows any use except a competing
+  product or service, and each release becomes Apache-2.0 two years after it is made available. Releases before this
+  one remain under MIT. Breaking.
 - **Packs on the Agent use page.** A Packs section lists the library's packs for sale or lease with their price and
   how the person's workspace holds each, and a Buy or Lease button for each not held, which leaves for
   `/library/buy` (models `magnetic-pack`, `magnetic-pack-offer`; `hasPacks` on `magnetic-billing`). Covered by

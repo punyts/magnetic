@@ -14,3 +14,7 @@ product (`statenet-server serve --product <this folder>`). It has no server code
 - `brand/`: the logo.
 
 The design is `docs/design/statenet-server.md` and `docs/design/magnetic-pages-stateui.md` in the workspace.
+
+## License
+
+FSL-1.1-ALv2, the Functional Source License 1.1 with Apache-2.0 as the future license. See `LICENSE`. Anyone may use, change and redistribute this software for any purpose except a competing product or service; each release becomes Apache-2.0 two years after it is made available. The punyts libraries it uses are Apache-2.0.
