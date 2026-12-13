@@ -337,66 +337,76 @@
             "padding": "none",
             "hidden": false,
             "layout": {
-              "type": "row",
-              "gap": "sm",
-              "wrap": true,
-              "align": "center"
+              "type": "column",
+              "gap": "sm"
             },
             "children": {
-              "accent": {
-                "component": "badge",
-                "tone": "accent",
-                "_text": "accent"
-              },
-              "secondary": {
-                "component": "badge",
-                "tone": "secondary",
-                "_text": "secondary"
-              },
-              "tertiary": {
-                "component": "badge",
-                "tone": "tertiary",
-                "_text": "tertiary"
-              },
-              "c1": {
-                "component": "badge",
-                "category": "1",
-                "_text": "1"
-              },
-              "c2": {
-                "component": "badge",
-                "category": "2",
-                "_text": "2"
-              },
-              "c3": {
-                "component": "badge",
-                "category": "3",
-                "_text": "3"
-              },
-              "c4": {
-                "component": "badge",
-                "category": "4",
-                "_text": "4"
-              },
-              "c5": {
-                "component": "badge",
-                "category": "5",
-                "_text": "5"
-              },
-              "c6": {
-                "component": "badge",
-                "category": "6",
-                "_text": "6"
-              },
-              "c7": {
-                "component": "badge",
-                "category": "7",
-                "_text": "7"
-              },
-              "c8": {
-                "component": "badge",
-                "category": "8",
-                "_text": "8"
+              "badges": {
+                "component": "panel",
+                "padding": "none",
+                "layout": {
+                  "type": "row",
+                  "gap": "sm",
+                  "wrap": true,
+                  "align": "center"
+                },
+                "children": {
+                  "accent": {
+                    "component": "badge",
+                    "tone": "accent",
+                    "_text": "accent"
+                  },
+                  "secondary": {
+                    "component": "badge",
+                    "tone": "secondary",
+                    "_text": "secondary"
+                  },
+                  "tertiary": {
+                    "component": "badge",
+                    "tone": "tertiary",
+                    "_text": "tertiary"
+                  },
+                  "c1": {
+                    "component": "badge",
+                    "category": "1",
+                    "_text": "1"
+                  },
+                  "c2": {
+                    "component": "badge",
+                    "category": "2",
+                    "_text": "2"
+                  },
+                  "c3": {
+                    "component": "badge",
+                    "category": "3",
+                    "_text": "3"
+                  },
+                  "c4": {
+                    "component": "badge",
+                    "category": "4",
+                    "_text": "4"
+                  },
+                  "c5": {
+                    "component": "badge",
+                    "category": "5",
+                    "_text": "5"
+                  },
+                  "c6": {
+                    "component": "badge",
+                    "category": "6",
+                    "_text": "6"
+                  },
+                  "c7": {
+                    "component": "badge",
+                    "category": "7",
+                    "_text": "7"
+                  },
+                  "c8": {
+                    "component": "badge",
+                    "category": "8",
+                    "_text": "8"
+                  }
+                }
               },
               "slots": {
                 "component": "drawing",
@@ -1029,38 +1039,42 @@
             },
             "colours": {
               "children": {
-                "accent": {
-                  "_text": "accent"
-                },
-                "secondary": {
-                  "_text": "secondary"
-                },
-                "tertiary": {
-                  "_text": "tertiary"
-                },
-                "c1": {
-                  "_text": "1"
-                },
-                "c2": {
-                  "_text": "2"
-                },
-                "c3": {
-                  "_text": "3"
-                },
-                "c4": {
-                  "_text": "4"
-                },
-                "c5": {
-                  "_text": "5"
-                },
-                "c6": {
-                  "_text": "6"
-                },
-                "c7": {
-                  "_text": "7"
-                },
-                "c8": {
-                  "_text": "8"
+                "badges": {
+                  "children": {
+                    "accent": {
+                      "_text": "accent"
+                    },
+                    "secondary": {
+                      "_text": "secondary"
+                    },
+                    "tertiary": {
+                      "_text": "tertiary"
+                    },
+                    "c1": {
+                      "_text": "1"
+                    },
+                    "c2": {
+                      "_text": "2"
+                    },
+                    "c3": {
+                      "_text": "3"
+                    },
+                    "c4": {
+                      "_text": "4"
+                    },
+                    "c5": {
+                      "_text": "5"
+                    },
+                    "c6": {
+                      "_text": "6"
+                    },
+                    "c7": {
+                      "_text": "7"
+                    },
+                    "c8": {
+                      "_text": "8"
+                    }
+                  }
                 },
                 "slots": {
                   "_title": "Formfarben",
@@ -1316,38 +1330,42 @@
             },
             "colours": {
               "children": {
-                "accent": {
-                  "_text": "accent"
-                },
-                "secondary": {
-                  "_text": "secondary"
-                },
-                "tertiary": {
-                  "_text": "tertiary"
-                },
-                "c1": {
-                  "_text": "1"
-                },
-                "c2": {
-                  "_text": "2"
-                },
-                "c3": {
-                  "_text": "3"
-                },
-                "c4": {
-                  "_text": "4"
-                },
-                "c5": {
-                  "_text": "5"
-                },
-                "c6": {
-                  "_text": "6"
-                },
-                "c7": {
-                  "_text": "7"
-                },
-                "c8": {
-                  "_text": "8"
+                "badges": {
+                  "children": {
+                    "accent": {
+                      "_text": "accent"
+                    },
+                    "secondary": {
+                      "_text": "secondary"
+                    },
+                    "tertiary": {
+                      "_text": "tertiary"
+                    },
+                    "c1": {
+                      "_text": "1"
+                    },
+                    "c2": {
+                      "_text": "2"
+                    },
+                    "c3": {
+                      "_text": "3"
+                    },
+                    "c4": {
+                      "_text": "4"
+                    },
+                    "c5": {
+                      "_text": "5"
+                    },
+                    "c6": {
+                      "_text": "6"
+                    },
+                    "c7": {
+                      "_text": "7"
+                    },
+                    "c8": {
+                      "_text": "8"
+                    }
+                  }
                 },
                 "slots": {
                   "_title": "Couleurs des formes",
@@ -1603,38 +1621,42 @@
             },
             "colours": {
               "children": {
-                "accent": {
-                  "_text": "accent"
-                },
-                "secondary": {
-                  "_text": "secondary"
-                },
-                "tertiary": {
-                  "_text": "tertiary"
-                },
-                "c1": {
-                  "_text": "1"
-                },
-                "c2": {
-                  "_text": "2"
-                },
-                "c3": {
-                  "_text": "3"
-                },
-                "c4": {
-                  "_text": "4"
-                },
-                "c5": {
-                  "_text": "5"
-                },
-                "c6": {
-                  "_text": "6"
-                },
-                "c7": {
-                  "_text": "7"
-                },
-                "c8": {
-                  "_text": "8"
+                "badges": {
+                  "children": {
+                    "accent": {
+                      "_text": "accent"
+                    },
+                    "secondary": {
+                      "_text": "secondary"
+                    },
+                    "tertiary": {
+                      "_text": "tertiary"
+                    },
+                    "c1": {
+                      "_text": "1"
+                    },
+                    "c2": {
+                      "_text": "2"
+                    },
+                    "c3": {
+                      "_text": "3"
+                    },
+                    "c4": {
+                      "_text": "4"
+                    },
+                    "c5": {
+                      "_text": "5"
+                    },
+                    "c6": {
+                      "_text": "6"
+                    },
+                    "c7": {
+                      "_text": "7"
+                    },
+                    "c8": {
+                      "_text": "8"
+                    }
+                  }
                 },
                 "slots": {
                   "_title": "Colores de las formas",

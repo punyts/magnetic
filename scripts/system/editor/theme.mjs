@@ -258,10 +258,18 @@ export const THEME = pageSpec({
                         component: 'panel',
                         padding: 'none',
                         'own:hidden': `${T}.noTheme`,
-                        layout: { type: 'row', gap: 'sm', wrap: true, align: 'center' },
+                        layout: { type: 'column', gap: 'sm' },
                         children: {
-                            ...Object.fromEntries(['accent', 'secondary', 'tertiary'].map((tone) => [tone, { component: 'badge', tone, _text: tone }])),
-                            ...Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8'].map((category) => [`c${category}`, { component: 'badge', category, _text: category }])),
+                            // the badges wrap in a row; the slots drawing takes the panel's whole width below them
+                            badges: {
+                                component: 'panel',
+                                padding: 'none',
+                                layout: { type: 'row', gap: 'sm', wrap: true, align: 'center' },
+                                children: {
+                                    ...Object.fromEntries(['accent', 'secondary', 'tertiary'].map((tone) => [tone, { component: 'badge', tone, _text: tone }])),
+                                    ...Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8'].map((category) => [`c${category}`, { component: 'badge', category, _text: category }]))
+                                }
+                            },
                             slots: slotSample()
                         }
                     },
