@@ -122,6 +122,14 @@
     "motionFacet": {
       "type": "string",
       "default": "-"
+    },
+    "diagramFacets": {
+      "type": "object",
+      "default": {}
+    },
+    "diagramFacet": {
+      "type": "string",
+      "default": "-"
     }
   }
 }

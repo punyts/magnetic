@@ -318,9 +318,311 @@
                 "<-value": "$.data.theme.motionFacet",
                 "<-disabled": "$.data.theme.facetsLocked",
                 "@id": "motionFacet"
+              },
+              "diagramFacet": {
+                "component": "selectField",
+                "_label": "Shape colors",
+                "width": "18ch",
+                "size": "sm",
+                "<-options": "$.data.theme.diagramFacets",
+                "<-value": "$.data.theme.diagramFacet",
+                "<-disabled": "$.data.theme.facetsLocked",
+                "@id": "diagramFacet"
               }
             },
             "@id": "facetsPart"
+          },
+          "colours": {
+            "component": "panel",
+            "padding": "none",
+            "hidden": false,
+            "layout": {
+              "type": "row",
+              "gap": "sm",
+              "wrap": true,
+              "align": "center"
+            },
+            "children": {
+              "accent": {
+                "component": "badge",
+                "tone": "accent",
+                "_text": "accent"
+              },
+              "secondary": {
+                "component": "badge",
+                "tone": "secondary",
+                "_text": "secondary"
+              },
+              "tertiary": {
+                "component": "badge",
+                "tone": "tertiary",
+                "_text": "tertiary"
+              },
+              "c1": {
+                "component": "badge",
+                "category": "1",
+                "_text": "1"
+              },
+              "c2": {
+                "component": "badge",
+                "category": "2",
+                "_text": "2"
+              },
+              "c3": {
+                "component": "badge",
+                "category": "3",
+                "_text": "3"
+              },
+              "c4": {
+                "component": "badge",
+                "category": "4",
+                "_text": "4"
+              },
+              "c5": {
+                "component": "badge",
+                "category": "5",
+                "_text": "5"
+              },
+              "c6": {
+                "component": "badge",
+                "category": "6",
+                "_text": "6"
+              },
+              "c7": {
+                "component": "badge",
+                "category": "7",
+                "_text": "7"
+              },
+              "c8": {
+                "component": "badge",
+                "category": "8",
+                "_text": "8"
+              },
+              "slots": {
+                "component": "drawing",
+                "_title": "Shape colors",
+                "viewBox": {
+                  "x": -2,
+                  "y": -2,
+                  "width": 640,
+                  "height": 32
+                },
+                "fit": "width",
+                "children": {
+                  "bstep": {
+                    "component": "rect",
+                    "x": 0,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.step.fill}",
+                    "stroke": "{diagram.step.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tstep": {
+                    "component": "drawText",
+                    "_text": "step",
+                    "x": 28,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.step.text}"
+                  },
+                  "bdecision": {
+                    "component": "rect",
+                    "x": 64,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.decision.fill}",
+                    "stroke": "{diagram.decision.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tdecision": {
+                    "component": "drawText",
+                    "_text": "decision",
+                    "x": 92,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.decision.text}"
+                  },
+                  "bevent": {
+                    "component": "rect",
+                    "x": 128,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.event.fill}",
+                    "stroke": "{diagram.event.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tevent": {
+                    "component": "drawText",
+                    "_text": "event",
+                    "x": 156,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.event.text}"
+                  },
+                  "bdata": {
+                    "component": "rect",
+                    "x": 192,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.data.fill}",
+                    "stroke": "{diagram.data.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tdata": {
+                    "component": "drawText",
+                    "_text": "data",
+                    "x": 220,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.data.text}"
+                  },
+                  "bactor": {
+                    "component": "rect",
+                    "x": 256,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.actor.fill}",
+                    "stroke": "{diagram.actor.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tactor": {
+                    "component": "drawText",
+                    "_text": "actor",
+                    "x": 284,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.actor.text}"
+                  },
+                  "bsystem": {
+                    "component": "rect",
+                    "x": 320,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.system.fill}",
+                    "stroke": "{diagram.system.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tsystem": {
+                    "component": "drawText",
+                    "_text": "system",
+                    "x": 348,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.system.text}"
+                  },
+                  "bgroup": {
+                    "component": "rect",
+                    "x": 384,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.group.fill}",
+                    "stroke": "{diagram.group.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tgroup": {
+                    "component": "drawText",
+                    "_text": "group",
+                    "x": 412,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.group.text}"
+                  },
+                  "bnote": {
+                    "component": "rect",
+                    "x": 448,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.note.fill}",
+                    "stroke": "{diagram.note.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tnote": {
+                    "component": "drawText",
+                    "_text": "note",
+                    "x": 476,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.note.text}"
+                  },
+                  "bfixture": {
+                    "component": "rect",
+                    "x": 512,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.fixture.fill}",
+                    "stroke": "{diagram.fixture.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tfixture": {
+                    "component": "drawText",
+                    "_text": "fixture",
+                    "x": 540,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.fixture.text}"
+                  },
+                  "bline": {
+                    "component": "rect",
+                    "x": 576,
+                    "y": 0,
+                    "width": 56,
+                    "height": 28,
+                    "radius": 4,
+                    "fill": "{diagram.line.fill}",
+                    "stroke": "{diagram.line.stroke}",
+                    "strokeWidth": 1.5
+                  },
+                  "tline": {
+                    "component": "drawText",
+                    "_text": "line",
+                    "x": 604,
+                    "y": 14,
+                    "fontSize": 10,
+                    "anchor": "middle",
+                    "baseline": "middle",
+                    "fill": "{diagram.line.text}"
+                  }
+                }
+              }
+            },
+            "@id": "coloursPart"
           },
           "specimens": {
             "component": "panel",
@@ -719,6 +1021,81 @@
                 },
                 "motionFacet": {
                   "_label": "Bewegung"
+                },
+                "diagramFacet": {
+                  "_label": "Formfarben"
+                }
+              }
+            },
+            "colours": {
+              "children": {
+                "accent": {
+                  "_text": "accent"
+                },
+                "secondary": {
+                  "_text": "secondary"
+                },
+                "tertiary": {
+                  "_text": "tertiary"
+                },
+                "c1": {
+                  "_text": "1"
+                },
+                "c2": {
+                  "_text": "2"
+                },
+                "c3": {
+                  "_text": "3"
+                },
+                "c4": {
+                  "_text": "4"
+                },
+                "c5": {
+                  "_text": "5"
+                },
+                "c6": {
+                  "_text": "6"
+                },
+                "c7": {
+                  "_text": "7"
+                },
+                "c8": {
+                  "_text": "8"
+                },
+                "slots": {
+                  "_title": "Formfarben",
+                  "children": {
+                    "tstep": {
+                      "_text": "step"
+                    },
+                    "tdecision": {
+                      "_text": "decision"
+                    },
+                    "tevent": {
+                      "_text": "event"
+                    },
+                    "tdata": {
+                      "_text": "data"
+                    },
+                    "tactor": {
+                      "_text": "actor"
+                    },
+                    "tsystem": {
+                      "_text": "system"
+                    },
+                    "tgroup": {
+                      "_text": "group"
+                    },
+                    "tnote": {
+                      "_text": "note"
+                    },
+                    "tfixture": {
+                      "_text": "fixture"
+                    },
+                    "tline": {
+                      "_text": "line"
+                    }
+                  }
                 }
               }
             },
@@ -931,6 +1308,81 @@
                 },
                 "motionFacet": {
                   "_label": "Animation"
+                },
+                "diagramFacet": {
+                  "_label": "Couleurs des formes"
+                }
+              }
+            },
+            "colours": {
+              "children": {
+                "accent": {
+                  "_text": "accent"
+                },
+                "secondary": {
+                  "_text": "secondary"
+                },
+                "tertiary": {
+                  "_text": "tertiary"
+                },
+                "c1": {
+                  "_text": "1"
+                },
+                "c2": {
+                  "_text": "2"
+                },
+                "c3": {
+                  "_text": "3"
+                },
+                "c4": {
+                  "_text": "4"
+                },
+                "c5": {
+                  "_text": "5"
+                },
+                "c6": {
+                  "_text": "6"
+                },
+                "c7": {
+                  "_text": "7"
+                },
+                "c8": {
+                  "_text": "8"
+                },
+                "slots": {
+                  "_title": "Couleurs des formes",
+                  "children": {
+                    "tstep": {
+                      "_text": "step"
+                    },
+                    "tdecision": {
+                      "_text": "decision"
+                    },
+                    "tevent": {
+                      "_text": "event"
+                    },
+                    "tdata": {
+                      "_text": "data"
+                    },
+                    "tactor": {
+                      "_text": "actor"
+                    },
+                    "tsystem": {
+                      "_text": "system"
+                    },
+                    "tgroup": {
+                      "_text": "group"
+                    },
+                    "tnote": {
+                      "_text": "note"
+                    },
+                    "tfixture": {
+                      "_text": "fixture"
+                    },
+                    "tline": {
+                      "_text": "line"
+                    }
+                  }
                 }
               }
             },
@@ -1143,6 +1595,81 @@
                 },
                 "motionFacet": {
                   "_label": "Movimiento"
+                },
+                "diagramFacet": {
+                  "_label": "Colores de las formas"
+                }
+              }
+            },
+            "colours": {
+              "children": {
+                "accent": {
+                  "_text": "accent"
+                },
+                "secondary": {
+                  "_text": "secondary"
+                },
+                "tertiary": {
+                  "_text": "tertiary"
+                },
+                "c1": {
+                  "_text": "1"
+                },
+                "c2": {
+                  "_text": "2"
+                },
+                "c3": {
+                  "_text": "3"
+                },
+                "c4": {
+                  "_text": "4"
+                },
+                "c5": {
+                  "_text": "5"
+                },
+                "c6": {
+                  "_text": "6"
+                },
+                "c7": {
+                  "_text": "7"
+                },
+                "c8": {
+                  "_text": "8"
+                },
+                "slots": {
+                  "_title": "Colores de las formas",
+                  "children": {
+                    "tstep": {
+                      "_text": "step"
+                    },
+                    "tdecision": {
+                      "_text": "decision"
+                    },
+                    "tevent": {
+                      "_text": "event"
+                    },
+                    "tdata": {
+                      "_text": "data"
+                    },
+                    "tactor": {
+                      "_text": "actor"
+                    },
+                    "tsystem": {
+                      "_text": "system"
+                    },
+                    "tgroup": {
+                      "_text": "group"
+                    },
+                    "tnote": {
+                      "_text": "note"
+                    },
+                    "tfixture": {
+                      "_text": "fixture"
+                    },
+                    "tline": {
+                      "_text": "line"
+                    }
+                  }
                 }
               }
             },

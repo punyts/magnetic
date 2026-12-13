@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The Theme page shows the ranked and categorical colours and the shape colors facet.** Badges for accent, secondary,
+  tertiary and the eight categories, a drawing with a box in each diagram slot, and the `diagram` facet picker. The
+  Magnetic theme's categorical 7 is `{ base, on }`. Test: `test/systemSeed.test.ts`.
 - **Licensed under FSL-1.1-ALv2 instead of MIT.** The Functional Source License 1.1 allows any use except a competing
   product or service, and each release becomes Apache-2.0 two years after it is made available. Releases before this
   one remain under MIT. Breaking.

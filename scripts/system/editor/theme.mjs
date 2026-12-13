@@ -1,4 +1,5 @@
 import { hearingIds, hiddenBy, pageSpec, textsOf } from './common.mjs';
+import { DIAGRAM_SLOTS } from '@punyts/stateui-app/core';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SEED_OWNERS, seedDirOf } from '@punyts/statenet';
@@ -11,9 +12,19 @@ const THEMES = readdirSync(THEMES_DIR)
     .filter(({ state }) => state.facet === undefined)
     .map(({ name, state }) => ({ name, summary: state.summary }));
 /** The kinds of facet a theme names (docs/design/theme-facets.md), in the order they apply */
-export const FACET_KINDS = ['palette', 'typography', 'spacing', 'shape', 'elevation', 'motion'];
+export const FACET_KINDS = ['palette', 'typography', 'spacing', 'shape', 'elevation', 'motion', 'diagram'];
 /** The app name of the Theme view's page, in every workspace that has it */
 export const THEME_APP = 'magnetic-theme';
+
+/** A drawing of a box in each diagram slot (docs/design/shape-colour-slots.md), so the shape colors facet shows its effect */
+function slotSample() {
+    const children = {};
+    DIAGRAM_SLOTS.forEach((slot, index) => {
+        children[`b${slot}`] = { component: 'rect', x: index * 64, y: 0, width: 56, height: 28, radius: 4, fill: `{diagram.${slot}.fill}`, stroke: `{diagram.${slot}.stroke}`, strokeWidth: 1.5 };
+        children[`t${slot}`] = { component: 'drawText', _text: slot, x: index * 64 + 28, y: 14, fontSize: 10, anchor: 'middle', baseline: 'middle', fill: `{diagram.${slot}.text}` };
+    });
+    return { component: 'drawing', _title: 'Shape colors', viewBox: { x: -2, y: -2, width: DIAGRAM_SLOTS.length * 64, height: 32 }, fit: 'width', children };
+}
 /** The modes the page shows a column and a specimen for: the modes every theme has */
 export const THEME_MODES = ['light', 'dark', 'contrast'];
 /**
@@ -242,6 +253,17 @@ export const THEME = pageSpec({
                             '<-disabled': `${T}.facetsLocked`,
                             '@id': `${kind}Facet`
                         }]))
+                    },
+                    colours: {
+                        component: 'panel',
+                        padding: 'none',
+                        'own:hidden': `${T}.noTheme`,
+                        layout: { type: 'row', gap: 'sm', wrap: true, align: 'center' },
+                        children: {
+                            ...Object.fromEntries(['accent', 'secondary', 'tertiary'].map((tone) => [tone, { component: 'badge', tone, _text: tone }])),
+                            ...Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8'].map((category) => [`c${category}`, { component: 'badge', category, _text: category }])),
+                            slots: slotSample()
+                        }
                     },
                     specimens: {
                         component: 'panel',

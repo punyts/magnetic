@@ -1569,5 +1569,11 @@ export const EDITOR_TEXTS = {
         "de": "Bewegung",
         "fr": "Animation",
         "es": "Movimiento"
+    },
+    "views.facet.diagram": {
+        "en": "Shape colors",
+        "de": "Formfarben",
+        "fr": "Couleurs des formes",
+        "es": "Colores de las formas"
     }
 };
