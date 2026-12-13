@@ -16,14 +16,20 @@ export const FACET_KINDS = ['palette', 'typography', 'spacing', 'shape', 'elevat
 /** The app name of the Theme view's page, in every workspace that has it */
 export const THEME_APP = 'magnetic-theme';
 
-/** A drawing of a box in each diagram slot (docs/design/shape-colour-slots.md), so the shape colors facet shows its effect */
+/**
+ * A drawing of a box in each diagram slot (docs/design/shape-colour-slots.md), with a dot in its second tone and a square
+ * in its third below it, so the shape colors facet shows its effect on a shape's body and its parts
+ */
 function slotSample() {
     const children = {};
     DIAGRAM_SLOTS.forEach((slot, index) => {
-        children[`b${slot}`] = { component: 'rect', x: index * 64, y: 0, width: 56, height: 28, radius: 4, fill: `{diagram.${slot}.fill}`, stroke: `{diagram.${slot}.stroke}`, strokeWidth: 1.5 };
-        children[`t${slot}`] = { component: 'drawText', _text: slot, x: index * 64 + 28, y: 14, fontSize: 10, anchor: 'middle', baseline: 'middle', fill: `{diagram.${slot}.text}` };
+        const x = index * 64;
+        children[`b${slot}`] = { component: 'rect', x, y: 0, width: 56, height: 28, radius: 4, fill: `{diagram.${slot}.fill}`, stroke: `{diagram.${slot}.stroke}`, strokeWidth: 1.5 };
+        children[`t${slot}`] = { component: 'drawText', _text: slot, x: x + 28, y: 14, fontSize: 10, anchor: 'middle', baseline: 'middle', fill: `{diagram.${slot}.text}` };
+        children[`s${slot}`] = { component: 'circle', cx: x + 19, cy: 42, r: 7, fill: `{diagram.${slot}.fill2}`, stroke: `{diagram.${slot}.stroke2}`, strokeWidth: 1.5 };
+        children[`h${slot}`] = { component: 'rect', x: x + 30, y: 35, width: 14, height: 14, radius: 2, fill: `{diagram.${slot}.fill3}`, stroke: `{diagram.${slot}.stroke3}`, strokeWidth: 1.5 };
     });
-    return { component: 'drawing', _title: 'Shape colors', viewBox: { x: -2, y: -2, width: DIAGRAM_SLOTS.length * 64, height: 32 }, fit: 'width', children };
+    return { component: 'drawing', _title: 'Shape colors', viewBox: { x: -2, y: -2, width: DIAGRAM_SLOTS.length * 64, height: 54 }, fit: 'width', children };
 }
 /** The modes the page shows a column and a specimen for: the modes every theme has */
 export const THEME_MODES = ['light', 'dark', 'contrast'];

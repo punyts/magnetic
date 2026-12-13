@@ -415,7 +415,7 @@
                   "x": -2,
                   "y": -2,
                   "width": 640,
-                  "height": 32
+                  "height": 54
                 },
                 "fit": "width",
                 "children": {
@@ -440,6 +440,26 @@
                     "baseline": "middle",
                     "fill": "{diagram.step.text}"
                   },
+                  "sstep": {
+                    "component": "circle",
+                    "cx": 19,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.step.fill2}",
+                    "stroke": "{diagram.step.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hstep": {
+                    "component": "rect",
+                    "x": 30,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.step.fill3}",
+                    "stroke": "{diagram.step.stroke3}",
+                    "strokeWidth": 1.5
+                  },
                   "bdecision": {
                     "component": "rect",
                     "x": 64,
@@ -460,6 +480,26 @@
                     "anchor": "middle",
                     "baseline": "middle",
                     "fill": "{diagram.decision.text}"
+                  },
+                  "sdecision": {
+                    "component": "circle",
+                    "cx": 83,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.decision.fill2}",
+                    "stroke": "{diagram.decision.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hdecision": {
+                    "component": "rect",
+                    "x": 94,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.decision.fill3}",
+                    "stroke": "{diagram.decision.stroke3}",
+                    "strokeWidth": 1.5
                   },
                   "bevent": {
                     "component": "rect",
@@ -482,6 +522,26 @@
                     "baseline": "middle",
                     "fill": "{diagram.event.text}"
                   },
+                  "sevent": {
+                    "component": "circle",
+                    "cx": 147,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.event.fill2}",
+                    "stroke": "{diagram.event.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hevent": {
+                    "component": "rect",
+                    "x": 158,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.event.fill3}",
+                    "stroke": "{diagram.event.stroke3}",
+                    "strokeWidth": 1.5
+                  },
                   "bdata": {
                     "component": "rect",
                     "x": 192,
@@ -502,6 +562,26 @@
                     "anchor": "middle",
                     "baseline": "middle",
                     "fill": "{diagram.data.text}"
+                  },
+                  "sdata": {
+                    "component": "circle",
+                    "cx": 211,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.data.fill2}",
+                    "stroke": "{diagram.data.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hdata": {
+                    "component": "rect",
+                    "x": 222,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.data.fill3}",
+                    "stroke": "{diagram.data.stroke3}",
+                    "strokeWidth": 1.5
                   },
                   "bactor": {
                     "component": "rect",
@@ -524,6 +604,26 @@
                     "baseline": "middle",
                     "fill": "{diagram.actor.text}"
                   },
+                  "sactor": {
+                    "component": "circle",
+                    "cx": 275,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.actor.fill2}",
+                    "stroke": "{diagram.actor.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hactor": {
+                    "component": "rect",
+                    "x": 286,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.actor.fill3}",
+                    "stroke": "{diagram.actor.stroke3}",
+                    "strokeWidth": 1.5
+                  },
                   "bsystem": {
                     "component": "rect",
                     "x": 320,
@@ -544,6 +644,26 @@
                     "anchor": "middle",
                     "baseline": "middle",
                     "fill": "{diagram.system.text}"
+                  },
+                  "ssystem": {
+                    "component": "circle",
+                    "cx": 339,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.system.fill2}",
+                    "stroke": "{diagram.system.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hsystem": {
+                    "component": "rect",
+                    "x": 350,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.system.fill3}",
+                    "stroke": "{diagram.system.stroke3}",
+                    "strokeWidth": 1.5
                   },
                   "bgroup": {
                     "component": "rect",
@@ -566,6 +686,26 @@
                     "baseline": "middle",
                     "fill": "{diagram.group.text}"
                   },
+                  "sgroup": {
+                    "component": "circle",
+                    "cx": 403,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.group.fill2}",
+                    "stroke": "{diagram.group.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hgroup": {
+                    "component": "rect",
+                    "x": 414,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.group.fill3}",
+                    "stroke": "{diagram.group.stroke3}",
+                    "strokeWidth": 1.5
+                  },
                   "bnote": {
                     "component": "rect",
                     "x": 448,
@@ -586,6 +726,26 @@
                     "anchor": "middle",
                     "baseline": "middle",
                     "fill": "{diagram.note.text}"
+                  },
+                  "snote": {
+                    "component": "circle",
+                    "cx": 467,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.note.fill2}",
+                    "stroke": "{diagram.note.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hnote": {
+                    "component": "rect",
+                    "x": 478,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.note.fill3}",
+                    "stroke": "{diagram.note.stroke3}",
+                    "strokeWidth": 1.5
                   },
                   "bfixture": {
                     "component": "rect",
@@ -608,6 +768,26 @@
                     "baseline": "middle",
                     "fill": "{diagram.fixture.text}"
                   },
+                  "sfixture": {
+                    "component": "circle",
+                    "cx": 531,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.fixture.fill2}",
+                    "stroke": "{diagram.fixture.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hfixture": {
+                    "component": "rect",
+                    "x": 542,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.fixture.fill3}",
+                    "stroke": "{diagram.fixture.stroke3}",
+                    "strokeWidth": 1.5
+                  },
                   "bline": {
                     "component": "rect",
                     "x": 576,
@@ -628,6 +808,26 @@
                     "anchor": "middle",
                     "baseline": "middle",
                     "fill": "{diagram.line.text}"
+                  },
+                  "sline": {
+                    "component": "circle",
+                    "cx": 595,
+                    "cy": 42,
+                    "r": 7,
+                    "fill": "{diagram.line.fill2}",
+                    "stroke": "{diagram.line.stroke2}",
+                    "strokeWidth": 1.5
+                  },
+                  "hline": {
+                    "component": "rect",
+                    "x": 606,
+                    "y": 35,
+                    "width": 14,
+                    "height": 14,
+                    "radius": 2,
+                    "fill": "{diagram.line.fill3}",
+                    "stroke": "{diagram.line.stroke3}",
+                    "strokeWidth": 1.5
                   }
                 }
               }

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **The shape colors sample shows each slot's three tones.** A dot in the second tone and a square in the third sit under each slot's box on the Theme page. Test: `npm test` (the seed is the build).
 - **The Theme page shows the ranked and categorical colours and the shape colors facet.** Badges for accent, secondary,
   tertiary and the eight categories, a drawing with a box in each diagram slot, and the `diagram` facet picker. The
   Magnetic theme's categorical 7 is `{ base, on }`. Test: `test/systemSeed.test.ts`.
