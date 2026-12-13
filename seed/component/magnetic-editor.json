@@ -58,6 +58,10 @@
         "model": "magnetic-editor-connections-panel",
         "scope": "person"
       },
+      "blocks": {
+        "model": "magnetic-editor-blocks",
+        "scope": "person"
+      },
       "sharedPanel": {
         "model": "magnetic-editor-shared-panel",
         "scope": "person"
@@ -539,7 +543,7 @@
                         "size": "sm",
                         "icon": "components",
                         "iconPosition": "only",
-                        "_title": "Components (A)",
+                        "_title": "Blocks (A)",
                         "variant": "ghost",
                         "tone": "neutral",
                         "@id": "library"
@@ -720,7 +724,7 @@
                         "size": "sm",
                         "icon": "components",
                         "iconPosition": "only",
-                        "_title": "Components (A)",
+                        "_title": "Blocks (A)",
                         "variant": "ghost",
                         "tone": "neutral",
                         "@id": "libraryTop"
@@ -1437,147 +1441,109 @@
                 }
               },
               "library": {
-                "component": "panel",
-                "elevation": "raised",
-                "bordered": true,
-                "padding": "sm",
-                "density": "compact",
-                "placement": {
-                  "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
-                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 100px)",
-                  "y": "clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))",
-                  "width": "clamp(min(288px, calc(100% - 24px)), (760px - 100vw) * 1000, calc(100% - 24px))"
-                },
-                "layout": {
-                  "type": "column",
-                  "gap": "sm"
-                },
-                "children": {
-                  "head": {
-                    "component": "panel",
-                    "padding": "none",
-                    "layout": {
-                      "type": "row",
-                      "gap": "sm",
-                      "align": "center"
-                    },
-                    "children": {
-                      "title": {
-                        "component": "text",
-                        "textRole": "label",
-                        "placement": {
-                          "grow": 1
-                        },
-                        "_text": "Components"
-                      },
-                      "close": {
-                        "component": "button",
-                        "size": "sm",
-                        "variant": "ghost",
-                        "_title": "Close the components",
-                        "@id": "libraryClose",
-                        "icon": "x",
-                        "iconPosition": "only",
-                        "corners": "pill",
-                        "tone": "neutral"
-                      }
-                    }
+                "component": "modal",
+                "width": "lg",
+                "open": false,
+                "_title": "Blocks",
+                "_closeLabel": "Close the blocks",
+                "@id": "libraryPane",
+                "body": {
+                  "component": "panel",
+                  "padding": "none",
+                  "layout": {
+                    "type": "column",
+                    "gap": "sm"
                   },
-                  "body": {
-                    "component": "panel",
-                    "padding": "none",
-                    "placement": {
-                      "grow": 1
+                  "children": {
+                    "search": {
+                      "component": "searchBox",
+                      "size": "sm",
+                      "_label": "Find a block",
+                      "_placeholder": "Find a block",
+                      "value": "",
+                      "@id": "search"
                     },
-                    "layout": {
-                      "type": "column",
-                      "gap": "sm"
-                    },
-                    "children": {
-                      "search": {
-                        "component": "searchBox",
-                        "size": "sm",
-                        "_label": "Find a component",
-                        "_placeholder": "Find a component",
-                        "value": "",
-                        "@id": "search"
+                    "layer": {
+                      "component": "segmented",
+                      "_label": "Kind of block",
+                      "options": {
+                        "components": {
+                          "_label": "Components",
+                          "icon": "components"
+                        },
+                        "screens": {
+                          "_label": "Screens",
+                          "icon": "layout-dashboard"
+                        },
+                        "themes": {
+                          "_label": "Themes",
+                          "icon": "palette"
+                        },
+                        "data": {
+                          "_label": "Data",
+                          "icon": "database"
+                        },
+                        "logic": {
+                          "_label": "Logic",
+                          "icon": "git-branch"
+                        }
                       },
-                      "category": {
-                        "component": "selectField",
-                        "size": "sm",
-                        "_label": "Category",
-                        "options": {
-                          "all": {
-                            "_label": "All"
-                          },
-                          "layout": {
-                            "_label": "Layout"
-                          },
-                          "navigation": {
-                            "_label": "Navigation"
-                          },
-                          "forms": {
-                            "_label": "Forms"
-                          },
-                          "data": {
-                            "_label": "Data"
-                          },
-                          "feedback": {
-                            "_label": "Feedback"
-                          },
-                          "overlays": {
-                            "_label": "Overlays"
-                          },
-                          "content": {
-                            "_label": "Content"
-                          },
-                          "conversation": {
-                            "_label": "Conversation"
-                          },
-                          "graphics": {
-                            "_label": "Graphics"
+                      "overflow": "scroll",
+                      "<-value": "$.data.blocks.blockLayer",
+                      "@id": "blockLayer"
+                    },
+                    "category": {
+                      "component": "segmented",
+                      "_label": "Category",
+                      "overflow": "scroll",
+                      "<-options": "$.data.blocks.blockGroups",
+                      "<-value": "$.data.blocks.blockGroup",
+                      "@id": "category"
+                    },
+                    "hint": {
+                      "component": "text",
+                      "textRole": "caption",
+                      "<-_text": "$.data.blocks.blockHint"
+                    },
+                    "cards": {
+                      "component": "recordGrid",
+                      "<-records": "$.data.components",
+                      "placement": {
+                        "height": "min(56vh, 520px)"
+                      },
+                      "row": {
+                        "component": "card",
+                        "elevation": "flat",
+                        "padding": "sm",
+                        "interactive": true,
+                        "draggable": true,
+                        "truncate": 2,
+                        "<-_title": "$row.title",
+                        "media": {
+                          "component": "panel",
+                          "padding": "sm",
+                          "children": {
+                            "icon": {
+                              "component": "icon",
+                              "decorative": true,
+                              "<-name": "$row.icon"
+                            }
                           }
                         },
-                        "value": "all",
-                        "@id": "category"
-                      },
-                      "hint": {
-                        "component": "text",
-                        "textRole": "caption",
-                        "_text": "Drag a component onto the app, or press it and click where it goes."
-                      },
-                      "cards": {
-                        "component": "list",
-                        "<-items": "$.data.components",
-                        "rowHeight": "xl",
-                        "placement": {
-                          "grow": 1
+                        "children": {
+                          "summary": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "truncate": 2,
+                            "muted": true,
+                            "<-_text": "$row.summary"
+                          }
                         },
-                        "_empty": "No component matches.",
-                        "row": {
-                          "component": "card",
-                          "elevation": "flat",
-                          "padding": "sm",
-                          "interactive": true,
-                          "draggable": true,
-                          "<-_title": "$row.name",
-                          "children": {
-                            "summary": {
-                              "component": "text",
-                              "textRole": "caption",
-                              "truncate": 1,
-                              "muted": true,
-                              "<-_text": "$row.summary"
-                            }
-                          },
-                          "@id": "libraryCard"
-                        }
+                        "@id": "libraryCard"
                       }
                     }
                   }
-                },
-                "hidden": true,
-                "@id": "libraryPane"
+                }
               },
               "screens": {
                 "component": "panel",
@@ -3260,7 +3226,7 @@
                           "_title": "Einen Teil der App auswählen (S)"
                         },
                         "library": {
-                          "_title": "Komponenten (A)"
+                          "_title": "Bausteine (A)"
                         },
                         "screens": {
                           "_title": "Seiten (P)"
@@ -3325,7 +3291,7 @@
                           "_title": "Einen Teil der App auswählen (S)"
                         },
                         "library": {
-                          "_title": "Komponenten (A)"
+                          "_title": "Bausteine (A)"
                         },
                         "screens": {
                           "_title": "Seiten (P)"
@@ -3509,64 +3475,36 @@
                   }
                 },
                 "library": {
-                  "children": {
-                    "head": {
-                      "children": {
-                        "title": {
-                          "_text": "Komponenten"
-                        },
-                        "close": {
-                          "_title": "Komponenten schließen"
-                        }
-                      }
-                    },
-                    "body": {
-                      "children": {
-                        "search": {
-                          "_label": "Komponente suchen",
-                          "_placeholder": "Komponente suchen"
-                        },
-                        "category": {
-                          "_label": "Kategorie",
-                          "options": {
-                            "all": {
-                              "_label": "Alle"
-                            },
-                            "layout": {
-                              "_label": "Layout"
-                            },
-                            "navigation": {
-                              "_label": "Navigation"
-                            },
-                            "forms": {
-                              "_label": "Formulare"
-                            },
-                            "data": {
-                              "_label": "Daten"
-                            },
-                            "feedback": {
-                              "_label": "Rückmeldung"
-                            },
-                            "overlays": {
-                              "_label": "Überlagerungen"
-                            },
-                            "content": {
-                              "_label": "Inhalt"
-                            },
-                            "conversation": {
-                              "_label": "Unterhaltung"
-                            },
-                            "graphics": {
-                              "_label": "Grafik"
-                            }
+                  "_title": "Bausteine",
+                  "_closeLabel": "Bausteine schließen",
+                  "body": {
+                    "children": {
+                      "search": {
+                        "_label": "Baustein suchen",
+                        "_placeholder": "Baustein suchen"
+                      },
+                      "layer": {
+                        "_label": "Art des Bausteins",
+                        "options": {
+                          "components": {
+                            "_label": "Komponenten"
+                          },
+                          "screens": {
+                            "_label": "Seiten"
+                          },
+                          "themes": {
+                            "_label": "Themes"
+                          },
+                          "data": {
+                            "_label": "Daten"
+                          },
+                          "logic": {
+                            "_label": "Logik"
                           }
-                        },
-                        "hint": {
-                          "_text": "Zieh eine Komponente auf die App, oder drück sie und klick dorthin, wo sie hinkommt."
-                        },
-                        "cards": {
-                          "_empty": "Keine Komponente passt."
                         }
+                      },
+                      "category": {
+                        "_label": "Kategorie"
                       }
                     }
                   }
@@ -4188,7 +4126,7 @@
                           "_title": "Sélectionner une partie de l’application (S)"
                         },
                         "library": {
-                          "_title": "Composants (A)"
+                          "_title": "Blocs (A)"
                         },
                         "screens": {
                           "_title": "Écrans (P)"
@@ -4253,7 +4191,7 @@
                           "_title": "Sélectionner une partie de l’application (S)"
                         },
                         "library": {
-                          "_title": "Composants (A)"
+                          "_title": "Blocs (A)"
                         },
                         "screens": {
                           "_title": "Écrans (P)"
@@ -4437,64 +4375,36 @@
                   }
                 },
                 "library": {
-                  "children": {
-                    "head": {
-                      "children": {
-                        "title": {
-                          "_text": "Composants"
-                        },
-                        "close": {
-                          "_title": "Fermer les composants"
-                        }
-                      }
-                    },
-                    "body": {
-                      "children": {
-                        "search": {
-                          "_label": "Trouver un composant",
-                          "_placeholder": "Trouver un composant"
-                        },
-                        "category": {
-                          "_label": "Catégorie",
-                          "options": {
-                            "all": {
-                              "_label": "Toutes"
-                            },
-                            "layout": {
-                              "_label": "Mise en page"
-                            },
-                            "navigation": {
-                              "_label": "Navigation"
-                            },
-                            "forms": {
-                              "_label": "Formulaires"
-                            },
-                            "data": {
-                              "_label": "Données"
-                            },
-                            "feedback": {
-                              "_label": "Retours"
-                            },
-                            "overlays": {
-                              "_label": "Superpositions"
-                            },
-                            "content": {
-                              "_label": "Contenu"
-                            },
-                            "conversation": {
-                              "_label": "Conversation"
-                            },
-                            "graphics": {
-                              "_label": "Graphismes"
-                            }
+                  "_title": "Blocs",
+                  "_closeLabel": "Fermer les blocs",
+                  "body": {
+                    "children": {
+                      "search": {
+                        "_label": "Trouver un bloc",
+                        "_placeholder": "Trouver un bloc"
+                      },
+                      "layer": {
+                        "_label": "Type de bloc",
+                        "options": {
+                          "components": {
+                            "_label": "Composants"
+                          },
+                          "screens": {
+                            "_label": "Écrans"
+                          },
+                          "themes": {
+                            "_label": "Thèmes"
+                          },
+                          "data": {
+                            "_label": "Données"
+                          },
+                          "logic": {
+                            "_label": "Logique"
                           }
-                        },
-                        "hint": {
-                          "_text": "Faites glisser un composant sur l’application, ou appuyez dessus et cliquez là où il va."
-                        },
-                        "cards": {
-                          "_empty": "Aucun composant ne correspond."
                         }
+                      },
+                      "category": {
+                        "_label": "Catégorie"
                       }
                     }
                   }
@@ -5116,7 +5026,7 @@
                           "_title": "Seleccionar una parte de la aplicación (S)"
                         },
                         "library": {
-                          "_title": "Componentes (A)"
+                          "_title": "Bloques (A)"
                         },
                         "screens": {
                           "_title": "Pantallas (P)"
@@ -5181,7 +5091,7 @@
                           "_title": "Seleccionar una parte de la aplicación (S)"
                         },
                         "library": {
-                          "_title": "Componentes (A)"
+                          "_title": "Bloques (A)"
                         },
                         "screens": {
                           "_title": "Pantallas (P)"
@@ -5365,64 +5275,36 @@
                   }
                 },
                 "library": {
-                  "children": {
-                    "head": {
-                      "children": {
-                        "title": {
-                          "_text": "Componentes"
-                        },
-                        "close": {
-                          "_title": "Cerrar los componentes"
-                        }
-                      }
-                    },
-                    "body": {
-                      "children": {
-                        "search": {
-                          "_label": "Buscar un componente",
-                          "_placeholder": "Buscar un componente"
-                        },
-                        "category": {
-                          "_label": "Categoría",
-                          "options": {
-                            "all": {
-                              "_label": "Todas"
-                            },
-                            "layout": {
-                              "_label": "Diseño"
-                            },
-                            "navigation": {
-                              "_label": "Navegación"
-                            },
-                            "forms": {
-                              "_label": "Formularios"
-                            },
-                            "data": {
-                              "_label": "Datos"
-                            },
-                            "feedback": {
-                              "_label": "Avisos"
-                            },
-                            "overlays": {
-                              "_label": "Superposiciones"
-                            },
-                            "content": {
-                              "_label": "Contenido"
-                            },
-                            "conversation": {
-                              "_label": "Conversación"
-                            },
-                            "graphics": {
-                              "_label": "Gráficos"
-                            }
+                  "_title": "Bloques",
+                  "_closeLabel": "Cerrar los bloques",
+                  "body": {
+                    "children": {
+                      "search": {
+                        "_label": "Buscar un bloque",
+                        "_placeholder": "Buscar un bloque"
+                      },
+                      "layer": {
+                        "_label": "Tipo de bloque",
+                        "options": {
+                          "components": {
+                            "_label": "Componentes"
+                          },
+                          "screens": {
+                            "_label": "Pantallas"
+                          },
+                          "themes": {
+                            "_label": "Temas"
+                          },
+                          "data": {
+                            "_label": "Datos"
+                          },
+                          "logic": {
+                            "_label": "Lógica"
                           }
-                        },
-                        "hint": {
-                          "_text": "Arrastra un componente a la aplicación, o púlsalo y haz clic donde va."
-                        },
-                        "cards": {
-                          "_empty": "Ningún componente coincide."
                         }
+                      },
+                      "category": {
+                        "_label": "Categoría"
                       }
                     }
                   }

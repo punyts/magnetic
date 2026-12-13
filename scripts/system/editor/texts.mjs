@@ -22,6 +22,42 @@ export const EDITOR_TEXTS = {
         "fr": "Aucune application ici pour l’instant.",
         "es": "Aún no hay aplicaciones aquí."
     },
+    "blocks.components": {
+        "en": "Components",
+        "de": "Komponenten",
+        "fr": "Composants",
+        "es": "Componentes"
+    },
+    "blocks.data": {
+        "en": "Data",
+        "de": "Daten",
+        "fr": "Données",
+        "es": "Datos"
+    },
+    "blocks.layer": {
+        "en": "Kind of block",
+        "de": "Art des Bausteins",
+        "fr": "Type de bloc",
+        "es": "Tipo de bloque"
+    },
+    "blocks.logic": {
+        "en": "Logic",
+        "de": "Logik",
+        "fr": "Logique",
+        "es": "Lógica"
+    },
+    "blocks.screens": {
+        "en": "Screens",
+        "de": "Bildschirme",
+        "fr": "Écrans",
+        "es": "Pantallas"
+    },
+    "blocks.themes": {
+        "en": "Themes",
+        "de": "Themes",
+        "fr": "Thèmes",
+        "es": "Temas"
+    },
     "chat.about": {
         "en": "About:",
         "de": "Zu:",
@@ -245,10 +281,10 @@ export const EDITOR_TEXTS = {
         "es": "Eliminar"
     },
     "inspector.find": {
-        "en": "Find a component",
-        "de": "Komponente suchen",
-        "fr": "Trouver un composant",
-        "es": "Buscar un componente"
+        "en": "Find a block",
+        "de": "Baustein suchen",
+        "fr": "Trouver un bloc",
+        "es": "Buscar un bloque"
     },
     "inspector.noChanges": {
         "en": "Use the app to see its state change here.",
@@ -281,22 +317,22 @@ export const EDITOR_TEXTS = {
         "es": "Estado"
     },
     "library.close": {
-        "en": "Close the components",
-        "de": "Komponenten schließen",
-        "fr": "Fermer les composants",
-        "es": "Cerrar los componentes"
+        "en": "Close the blocks",
+        "de": "Bausteine schließen",
+        "fr": "Fermer les blocs",
+        "es": "Cerrar los bloques"
     },
     "library.open": {
-        "en": "Components (A)",
-        "de": "Komponenten (A)",
-        "fr": "Composants (A)",
-        "es": "Componentes (A)"
+        "en": "Blocks (A)",
+        "de": "Bausteine (A)",
+        "fr": "Blocs (A)",
+        "es": "Bloques (A)"
     },
     "library.title": {
-        "en": "Components",
-        "de": "Komponenten",
-        "fr": "Composants",
-        "es": "Componentes"
+        "en": "Blocks",
+        "de": "Bausteine",
+        "fr": "Blocs",
+        "es": "Bloques"
     },
     "prefs.dark": {
         "en": "Dark",

@@ -1,0 +1,25 @@
+{
+  "@part": {
+    "id": "c1b1d10a-c7b0-5e9e-b0e7-c92b649cdd28",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "blockLayer": {
+      "type": "string",
+      "default": "components"
+    },
+    "blockGroup": {
+      "type": "string",
+      "default": "all"
+    },
+    "blockGroups": {
+      "type": "object",
+      "default": {}
+    },
+    "blockHint": {
+      "type": "string",
+      "default": ""
+    }
+  }
+}

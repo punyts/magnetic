@@ -128,7 +128,9 @@ export const EDITOR_HEARING = {
     'connectionsManage.press': { name: 'connectionsManage' },
     'sharedClose.press': { name: 'sharedClose' },
     'sharedManage.press': { name: 'sharedManage' },
-    'libraryClose.press': { name: 'libraryClose' },
+    // The Blocks modal's own close (its button, Escape, the backdrop): the page keeps its flag in step
+    'libraryPane.close': { name: 'libraryClose' },
+    'blockLayer.change': { name: 'blockLayer' },
     'screensClose.press': { name: 'screensClose' },
     'screenNew.change': { name: 'screenNew' },
     'screenRenameText.change': { name: 'screenRenameText' },
@@ -160,7 +162,7 @@ const HIDDEN_AT_FIRST = [
  * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
-export const EDITOR_PANES = Object.fromEntries(['chat', 'inspector', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'library', 'screens', 'connections', 'shared', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+export const EDITOR_PANES = Object.fromEntries(['chat', 'inspector', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'screens', 'connections', 'shared', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 const flags = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'boolean', default: HIDDEN_AT_FIRST.includes(field) }));
 /**
@@ -266,6 +268,15 @@ const RECORDS = {
     screensPanel: [...texts('screenName', 'screenRename', 'screenNew', 'screensStatus'), { op: 'set', field: 'screenColumns', type: 'string', default: 'n5' }, ...flags('isHome', 'notHome', 'noScreensStatus')],
     // The Connections panel: what it says of the workspace's connections, and whether the person may manage them
     connectionsPanel: [...texts('connectionsStatus'), ...flags('noConnectionsStatus', 'cannotManage')],
+    // The Blocks modal (docs/design/magnetic-editor-blocks.md): whether it is open, the layer shown (components,
+    // screens, themes, data or logic), and the group chosen among the layer's groups
+    blocks: [
+        { op: 'set', field: 'libraryOpen', type: 'boolean', default: false },
+        { op: 'set', field: 'blockLayer', type: 'string', default: 'components' },
+        { op: 'set', field: 'blockGroup', type: 'string', default: 'all' },
+        { op: 'set', field: 'blockGroups', type: 'object', default: {} },
+        { op: 'set', field: 'blockHint', type: 'string', default: '' }
+    ],
     // The Shared data panel: the same for the datasets shared with the workspace
     sharedPanel: [...texts('sharedStatus'), ...flags('noSharedStatus', 'cannotManageData')]
 };
@@ -343,7 +354,9 @@ const MODELS = {
     'inspector-component': [
         { op: 'set', field: 'id', type: 'string', required: true },
         { op: 'set', field: 'name', type: 'string', required: true },
-        { op: 'set', field: 'summary', type: 'string' }
+        { op: 'set', field: 'summary', type: 'string' },
+        { op: 'set', field: 'title', type: 'string' },
+        { op: 'set', field: 'icon', type: 'string' }
     ],
     'inspector-path': [
         { op: 'set', field: 'id', type: 'string', required: true },
@@ -822,19 +835,24 @@ function sharedPanel(t) {
         manage: button(t['sharedPanel.manage'], 'sharedManage', { variant: 'soft', 'own:hidden': e('cannotManageData') })
     }, { hidden: true, '@id': 'sharedPane' });
 }
+/** The layers of blocks the Blocks modal offers, each with its icon (docs/design/magnetic-editor-blocks.md) */
+export const BLOCK_LAYERS = { components: 'components', screens: 'layout-dashboard', themes: 'palette', data: 'database', logic: 'git-branch' };
 /**
- * The component library, a panel of its own beside the rail, shown when the editor opens on a wide window: find a
- * component by its words (narrowed as they are typed) or its category, then drag it onto the app, or press it and click
- * where it goes
+ * The Blocks modal, opened by the rail's Blocks button or A: a layer of blocks (the components, or the library's screens,
+ * themes, data or logic) chosen at the top, a group of it, and a grid of cards with an icon and a name, narrowed by the
+ * words typed. A component is dragged onto the app, or pressed and then placed with a click; a block of another layer
+ * is pressed to put it to use in the app
  */
 function library(t) {
-    return float(LIBRARY, {
-        head: row({
-            title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['library.title'] },
-            close: icon(t['library.close'], 'libraryClose', 'x')
-        }),
+    return {
+        component: 'modal',
+        width: 'lg',
+        'own:open': e('libraryOpen'),
+        _title: t['library.title'],
+        _closeLabel: t['library.close'],
+        '@id': 'libraryPane',
         body: libraryBody(t)
-    }, { hidden: true, '@id': 'libraryPane' });
+    };
 }
 /** The choices of how many screens the canvas lays side by side in a row */
 export const SCREEN_COLUMNS = [1, 2, 3, 4, 5, 6, 8, 10];
@@ -891,38 +909,39 @@ function libraryBody(t) {
     return {
         component: 'panel',
         padding: 'none',
-        placement: { grow: 1 },
         layout: { type: 'column', gap: 'sm' },
         children: {
             search: { component: 'searchBox', size: 'sm', _label: t['inspector.find'], _placeholder: t['inspector.find'], value: '', '@id': 'search' },
-            category: {
-                component: 'selectField',
-                size: 'sm',
-                _label: t['inspector.category'],
-                options: Object.fromEntries([['all', { _label: t['inspector.all'] }], ...COMPONENT_CATEGORIES.map((name) => [name, { _label: t[`inspector.cat.${name}`] }])]),
-                value: 'all',
-                '@id': 'category'
+            layer: {
+                component: 'segmented',
+                _label: t['blocks.layer'],
+                options: Object.fromEntries(Object.entries(BLOCK_LAYERS).map(([name, glyph]) => [name, { _label: t[`blocks.${name}`], icon: glyph }])),
+                overflow: 'scroll',
+                '<-value': e('blockLayer'),
+                '@id': 'blockLayer'
             },
-            hint: caption(t['inspector.pick']),
+            // The layer's groups: the components' categories, or the first part of the library's names (business, science…)
+            category: { component: 'segmented', _label: t['inspector.category'], overflow: 'scroll', '<-options': e('blockGroups'), '<-value': e('blockGroup'), '@id': 'category' },
+            // How the layer's blocks are used: a component dragged or placed, a library block pressed
+            hint: { component: 'text', textRole: 'caption', '<-_text': e('blockHint') },
+            // A drag source, each card: it holds the pointer and says where it is, so the page sees the drag cross out of
+            // the editor's frame (which covers the window) onto the canvas, and takes the drop; under its name, two lines of its summary
             cards: {
-                component: 'list',
-                '<-items': '$.data.components',
-                rowHeight: 'xl',
-                placement: { grow: 1 },
-                _empty: t['inspector.noMatch'],
-                // A drag source: the card holds the pointer and says where it is, so the page sees the drag cross out of
-                // the editor's frame (which covers the window) onto the canvas, and takes the drop. Rows have one fixed
-                // height, so the summary keeps to one line: a second ran into the next card
+                component: 'recordGrid',
+                '<-records': '$.data.components',
+                placement: { height: 'min(56vh, 520px)' },
                 row: {
                     component: 'card',
                     elevation: 'flat',
                     padding: 'sm',
                     interactive: true,
                     draggable: true,
-                    '<-_title': '$row.name',
-                    children: {
-                        summary: { component: 'text', textRole: 'caption', truncate: 1, muted: true, '<-_text': '$row.summary' }
-                    },
+                    truncate: 2,
+                    '<-_title': '$row.title',
+                    // the icon over the name, the way a block is told apart at a glance: in a panel with padding, since the
+                    // card's media runs to its edges
+                    media: { component: 'panel', padding: 'sm', children: { icon: { component: 'icon', decorative: true, '<-name': '$row.icon' } } },
+                    children: { summary: { component: 'text', textRole: 'caption', truncate: 2, muted: true, '<-_text': '$row.summary' } },
                     '@id': 'libraryCard'
                 }
             }

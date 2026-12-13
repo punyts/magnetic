@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **The editor's Blocks modal.** The components panel beside the rail is a modal (`libraryPane`, width lg) with a search, a `segmented` of layers, a `segmented` of groups, a hint for the layer and a `recordGrid` of cards, each an icon over a name and two lines of summary. The `magnetic-editor-blocks` model holds its records. The rail button reads "Blocks (A)" and the search "Find a block". Test: `npm test` (the seed is the build).
 - **The shape colors sample shows each slot's three tones.** A dot in the second tone and a square in the third sit under each slot's box on the Theme page. Test: `npm test` (the seed is the build).
 - **The Theme page shows the ranked and categorical colours and the shape colors facet.** Badges for accent, secondary,
   tertiary and the eight categories, a drawing with a box in each diagram slot, and the `diagram` facet picker. The

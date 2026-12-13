@@ -15,6 +15,12 @@
     },
     "summary": {
       "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "icon": {
+      "type": "string"
     }
   }
 }
