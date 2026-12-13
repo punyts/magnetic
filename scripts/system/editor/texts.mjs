@@ -40,6 +40,12 @@ export const EDITOR_TEXTS = {
         "fr": "Type de bloc",
         "es": "Tipo de bloque"
     },
+    "placing.cancel": {
+        "en": "Cancel",
+        "de": "Abbrechen",
+        "fr": "Annuler",
+        "es": "Cancelar"
+    },
     "blocks.logic": {
         "en": "Logic",
         "de": "Logik",

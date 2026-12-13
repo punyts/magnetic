@@ -20,6 +20,10 @@
     "blockHint": {
       "type": "string",
       "default": ""
+    },
+    "placingHint": {
+      "type": "string",
+      "default": ""
     }
   }
 }

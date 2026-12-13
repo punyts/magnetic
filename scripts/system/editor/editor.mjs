@@ -149,13 +149,14 @@ export const EDITOR_HEARING = {
     'shareClose.press': { name: 'shareClose' },
     'prefsClose.press': { name: 'prefsClose' },
     'feedbackClose.press': { name: 'feedbackClose' },
-    'feedbackSend.press': { name: 'feedbackSend' }
+    'feedbackSend.press': { name: 'feedbackSend' },
+    'placingCancel.press': { name: 'placingCancel' }
 };
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
 const HIDDEN_AT_FIRST = [
     'noSelection', 'noDetail', 'noFocus', 'noDataLine', 'noNotice', 'cannotRemove', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
     'isHome', 'notHome', 'noScreensStatus', 'notInOrg', 'noConnectionsStatus', 'cannotManage', 'noSharedStatus', 'cannotManageData', 'noBudget', 'noShownIn',
-    'noPersonas', 'noPersonaNote', 'noBranchPeople', 'hasBranchPeople', 'noCodeStatus'
+    'noPersonas', 'noPersonaNote', 'noBranchPeople', 'hasBranchPeople', 'noCodeStatus', 'notPlacing'
 ];
 /**
  * The editor's panes, each shown and hidden by its own `hidden` (docs/design/state-definitions-and-instances.md, the
@@ -275,7 +276,10 @@ const RECORDS = {
         { op: 'set', field: 'blockLayer', type: 'string', default: 'components' },
         { op: 'set', field: 'blockGroup', type: 'string', default: 'all' },
         { op: 'set', field: 'blockGroups', type: 'object', default: {} },
-        { op: 'set', field: 'blockHint', type: 'string', default: '' }
+        { op: 'set', field: 'blockHint', type: 'string', default: '' },
+        // The line over the board while a component is being placed: what to do, and whether it is hidden
+        { op: 'set', field: 'placingHint', type: 'string', default: '' },
+        ...flags('notPlacing')
     ],
     // The Shared data panel: the same for the datasets shared with the workspace
     sharedPanel: [...texts('sharedStatus'), ...flags('noSharedStatus', 'cannotManageData')]
@@ -1228,6 +1232,11 @@ function editorScreen(t) {
                     prefs: prefsSheet(t),
                     mounts: mountsSheet(t),
                     feedback: feedbackSheet(t),
+                    // While a component is being placed: what to do with it, and a way out; above the chat bar, and above the zoom
+                    // where the zoom sits over the chat bar (below 1120px)
+                    placing: float({ center: 'x', bottom: 'clamp(100px, (1120px - 100vw) * 1000, 168px)', width: fit('520px') }, {
+                        line: row({ text: bound(e('placingHint'), { placement: { grow: 1 } }), cancel: button(t['placing.cancel'], 'placingCancel', { variant: 'outline' }) })
+                    }, { 'own:hidden': e('notPlacing'), elevation: 'overlay' }),
                     notice: float({ center: 'x', y: '12px', width: fit('480px') }, { text: bound(e('notice'), { tone: 'danger' }) }, { 'own:hidden': e('noNotice') })
                 }
             }

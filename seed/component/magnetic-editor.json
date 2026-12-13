@@ -3078,6 +3078,51 @@
                 "hidden": true,
                 "@id": "feedbackPane"
               },
+              "placing": {
+                "component": "panel",
+                "elevation": "overlay",
+                "bordered": true,
+                "padding": "sm",
+                "density": "compact",
+                "placement": {
+                  "center": "x",
+                  "bottom": "clamp(100px, (1120px - 100vw) * 1000, 168px)",
+                  "width": "min(520px, calc(100% - 24px))"
+                },
+                "layout": {
+                  "type": "column",
+                  "gap": "sm"
+                },
+                "children": {
+                  "line": {
+                    "component": "panel",
+                    "padding": "none",
+                    "layout": {
+                      "type": "row",
+                      "gap": "sm",
+                      "align": "center"
+                    },
+                    "children": {
+                      "text": {
+                        "component": "text",
+                        "<-_text": "$.data.blocks.placingHint",
+                        "placement": {
+                          "grow": 1
+                        }
+                      },
+                      "cancel": {
+                        "component": "button",
+                        "size": "sm",
+                        "variant": "outline",
+                        "_title": "Cancel",
+                        "@id": "placingCancel"
+                      }
+                    }
+                  }
+                },
+                "hidden": true,
+                "@id": "placingPart"
+              },
               "notice": {
                 "component": "panel",
                 "elevation": "raised",
@@ -4003,6 +4048,17 @@
                       }
                     }
                   }
+                },
+                "placing": {
+                  "children": {
+                    "line": {
+                      "children": {
+                        "cancel": {
+                          "_title": "Abbrechen"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -4903,6 +4959,17 @@
                       }
                     }
                   }
+                },
+                "placing": {
+                  "children": {
+                    "line": {
+                      "children": {
+                        "cancel": {
+                          "_title": "Annuler"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -5799,6 +5866,17 @@
                       "children": {
                         "send": {
                           "_title": "Enviar comentarios"
+                        }
+                      }
+                    }
+                  }
+                },
+                "placing": {
+                  "children": {
+                    "line": {
+                      "children": {
+                        "cancel": {
+                          "_title": "Cancelar"
                         }
                       }
                     }
