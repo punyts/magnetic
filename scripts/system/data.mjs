@@ -1,6 +1,8 @@
 // Magnetic's Data page (`/settings/data?w=<workspace>&d=<dataset>`, docs/design/magnetic-shared-data.md): a
 // workspace's datasets, one of them opened with whom it is shared, Share and Stop sharing, and what people using the
-// workspace's apps may do to it; and the datasets other owners shared with the workspace. The server writes them into
+// workspace's apps may do to it (change it, ask to, or only read it) and who may change what of it, the whole dataset,
+// a record or a field (docs/design/statenet-record-field-rights.md); and the datasets other owners shared with the
+// workspace. The server writes them into
 // $.data (statenet's src/edge/settings/DataApp.ts, `dataData`) in the person's language; the page acts alone: the
 // workspace menu and Open leave for that page, and Share, Stop sharing and Save are requests to the server, whose
 // answers say where to go.
@@ -32,17 +34,32 @@ const MODEL = {
         field('rights', 'string', 'write'),
         field('days', 'number', 7),
         text('waitingLine'),
+        // Who may change what: a right to give (who, a person's email, a record's key, a field, write or request)
+        field('isOrg', 'boolean', false),
+        field('giveWho', 'string', 'person'),
+        field('byPerson', 'boolean', true),
+        text('giveEmail'),
+        text('giveKey'),
+        text('giveField'),
+        field('giveRight', 'string', 'write'),
+        text('noRightsLine'),
+        text('remove'),
         // The page a dataset's Open leaves for, and the share a Stop sharing press names
         text('go'),
         text('stop'),
         // The request effects' holders: request, status, value and error
         field('share', 'object', {}),
         field('stopShare', 'object', {}),
-        field('setting', 'object', {})
+        field('setting', 'object', {}),
+        field('give', 'object', {}),
+        field('removeRight', 'object', {})
     ],
     'magnetic-data-workspace': recordModel(['id', 'name']),
     'magnetic-dataset': recordModel(['id', 'name', 'summary', 'href']),
     'magnetic-data-share': recordModel(['id', 'name']),
+    'magnetic-data-right': recordModel(['id', 'who', 'what']),
+    'magnetic-data-holder': recordModel(['id', 'name']),
+    'magnetic-data-field': recordModel(['id', 'name']),
     'magnetic-data-theirs': recordModel(['id', 'dataset', 'owner', 'read'])
 };
 
@@ -116,9 +133,49 @@ function screen() {
                                 review: { component: 'button', size: 'sm', variant: 'soft', _title: t('review') }
                             }
                         },
-                        rights: { component: 'radioField', _label: t('users'), titlePosition: 'hidden', '<-value': `${D}.rights`, options: { write: { _label: t('usersWrite') }, request: { _label: t('usersRequest') } } },
+                        rights: { component: 'radioField', _label: t('users'), titlePosition: 'hidden', '<-value': `${D}.rights`, options: { write: { _label: t('usersWrite') }, request: { _label: t('usersRequest') }, read: { _label: t('usersRead') } } },
                         days: { component: 'numberField', width: '200px', min: 1, max: 30, step: 1, _label: t('requestDays'), '<-value': `${D}.days` },
                         save: { component: 'button', variant: 'outline', _title: t('saveSetting') }
+                    }
+                },
+                rights: {
+                    component: 'panel',
+                    padding: 'none',
+                    hidden: true,
+                    layout: { type: 'column', gap: 'sm' },
+                    children: {
+                        title: { component: 'text', textRole: 'label', _text: t('rights') },
+                        intro: { component: 'text', muted: true, _text: t('rightsIntro') },
+                        none: { component: 'text', muted: true, hidden: true, '<-_text': `${D}.noRightsLine` },
+                        list: {
+                            component: 'list',
+                            '<-items': '$.data.rights',
+                            overflow: 'visible',
+                            divided: true,
+                            row: {
+                                component: 'panel',
+                                padding: 'none',
+                                layout: { type: 'row', gap: 'sm', align: 'center' },
+                                children: {
+                                    who: { component: 'text', truncate: 1, placement: { grow: 1 }, '<-_text': '$row.who' },
+                                    what: { component: 'text', muted: true, truncate: 1, placement: { grow: 1 }, '<-_text': '$row.what' },
+                                    remove: { component: 'button', size: 'sm', variant: 'ghost', tone: 'danger', _title: t('remove'), on: pressWrites(`${D}.remove`, '$row.id') }
+                                }
+                            }
+                        },
+                        give: {
+                            component: 'panel',
+                            padding: 'none',
+                            layout: { type: 'row', gap: 'sm', align: 'end', wrap: true },
+                            children: {
+                                who: { component: 'selectField', hidden: true, width: '200px', _label: t('who'), '<-options': '$.data.holders', optionValue: 'id', optionLabel: 'name', '<-value': `${D}.giveWho` },
+                                email: { component: 'textField', maxLength: 200, width: '240px', _label: t('personEmail'), '<-value': `${D}.giveEmail` },
+                                key: { component: 'textField', maxLength: 200, width: '200px', _label: t('record'), '<-value': `${D}.giveKey` },
+                                field: { component: 'selectField', width: '200px', _label: t('field'), '<-options': '$.data.fields', optionValue: 'id', optionLabel: 'name', '<-value': `${D}.giveField` },
+                                right: { component: 'selectField', width: '200px', _label: t('right'), '<-value': `${D}.giveRight`, options: { write: { _label: t('rightWrite') }, request: { _label: t('rightRequest') } } },
+                                go: { component: 'button', variant: 'outline', _title: t('give') }
+                            }
+                        }
                     }
                 }
             }
@@ -154,7 +211,10 @@ export function dataApp() {
                 workspaces: { model: 'magnetic-data-workspace', scope: 'person' },
                 datasets: { model: 'magnetic-dataset', scope: 'person' },
                 shares: { model: 'magnetic-data-share', scope: 'person' },
-                theirs: { model: 'magnetic-data-theirs', scope: 'person' }
+                theirs: { model: 'magnetic-data-theirs', scope: 'person' },
+                rights: { model: 'magnetic-data-right', scope: 'person' },
+                holders: { model: 'magnetic-data-holder', scope: 'person' },
+                fields: { model: 'magnetic-data-field', scope: 'person' }
             },
             home: screen()
         },
@@ -167,6 +227,11 @@ export function dataApp() {
             ...shownWhile('share', `${D}.canShare`, at('share')),
             ...shownWhile('users', `${D}.canShare`, at('users')),
             ...shownWhile('waiting', `${D}.waitingLine`, at('users', 'waiting')),
+            ...shownWhile('rights', `${D}.canShare`, at('rights')),
+            ...shownWhile('no-rights', `${D}.noRightsLine`, at('rights', 'none')),
+            ...shownWhile('who', `${D}.isOrg`, at('rights', 'give', 'who')),
+            ...shownWhile('email', `${D}.byPerson`, at('rights', 'give', 'email')),
+            'rules.by-person': { when: { path: `${D}.giveWho` }, onLoad: true, do: [set(`${D}.byPerson`, "{{ $trigger == 'person' }}")] },
             ...shownWhile('theirs-line', `${D}.theirsLine`, nodeAt('theirsLine')),
             ...shownWhile('theirs-intro', `${D}.hasTheirs`, nodeAt('theirsIntro')),
             ...shownWhile('shared', `${D}.hasTheirs`, nodeAt('shared')),
@@ -181,8 +246,27 @@ export function dataApp() {
             },
             ...posted('share', D, '/settings/data'),
             ...posted('stopShare', D, '/settings/data'),
+            'rules.give': {
+                when: { path: pressed('dataset', 'rights', 'give', 'go') },
+                do: [
+                    set(`${D}.give.request`, {
+                        w: `{{ ${D}.workspace }}`,
+                        do: 'give',
+                        dataset: `{{ ${D}.dataset }}`,
+                        who: `{{ ${D}.giveWho }}`,
+                        email: `{{ ${D}.giveEmail }}`,
+                        key: `{{ ${D}.giveKey }}`,
+                        field: `{{ ${D}.giveField }}`,
+                        right: `{{ ${D}.giveRight }}`,
+                        at: AT
+                    })
+                ]
+            },
+            ...whenThere('remove', `${D}.remove`, set(`${D}.removeRight.request`, { w: `{{ ${D}.workspace }}`, do: 'remove', id: '{{ $trigger }}', at: AT })),
             ...posted('setting', D, '/settings/data'),
-            ...followed(D, ['share', 'stopShare', 'setting'], [`${D}.stop`])
+            ...posted('give', D, '/settings/data'),
+            ...posted('removeRight', D, '/settings/data'),
+            ...followed(D, ['share', 'stopShare', 'setting', 'give', 'removeRight'], [`${D}.stop`, `${D}.remove`])
         },
         sample: {
             [D]: {
@@ -202,8 +286,22 @@ export function dataApp() {
                 to: '',
                 rights: 'request',
                 days: 3,
-                waitingLine: '2 changes wait for your approval. Saving their changes at once drops the 2 changes that wait.'
+                waitingLine: '2 changes wait for your approval. Saving their changes at once drops the 2 changes that wait.',
+                isOrg: true,
+                giveWho: 'members',
+                byPerson: false,
+                giveEmail: '',
+                giveKey: '',
+                giveField: '',
+                giveRight: 'write',
+                noRightsLine: ''
             },
+            '$.data.rights': {
+                r1: { id: 'r1', who: 'Bob (bob@example.com)', what: 'may change field price of every record' },
+                r2: { id: 'r2', who: 'Builders and admins', what: 'may change record espresso' }
+            },
+            '$.data.holders': { person: { id: 'person', name: 'A person' }, members: { id: 'members', name: 'Every member' }, 'role-builder': { id: 'role-builder', name: 'Builders and admins' } },
+            '$.data.fields': { all: { id: '', name: 'Every field' }, price: { id: 'price', name: 'price' } },
             '$.data.workspaces': { w1: { id: 'w1', name: 'Yours' }, w2: { id: 'w2', name: 'Acme' } },
             '$.data.datasets': {
                 'price-list': { id: 'price-list', name: 'price-list', summary: '12 records · model price', href: '/settings/data?w=w1&d=price-list' },

@@ -553,6 +553,78 @@ export const DATA_TEXTS = {
         "fr": "Enregistrer",
         "es": "Guardar"
     },
+    "data.usersRead": {
+        "en": "They only read it, and change what you allow below",
+        "de": "Sie lesen ihn nur und ändern, was du unten erlaubst",
+        "fr": "Ils le lisent seulement et changent ce que vous autorisez ci-dessous",
+        "es": "Solo lo leen y cambian lo que permites abajo"
+    },
+    "data.rights": {
+        "en": "Who may change what",
+        "de": "Wer was ändern darf",
+        "fr": "Qui peut changer quoi",
+        "es": "Quién puede cambiar qué"
+    },
+    "data.rightsIntro": {
+        "en": "Give a person, every member, a role or a group the right to change the dataset, one record or one field, or to ask to. Whoever adds a record may change it, unless their changes are saved at once.",
+        "de": "Gib einer Person, allen Mitgliedern, einer Rolle oder einer Gruppe das Recht, den Datensatz, einen Eintrag oder ein Feld zu ändern oder eine Änderung zu erbitten. Wer einen Eintrag hinzufügt, darf ihn ändern, außer ihre Änderungen werden sofort gespeichert.",
+        "fr": "Donnez à une personne, à tous les membres, à un rôle ou à un groupe le droit de changer le jeu de données, un enregistrement ou un champ, ou de demander un changement. Qui ajoute un enregistrement peut le changer, sauf si les changements sont enregistrés tout de suite.",
+        "es": "Da a una persona, a todos los miembros, a un rol o a un grupo el derecho a cambiar el conjunto de datos, un registro o un campo, o a pedir un cambio. Quien añade un registro puede cambiarlo, salvo que los cambios se guarden al momento."
+    },
+    "data.who": {
+        "en": "Who",
+        "de": "Wer",
+        "fr": "Qui",
+        "es": "Quién"
+    },
+    "data.personEmail": {
+        "en": "Their verified email",
+        "de": "Ihre bestätigte E-Mail",
+        "fr": "Son e-mail vérifié",
+        "es": "Su email verificado"
+    },
+    "data.record": {
+        "en": "Record key (empty: every record)",
+        "de": "Schlüssel des Eintrags (leer: alle)",
+        "fr": "Clé de l’enregistrement (vide : tous)",
+        "es": "Clave del registro (vacía: todos)"
+    },
+    "data.field": {
+        "en": "Field",
+        "de": "Feld",
+        "fr": "Champ",
+        "es": "Campo"
+    },
+    "data.right": {
+        "en": "Right",
+        "de": "Recht",
+        "fr": "Droit",
+        "es": "Derecho"
+    },
+    "data.rightWrite": {
+        "en": "Change",
+        "de": "Ändern",
+        "fr": "Changer",
+        "es": "Cambiar"
+    },
+    "data.rightRequest": {
+        "en": "Ask to change",
+        "de": "Änderung erbitten",
+        "fr": "Demander un changement",
+        "es": "Pedir un cambio"
+    },
+    "data.give": {
+        "en": "Give",
+        "de": "Geben",
+        "fr": "Donner",
+        "es": "Dar"
+    },
+    "data.remove": {
+        "en": "Take back",
+        "de": "Zurücknehmen",
+        "fr": "Retirer",
+        "es": "Retirar"
+    },
     "data.review": {
         "en": "Review them",
         "de": "Ansehen",

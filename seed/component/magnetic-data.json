@@ -29,6 +29,18 @@
       "theirs": {
         "model": "magnetic-data-theirs",
         "scope": "person"
+      },
+      "rights": {
+        "model": "magnetic-data-right",
+        "scope": "person"
+      },
+      "holders": {
+        "model": "magnetic-data-holder",
+        "scope": "person"
+      },
+      "fields": {
+        "model": "magnetic-data-field",
+        "scope": "person"
       }
     }
   },
@@ -339,6 +351,9 @@
                           },
                           "request": {
                             "_label": "Their changes wait for your approval"
+                          },
+                          "read": {
+                            "_label": "They only read it, and change what you allow below"
                           }
                         }
                       },
@@ -355,6 +370,145 @@
                         "component": "button",
                         "variant": "outline",
                         "_title": "Save"
+                      }
+                    }
+                  },
+                  "rights": {
+                    "component": "panel",
+                    "padding": "none",
+                    "hidden": true,
+                    "layout": {
+                      "type": "column",
+                      "gap": "sm"
+                    },
+                    "children": {
+                      "title": {
+                        "component": "text",
+                        "textRole": "label",
+                        "_text": "Who may change what"
+                      },
+                      "intro": {
+                        "component": "text",
+                        "muted": true,
+                        "_text": "Give a person, every member, a role or a group the right to change the dataset, one record or one field, or to ask to. Whoever adds a record may change it, unless their changes are saved at once."
+                      },
+                      "none": {
+                        "component": "text",
+                        "muted": true,
+                        "hidden": true,
+                        "<-_text": "$.data.dataPage.noRightsLine"
+                      },
+                      "list": {
+                        "component": "list",
+                        "<-items": "$.data.rights",
+                        "overflow": "visible",
+                        "divided": true,
+                        "row": {
+                          "component": "panel",
+                          "padding": "none",
+                          "layout": {
+                            "type": "row",
+                            "gap": "sm",
+                            "align": "center"
+                          },
+                          "children": {
+                            "who": {
+                              "component": "text",
+                              "truncate": 1,
+                              "placement": {
+                                "grow": 1
+                              },
+                              "<-_text": "$row.who"
+                            },
+                            "what": {
+                              "component": "text",
+                              "muted": true,
+                              "truncate": 1,
+                              "placement": {
+                                "grow": 1
+                              },
+                              "<-_text": "$row.what"
+                            },
+                            "remove": {
+                              "component": "button",
+                              "size": "sm",
+                              "variant": "ghost",
+                              "tone": "danger",
+                              "_title": "Take back",
+                              "on": {
+                                "press": {
+                                  "command": "set",
+                                  "target": "$.data.dataPage.remove",
+                                  "value": "$row.id"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "give": {
+                        "component": "panel",
+                        "padding": "none",
+                        "layout": {
+                          "type": "row",
+                          "gap": "sm",
+                          "align": "end",
+                          "wrap": true
+                        },
+                        "children": {
+                          "who": {
+                            "component": "selectField",
+                            "hidden": true,
+                            "width": "200px",
+                            "_label": "Who",
+                            "<-options": "$.data.holders",
+                            "optionValue": "id",
+                            "optionLabel": "name",
+                            "<-value": "$.data.dataPage.giveWho"
+                          },
+                          "email": {
+                            "component": "textField",
+                            "maxLength": 200,
+                            "width": "240px",
+                            "_label": "Their verified email",
+                            "<-value": "$.data.dataPage.giveEmail"
+                          },
+                          "key": {
+                            "component": "textField",
+                            "maxLength": 200,
+                            "width": "200px",
+                            "_label": "Record key (empty: every record)",
+                            "<-value": "$.data.dataPage.giveKey"
+                          },
+                          "field": {
+                            "component": "selectField",
+                            "width": "200px",
+                            "_label": "Field",
+                            "<-options": "$.data.fields",
+                            "optionValue": "id",
+                            "optionLabel": "name",
+                            "<-value": "$.data.dataPage.giveField"
+                          },
+                          "right": {
+                            "component": "selectField",
+                            "width": "200px",
+                            "_label": "Right",
+                            "<-value": "$.data.dataPage.giveRight",
+                            "options": {
+                              "write": {
+                                "_label": "Change"
+                              },
+                              "request": {
+                                "_label": "Ask to change"
+                              }
+                            }
+                          },
+                          "go": {
+                            "component": "button",
+                            "variant": "outline",
+                            "_title": "Give"
+                          }
+                        }
                       }
                     }
                   }
@@ -499,6 +653,9 @@
                             },
                             "request": {
                               "_label": "Ihre Änderungen warten auf deine Zustimmung"
+                            },
+                            "read": {
+                              "_label": "Sie lesen ihn nur und ändern, was du unten erlaubst"
                             }
                           }
                         },
@@ -507,6 +664,55 @@
                         },
                         "save": {
                           "_title": "Speichern"
+                        }
+                      }
+                    },
+                    "rights": {
+                      "children": {
+                        "title": {
+                          "_text": "Wer was ändern darf"
+                        },
+                        "intro": {
+                          "_text": "Gib einer Person, allen Mitgliedern, einer Rolle oder einer Gruppe das Recht, den Datensatz, einen Eintrag oder ein Feld zu ändern oder eine Änderung zu erbitten. Wer einen Eintrag hinzufügt, darf ihn ändern, außer ihre Änderungen werden sofort gespeichert."
+                        },
+                        "list": {
+                          "row": {
+                            "children": {
+                              "remove": {
+                                "_title": "Zurücknehmen"
+                              }
+                            }
+                          }
+                        },
+                        "give": {
+                          "children": {
+                            "who": {
+                              "_label": "Wer"
+                            },
+                            "email": {
+                              "_label": "Ihre bestätigte E-Mail"
+                            },
+                            "key": {
+                              "_label": "Schlüssel des Eintrags (leer: alle)"
+                            },
+                            "field": {
+                              "_label": "Feld"
+                            },
+                            "right": {
+                              "_label": "Recht",
+                              "options": {
+                                "write": {
+                                  "_label": "Ändern"
+                                },
+                                "request": {
+                                  "_label": "Änderung erbitten"
+                                }
+                              }
+                            },
+                            "go": {
+                              "_title": "Geben"
+                            }
+                          }
                         }
                       }
                     }
@@ -629,6 +835,9 @@
                             },
                             "request": {
                               "_label": "Leurs changements attendent votre accord"
+                            },
+                            "read": {
+                              "_label": "Ils le lisent seulement et changent ce que vous autorisez ci-dessous"
                             }
                           }
                         },
@@ -637,6 +846,55 @@
                         },
                         "save": {
                           "_title": "Enregistrer"
+                        }
+                      }
+                    },
+                    "rights": {
+                      "children": {
+                        "title": {
+                          "_text": "Qui peut changer quoi"
+                        },
+                        "intro": {
+                          "_text": "Donnez à une personne, à tous les membres, à un rôle ou à un groupe le droit de changer le jeu de données, un enregistrement ou un champ, ou de demander un changement. Qui ajoute un enregistrement peut le changer, sauf si les changements sont enregistrés tout de suite."
+                        },
+                        "list": {
+                          "row": {
+                            "children": {
+                              "remove": {
+                                "_title": "Retirer"
+                              }
+                            }
+                          }
+                        },
+                        "give": {
+                          "children": {
+                            "who": {
+                              "_label": "Qui"
+                            },
+                            "email": {
+                              "_label": "Son e-mail vérifié"
+                            },
+                            "key": {
+                              "_label": "Clé de l’enregistrement (vide : tous)"
+                            },
+                            "field": {
+                              "_label": "Champ"
+                            },
+                            "right": {
+                              "_label": "Droit",
+                              "options": {
+                                "write": {
+                                  "_label": "Changer"
+                                },
+                                "request": {
+                                  "_label": "Demander un changement"
+                                }
+                              }
+                            },
+                            "go": {
+                              "_title": "Donner"
+                            }
+                          }
                         }
                       }
                     }
@@ -759,6 +1017,9 @@
                             },
                             "request": {
                               "_label": "Sus cambios esperan tu aprobación"
+                            },
+                            "read": {
+                              "_label": "Solo lo leen y cambian lo que permites abajo"
                             }
                           }
                         },
@@ -767,6 +1028,55 @@
                         },
                         "save": {
                           "_title": "Guardar"
+                        }
+                      }
+                    },
+                    "rights": {
+                      "children": {
+                        "title": {
+                          "_text": "Quién puede cambiar qué"
+                        },
+                        "intro": {
+                          "_text": "Da a una persona, a todos los miembros, a un rol o a un grupo el derecho a cambiar el conjunto de datos, un registro o un campo, o a pedir un cambio. Quien añade un registro puede cambiarlo, salvo que los cambios se guarden al momento."
+                        },
+                        "list": {
+                          "row": {
+                            "children": {
+                              "remove": {
+                                "_title": "Retirar"
+                              }
+                            }
+                          }
+                        },
+                        "give": {
+                          "children": {
+                            "who": {
+                              "_label": "Quién"
+                            },
+                            "email": {
+                              "_label": "Su email verificado"
+                            },
+                            "key": {
+                              "_label": "Clave del registro (vacía: todos)"
+                            },
+                            "field": {
+                              "_label": "Campo"
+                            },
+                            "right": {
+                              "_label": "Derecho",
+                              "options": {
+                                "write": {
+                                  "_label": "Cambiar"
+                                },
+                                "request": {
+                                  "_label": "Pedir un cambio"
+                                }
+                              }
+                            },
+                            "go": {
+                              "_title": "Dar"
+                            }
+                          }
                         }
                       }
                     }
@@ -928,6 +1238,71 @@
           }
         ]
       },
+      "show-rights": {
+        "when": {
+          "path": "$.data.dataPage.canShare"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.dataset.children.rights.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-no-rights": {
+        "when": {
+          "path": "$.data.dataPage.noRightsLine"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.dataset.children.rights.children.none.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-who": {
+        "when": {
+          "path": "$.data.dataPage.isOrg"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.dataset.children.rights.children.give.children.who.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-email": {
+        "when": {
+          "path": "$.data.dataPage.byPerson"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.dataset.children.rights.children.give.children.email.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "by-person": {
+        "when": {
+          "path": "$.data.dataPage.giveWho"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.dataPage.byPerson",
+            "value": "{{ $trigger == 'person' }}"
+          }
+        ]
+      },
       "show-theirs-line": {
         "when": {
           "path": "$.data.dataPage.theirsLine"
@@ -1066,6 +1441,50 @@
           }
         ]
       },
+      "give": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.dataset.children.rights.children.give.children.go.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.dataPage.give",
+            "value": {
+              "request": {
+                "w": "{{ $.data.dataPage.workspace }}",
+                "do": "give",
+                "dataset": "{{ $.data.dataPage.dataset }}",
+                "who": "{{ $.data.dataPage.giveWho }}",
+                "email": "{{ $.data.dataPage.giveEmail }}",
+                "key": "{{ $.data.dataPage.giveKey }}",
+                "field": "{{ $.data.dataPage.giveField }}",
+                "right": "{{ $.data.dataPage.giveRight }}",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "remove": {
+        "when": {
+          "path": "$.data.dataPage.remove",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.dataPage.removeRight",
+            "value": {
+              "request": {
+                "w": "{{ $.data.dataPage.workspace }}",
+                "do": "remove",
+                "id": "{{ $trigger }}",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
       "share-next": {
         "when": {
           "path": "$.data.dataPage.share.value.next",
@@ -1097,6 +1516,11 @@
           {
             "command": "set",
             "target": "$.data.dataPage.stop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.remove",
             "value": ""
           }
         ]
@@ -1133,6 +1557,11 @@
             "command": "set",
             "target": "$.data.dataPage.stop",
             "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.remove",
+            "value": ""
           }
         ]
       },
@@ -1168,6 +1597,91 @@
             "command": "set",
             "target": "$.data.dataPage.stop",
             "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.remove",
+            "value": ""
+          }
+        ]
+      },
+      "give-next": {
+        "when": {
+          "path": "$.data.dataPage.give.value.next",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "$.data.dataPage.give.value.next"
+          }
+        ]
+      },
+      "give-error": {
+        "when": {
+          "path": "$.data.dataPage.give.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.dataPage.error",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.notice",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.stop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.remove",
+            "value": ""
+          }
+        ]
+      },
+      "removeRight-next": {
+        "when": {
+          "path": "$.data.dataPage.removeRight.value.next",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "$.data.dataPage.removeRight.value.next"
+          }
+        ]
+      },
+      "removeRight-error": {
+        "when": {
+          "path": "$.data.dataPage.removeRight.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.dataPage.error",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.notice",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.stop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.dataPage.remove",
+            "value": ""
           }
         ]
       }
@@ -1196,6 +1710,22 @@
         "status": "$.data.dataPage.setting.status",
         "value": "$.data.dataPage.setting.value",
         "error": "$.data.dataPage.setting.error"
+      },
+      "give": {
+        "request": "$.data.dataPage.give.request",
+        "method": "POST",
+        "route": "/settings/data",
+        "status": "$.data.dataPage.give.status",
+        "value": "$.data.dataPage.give.value",
+        "error": "$.data.dataPage.give.error"
+      },
+      "removeRight": {
+        "request": "$.data.dataPage.removeRight.request",
+        "method": "POST",
+        "route": "/settings/data",
+        "status": "$.data.dataPage.removeRight.status",
+        "value": "$.data.dataPage.removeRight.value",
+        "error": "$.data.dataPage.removeRight.error"
       }
     }
   }

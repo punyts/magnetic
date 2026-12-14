@@ -73,6 +73,42 @@
       "type": "string",
       "default": ""
     },
+    "isOrg": {
+      "type": "boolean",
+      "default": false
+    },
+    "giveWho": {
+      "type": "string",
+      "default": "person"
+    },
+    "byPerson": {
+      "type": "boolean",
+      "default": true
+    },
+    "giveEmail": {
+      "type": "string",
+      "default": ""
+    },
+    "giveKey": {
+      "type": "string",
+      "default": ""
+    },
+    "giveField": {
+      "type": "string",
+      "default": ""
+    },
+    "giveRight": {
+      "type": "string",
+      "default": "write"
+    },
+    "noRightsLine": {
+      "type": "string",
+      "default": ""
+    },
+    "remove": {
+      "type": "string",
+      "default": ""
+    },
     "go": {
       "type": "string",
       "default": ""
@@ -90,6 +126,14 @@
       "default": {}
     },
     "setting": {
+      "type": "object",
+      "default": {}
+    },
+    "give": {
+      "type": "object",
+      "default": {}
+    },
+    "removeRight": {
       "type": "object",
       "default": {}
     }
