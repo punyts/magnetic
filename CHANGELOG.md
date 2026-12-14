@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **The Profile tab's Appearance, Motion and Language menus name the setting in use.** They link their value to `$.theme.active.mode`, `$.theme.active.motion` and `$.locale`, which the host sets from the page, instead of holding a `{{ }}` text that a node value never evaluates. Fix: the three menus were blank. Test: `e2e/personas.spec.ts`.
 - **The editor's placing line.** A float on the stage (`placing`, overlay elevation, above the chat bar and the zoom)
   holds what to do with a component being placed and a Cancel button; its own `hidden` is `notPlacing`. Test:
   `npm test` (the seed is the build).

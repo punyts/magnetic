@@ -551,7 +551,7 @@
                                 "component": "selectField",
                                 "size": "sm",
                                 "_label": "Appearance",
-                                "value": "{{ $.theme.active.mode }}",
+                                "<-value": "$.theme.active.mode",
                                 "options": {
                                   "system": {
                                     "_label": "Match the system"
@@ -569,7 +569,7 @@
                                 "component": "selectField",
                                 "size": "sm",
                                 "_label": "Motion",
-                                "value": "{{ $.theme.active.motion }}",
+                                "<-value": "$.theme.active.motion",
                                 "options": {
                                   "system": {
                                     "_label": "Match the system"
@@ -587,7 +587,7 @@
                                 "component": "selectField",
                                 "size": "sm",
                                 "_label": "Language",
-                                "value": "{{ $.locale }}",
+                                "<-value": "$.locale",
                                 "options": {
                                   "en": {
                                     "_label": "English"

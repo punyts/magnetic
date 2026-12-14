@@ -171,7 +171,8 @@ const button = (title, more = {}) => ({ component: 'button', variant: 'soft', si
 const tab = (title, icon, children) => ({ component: 'panel', padding: 'none', placement: { _tab: title, icon }, layout: { type: 'column', gap: 'lg' }, children });
 const menu = (label, value, options) => ({ component: 'selectField', size: 'sm', _label: label, '<-value': value, options });
 /** A menu that shows a value it does not write (the person's settings, which the page writes): a template of `value` */
-const shows = (label, value, options) => ({ component: 'selectField', size: 'sm', _label: label, value, options });
+/** A settings menu linked to the look or language in use, which the host sets from the page; a pick raises the change the page writes */
+const shows = (label, target, options) => ({ component: 'selectField', size: 'sm', _label: label, '<-value': target, options });
 /** A confirmation over the page: its question, the button that goes on and the one that keeps things as they are */
 const confirm = (question, go, keep) => ({
     component: 'modal',
@@ -340,9 +341,9 @@ function homeScreen() {
                                             children: {
                                                 // The person's settings (docs/design/person-settings.md): the page writes a
                                                 // choice (its `@id`) to them, and the app shows them as any app does
-                                                mode: { ...shows(t('prefs.mode'), '{{ $.theme.active.mode }}', MODES), '@id': 'settingsMode' },
-                                                motion: { ...shows(t('prefs.motion'), '{{ $.theme.active.motion }}', MOTIONS), '@id': 'settingsMotion' },
-                                                language: { ...shows(t('prefs.language'), '{{ $.locale }}', LANGUAGES_MENU), '@id': 'settingsLanguage' }
+                                                mode: { ...shows(t('prefs.mode'), '$.theme.active.mode', MODES), '@id': 'settingsMode' },
+                                                motion: { ...shows(t('prefs.motion'), '$.theme.active.motion', MOTIONS), '@id': 'settingsMotion' },
+                                                language: { ...shows(t('prefs.language'), '$.locale', LANGUAGES_MENU), '@id': 'settingsLanguage' }
                                             }
                                         },
                                         inUse: { component: 'text', textRole: 'caption', _text: t('prefs.inUse'), hidden: true },
