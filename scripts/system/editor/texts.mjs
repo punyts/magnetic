@@ -4,6 +4,12 @@
 
 /** Each text by its key */
 export const EDITOR_TEXTS = {
+    "views.fieldRequired": {
+        "en": "Required",
+        "de": "Pflichtfeld",
+        "fr": "Obligatoire",
+        "es": "Obligatorio"
+    },
     "apps.board": {
         "en": "The apps of a workspace",
         "de": "Die Apps eines Arbeitsbereichs",

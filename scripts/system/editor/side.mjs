@@ -155,6 +155,7 @@ export const SIDE_HEARING = {
     'cell.change': { name: 'cell', from: 'row', merge: 'value' },
     'removeRecord.press': { name: 'removeRecord', from: 'row.key' },
     'fieldType.change': { name: 'fieldType', from: 'row', merge: 'type' },
+    'fieldRequired.change': { name: 'fieldRequired', from: 'row', merge: 'required' },
     'removeField.press': { name: 'removeField', from: 'row.name' },
     'baseUrl.change': { keep: s('baseUrl') },
     'saveUrl.press': { name: 'baseUrl', from: s('baseUrl') },
@@ -198,8 +199,8 @@ export const SIDE_HEARING = {
  *   A function's `inputs` and `outputs` schemas.
  * - A dataset's `records`, one record per field of a record (`id`, `key`, `keyShown` the record's first text field or its key, `field`, `value`, `label`,
  *   `noRemove`, `removeText`): a value changed sends the record (`cell`), Remove its key (`removeRecord`).
- * - A model's `fields` (`id`, `name`, `type`, `removeText`): a type changed sends the record (`fieldType`), Remove its
- *   name (`removeField`).
+ * - A model's `fields` (`id`, `name`, `type`, `required`, `removeText`): a type changed sends the record (`fieldType`),
+ *   Required switched sends it too (`fieldRequired`), Remove its name (`removeField`).
  * - A connection: `baseUrl` (`baseUrl`), a new `secret` (`secret`), Connect (`connect`), its `endpoints` (`id`, `name`, `endpoint`,
  *   `does`, `removeText`) with Try (`try`) and Remove (`removeEndpoint`), and what a try answered (`tried`).
  * - A logic unit as a form (docs/design/magnetic-editor-logic-forms.md): `unitLines`, one record per line (`id`,
@@ -306,7 +307,6 @@ export const SIDE = pageSpec({
                         unitLines: {
                             component: 'list',
                             rowHeight: 'xl',
-                            placement: { height: '420px' },
                             '<-items': s('unitLines'),
                             'own:hidden': s('noUnit'),
                             row: {
@@ -369,6 +369,7 @@ export const SIDE = pageSpec({
                             layout: { type: 'row', gap: 'sm', align: 'end' },
                             children: {
                                 type: { component: 'selectField', size: 'sm', width: '16ch', options: options(FIELD_TYPES), '<-_label': '$row.name', '<-value': '$row.type', '@id': 'fieldType' },
+                                required: { component: 'switchField', size: 'sm', _label: t['views.fieldRequired'], '<-checked': '$row.required', '@id': 'fieldRequired' },
                                 remove: remove('$row.removeText', 'removeField', '$row.noRemove')
                             }
                         }

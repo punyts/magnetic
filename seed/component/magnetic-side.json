@@ -279,9 +279,6 @@
               "unitLines": {
                 "component": "list",
                 "rowHeight": "xl",
-                "placement": {
-                  "height": "420px"
-                },
                 "<-items": "$.data.unit.unitLines",
                 "hidden": true,
                 "row": {
@@ -609,6 +606,13 @@
                   "<-_label": "$row.name",
                   "<-value": "$row.type",
                   "@id": "fieldType"
+                },
+                "required": {
+                  "component": "switchField",
+                  "size": "sm",
+                  "_label": "Required",
+                  "<-checked": "$row.required",
+                  "@id": "fieldRequired"
                 },
                 "remove": {
                   "component": "button",
@@ -982,6 +986,9 @@
                         "_label": "url"
                       }
                     }
+                  },
+                  "required": {
+                    "_label": "Pflichtfeld"
                   }
                 }
               }
@@ -1158,6 +1165,9 @@
                         "_label": "url"
                       }
                     }
+                  },
+                  "required": {
+                    "_label": "Obligatoire"
                   }
                 }
               }
@@ -1334,6 +1344,9 @@
                         "_label": "url"
                       }
                     }
+                  },
+                  "required": {
+                    "_label": "Obligatorio"
                   }
                 }
               }
