@@ -19,7 +19,7 @@ describe('the knowledge corpus', () => {
         const built = chunksFileText(knowledgeChunks());
 
         // Act
-        const committed = readFileSync(join(KNOWLEDGE_DIR, 'chunks.json'), 'utf8');
+        const committed = readFileSync(join(KNOWLEDGE_DIR, 'chunks.json'), 'utf8').replace(/\r\n/g, '\n');
 
         // Assert
         expect(committed === built).toBe(true);
