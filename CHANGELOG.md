@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **The knowledge corpus.** `npm run knowledge:build` writes `knowledge/chunks.json` (the workspace's
+  `docs/research` split at its headings, long tables a passage per row, and every `catalog.json` entry as a passage)
+  and `knowledge/vectors/<kind>.json` (all-MiniLM-L6-v2 vectors, kept for unchanged passages). statenet-server serves
+  it as `knowledge_search`. Test: `test/knowledge.test.ts` (the corpus is the build of the research; every passage has a
+  vector).
 - **The Data page's "Who may change what" and "Only what you allow".** Under a dataset the page lists the record and
   field rights given on it with Take back, and gives one: who (a person by email, or the org's members, a role or a
   group), a record's key, a field of the model and the right. The setting gains a third choice. Test: `npm test` (the

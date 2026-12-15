@@ -16,6 +16,9 @@ dependencies: `npm run clone:magnetic` in the workspace clones it, and its build
   `-- --only a,b` builds and checks only those pages).
 - `test/systemSeed.test.ts`: the seed is the build of its sources, every part has its starter id, the editor's own
   map matches statenet's, every page is translated.
+- `knowledge/`: the corpus of the agent's `knowledge_search` (`chunks.json`, `vectors/<kind>.json`), written by
+  `npm run knowledge:build` from the workspace's `docs/research` (`scripts/knowledge/`); never edit it by hand.
+  `test/knowledge.test.ts` checks it is the build. Design: `../docs/design/magnetic-knowledge.md`.
 - `brand/`: the logo; statenet's `src/edge/http/logo.ts` must match `logo.svg`.
 
 ## Rules

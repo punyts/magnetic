@@ -10,6 +10,7 @@
     "files": [
         "seed",
         "seed.embeddings.json",
+        "knowledge",
         "brand",
         "LICENSE",
         "README.md"
@@ -19,7 +20,8 @@
     },
     "scripts": {
         "test": "vitest run",
-        "system:build": "node scripts/buildSystemSeed.mjs"
+        "system:build": "node scripts/buildSystemSeed.mjs",
+        "knowledge:build": "node scripts/buildKnowledge.mjs"
     },
     "keywords": [
         "punyts",
