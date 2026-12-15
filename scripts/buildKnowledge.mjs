@@ -2,8 +2,9 @@
 // the workspace's research and catalog (scripts/knowledge/chunks.mjs), and vectors/<kind>.json, each passage's vector
 // from the local model statenet-server embeds with (all-MiniLM-L6-v2), keyed by the hash of its text. A vector already
 // in the files is kept; only new or changed passages are embedded. Run it with `npm run knowledge:build` after
-// `npm run build` in the workspace and after the research changes. Embedding needs the model's runtime, which the
-// workspace leaves optional: `npm install --no-save --workspaces=false @huggingface/transformers@4.3.2` at the root.
+// `npm run build` in the workspace and after the research changes; `-- --research <dir>` builds from another research
+// folder. Embedding needs the model's runtime, which the workspace leaves optional:
+// `npm install --no-save --workspaces=false @huggingface/transformers@4.3.2` at the root.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { knowledgeHash, localEmbedder } from '@punyts/stateui-pg';
@@ -12,7 +13,9 @@ import { chunksFileText, knowledgeChunks, vectorsFileText } from './knowledge/ch
 /** The corpus folder statenet-server reads from the product (`--product ../magnetic`) */
 export const KNOWLEDGE_DIR = resolve(import.meta.dirname, '..', 'knowledge');
 
-const chunks = knowledgeChunks();
+// `-- --research <dir>` reads another research folder, such as the committed files while the working tree is mid-change
+const at = process.argv.indexOf('--research');
+const chunks = knowledgeChunks(at === -1 ? undefined : resolve(process.argv[at + 1]));
 mkdirSync(join(KNOWLEDGE_DIR, 'vectors'), { recursive: true });
 writeFileSync(join(KNOWLEDGE_DIR, 'chunks.json'), chunksFileText(chunks));
 process.stderr.write(`knowledge: ${chunks.length} passages\n`);

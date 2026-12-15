@@ -1,5 +1,5 @@
 // The passages of Magnetic's knowledge corpus (docs/design/magnetic-knowledge.md), made from the workspace's research:
-// each `docs/research/*.md` split at its headings (a long table one passage per row) and every entry of
+// each `docs/research/*.md` split at its headings (`design-*.md`, design practice, of kind design; the rest research) (a long table one passage per row) and every entry of
 // `docs/research/catalog.json` as one passage, with the titles of what it links to in place of their ids. The guide's
 // topics are not here: statenet-server adds them from its own build. The same sources always give the same passages.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -58,6 +58,8 @@ function pieces(text) {
 /** The passages of one research file */
 export function researchChunks(file, text) {
     const stem = file.replace(/\.md$/, '');
+    /** Design practice (`design-*.md`) is its own kind, so a search can narrow to it */
+    const kind = stem.startsWith('design-') ? 'design' : 'research';
     const chunks = [];
     const used = new Set();
     let docTitle = stem;
@@ -76,7 +78,7 @@ export function researchChunks(file, text) {
             let id = `${base}/${++n}`;
             while (used.has(id)) id = `${base}/${++n}`;
             used.add(id);
-            chunks.push({ id, kind: 'research', source: `research/${file}`, title: chunkTitle, text: chunkText });
+            chunks.push({ id, kind, source: `research/${file}`, title: chunkTitle, text: chunkText });
         };
         // Blocks: a table (its lines together) or a paragraph (lines up to a blank line)
         const blocks = [];

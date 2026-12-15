@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The knowledge corpus holds design practice.** The `docs/research/design-*.md` files become passages of kind
+  `design` (`knowledge/vectors/design.json`), about 440 of them; `npm run knowledge:build -- --research <dir>`
+  builds from another research folder. Test: `test/knowledge.test.ts`.
 - **The side panel shows all of a logic form's lines.** The lines list no longer has a fixed height of 420px, so a line
   added below the fold shows, and the panel scrolls as a whole. A model field has a Required switch.
 - **The knowledge corpus.** `npm run knowledge:build` writes `knowledge/chunks.json` (the workspace's
