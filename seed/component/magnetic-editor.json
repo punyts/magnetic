@@ -1440,6 +1440,104 @@
                   }
                 }
               },
+              "chatHandle": {
+                "component": "panel",
+                "padding": "none",
+                "passThrough": true,
+                "placement": {
+                  "center": "x",
+                  "bottom": "0px"
+                },
+                "layout": {
+                  "type": "row",
+                  "gap": "none",
+                  "align": "center"
+                },
+                "children": {
+                  "stow": {
+                    "component": "button",
+                    "size": "sm",
+                    "variant": "soft",
+                    "tone": "neutral",
+                    "corners": "pill",
+                    "icon": "chevron-down",
+                    "iconPosition": "only",
+                    "_title": "Hide the chat bar",
+                    "hidden": false,
+                    "@id": "chatBarStow",
+                    "theme": {
+                      "size": {
+                        "control": {
+                          "sm": "20px"
+                        },
+                        "icon": {
+                          "sm": "14px"
+                        }
+                      }
+                    },
+                    "on": {
+                      "press": [
+                        {
+                          "command": "set",
+                          "target": "#chatBar.stow",
+                          "value": "down"
+                        },
+                        {
+                          "command": "set",
+                          "target": "#chatBarStow.hidden",
+                          "value": true
+                        },
+                        {
+                          "command": "set",
+                          "target": "#chatBarShow.hidden",
+                          "value": false
+                        }
+                      ]
+                    }
+                  },
+                  "show": {
+                    "component": "button",
+                    "size": "sm",
+                    "variant": "soft",
+                    "tone": "neutral",
+                    "corners": "pill",
+                    "icon": "chevron-up",
+                    "iconPosition": "only",
+                    "_title": "Show the chat bar",
+                    "hidden": true,
+                    "@id": "chatBarShow",
+                    "theme": {
+                      "size": {
+                        "control": {
+                          "sm": "20px"
+                        },
+                        "icon": {
+                          "sm": "14px"
+                        }
+                      }
+                    },
+                    "on": {
+                      "press": [
+                        {
+                          "command": "set",
+                          "target": "#chatBar.stow",
+                          "value": "none"
+                        },
+                        {
+                          "command": "set",
+                          "target": "#chatBarShow.hidden",
+                          "value": true
+                        },
+                        {
+                          "command": "set",
+                          "target": "#chatBarStow.hidden",
+                          "value": false
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
               "library": {
                 "component": "modal",
                 "width": "lg",
@@ -3519,6 +3617,16 @@
                     }
                   }
                 },
+                "chatHandle": {
+                  "children": {
+                    "stow": {
+                      "_title": "Chatleiste ausblenden"
+                    },
+                    "show": {
+                      "_title": "Chatleiste zeigen"
+                    }
+                  }
+                },
                 "library": {
                   "_title": "Bausteine",
                   "_closeLabel": "Bausteine schließen",
@@ -4430,6 +4538,16 @@
                     }
                   }
                 },
+                "chatHandle": {
+                  "children": {
+                    "stow": {
+                      "_title": "Masquer la barre de discussion"
+                    },
+                    "show": {
+                      "_title": "Afficher la barre de discussion"
+                    }
+                  }
+                },
                 "library": {
                   "_title": "Blocs",
                   "_closeLabel": "Fermer les blocs",
@@ -5338,6 +5456,16 @@
                           "_title": "Enviar"
                         }
                       }
+                    }
+                  }
+                },
+                "chatHandle": {
+                  "children": {
+                    "stow": {
+                      "_title": "Ocultar la barra del chat"
+                    },
+                    "show": {
+                      "_title": "Mostrar la barra del chat"
                     }
                   }
                 },

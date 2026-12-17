@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **The chat bar has a handle that stows it.** A small handle under the middle of the chat bar flies the bar down past
+  the window's edge (the panel's `stow`), leaving the handle at the bottom; pressing it again brings the bar back. It
+  is the person's own state in their editor instance, which the page script never writes
+  (`scripts/system/editor/editor.mjs`, `chatHandle`). Test: `test/systemSeed.test.ts`.
 - **The knowledge corpus holds design practice.** The `docs/research/design-*.md` files become passages of kind
   `design` (`knowledge/vectors/design.json`), about 440 of them; `npm run knowledge:build -- --research <dir>`
   builds from another research folder. Test: `test/knowledge.test.ts`.

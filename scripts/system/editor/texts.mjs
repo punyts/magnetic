@@ -976,6 +976,18 @@ export const EDITOR_TEXTS = {
         "fr": "Partager cette application",
         "es": "Compartir esta aplicación"
     },
+    "shell.showChatBar": {
+        "en": "Show the chat bar",
+        "de": "Chatleiste zeigen",
+        "fr": "Afficher la barre de discussion",
+        "es": "Mostrar la barra del chat"
+    },
+    "shell.stowChatBar": {
+        "en": "Hide the chat bar",
+        "de": "Chatleiste ausblenden",
+        "fr": "Masquer la barre de discussion",
+        "es": "Ocultar la barra del chat"
+    },
     "shell.showChat": {
         "en": "Show the chat",
         "de": "Chat zeigen",

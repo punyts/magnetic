@@ -734,6 +734,45 @@ function chatBar(t) {
         // old bar's 1.6rem: a pill would round a taller bar into a lozenge
     }, { theme: { panel: { radius: '25px' } } });
 }
+/**
+ * The chat bar's handle, under the bar at the bottom centre: down stows the bar past the bottom edge (its panel's
+ * `stow`), leaving the handle, and up brings it back. Each handle hides itself and shows the other; all of it is the
+ * person's own state in their instance, which the page script never writes
+ */
+function chatHandle(t) {
+    const handle = (title, iconName, id, stow, other, hidden) => ({
+        component: 'button',
+        size: 'sm',
+        variant: 'soft',
+        tone: 'neutral',
+        corners: 'pill',
+        icon: iconName,
+        iconPosition: 'only',
+        _title: title,
+        hidden,
+        '@id': id,
+        // Small, over the middle of the bar's bottom edge
+        theme: { size: { control: { sm: '20px' }, icon: { sm: '14px' } } },
+        on: {
+            press: [
+                { command: 'set', target: '#chatBar.stow', value: stow },
+                { command: 'set', target: `#${id}.hidden`, value: true },
+                { command: 'set', target: `#${other}.hidden`, value: false }
+            ]
+        }
+    });
+    return {
+        component: 'panel',
+        padding: 'none',
+        passThrough: true,
+        placement: { center: 'x', bottom: '0px' },
+        layout: { type: 'row', gap: 'none', align: 'center' },
+        children: {
+            stow: handle(t['shell.stowChatBar'], 'chevron-down', 'chatBarStow', 'down', 'chatBarShow', false),
+            show: handle(t['shell.showChatBar'], 'chevron-up', 'chatBarShow', 'none', 'chatBarStow', true)
+        }
+    };
+}
 /** The chat above the bar: the conversation, and the agent's activity while it works */
 function chatPanel(t) {
     return float({ center: 'x', bottom: '76px', width: fit('640px'), height: 'min(480px, calc(100% - 176px))' }, {
@@ -1221,6 +1260,7 @@ function editorScreen(t) {
                     hint: blankHint(t),
                     chat: chatPanel(t),
                     chatBar: chatBar(t),
+                    chatHandle: chatHandle(t),
                     library: library(t),
                     screens: screensPanel(t),
                     connections: connectionsPanel(t),
