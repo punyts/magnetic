@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **The editor's rail has a Boxes layer button.** `layerBoxes` beside Layout, Data and Logic, with its looks and its title
+  in four languages; the seed is rebuilt. Covered by the seed test.
 - **The editor's library hides its tabs when aimed at a container.** `blockAimed` in the editor's blocks record hides
   the library's tab row, so a library opened by a + of the Layout layer shows Components only. Test:
   `test/systemSeed.test.ts`.

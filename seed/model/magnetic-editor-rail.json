@@ -14,7 +14,8 @@
       "default": {
         "layout": false,
         "data": false,
-        "logic": false
+        "logic": false,
+        "boxes": false
       }
     }
   }

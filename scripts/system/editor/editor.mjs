@@ -94,6 +94,7 @@ export const EDITOR_HEARING = {
     'layerLayout.press': { name: 'layerLayout' },
     'layerData.press': { name: 'layerData' },
     'layerLogic.press': { name: 'layerLogic' },
+    'layerBoxes.press': { name: 'layerBoxes' },
     'library.press': { name: 'library' },
     'screensPanel.press': { name: 'screensPanel' },
     'connectionsPanel.press': { name: 'connectionsPanel' },
@@ -104,6 +105,7 @@ export const EDITOR_HEARING = {
     'layerLayoutTop.press': { name: 'layerLayout' },
     'layerDataTop.press': { name: 'layerData' },
     'layerLogicTop.press': { name: 'layerLogic' },
+    'layerBoxesTop.press': { name: 'layerBoxes' },
     'libraryTop.press': { name: 'library' },
     'screensPanelTop.press': { name: 'screensPanel' },
     'connectionsPanelTop.press': { name: 'connectionsPanel' },
@@ -254,11 +256,11 @@ const RECORDS = {
     // off, the accent while on, the ink while off (the page writes the looks with the tool, the layers and the panels)
     rail: [
         { op: 'set', field: 'tool', type: 'string', default: 'use' },
-        { op: 'set', field: 'layers', type: 'object', default: { layout: false, data: false, logic: false } },
+        { op: 'set', field: 'layers', type: 'object', default: { layout: false, data: false, logic: false, boxes: false } },
         { op: 'set', field: 'toolLook', type: 'object', default: { use: 'solid', move: 'ghost', select: 'ghost' } },
         { op: 'set', field: 'toolTone', type: 'object', default: { use: 'accent', move: 'neutral', select: 'neutral' } },
-        { op: 'set', field: 'layerLook', type: 'object', default: { layout: 'ghost', data: 'ghost', logic: 'ghost' } },
-        { op: 'set', field: 'layerTone', type: 'object', default: { layout: 'neutral', data: 'neutral', logic: 'neutral' } },
+        { op: 'set', field: 'layerLook', type: 'object', default: { layout: 'ghost', data: 'ghost', logic: 'ghost', boxes: 'ghost' } },
+        { op: 'set', field: 'layerTone', type: 'object', default: { layout: 'neutral', data: 'neutral', logic: 'neutral', boxes: 'neutral' } },
         ...['library', 'screens', 'connections', 'shared'].flatMap((panel) => [
             { op: 'set', field: `${panel}Look`, type: 'string', default: 'ghost' },
             { op: 'set', field: `${panel}Tone`, type: 'string', default: 'neutral' }
@@ -590,7 +592,7 @@ function codePanel(t) {
 const viewOptions = (t) => Object.fromEntries(EDITOR_VIEWS.map((name) => [name, { _label: t[`shell.view.${name}`] }]));
 /**
  * The rail at the left, in the Screens view: the pointer tools and panels, one above the other, a line, then the layers
- * the screen tiles show (layout, data, logic). Each is a button that is solid while on (`toolLook`, `layerLook`); a
+ * the screen tiles show (layout, data, logic, boxes). Each is a button that is solid while on (`toolLook`, `layerLook`); a
  * press is heard as `tool` with the tool's name, or as the layer's `layer…` (ids `toolUse`…, `layerLayout`…, the narrow
  * rail's with `Top` after them, `EDITOR_HEARING`). Below 760px the page shows the same rail along the top
  * instead (`narrow`), led by the view menu, which stays there in the other views when the tools hide
@@ -647,7 +649,7 @@ function rail(t, narrow = false) {
             component: 'panel',
             padding: 'none',
             layout: { type: line, gap: 'sm', align: 'stretch' },
-            children: { layerLayout: layer('layout', 'layerLayout'), layerData: layer('data', 'layerData'), layerLogic: layer('logic', 'layerLogic') }
+            children: { layerLayout: layer('layout', 'layerLayout'), layerData: layer('data', 'layerData'), layerLogic: layer('logic', 'layerLogic'), layerBoxes: layer('boxes', 'layerBoxes') }
         },
         // Below 760px the name corner has no room for the workspace and the frame size
         ...(narrow && { workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1 }), size: frameSize(t, 'sizeTop', screensOnly), frame: frameDimensions(t, 'frameTop', screensOnly) })

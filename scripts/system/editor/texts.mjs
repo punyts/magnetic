@@ -838,6 +838,12 @@ export const EDITOR_TEXTS = {
         "fr": "Garder ouvert",
         "es": "Mantener abierto"
     },
+    "shell.layer.boxes": {
+        "en": "Boxes",
+        "de": "Boxen",
+        "fr": "Boîtes",
+        "es": "Cajas"
+    },
     "shell.layer.data": {
         "en": "Data",
         "de": "Daten",

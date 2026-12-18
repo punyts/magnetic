@@ -627,6 +627,15 @@
                         "variant": "ghost",
                         "tone": "neutral",
                         "@id": "layerLogic"
+                      },
+                      "layerBoxes": {
+                        "component": "button",
+                        "size": "sm",
+                        "width": "fill",
+                        "_title": "Boxes",
+                        "variant": "ghost",
+                        "tone": "neutral",
+                        "@id": "layerBoxes"
                       }
                     }
                   }
@@ -814,6 +823,15 @@
                         "variant": "ghost",
                         "tone": "neutral",
                         "@id": "layerLogicTop"
+                      },
+                      "layerBoxes": {
+                        "component": "button",
+                        "size": "sm",
+                        "width": "auto",
+                        "_title": "Boxes",
+                        "variant": "ghost",
+                        "tone": "neutral",
+                        "@id": "layerBoxesTop"
                       }
                     },
                     "@id": "layersPart"
@@ -3396,6 +3414,9 @@
                         },
                         "layerLogic": {
                           "_title": "Logik"
+                        },
+                        "layerBoxes": {
+                          "_title": "Boxen"
                         }
                       }
                     }
@@ -3461,6 +3482,9 @@
                         },
                         "layerLogic": {
                           "_title": "Logik"
+                        },
+                        "layerBoxes": {
+                          "_title": "Boxen"
                         }
                       }
                     },
@@ -4317,6 +4341,9 @@
                         },
                         "layerLogic": {
                           "_title": "Logique"
+                        },
+                        "layerBoxes": {
+                          "_title": "Boîtes"
                         }
                       }
                     }
@@ -4382,6 +4409,9 @@
                         },
                         "layerLogic": {
                           "_title": "Logique"
+                        },
+                        "layerBoxes": {
+                          "_title": "Boîtes"
                         }
                       }
                     },
@@ -5238,6 +5268,9 @@
                         },
                         "layerLogic": {
                           "_title": "Lógica"
+                        },
+                        "layerBoxes": {
+                          "_title": "Cajas"
                         }
                       }
                     }
@@ -5303,6 +5336,9 @@
                         },
                         "layerLogic": {
                           "_title": "Lógica"
+                        },
+                        "layerBoxes": {
+                          "_title": "Cajas"
                         }
                       }
                     },
