@@ -322,6 +322,24 @@ export const EDITOR_TEXTS = {
         "fr": "Modifications",
         "es": "Cambios"
     },
+    "history.undo": {
+        "en": "Undo: {what}",
+        "de": "Rückgängig: {what}",
+        "fr": "Annuler : {what}",
+        "es": "Deshacer: {what}"
+    },
+    "history.redo": {
+        "en": "Redo: {what}",
+        "de": "Wiederholen: {what}",
+        "fr": "Rétablir : {what}",
+        "es": "Rehacer: {what}"
+    },
+    "inspector.move": {
+        "en": "Move",
+        "de": "Verschieben",
+        "fr": "Déplacer",
+        "es": "Mover"
+    },
     "inspector.delete": {
         "en": "Delete",
         "de": "Löschen",

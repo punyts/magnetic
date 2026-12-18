@@ -15,22 +15,6 @@
       "type": "string",
       "default": ""
     },
-    "undoTitle": {
-      "type": "string",
-      "default": ""
-    },
-    "redoTitle": {
-      "type": "string",
-      "default": ""
-    },
-    "noUndo": {
-      "type": "boolean",
-      "default": true
-    },
-    "noRedo": {
-      "type": "boolean",
-      "default": true
-    },
     "nameIntent": {
       "type": "any"
     },

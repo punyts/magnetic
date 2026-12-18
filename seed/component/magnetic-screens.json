@@ -138,6 +138,8 @@
                         "<-xray": "$row.xray",
                         "<-focus": "$row.focus",
                         "<-overlayZoom": "$row.overlayZoom",
+                        "<-drop": "$row.drop",
+                        "<-dropAt": "$row.dropAt",
                         "overlay": {
                           "component": "panel",
                           "padding": "none",
@@ -282,6 +284,90 @@
                                     "baseline": "alphabetic",
                                     "<-fontSize": "$row.tagSize",
                                     "fill": "{color.accent.base}"
+                                  }
+                                },
+                                "sections": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.dropSections",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-width": "$row.width",
+                                    "<-height": "$row.height",
+                                    "fill": "transparent",
+                                    "stroke": "{color.accent.base}",
+                                    "<-strokeWidth": "$row.strokeWidth",
+                                    "<-dash": "$row.dash",
+                                    "opacity": 0.6
+                                  }
+                                },
+                                "sectionTags": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.dropSections",
+                                  "row": {
+                                    "component": "drawText",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-_text": "$row.label",
+                                    "baseline": "hanging",
+                                    "<-fontSize": "$row.tagSize",
+                                    "fill": "{color.accent.base}",
+                                    "opacity": 0.8
+                                  }
+                                },
+                                "target": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.dropTarget",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-width": "$row.width",
+                                    "<-height": "$row.height",
+                                    "fill": "transparent",
+                                    "stroke": "{color.accent.base}",
+                                    "<-strokeWidth": "$row.strokeWidth"
+                                  }
+                                },
+                                "targetTags": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.dropTarget",
+                                  "row": {
+                                    "component": "drawText",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-_text": "$row.label",
+                                    "baseline": "alphabetic",
+                                    "<-fontSize": "$row.tagSize",
+                                    "fill": "{color.accent.base}"
+                                  }
+                                },
+                                "line": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.dropLine",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-width": "$row.width",
+                                    "<-height": "$row.height",
+                                    "fill": "{color.accent.base}"
+                                  }
+                                },
+                                "zones": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.dropZones",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-width": "$row.width",
+                                    "<-height": "$row.height",
+                                    "fill": "transparent",
+                                    "interactive": true,
+                                    "<-_label": "$row.label",
+                                    "@id": "dropZone"
                                   }
                                 }
                               }

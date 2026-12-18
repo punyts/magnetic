@@ -9,6 +9,14 @@
       "type": "number",
       "default": 0
     },
+    "history": {
+      "type": "object",
+      "default": {
+        "undo": [],
+        "redo": [],
+        "replayed": 0
+      }
+    },
     "nodesWrite": {
       "type": "object",
       "default": {}

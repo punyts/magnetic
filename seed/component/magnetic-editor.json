@@ -2198,6 +2198,15 @@
                                 "_title": "Add to chat",
                                 "@id": "addToChat"
                               },
+                              "move": {
+                                "component": "button",
+                                "variant": "soft",
+                                "size": "sm",
+                                "icon": "grip-vertical",
+                                "hidden": true,
+                                "_title": "Move",
+                                "@id": "moveSelected"
+                              },
                               "remove": {
                                 "component": "button",
                                 "variant": "soft",
@@ -2225,8 +2234,14 @@
                                 "variant": "soft",
                                 "size": "sm",
                                 "icon": "arrow-back-up",
-                                "<-_title": "$.data.inspect.undoTitle",
-                                "<-hidden": "$.data.inspect.noUndo",
+                                "hidden": true,
+                                "on": {
+                                  "press": {
+                                    "command": "set",
+                                    "target": "$.data.writes.history.run",
+                                    "value": "undo"
+                                  }
+                                },
                                 "@id": "undoLast"
                               },
                               "redo": {
@@ -2234,9 +2249,32 @@
                                 "variant": "soft",
                                 "size": "sm",
                                 "icon": "arrow-forward-up",
-                                "<-_title": "$.data.inspect.redoTitle",
-                                "<-hidden": "$.data.inspect.noRedo",
+                                "hidden": true,
+                                "on": {
+                                  "press": {
+                                    "command": "set",
+                                    "target": "$.data.writes.history.run",
+                                    "value": "redo"
+                                  }
+                                },
                                 "@id": "redoLast"
+                              },
+                              "words": {
+                                "component": "panel",
+                                "padding": "none",
+                                "hidden": true,
+                                "children": {
+                                  "undo": {
+                                    "component": "text",
+                                    "_text": "Undo: {what}",
+                                    "@id": "undoWords"
+                                  },
+                                  "redo": {
+                                    "component": "text",
+                                    "_text": "Redo: {what}",
+                                    "@id": "redoWords"
+                                  }
+                                }
                               }
                             }
                           },
@@ -5843,8 +5881,25 @@
                                 "addToChat": {
                                   "_title": "Zum Chat hinzufügen"
                                 },
+                                "move": {
+                                  "_title": "Verschieben"
+                                },
                                 "remove": {
                                   "_title": "Löschen"
+                                }
+                              }
+                            },
+                            "history": {
+                              "children": {
+                                "words": {
+                                  "children": {
+                                    "undo": {
+                                      "_text": "Rückgängig: {what}"
+                                    },
+                                    "redo": {
+                                      "_text": "Wiederholen: {what}"
+                                    }
+                                  }
                                 }
                               }
                             },
@@ -7337,8 +7392,25 @@
                                 "addToChat": {
                                   "_title": "Ajouter au chat"
                                 },
+                                "move": {
+                                  "_title": "Déplacer"
+                                },
                                 "remove": {
                                   "_title": "Supprimer"
+                                }
+                              }
+                            },
+                            "history": {
+                              "children": {
+                                "words": {
+                                  "children": {
+                                    "undo": {
+                                      "_text": "Annuler : {what}"
+                                    },
+                                    "redo": {
+                                      "_text": "Rétablir : {what}"
+                                    }
+                                  }
                                 }
                               }
                             },
@@ -8831,8 +8903,25 @@
                                 "addToChat": {
                                   "_title": "Añadir al chat"
                                 },
+                                "move": {
+                                  "_title": "Mover"
+                                },
                                 "remove": {
                                   "_title": "Eliminar"
+                                }
+                              }
+                            },
+                            "history": {
+                              "children": {
+                                "words": {
+                                  "children": {
+                                    "undo": {
+                                      "_text": "Deshacer: {what}"
+                                    },
+                                    "redo": {
+                                      "_text": "Rehacer: {what}"
+                                    }
+                                  }
                                 }
                               }
                             },
@@ -9765,7 +9854,9 @@
         "error": "$.data.writes.nodesWrite.error",
         "revision": {
           "at": "$.data.writes.heldRevision",
-          "from": "revision"
+          "from": "revision",
+          "history": "$.data.writes.history",
+          "step": "undo"
         }
       },
       "screensWrite": {
@@ -9777,7 +9868,9 @@
         "error": "$.data.writes.screensWrite.error",
         "revision": {
           "at": "$.data.writes.heldRevision",
-          "from": "revision"
+          "from": "revision",
+          "history": "$.data.writes.history",
+          "step": "undo"
         }
       },
       "viewsWrite": {
@@ -9789,7 +9882,9 @@
         "error": "$.data.writes.viewsWrite.error",
         "revision": {
           "at": "$.data.writes.heldRevision",
-          "from": "appRevision"
+          "from": "appRevision",
+          "history": "$.data.writes.history",
+          "step": "undo"
         }
       }
     },
@@ -10023,6 +10118,21 @@
           "choices": "#props.choices",
           "replace": "#props.replace",
           "write": "$.data.inspect.propertiesWrite"
+        },
+        "runs": "browser"
+      },
+      "historyView": {
+        "inputs": {
+          "history": "$.data.writes.history",
+          "undo": "#undoWords._text",
+          "redo": "#redoWords._text"
+        },
+        "run": "$.components.propertyInspector.functions.historyView",
+        "outputs": {
+          "undoTitle": "#undoLast._title",
+          "redoTitle": "#redoLast._title",
+          "noUndo": "#undoLast.hidden",
+          "noRedo": "#redoLast.hidden"
         },
         "runs": "browser"
       }

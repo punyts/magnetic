@@ -42,6 +42,7 @@ export const EDITOR_HEARING = {
     'crumb.select': { name: 'crumb' },
     'addToChat.press': { name: 'addToChat' },
     'remove.press': { name: 'remove' },
+    'moveSelected.press': { name: 'moveSelected' },
     'connectionAsk.press': { name: 'connectionAsk', from: 'row.id' },
     'sharedAsk.press': { name: 'sharedAsk', from: 'row.id' },
     'screenColumns.change': { name: 'screenColumns' },
@@ -145,7 +146,6 @@ export const EDITOR_HEARING = {
     'search.change': { name: 'search' },
     'libraryCard.press': { name: 'place', from: 'row.name' },
     'libraryCard.dragStart': { name: 'grab', from: 'row.name' },
-    'libraryCard.dragMove': { name: 'dragMove' },
     'libraryCard.dragEnd': { name: 'dragEnd' },
     'inspectorClose.press': { name: 'inspectorClose' },
     'shareClose.press': { name: 'shareClose' },
@@ -287,10 +287,11 @@ const RECORDS = {
         { op: 'set', field: 'placingHint', type: 'string', default: '' },
         ...flags('notPlacing')
     ],
-    // The app's document writes (docs/design/editor-all-stateui.md, stage 3): the revision the editor holds, and each
-    // write effect's holder (request, status, value, error)
+    // The app's document writes (docs/design/editor-all-stateui.md, stage 3): the revision the editor holds, each
+    // write effect's holder (request, status, value, error), and their Undo history (4d: { undo, redo, replayed, run })
     writes: [
         { op: 'set', field: 'heldRevision', type: 'number', default: 0 },
+        { op: 'set', field: 'history', type: 'object', default: { undo: [], redo: [], replayed: 0 } },
         { op: 'set', field: 'nodesWrite', type: 'object', default: {} },
         { op: 'set', field: 'screensWrite', type: 'object', default: {} },
         { op: 'set', field: 'viewsWrite', type: 'object', default: {} }
@@ -302,11 +303,6 @@ const RECORDS = {
         { op: 'set', field: 'nodeScope', type: 'any' },
         // A part a section names, to select (a place that names the selected part)
         { op: 'set', field: 'goTo', type: 'string', default: '' },
-        // Undo and Redo of the inspector's writes: what each takes back or makes again, empty while there is none
-        { op: 'set', field: 'undoTitle', type: 'string', default: '' },
-        { op: 'set', field: 'redoTitle', type: 'string', default: '' },
-        { op: 'set', field: 'noUndo', type: 'boolean', default: true },
-        { op: 'set', field: 'noRedo', type: 'boolean', default: true },
         ...sectionFields('name'),
         ...sectionFields('data'),
         ...sectionFields('layout'),
@@ -864,12 +860,15 @@ function propertiesTab(t) {
             // the next request, or delete it
             actions: row({
                 addToChat: { component: 'button', variant: 'soft', size: 'sm', icon: 'message-plus', _title: t['inspector.addToChat'], '@id': 'addToChat' },
+                move: { component: 'button', variant: 'soft', size: 'sm', icon: 'grip-vertical', 'own:hidden': e('cannotRemove'), _title: t['inspector.move'], '@id': 'moveSelected' },
                 remove: { component: 'button', variant: 'soft', tone: 'danger', size: 'sm', 'own:hidden': e('cannotRemove'), _title: t['inspector.delete'], '@id': 'remove' }
             }, { 'own:hidden': e('noSelection') }),
-            // Undo and Redo of what the inspector wrote, each shown while it has a step (the page keeps the steps)
+            // Undo and Redo of the editor's document writes, each shown while it has a step: the write effects keep the
+            // steps (`$.data.writes.history`), and a press sets its run (historyView titles them)
             history: row({
-                undo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-back-up', '<-_title': e('undoTitle'), '<-hidden': e('noUndo'), '@id': 'undoLast' },
-                redo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-forward-up', '<-_title': e('redoTitle'), '<-hidden': e('noRedo'), '@id': 'redoLast' }
+                undo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-back-up', hidden: true, on: { press: setNode(`${HISTORY}.run`, 'undo') }, '@id': 'undoLast' },
+                redo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-forward-up', hidden: true, on: { press: setNode(`${HISTORY}.run`, 'redo') }, '@id': 'redoLast' },
+                words: { component: 'panel', padding: 'none', hidden: true, children: { undo: { component: 'text', _text: t['history.undo'], '@id': 'undoWords' }, redo: { component: 'text', _text: t['history.redo'], '@id': 'redoWords' } } }
             }),
             [EDITOR_KEYS.propertyFields]: propertiesSection(t),
             layout: layoutSection(t),
@@ -1663,11 +1662,14 @@ function definition() {
  * The app's document writes: request effects sent one at a time at the revision the editor holds, each answer moving it
  * on. Nodes and screens answer `revision`; the views' writes of the app (logic, locale, blocks, add, theme) `appRevision`
  */
+/** The history of the editor's document writes: Undo and Redo (docs/design/editor-all-stateui.md, 4d) */
+const HISTORY = '$.data.writes.history';
 const WRITE_ROUTES = { nodesWrite: ['/edit/{app}/nodes', 'revision'], screensWrite: ['/edit/{app}/screens', 'revision'], viewsWrite: ['/edit/{app}/views/{what}', 'appRevision'] };
 const WRITES_LOGIC = Object.fromEntries(
     Object.entries(WRITE_ROUTES).map(([name, [route, from]]) => {
         const at = `$.data.writes.${name}`;
-        return [`effects.${name}`, { request: `${at}.request`, method: 'POST', route, status: `${at}.status`, value: `${at}.value`, error: `${at}.error`, revision: { at: '$.data.writes.heldRevision', from } }];
+        // A request's undo field ({ what, back }) makes it a step of the history, which Undo and Redo replay
+        return [`effects.${name}`, { request: `${at}.request`, method: 'POST', route, status: `${at}.status`, value: `${at}.value`, error: `${at}.error`, revision: { at: '$.data.writes.heldRevision', from, history: HISTORY, step: 'undo' } }];
     })
 );
 /**
@@ -1759,6 +1761,13 @@ const INSPECT_LOGIC = {
         outputs: { ...outputs, write: e(`${section}Write`) },
         runs: 'browser'
     }])),
+    // Undo and Redo's titles, and whether each shows, from the history
+    'computes.historyView': {
+        inputs: { history: HISTORY, undo: '#undoWords._text', redo: '#redoWords._text' },
+        run: '$.components.propertyInspector.functions.historyView',
+        outputs: { undoTitle: '#undoLast._title', redoTitle: '#redoLast._title', noUndo: '#undoLast.hidden', noRedo: '#redoLast.hidden' },
+        runs: 'browser'
+    },
     // Another part read (or this one again, after a write) closes the name field
     // and lets go of an intent no write was made of
     'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [setNode('#nameOpen.hidden', true), setNode('#nameClosed.hidden', false), ...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null))], runs: 'browser' }

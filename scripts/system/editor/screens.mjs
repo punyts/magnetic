@@ -18,6 +18,11 @@ export const SCREENS_HEARING = {
     'app.menu': { name: 'menu' },
     'app.navigated': { name: 'navigated' },
     'box.press': { name: 'box', from: 'row.path' },
+    'pick.press': { name: 'box', from: 'row.path' },
+    'pick.hover': { name: 'pickHover', from: 'row' },
+    'dropZone.hover': { name: 'dropHover', from: 'row.key' },
+    'dropZone.press': { name: 'dropZone', from: 'row', merge: 'at' },
+    'dropZone.drop': { name: 'dropZone', from: 'row', merge: 'at' },
     'xcrumb.press': { name: 'xrayFocus', from: 'row.path' },
     'xifocus.press': { name: 'xrayFocus', from: 'row.path' },
     'xcfocus.press': { name: 'xrayFocus', from: 'row.path' },
@@ -235,6 +240,8 @@ function tile(addFirst, t) {
                         '<-xray': '$row.xray',
                         '<-focus': '$row.focus',
                         '<-overlayZoom': '$row.overlayZoom',
+                        '<-drop': '$row.drop',
+                        '<-dropAt': '$row.dropAt',
                         // The Boxes layer: the live app's real layout drawn over it in its own pixels, each node's content box
                         // shaded, its box outlined and its component named; a press on a box raises its path
                         overlay: {
@@ -273,7 +280,10 @@ function tile(addFirst, t) {
                                 // The inspector's layer with the Select and Place tools: it covers the app, so the app takes no
                                 // presses; each measured node is a box that selects it when pressed and marks it when the pointer
                                 // is over it, and the marks (the selection solid, the hovered part dashed with its layout's gaps
-                                // and cells) are outlined over them, each tagged on the line above its box
+                                // and cells) are outlined over them, each tagged on the line above its box. While a part is
+                                // placed (drop), the app's drop zones tile its containers over the boxes: the pointer over one
+                                // shows its container and the line where the part goes, a press or a drag let go there drops it,
+                                // and every section it can go in is outlined dashed with its name and layout
                                 inspect: {
                                     component: 'drawing',
                                     '<-hidden': '$row.noInspect',
@@ -303,6 +313,36 @@ function tile(addFirst, t) {
                                             component: 'drawRepeat',
                                             '<-records': '#app.marked',
                                             row: { component: 'drawText', '<-x': '$row.x', '<-y': '$row.y', '<-_text': '$row.tag', baseline: 'alphabetic', '<-fontSize': '$row.tagSize', fill: '{color.accent.base}' }
+                                        },
+                                        sections: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.dropSections',
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', stroke: '{color.accent.base}', '<-strokeWidth': '$row.strokeWidth', '<-dash': '$row.dash', opacity: 0.6 }
+                                        },
+                                        sectionTags: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.dropSections',
+                                            row: { component: 'drawText', '<-x': '$row.x', '<-y': '$row.y', '<-_text': '$row.label', baseline: 'hanging', '<-fontSize': '$row.tagSize', fill: '{color.accent.base}', opacity: 0.8 }
+                                        },
+                                        target: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.dropTarget',
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', stroke: '{color.accent.base}', '<-strokeWidth': '$row.strokeWidth' }
+                                        },
+                                        targetTags: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.dropTarget',
+                                            row: { component: 'drawText', '<-x': '$row.x', '<-y': '$row.y', '<-_text': '$row.label', baseline: 'alphabetic', '<-fontSize': '$row.tagSize', fill: '{color.accent.base}' }
+                                        },
+                                        line: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.dropLine',
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: '{color.accent.base}' }
+                                        },
+                                        zones: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.dropZones',
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', interactive: true, '<-_label': '$row.label', '@id': 'dropZone' }
                                         }
                                     }
                                 },
@@ -431,8 +471,8 @@ export const SCREENS = pageSpec({
     sample: {
         [S]: {
             tiles: [
-                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
-                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
+                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
+                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
             ],
             lanes: { c0: { _title: '' }, c1: { _title: '' } }
         }
