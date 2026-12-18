@@ -11,7 +11,7 @@ import { EDITOR_TEXTS } from './texts.mjs';
 
 /** A page spec as the build makes it: its models, the app in English, and the sample its screenshots show */
 function pageOf(spec) {
-    return { name: spec.name, models: spec.models, create: { name: spec.name, ...spec.definition() }, logic: {}, sample: spec.sample ?? {}, texts: EDITOR_TEXTS, ...(spec.name === EDITOR.name && { locales: { home: TYPING } }) };
+    return { name: spec.name, models: spec.models, create: { name: spec.name, ...spec.definition() }, logic: spec.logic ?? {}, sample: spec.sample ?? {}, texts: EDITOR_TEXTS, ...(spec.name === EDITOR.name && { locales: { home: TYPING } }) };
 }
 
 /** The chat's typing dots carry the message list's own text, which its locales do not translate inside a row */

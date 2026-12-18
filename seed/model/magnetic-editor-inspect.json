@@ -1,0 +1,78 @@
+{
+  "@part": {
+    "id": "0071078c-bc72-5751-bdc6-e7c2ee1ee027",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "nodeInfo": {
+      "type": "any"
+    },
+    "nodeScope": {
+      "type": "any"
+    },
+    "goTo": {
+      "type": "string",
+      "default": ""
+    },
+    "undoTitle": {
+      "type": "string",
+      "default": ""
+    },
+    "redoTitle": {
+      "type": "string",
+      "default": ""
+    },
+    "noUndo": {
+      "type": "boolean",
+      "default": true
+    },
+    "noRedo": {
+      "type": "boolean",
+      "default": true
+    },
+    "nameIntent": {
+      "type": "any"
+    },
+    "nameWrite": {
+      "type": "any"
+    },
+    "dataIntent": {
+      "type": "any"
+    },
+    "dataWrite": {
+      "type": "any"
+    },
+    "layoutIntent": {
+      "type": "any"
+    },
+    "layoutWrite": {
+      "type": "any"
+    },
+    "eventsIntent": {
+      "type": "any"
+    },
+    "eventsWrite": {
+      "type": "any"
+    },
+    "eventsHeld": {
+      "type": "any"
+    },
+    "propertiesIntent": {
+      "type": "any"
+    },
+    "propertiesWrite": {
+      "type": "any"
+    },
+    "propertiesHeld": {
+      "type": "any"
+    },
+    "propertiesLanguages": {
+      "type": "any"
+    },
+    "propertiesTyped": {
+      "type": "object",
+      "default": {}
+    }
+  }
+}

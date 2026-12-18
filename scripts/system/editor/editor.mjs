@@ -167,6 +167,8 @@ const HIDDEN_AT_FIRST = [
  */
 export const EDITOR_PANES = Object.fromEntries(['chat', 'inspector', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'screens', 'connections', 'shared', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
+/** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
+const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
 const flags = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'boolean', default: HIDDEN_AT_FIRST.includes(field) }));
 /**
  * The editor's data by namespace: each is one record at `$.data.<namespace>` with a model of its own
@@ -284,6 +286,38 @@ const RECORDS = {
         // The line over the board while a component is being placed: what to do, and whether it is hidden
         { op: 'set', field: 'placingHint', type: 'string', default: '' },
         ...flags('notPlacing')
+    ],
+    // The app's document writes (docs/design/editor-all-stateui.md, stage 3): the revision the editor holds, and each
+    // write effect's holder (request, status, value, error)
+    writes: [
+        { op: 'set', field: 'heldRevision', type: 'number', default: 0 },
+        { op: 'set', field: 'nodesWrite', type: 'object', default: {} },
+        { op: 'set', field: 'screensWrite', type: 'object', default: {} },
+        { op: 'set', field: 'viewsWrite', type: 'object', default: {} }
+    ],
+    // The selected part as its sections read it (docs/design/editor-all-stateui.md, 4c): what nodeInfo and nodeScope
+    // read of it, and each section's view, the intent a person's action writes and the write a compute makes of it
+    inspect: [
+        { op: 'set', field: 'nodeInfo', type: 'any' },
+        { op: 'set', field: 'nodeScope', type: 'any' },
+        // A part a section names, to select (a place that names the selected part)
+        { op: 'set', field: 'goTo', type: 'string', default: '' },
+        // Undo and Redo of the inspector's writes: what each takes back or makes again, empty while there is none
+        { op: 'set', field: 'undoTitle', type: 'string', default: '' },
+        { op: 'set', field: 'redoTitle', type: 'string', default: '' },
+        { op: 'set', field: 'noUndo', type: 'boolean', default: true },
+        { op: 'set', field: 'noRedo', type: 'boolean', default: true },
+        ...sectionFields('name'),
+        ...sectionFields('data'),
+        ...sectionFields('layout'),
+        ...sectionFields('events'),
+        { op: 'set', field: 'eventsHeld', type: 'any' },
+        ...sectionFields('properties'),
+        // What the properties section holds while the person works, the languages its translations are drawn in
+        // besides the app's, and what its fields typed, by each field's key
+        { op: 'set', field: 'propertiesHeld', type: 'any' },
+        { op: 'set', field: 'propertiesLanguages', type: 'any' },
+        { op: 'set', field: 'propertiesTyped', type: 'object', default: {} }
     ],
     // The Shared data panel: the same for the datasets shared with the workspace
     sharedPanel: [...texts('sharedStatus'), ...flags('noSharedStatus', 'cannotManageData')]
@@ -832,7 +866,324 @@ function propertiesTab(t) {
                 addToChat: { component: 'button', variant: 'soft', size: 'sm', icon: 'message-plus', _title: t['inspector.addToChat'], '@id': 'addToChat' },
                 remove: { component: 'button', variant: 'soft', tone: 'danger', size: 'sm', 'own:hidden': e('cannotRemove'), _title: t['inspector.delete'], '@id': 'remove' }
             }, { 'own:hidden': e('noSelection') }),
-            [EDITOR_KEYS.propertyFields]: { component: 'panel', padding: 'none', children: {} }
+            // Undo and Redo of what the inspector wrote, each shown while it has a step (the page keeps the steps)
+            history: row({
+                undo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-back-up', '<-_title': e('undoTitle'), '<-hidden': e('noUndo'), '@id': 'undoLast' },
+                redo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-forward-up', '<-_title': e('redoTitle'), '<-hidden': e('noRedo'), '@id': 'redoLast' }
+            }),
+            [EDITOR_KEYS.propertyFields]: propertiesSection(t),
+            layout: layoutSection(t),
+            data: dataSection(t),
+            name: nameSection(t)
+        }
+    };
+}
+/** The words the properties section's compute reads, each a hidden text of its composition */
+const PROPERTIES_WORDS = [
+    'intentAt', 'typedAt', 'locale',
+    'link', 'linkedTo', 'linkChange', 'unlink', 'unlinkWhat', 'emptyUntilChosen', 'notTranslated', 'nothingFits', 'noData', 'openStatenet',
+    'noList', 'linkFrom', 'linkField', 'expressionField', 'expressionHint', 'computedApply', 'cancel', 'fromRow', 'fromSelected',
+    'allRecords', 'fromSync', 'syncStatus', 'syncMode', 'syncWaiting', 'fromParts', 'computed', 'countOf', 'sumOf', 'smallestOf',
+    'largestOf', 'expressionOf', 'expression', 'setByRule', 'remove', 'openLogic', 'inDefault', 'translations', 'translationOf',
+    'expressionBraces', 'expressionBrackets', 'expressionFunction', 'expressionData', 'expressionNoField', 'expressionReads',
+    'ruleRemove', 'keep', 'notSet'
+];
+/**
+ * The properties section of the selected part (docs/design/editor-all-stateui.md, 4c): the property inspector, whose
+ * state its compute writes (the part's shapes and values, and in place of a field what a linked or computed property
+ * reads, the Link chooser and a text's translations, whose own `on` set the section's intent), then its words
+ */
+function propertiesSection(t) {
+    return {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'sm' },
+        children: {
+            props: { component: 'propertyInspector', linkable: true, hidden: true, '@id': 'props' },
+            words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(PROPERTIES_WORDS.map((word) => [word, { component: 'text', _text: t[`props.${word}`], '@id': `prW_${word}` }])) }
+        }
+    };
+}
+/** The Events tab: what the selected part is, then what its events do */
+function eventsTab(t) {
+    return {
+        component: 'panel',
+        placement: { _tab: t['inspector.events'] },
+        padding: 'sm',
+        layout: { type: 'column', gap: 'sm' },
+        children: {
+            heading: bound(e('heading'), { textRole: 'label' }),
+            events: eventsSection(t)
+        }
+    };
+}
+/** Sets a field of the editor's data to a value, as an `on` command */
+const setTo = (field, value) => ({ command: 'set', target: e(field), value });
+/** Sets a field of the editor's data to what a path holds, as an `on` command */
+const setFrom = (field, from) => ({ command: 'set', target: e(field), from });
+/** Sets a property of a node, by its name, as an `on` or logic command */
+const setNode = (target, value) => ({ command: 'set', target, value });
+/**
+ * The name section of the selected part (docs/design/editor-all-stateui.md, 4c): its name and the places that name it,
+ * each place a part to select or a logic unit; Rename (Name it for a part with no name) opens a field with Save and
+ * Cancel. Its state is its nodes' own: the field's value is what is typed, the two rows' `hidden` whether it is open,
+ * and what it shows the section's compute writes into its nodes (NAME_OUTPUTS). Save writes what was typed as the
+ * section's intent, which its compute makes the node write of
+ */
+function nameSection(t) {
+    const editing = (open) => [setNode('#nameOpen.hidden', !open), setNode('#nameClosed.hidden', open)];
+    return {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'sm' },
+        'own:hidden': e('noSelection'),
+        children: {
+            line: row({
+                named: { component: 'text', _text: t['inspector.named'], hidden: true, '@id': 'nameNamed' },
+                used: { component: 'text', muted: true, _text: t['inspector.namedBy'], hidden: true, '<-values': '#nameNamed.values', '@id': 'nameUsed' }
+            }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true } }),
+            places: {
+                component: 'repeat',
+                '@id': 'namePlaces',
+                direction: 'column',
+                gap: 'sm',
+                row: row({
+                    part: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.unit', on: { press: [{ command: 'set', target: e('goTo'), value: '$row.path' }] } },
+                    unit: { component: 'text', muted: true, '<-_text': '$row.label', '<-hidden': '$row.part' }
+                })
+            },
+            fixed: { component: 'text', muted: true, _text: t['inspector.nameFixed'], hidden: true, '@id': 'nameFixedNote' },
+            closed: row({
+                rename: { component: 'button', variant: 'soft', size: 'sm', _title: t['inspector.rename'], '<-hidden': '#nameNamed.hidden', '@id': 'nameRename', on: { press: [{ command: 'set', target: '#nameField.value', from: '#nameNamed.values.name' }, ...editing(true)] } },
+                nameIt: { component: 'button', variant: 'soft', size: 'sm', _title: t['inspector.nameIt'], '@id': 'nameIt', on: { press: [setNode('#nameField.value', ''), ...editing(true)] } }
+            }, { '@id': 'nameClosed' }),
+            open: row({
+                field: { component: 'textField', size: 'sm', _label: t['inspector.rename'], '@id': 'nameField', placement: { grow: 1 } },
+                save: { component: 'button', size: 'sm', _title: t['inspector.nameSave'], on: { press: [setFrom('nameIntent', '#nameField.value')] } },
+                cancel: { component: 'button', variant: 'soft', size: 'sm', _title: t['inspector.cancel'], on: { press: editing(false) } }
+            }, { hidden: true, '@id': 'nameOpen' })
+        }
+    };
+}
+/**
+ * The Layout and Place sections of the selected part (docs/design/editor-all-stateui.md, 4c): the type it lays its
+ * parts out with and that type's settings, then the fields its parent's layout places it by, each folded away. Each
+ * field is a repeat's row that shows the one field its spec's kind takes (a choice, a switch, a number or a text); a
+ * change writes the section's intent, { type }, { setting, value } or { place, value }
+ */
+function layoutSection(t) {
+    const intent = (value) => ({ command: 'set', target: e('layoutIntent'), value });
+    const field = (key) => ({
+        component: 'panel',
+        padding: 'none',
+        children: {
+            choice: { component: 'selectField', size: 'sm', '<-_label': '$row.label', '<-options': '$row.options', '<-value': '$row.choice', '<-hidden': '$row.choiceHidden', on: { change: [intent({ [key]: '$row.name', value: '$row.choice' })] } },
+            on: { component: 'switchField', size: 'sm', '<-_label': '$row.label', '<-checked': '$row.checked', '<-hidden': '$row.switchHidden', on: { change: [intent({ [key]: '$row.name', value: '$row.checked' })] } },
+            number: { component: 'numberField', size: 'sm', '<-_label': '$row.label', '<-value': '$row.number', '<-min': '$row.min', '<-max': '$row.max', '<-hidden': '$row.numberHidden', on: { change: [intent({ [key]: '$row.name', value: '$row.number' })] } },
+            text: { component: 'textField', size: 'sm', '<-_label': '$row.label', '<-value': '$row.text', '<-hidden': '$row.textHidden', on: { change: [intent({ [key]: '$row.name', value: '$row.text' })] } }
+        }
+    });
+    const group = (title, id, children) => ({ component: 'disclosure', _title: title, hidden: true, '@id': id, layout: { type: 'column', gap: 'sm' }, children });
+    return {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'sm' },
+        'own:hidden': e('noSelection'),
+        children: {
+            notSet: { component: 'text', hidden: true, _text: t['inspector.notSet'], '@id': 'layoutNotSet' },
+            layout: group(t['inspector.layout'], 'layoutGroup', {
+                type: { component: 'selectField', size: 'sm', _label: t['inspector.layoutType'], '@id': 'layoutType', on: { change: [intent({ type: '#layoutType.value' })] } },
+                settings: { component: 'repeat', '@id': 'layoutSettings', direction: 'column', gap: 'sm', row: field('setting') }
+            }),
+            place: group(t['inspector.placement'], 'placeGroup', {
+                fields: { component: 'repeat', '@id': 'placeFields', direction: 'column', gap: 'sm', row: field('place') }
+            })
+        }
+    };
+}
+/** The words the events section's compute reads, each a hidden text of its composition */
+const EVENTS_WORDS = [
+    'whenPressed', 'whenEvent', 'eventChange', 'eventInput', 'eventSelect', 'eventActivate', 'eventSubmit', 'eventInvalid',
+    'goTo', 'actNavigate', 'actSet', 'actToggle', 'actShowHide', 'actTell', 'actUndo', 'actRedo', 'actOther', 'actSave', 'actAdd',
+    'actNavigateAt', 'whereAt', 'setToAt', 'partAt', 'showHideAt', 'whatAt', 'valueAt', 'actUpAt', 'actRemoveAt',
+    'where', 'part', 'what', 'show', 'hide', 'switchShown', 'setTo', 'beforeSave', 'thisPart', 'fromRow', 'fromSelected', 'around',
+    'commandClear', 'commandClose', 'commandFocus', 'commandOpen', 'commandReset', 'commandSubmit', 'commandValidate',
+    'actRuns', 'saveSentence', 'saveNoNumber', 'saveNoKindNeeded', 'saveNoKind', 'saveNothing', 'saveRequired', 'saveFrom',
+    'saveGuard', 'stayHere', 'saveNames', 'rulesRemove', 'actRemove'
+];
+/**
+ * The events section of the selected part (docs/design/editor-all-stateui.md, 4c): a line for each event's title, each
+ * of its actions as a sentence with its choices, Move up and Remove, and Add…; under the press the logic units its
+ * state triggers, each with Remove (asked first), and the Save a record form while it is open. Every line is a row of
+ * one repeat that shows the fields its line has; a change writes the section's intent, and what the section holds
+ * while the person works (eventsHeld) its writes hand back
+ */
+function eventsSection(t) {
+    const intent = (value) => ({ command: 'set', target: e('eventsIntent'), value });
+    const at = { event: '$row.event', n: '$row.n' };
+    const choice = (letter, more = {}) => ({ component: 'selectField', size: 'sm', titlePosition: 'hidden', '<-_label': `$row.${letter}Label`, '<-options': `$row.${letter}Options`, '<-value': `$row.${letter}Value`, on: { change: [intent({ pick: letter.toUpperCase(), ...at, value: `$row.${letter}Value` })] }, ...more });
+    const small = (icon, title, hidden, value) => ({ component: 'button', variant: 'soft', size: 'sm', icon, iconPosition: 'only', '<-_title': title, '<-hidden': hidden, on: { press: [intent(value)] } });
+    const line = {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'sm' },
+        children: {
+            title: { component: 'text', textRole: 'label', '<-_text': '$row.title', '<-hidden': '$row.titleHidden' },
+            sentence: { component: 'text', '<-_text': '$row.sentence', '<-hidden': '$row.sentenceHidden' },
+            a: choice('a', { '<-hidden': '$row.aHidden', '<-disabled': '$row.aDisabled' }),
+            bChoice: choice('b', { '<-hidden': '$row.bChoiceHidden' }),
+            bSwitch: { component: 'switchField', size: 'sm', '<-_label': '$row.bLabel', '<-checked': '$row.bChecked', '<-hidden': '$row.bSwitchHidden', on: { change: [intent({ pick: 'B', ...at, value: '$row.bChecked' })] } },
+            bNumber: { component: 'numberField', size: 'sm', titlePosition: 'hidden', _placeholder: t['events.setTo'], '<-_label': '$row.bLabel', '<-value': '$row.bNumber', '<-hidden': '$row.bNumberHidden', on: { change: [intent({ pick: 'B', ...at, value: '$row.bNumber' })] } },
+            bText: { component: 'textField', size: 'sm', titlePosition: 'hidden', _placeholder: t['events.setTo'], '<-_label': '$row.bLabel', '<-value': '$row.bText', '<-hidden': '$row.bTextHidden', on: { change: [intent({ pick: 'B', ...at, value: '$row.bText' })] } },
+            c: choice('c', { '<-hidden': '$row.cHidden' }),
+            note: { component: 'text', muted: true, '<-_text': '$row.note', '<-hidden': '$row.noteHidden' },
+            saved: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.saveLine', '<-hidden': '$row.saveLineHidden', on: { press: [intent({ editSave: '$row.unit' })] } },
+            stale: { component: 'text', muted: true, _text: t['events.saveStale'], '<-hidden': '$row.staleHidden' },
+            runs: { component: 'text', '<-_text': '$row.runs', '<-hidden': '$row.runsHidden' },
+            tools: row({
+                up: small('arrow-up', '$row.upTitle', '$row.upHidden', { up: true, ...at }),
+                remove: small('trash', '$row.removeTitle', '$row.removeHidden', { remove: true, ...at }),
+                open: { component: 'button', variant: 'soft', size: 'sm', _title: t['events.openLogic'], '<-hidden': '$row.runsHidden', on: { press: [intent({ openUnit: '$row.unit' })] } },
+                drop: small('trash', '$row.dropTitle', '$row.dropHidden', { removeUnits: '$row.unit' })
+            }),
+            confirm: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'column', gap: 'sm' },
+                '<-hidden': '$row.confirmHidden',
+                children: {
+                    text: { component: 'text', '<-_text': '$row.confirm' },
+                    buttons: row({
+                        sure: { component: 'button', tone: 'danger', size: 'sm', _title: t['events.actRemove'], on: { press: [intent({ removeUnits: '$row.unit', sure: true })] } },
+                        keep: { component: 'button', variant: 'soft', size: 'sm', _title: t['inspector.cancel'], on: { press: [intent({ keepUnits: true })] } }
+                    })
+                }
+            },
+            add: { component: 'selectField', size: 'sm', titlePosition: 'hidden', _label: t['events.actAdd'], '<-options': '$row.addOptions', '<-value': '$row.addValue', '<-hidden': '$row.addHidden', on: { change: [intent({ add: '$row.event', kind: '$row.addValue' })] } }
+        }
+    };
+    const save = (value) => intent({ save: value });
+    return {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'sm' },
+        'own:hidden': e('noSelection'),
+        children: {
+            words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(EVENTS_WORDS.map((word) => [word, { component: 'text', _text: t[`events.${word}`], '@id': `evW_${word}` }])) },
+            lines: { component: 'repeat', '@id': 'eventLines', direction: 'column', gap: 'sm', hidden: true, row: line },
+            save: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'column', gap: 'sm' },
+                hidden: true,
+                '@id': 'savePart',
+                children: {
+                    title: { component: 'text', textRole: 'label', _text: t['events.actSave'] },
+                    none: row({
+                        text: { component: 'text', _text: t['inspector.noData'] },
+                        open: { component: 'button', size: 'sm', _title: t['inspector.openStatenet'], on: { press: [save('open')] } }
+                    }, { hidden: true, '@id': 'saveNoData' }),
+                    into: { component: 'selectField', size: 'sm', _label: t['events.saveInto'], '@id': 'saveInto', on: { change: [intent({ save: 'into', value: '#saveInto.value' })] } },
+                    form: { component: 'switchField', size: 'sm', _label: t['events.saveForm'], hidden: true, '@id': 'saveForm', on: { change: [intent({ save: 'form', value: '#saveForm.checked' })] } },
+                    sources: {
+                        component: 'repeat',
+                        '@id': 'saveSources',
+                        direction: 'column',
+                        gap: 'sm',
+                        row: {
+                            component: 'panel',
+                            padding: 'none',
+                            children: {
+                                from: { component: 'selectField', size: 'sm', '<-_label': '$row.label', '<-options': '$row.options', '<-value': '$row.value', '<-hidden': '$row.choiceHidden', on: { change: [intent({ save: 'from', field: '$row.field', value: '$row.value' })] } },
+                                note: { component: 'text', muted: true, '<-_text': '$row.note', '<-hidden': '$row.noteHidden' }
+                            }
+                        }
+                    },
+                    guard: { component: 'text', muted: true, hidden: true, _text: '', '@id': 'saveGuardNote' },
+                    clear: { component: 'switchField', size: 'sm', _label: t['events.saveClear'], checked: true, '@id': 'saveClear', on: { change: [intent({ save: 'clear', value: '#saveClear.checked' })] } },
+                    then: { component: 'selectField', size: 'sm', _label: t['events.saveThen'], '@id': 'saveThen', on: { change: [intent({ save: 'then', value: '#saveThen.value' })] } },
+                    names: {
+                        component: 'repeat',
+                        '@id': 'saveNames',
+                        direction: 'column',
+                        gap: 'sm',
+                        row: { component: 'textField', size: 'sm', '<-_label': '$row.label', '<-value': '$row.value', on: { change: [intent({ save: 'name', path: '$row.path', value: '$row.value' })] } }
+                    },
+                    buttons: row({
+                        apply: { component: 'button', size: 'sm', _title: t['events.saveApply'], '@id': 'saveApply', on: { press: [save('apply')] } },
+                        cancel: { component: 'button', variant: 'soft', size: 'sm', _title: t['inspector.cancel'], on: { press: [save('cancel')] } }
+                    })
+                }
+            },
+            more: { component: 'selectField', size: 'sm', _label: t['events.evAdd'], hidden: true, '@id': 'eventsMore', on: { change: [intent({ open: '#eventsMore.value' })] } }
+        }
+    };
+}
+/**
+ * The Data section of a selected list or table (docs/design/editor-all-stateui.md, 4c): Shows, Nothing or one of the
+ * app's datasets; for a list what each row shows (or that the row is made of parts, with Edit the row); for a table a
+ * switch for each field of the dataset's model, with the column's title while it is on, the rest folded past twelve.
+ * What it shows its compute writes into its nodes (SECTION_OUTPUTS); a choice writes the section's intent
+ */
+function dataSection(t) {
+    const intent = (value) => ({ command: 'set', target: e('dataIntent'), value });
+    const column = {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'sm' },
+        children: {
+            misfit: { component: 'text', muted: true, _text: t['inspector.columnMisfit'], '<-values': '$row.values', '<-hidden': '$row.misfitHidden' },
+            on: { component: 'switchField', size: 'sm', '<-_label': '$row.name', '<-checked': '$row.on', on: { change: [intent({ column: '$row.index', on: '$row.off' })] } },
+            title: { component: 'textField', size: 'sm', _label: t['inspector.columnTitle'], '<-value': '$row.title', '<-hidden': '$row.titleHidden', on: { change: [intent({ title: '$row.index', value: '$row.title' })] } }
+        }
+    };
+    const columns = (id) => ({ component: 'repeat', '@id': id, direction: 'column', gap: 'sm', row: column });
+    return {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'sm' },
+        hidden: true,
+        '@id': 'dataPart',
+        children: {
+            title: { component: 'text', textRole: 'label', _text: t['inspector.data'] },
+            // The word of the choice of Nothing, which the compute puts among the datasets
+            nothing: { component: 'text', hidden: true, _text: t['inspector.showsNothing'], '@id': 'dataNothing' },
+            none: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'column', gap: 'sm' },
+                hidden: true,
+                '@id': 'dataNone',
+                children: {
+                    text: { component: 'text', _text: t['inspector.noData'] },
+                    open: { component: 'button', size: 'sm', _title: t['inspector.openStatenet'], on: { press: [intent({ open: 'statenet' })] } }
+                }
+            },
+            shows: { component: 'selectField', size: 'sm', _label: t['inspector.shows'], '@id': 'dataShows', on: { change: [intent({ shows: '#dataShows.value' })] } },
+            rows: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'column', gap: 'sm' },
+                hidden: true,
+                '@id': 'dataRows',
+                children: {
+                    parts: { component: 'text', hidden: true, _text: t['inspector.rowParts'], '@id': 'dataRowParts' },
+                    shows: { component: 'selectField', size: 'sm', hidden: true, _label: t['inspector.rowShows'], '@id': 'dataRowShows', on: { change: [intent({ row: '#dataRowShows.value' })] } },
+                    misfit: { component: 'text', muted: true, hidden: true, _text: t['inspector.rowMisfit'], '@id': 'dataRowMisfit' },
+                    edit: { component: 'button', variant: 'soft', size: 'sm', hidden: true, _title: t['inspector.rowEdit'], '@id': 'dataRowEdit', on: { press: [intent({ edit: 'row' })] } }
+                }
+            },
+            columns: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'column', gap: 'sm' },
+                hidden: true,
+                '@id': 'dataColumns',
+                children: {
+                    first: columns('dataFirstColumns'),
+                    more: { component: 'disclosure', hidden: true, _title: t['inspector.moreColumns'], '@id': 'dataMore', layout: { type: 'column', gap: 'sm' }, children: { rest: columns('dataMoreColumns') } }
+                }
+            }
         }
     };
 }
@@ -1024,7 +1375,7 @@ function stateTab(t) {
         }
     };
 }
-/** The inspector at the right: its title and close button, what it is doing, and its two tabs, Properties and State (the library is a panel of its own) */
+/** The inspector at the right: its title and close button, what it is doing, and its tabs, Properties, State and Events (the library is a panel of its own) */
 function inspector(t) {
     return float(INSPECTOR, {
         head: row({
@@ -1033,7 +1384,7 @@ function inspector(t) {
             close: icon(t['shell.closeInspector'], 'inspectorClose', 'x')
         }),
         // The tabs take the inspector's height below its head, and the open tab scrolls
-        tabs: { component: 'tabs', placement: { grow: 1 }, '<-active': e('tab'), '@id': 'tab', children: { properties: propertiesTab(t), state: stateTab(t) } }
+        tabs: { component: 'tabs', placement: { grow: 1 }, '<-active': e('tab'), '@id': 'tab', children: { properties: propertiesTab(t), state: stateTab(t), events: eventsTab(t) } }
     }, { hidden: true, '@id': 'inspectorPane' });
 }
 /**
@@ -1308,6 +1659,110 @@ function definition() {
     };
     return { title: t['editor.title'], data, app: { seeThrough: true }, home: editorScreen(t) };
 }
+/**
+ * The app's document writes: request effects sent one at a time at the revision the editor holds, each answer moving it
+ * on. Nodes and screens answer `revision`; the views' writes of the app (logic, locale, blocks, add, theme) `appRevision`
+ */
+const WRITE_ROUTES = { nodesWrite: ['/edit/{app}/nodes', 'revision'], screensWrite: ['/edit/{app}/screens', 'revision'], viewsWrite: ['/edit/{app}/views/{what}', 'appRevision'] };
+const WRITES_LOGIC = Object.fromEntries(
+    Object.entries(WRITE_ROUTES).map(([name, [route, from]]) => {
+        const at = `$.data.writes.${name}`;
+        return [`effects.${name}`, { request: `${at}.request`, method: 'POST', route, status: `${at}.status`, value: `${at}.value`, error: `${at}.error`, revision: { at: '$.data.writes.heldRevision', from } }];
+    })
+);
+/**
+ * The inspector's sections (docs/design/editor-all-stateui.md, 4c): each a compute of propertyInspector's functions
+ * from the selected part's nodeInfo and nodeScope and the section's intent, to its view and its write; and a rule that
+ * closes the open name field when the part is read anew (selected, or written)
+ */
+/** Where each section's compute writes what the section shows: an output of its function to a node's own property */
+const SECTION_OUTPUTS = {
+    name: {
+        values: '#nameNamed.values',
+        unnamed: '#nameNamed.hidden',
+        notUsed: '#nameUsed.hidden',
+        places: '#namePlaces.items',
+        notFixed: '#nameFixedNote.hidden',
+        fixed: '#nameRename.disabled',
+        named: '#nameIt.hidden'
+    },
+    data: {
+        hidden: '#dataPart.hidden',
+        noneHidden: '#dataNone.hidden',
+        showsOptions: '#dataShows.options',
+        showsValue: '#dataShows.value',
+        rowsHidden: '#dataRows.hidden',
+        rowPartsHidden: '#dataRowParts.hidden',
+        rowShowsHidden: '#dataRowShows.hidden',
+        rowOptions: '#dataRowShows.options',
+        rowValue: '#dataRowShows.value',
+        misfitHidden: '#dataRowMisfit.hidden',
+        misfitValues: '#dataRowMisfit.values',
+        rowEditHidden: '#dataRowEdit.hidden',
+        columnsHidden: '#dataColumns.hidden',
+        columns: '#dataFirstColumns.items',
+        moreColumns: '#dataMoreColumns.items',
+        moreHidden: '#dataMore.hidden',
+        moreValues: '#dataMore.values'
+    },
+    layout: {
+        layoutHidden: '#layoutGroup.hidden',
+        typeOptions: '#layoutType.options',
+        typeValue: '#layoutType.value',
+        settings: '#layoutSettings.items',
+        placeHidden: '#placeGroup.hidden',
+        places: '#placeFields.items'
+    },
+    events: {
+        eventsHidden: '#eventLines.hidden',
+        lines: '#eventLines.items',
+        moreHidden: '#eventsMore.hidden',
+        moreOptions: '#eventsMore.options',
+        saveHidden: '#savePart.hidden',
+        noDataHidden: '#saveNoData.hidden',
+        intoHidden: '#saveInto.hidden',
+        intoOptions: '#saveInto.options',
+        intoValue: '#saveInto.value',
+        formHidden: '#saveForm.hidden',
+        formChecked: '#saveForm.checked',
+        sources: '#saveSources.items',
+        guard: '#saveGuardNote._text',
+        guardHidden: '#saveGuardNote.hidden',
+        clearChecked: '#saveClear.checked',
+        thenOptions: '#saveThen.options',
+        thenValue: '#saveThen.value',
+        names: '#saveNames.items',
+        applyDisabled: '#saveApply.disabled'
+    },
+    properties: {
+        hidden: '#props.hidden',
+        shapes: '#props.shapes',
+        groups: '#props.groups',
+        values: '#props.values',
+        hide: '#props.hide',
+        choices: '#props.choices',
+        replace: '#props.replace'
+    }
+};
+/** What a section's compute reads besides the part and the intent: the words its composition gives it */
+const SECTION_INPUTS = {
+    name: {},
+    data: { nothing: '#dataNothing._text' },
+    layout: { notSet: '#layoutNotSet._text' },
+    events: { held: e('eventsHeld'), ...Object.fromEntries(EVENTS_WORDS.map((word) => [word, `#evW_${word}._text`])) },
+    properties: { held: e('propertiesHeld'), languages: e('propertiesLanguages'), typed: e('propertiesTyped'), ...Object.fromEntries(PROPERTIES_WORDS.map((word) => [word, `#prW_${word}._text`])) }
+};
+const INSPECT_LOGIC = {
+    ...Object.fromEntries(Object.entries(SECTION_OUTPUTS).map(([section, outputs]) => [`computes.${section}Section`, {
+        inputs: { info: e('nodeInfo'), scope: e('nodeScope'), intent: e(`${section}Intent`), ...SECTION_INPUTS[section] },
+        run: `$.components.propertyInspector.functions.${section}Section`,
+        outputs: { ...outputs, write: e(`${section}Write`) },
+        runs: 'browser'
+    }])),
+    // Another part read (or this one again, after a write) closes the name field
+    // and lets go of an intent no write was made of
+    'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [setNode('#nameOpen.hidden', true), setNode('#nameClosed.hidden', false), ...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null))], runs: 'browser' }
+};
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
 const SPEC = pageSpec({
     records: Object.keys(RECORDS).map((namespace) => ({ path: `$.data.${namespace}`, model: modelOf(namespace) })),
@@ -1317,6 +1772,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

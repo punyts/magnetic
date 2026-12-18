@@ -17,6 +17,25 @@ export const SCREENS_HEARING = {
     'app.press': { name: 'press' },
     'app.menu': { name: 'menu' },
     'app.navigated': { name: 'navigated' },
+    'box.press': { name: 'box', from: 'row.path' },
+    'xcrumb.press': { name: 'xrayFocus', from: 'row.path' },
+    'xifocus.press': { name: 'xrayFocus', from: 'row.path' },
+    'xcfocus.press': { name: 'xrayFocus', from: 'row.path' },
+    'xipart.press': { name: 'box', from: 'row.path' },
+    'xcpart.press': { name: 'box', from: 'row.path' },
+    'xhprops.press': { name: 'box', from: 'row.path' },
+    'xiprops.press': { name: 'box', from: 'row.path' },
+    'xcprops.press': { name: 'box', from: 'row.path' },
+    'xhremove.press': { name: 'xrayRemove', from: 'row.path' },
+    'xiremove.press': { name: 'xrayRemove', from: 'row.path' },
+    'xcremove.press': { name: 'xrayRemove', from: 'row.path' },
+    'xhadd.press': { name: 'xrayAdd', from: 'row' },
+    'xiadd.press': { name: 'xrayAdd', from: 'row' },
+    'xhunit.press': { name: 'xrayUnit', from: 'row.unit' },
+    'xiunit.press': { name: 'xrayUnit', from: 'row.unit' },
+    'xcunit.press': { name: 'xrayUnit', from: 'row.unit' },
+    'xlogic.press': { name: 'xrayUnit', from: 'row.path' },
+    'xask.press': { name: 'xrayAsk', from: 'row.path' },
     'add.press': { name: 'add' },
     'canvas.change': { name: 'view' },
     'canvas.press': { name: 'canvas' },
@@ -46,7 +65,126 @@ const field = (name, type, value) => ({ op: 'set', field: name, type, default: v
  * row, gap included; it passes a press through and paints nothing, and holds the tile, which is as tall as its head
  * and screen, so the gap shows the canvas
  */
-function tile(addFirst) {
+/**
+ * The x-ray of the live card in the Layout, Data or Logic layer: a solid panel over the app, which takes the presses
+ * over it, holding the view the app node reads into `xrayView` (embeddedApp's `xray` and `focus`), drawn through a
+ * `repeat` so each press carries the record it is in as its row. The focused container shows the crumbs to it (each
+ * focuses its container, `xcrumb`) with its tools, its children in its own flow (a container a dashed card with its
+ * children set in under its head, a part a filled row), its + in Layout, and the paths (Data, which ask the agent) or
+ * units (Logic, which open the unit) the screen uses as chips. A container's name focuses it, a part's opens it in the
+ * inspector, as each pencil does; × deletes a node (Layout); a unit's line opens the unit. The app node lays it out at
+ * the board's zoom (`overlayZoom`), so its text keeps its size on screen
+ */
+function xray(t) {
+    const tool = (icon, title, hidden, id) => ({ component: 'button', icon, iconPosition: 'only', variant: 'ghost', size: 'sm', tone: 'neutral', _title: title, ...(hidden !== undefined && { '<-hidden': hidden }), '@id': id });
+    const note = (text, hidden) => ({ component: 'text', muted: true, textRole: 'caption', _text: text, '<-hidden': hidden });
+    const add = (id) => ({ component: 'button', icon: 'plus', iconPosition: 'only', variant: 'outline', size: 'sm', _title: t['views.xrayAdd'], '<-hidden': '$row.hideAdd', '@id': id });
+    const row = (children, more = {}) => ({ component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center' }, children, ...more });
+    const grow = { component: 'panel', padding: 'none', passThrough: true, placement: { grow: 1 } };
+    // The editor's theme draws panels without a border; a card of the x-ray draws its own
+    const edge = { panel: { border: { width: '1px' } } };
+    // What is set in under a node's name: a spacer, then the content taking the rest of the row
+    const inset = (width, content, hidden) => row({ indent: { component: 'panel', padding: 'none', passThrough: true, placement: { basis: width } }, content: { ...content, placement: { grow: 1 } } }, { '<-hidden': hidden });
+    // A node's lines: what it links to or runs, a unit's line opening the unit; set in under the node's name
+    const lines = (unit) => inset('16px', {
+        component: 'repeat',
+        '<-items': '$row.lines',
+        gap: 'none',
+        row: row({
+            text: { component: 'text', textRole: 'caption', truncate: 1, '<-_text': '$row.text', '<-hidden': '$row.hideText' },
+            unit: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.text', '<-hidden': '$row.hideUnit', '@id': unit }
+        })
+    }, '$row.hideLines');
+    // A node on one line: a container focuses (›), a part opens in the inspector; its tools at the end
+    const line = (ids, look) => row({
+        focus: { component: 'button', variant: look, size: 'sm', truncate: 1, '<-_title': '$row.label', '<-hidden': '$row.hideCard', '@id': ids.focus },
+        part: { component: 'button', variant: look, size: 'sm', truncate: 1, '<-_title': '$row.label', '<-hidden': '$row.hidePart', '@id': ids.part },
+        gap: grow,
+        props: tool('pencil', t['views.xrayProperties'], undefined, ids.props),
+        remove: tool('x', t['views.xrayDelete'], '$row.hideRemove', ids.remove)
+    });
+    const notes = { noHandler: note(t['views.noHandler'], '$row.hideNoHandler'), noLink: note(t['views.noLink'], '$row.hideNoLink') };
+    // A part of a card: its line, its lines and what it lacks
+    const child = {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'none' },
+        children: { line: line({ focus: 'xcfocus', part: 'xcpart', props: 'xcprops', remove: 'xcremove' }, 'ghost'), lines: lines('xcunit'), ...notes }
+    };
+    // A child of the focus: a container is a dashed card with its children set in under its head and a +, a part a filled row
+    const item = {
+        component: 'panel',
+        '<-bordered': '$row.container',
+        theme: edge,
+        '<-dashed': '$row.container',
+        padding: 'sm',
+        layout: { type: 'column', gap: 'sm' },
+        children: {
+            line: line({ focus: 'xifocus', part: 'xipart', props: 'xiprops', remove: 'xiremove' }, 'soft'),
+            lines: lines('xiunit'),
+            ...notes,
+            children: inset('12px', { component: 'repeat', '<-items': '$row.children', gap: 'sm', row: child }, '$row.hideChildren'),
+            add: add('xiadd')
+        }
+    };
+    // The focus: the crumbs to it and its tools, its lines, its children in its own flow, its +, and the paths or units as chips
+    const focus = {
+        component: 'panel',
+        bordered: true,
+        corners: 'square',
+        theme: edge,
+        padding: 'md',
+        overflow: 'scroll',
+        layout: { type: 'column', gap: 'sm' },
+        children: {
+            top: row({
+                crumbs: {
+                    component: 'repeat',
+                    '<-items': '$row.crumbs',
+                    direction: 'row',
+                    gap: 'none',
+                    align: 'start',
+                    row: row({
+                        link: { component: 'button', variant: 'ghost', size: 'sm', '<-_title': '$row.key', '<-hidden': '$row.hideLink', '@id': 'xcrumb' },
+                        next: { component: 'text', muted: true, _text: '›', '<-hidden': '$row.hideLink' },
+                        now: { component: 'text', textRole: 'label', '<-_text': '$row.key', '<-hidden': '$row.hideNow' }
+                    })
+                },
+                gap: grow,
+                props: tool('pencil', t['views.xrayProperties'], undefined, 'xhprops'),
+                remove: tool('x', t['views.xrayDelete'], '$row.hideRemove', 'xhremove')
+            }),
+            lines: lines('xhunit'),
+            items: { component: 'repeat', '<-items': '$row.items', '<-hidden': '$row.hideItems', '<-direction': '$row.flow', '<-equal': '$row.grow', gap: 'sm' },
+            empty: { component: 'text', muted: true, _text: t['views.xrayEmpty'], '<-values': '$row.values', '<-hidden': '$row.hideEmpty' },
+            add: add('xhadd'),
+            chips: {
+                component: 'repeat',
+                '<-items': '$row.chips',
+                '<-hidden': '$row.hideChips',
+                direction: 'wrap',
+                align: 'start',
+                gap: 'sm',
+                row: row({
+                    path: { component: 'button', variant: 'outline', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.hidePath', '@id': 'xask' },
+                    unit: { component: 'button', variant: 'outline', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.hideUnit', '@id': 'xlogic' }
+                })
+            }
+        }
+    };
+    focus.children.items.row = item;
+    // It covers the screen edge to edge: the focus is the screen, so it keeps no margin and no rounded corners
+    return {
+        component: 'panel',
+        padding: 'none',
+        '<-hidden': '$row.noXray',
+        placement: { x: '0px', y: '0px', right: '0px', bottom: '0px' },
+        layout: { type: 'column', gap: 'none' },
+        children: { view: { component: 'repeat', '<-items': '#app.xrayView', equal: true, placement: { grow: 1 }, row: focus } }
+    };
+}
+
+function tile(addFirst, t) {
     const tool = (icon, label, size, hidden, id) => ({
         component: 'button',
         icon,
@@ -92,6 +230,85 @@ function tile(addFirst) {
                         '<-height': '$row.height',
                         '<-_label': '$row.title',
                         '<-hidden': '$row.add',
+                        '<-measure': '$row.measure',
+                        '<-marks': '$row.marks',
+                        '<-xray': '$row.xray',
+                        '<-focus': '$row.focus',
+                        '<-overlayZoom': '$row.overlayZoom',
+                        // The Boxes layer: the live app's real layout drawn over it in its own pixels, each node's content box
+                        // shaded, its box outlined and its component named; a press on a box raises its path
+                        overlay: {
+                            component: 'panel',
+                            padding: 'none',
+                            passThrough: true,
+                            layout: { type: 'adhoc' },
+                            children: {
+                                boxes: {
+                                    component: 'drawing',
+                                    '<-hidden': '$row.noBoxes',
+                                    placement: { x: '0px', y: '0px', right: '0px', bottom: '0px' },
+                                    '<-viewBox': '$row.viewBox',
+                                    fit: 'stretch',
+                                    // The drawing's height token, filled: it covers the whole card
+                                    theme: { drawing: { height: '100%' } },
+                                    colors: 'theme',
+                                    children: {
+                                        inner: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.boxes',
+                                            row: { component: 'rect', '<-x': '$row.innerX', '<-y': '$row.innerY', '<-width': '$row.innerWidth', '<-height': '$row.innerHeight', fill: '{color.accent.base}', opacity: 0.06 }
+                                        },
+                                        outline: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.boxes',
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', stroke: '{color.accent.base}', strokeWidth: 1, interactive: true, '<-_label': '$row.path', '@id': 'box' }
+                                        },
+                                        tags: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.boxes',
+                                            row: { component: 'drawText', '<-x': '$row.x', '<-y': '$row.y', '<-_text': '$row.component', baseline: 'hanging', fontSize: 11, fill: '{color.accent.base}' }
+                                        }
+                                    }
+                                },
+                                // The inspector's layer with the Select and Place tools: it covers the app, so the app takes no
+                                // presses; each measured node is a box that selects it when pressed and marks it when the pointer
+                                // is over it, and the marks (the selection solid, the hovered part dashed with its layout's gaps
+                                // and cells) are outlined over them, each tagged on the line above its box
+                                inspect: {
+                                    component: 'drawing',
+                                    '<-hidden': '$row.noInspect',
+                                    placement: { x: '0px', y: '0px', right: '0px', bottom: '0px' },
+                                    '<-viewBox': '$row.viewBox',
+                                    fit: 'stretch',
+                                    // Clear, so the app shows through it
+                                    theme: { drawing: { height: '100%', background: 'transparent' } },
+                                    colors: 'theme',
+                                    children: {
+                                        pick: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.boxes',
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', interactive: true, '<-_label': '$row.path', '@id': 'pick' }
+                                        },
+                                        layout: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.markedLayout',
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: '{color.accent.base}', opacity: 0.14 }
+                                        },
+                                        outline: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.marked',
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', stroke: '{color.accent.base}', '<-strokeWidth': '$row.strokeWidth', '<-dash': '$row.dash' }
+                                        },
+                                        tags: {
+                                            component: 'drawRepeat',
+                                            '<-records': '#app.marked',
+                                            row: { component: 'drawText', '<-x': '$row.x', '<-y': '$row.y', '<-_text': '$row.tag', baseline: 'alphabetic', '<-fontSize': '$row.tagSize', fill: '{color.accent.base}' }
+                                        }
+                                    }
+                                },
+                                xray: xray(t)
+                            }
+                        },
                         '@id': 'app'
                     },
                     add: {
@@ -214,8 +431,8 @@ export const SCREENS = pageSpec({
     sample: {
         [S]: {
             tiles: [
-                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
-                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
+                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
+                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
             ],
             lanes: { c0: { _title: '' }, c1: { _title: '' } }
         }
@@ -267,7 +484,7 @@ export const SCREENS = pageSpec({
                             'own:columns': 'lanes',
                             'own:records': 'tiles',
                             'own:movable': 'names',
-                            card: tile(t['screens.addFirst']),
+                            card: tile(t['screens.addFirst'], t),
                             '@id': 'board'
                         }
                     },

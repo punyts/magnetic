@@ -1,0 +1,25 @@
+{
+  "@part": {
+    "id": "33f6ec8b-50e0-5612-8dc3-6fd0b234a816",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "heldRevision": {
+      "type": "number",
+      "default": 0
+    },
+    "nodesWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "screensWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "viewsWrite": {
+      "type": "object",
+      "default": {}
+    }
+  }
+}

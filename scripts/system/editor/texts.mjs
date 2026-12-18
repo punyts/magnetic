@@ -4,6 +4,42 @@
 
 /** Each text by its key */
 export const EDITOR_TEXTS = {
+    "views.xrayProperties": {
+        "en": "Properties",
+        "de": "Eigenschaften",
+        "fr": "Propriétés",
+        "es": "Propiedades"
+    },
+    "views.xrayDelete": {
+        "en": "Delete",
+        "de": "Löschen",
+        "fr": "Supprimer",
+        "es": "Eliminar"
+    },
+    "views.xrayAdd": {
+        "en": "Add a part",
+        "de": "Teil hinzufügen",
+        "fr": "Ajouter une partie",
+        "es": "Añadir una parte"
+    },
+    "views.noHandler": {
+        "en": "no handler yet",
+        "de": "noch kein Handler",
+        "fr": "pas encore de gestionnaire",
+        "es": "aún sin controlador"
+    },
+    "views.noLink": {
+        "en": "no data yet",
+        "de": "noch keine Daten",
+        "fr": "pas encore de données",
+        "es": "aún sin datos"
+    },
+    "views.xrayEmpty": {
+        "en": "Nothing of this layer in {part}",
+        "de": "Nichts von dieser Ebene in {part}",
+        "fr": "Rien de ce calque dans {part}",
+        "es": "Nada de esta capa en {part}"
+    },
     "views.fieldRequired": {
         "en": "Required",
         "de": "Pflichtfeld",
@@ -1641,5 +1677,857 @@ export const EDITOR_TEXTS = {
         "de": "Formfarben",
         "fr": "Couleurs des formes",
         "es": "Colores de las formas"
+    },
+    "inspector.named": {
+        "en": "Named {name}",
+        "de": "Heißt {name}",
+        "fr": "Nommé {name}",
+        "es": "Se llama {name}"
+    },
+    "inspector.namedBy": {
+        "en": "used in {count} places",
+        "de": "an {count} Stellen verwendet",
+        "fr": "utilisé à {count} endroits",
+        "es": "usado en {count} lugares"
+    },
+    "inspector.rename": {
+        "en": "Rename",
+        "de": "Umbenennen",
+        "fr": "Renommer",
+        "es": "Renombrar"
+    },
+    "inspector.nameIt": {
+        "en": "Name it",
+        "de": "Benennen",
+        "fr": "Nommer",
+        "es": "Nombrar"
+    },
+    "inspector.nameSave": {
+        "en": "Save",
+        "de": "Speichern",
+        "fr": "Enregistrer",
+        "es": "Guardar"
+    },
+    "inspector.nameFixed": {
+        "en": "A rule names this part",
+        "de": "Eine Regel nennt dieses Teil",
+        "fr": "Une règle nomme cet élément",
+        "es": "Una regla nombra esta parte"
+    },
+    "inspector.cancel": {
+        "en": "Cancel",
+        "de": "Abbrechen",
+        "fr": "Annuler",
+        "es": "Cancelar"
+    },
+    "inspector.data": {
+        "en": "Data",
+        "de": "Daten",
+        "fr": "Données",
+        "es": "Datos"
+    },
+    "inspector.shows": {
+        "en": "Shows",
+        "de": "Zeigt",
+        "fr": "Affiche",
+        "es": "Muestra"
+    },
+    "inspector.showsNothing": {
+        "en": "Nothing",
+        "de": "Nichts",
+        "fr": "Rien",
+        "es": "Nada"
+    },
+    "inspector.noData": {
+        "en": "This app has no data yet. Make a dataset in Statenet.",
+        "de": "Diese App hat noch keine Daten. Lege in Statenet einen Datenbestand an.",
+        "fr": "Cette app n’a pas encore de données. Créez un jeu de données dans Statenet.",
+        "es": "Esta app aún no tiene datos. Crea un conjunto de datos en Statenet."
+    },
+    "inspector.openStatenet": {
+        "en": "Open Statenet",
+        "de": "Statenet öffnen",
+        "fr": "Ouvrir Statenet",
+        "es": "Abrir Statenet"
+    },
+    "inspector.rowShows": {
+        "en": "Each row shows",
+        "de": "Jede Zeile zeigt",
+        "fr": "Chaque ligne affiche",
+        "es": "Cada fila muestra"
+    },
+    "inspector.rowParts": {
+        "en": "A row made of parts",
+        "de": "Eine Zeile aus Teilen",
+        "fr": "Une ligne faite d’éléments",
+        "es": "Una fila hecha de partes"
+    },
+    "inspector.rowEdit": {
+        "en": "Edit the row",
+        "de": "Zeile bearbeiten",
+        "fr": "Modifier la ligne",
+        "es": "Editar la fila"
+    },
+    "inspector.rowMisfit": {
+        "en": "This row shows fields {dataset} does not have",
+        "de": "Diese Zeile zeigt Felder, die {dataset} nicht hat",
+        "fr": "Cette ligne affiche des champs que {dataset} n’a pas",
+        "es": "Esta fila muestra campos que {dataset} no tiene"
+    },
+    "inspector.columnMisfit": {
+        "en": "{dataset} has no field {field}",
+        "de": "{dataset} hat kein Feld {field}",
+        "fr": "{dataset} n’a pas de champ {field}",
+        "es": "{dataset} no tiene el campo {field}"
+    },
+    "inspector.moreColumns": {
+        "en": "{count} more fields",
+        "de": "{count} weitere Felder",
+        "fr": "{count} champs de plus",
+        "es": "{count} campos más"
+    },
+    "inspector.columnTitle": {
+        "en": "Title",
+        "de": "Titel",
+        "fr": "Titre",
+        "es": "Título"
+    },
+    "inspector.layout": {
+        "en": "Layout",
+        "de": "Layout",
+        "fr": "Mise en page",
+        "es": "Diseño"
+    },
+    "inspector.layoutType": {
+        "en": "Lays out its parts as",
+        "de": "Ordnet seine Teile an als",
+        "fr": "Dispose ses parties en",
+        "es": "Ordena sus partes como"
+    },
+    "inspector.placement": {
+        "en": "Place in its parent",
+        "de": "Platz im übergeordneten Teil",
+        "fr": "Place dans son parent",
+        "es": "Lugar en su contenedor"
+    },
+    "inspector.notSet": {
+        "en": "Not set",
+        "de": "Nicht gesetzt",
+        "fr": "Non défini",
+        "es": "Sin definir"
+    },
+    "events.whenPressed": {
+        "en": "When pressed",
+        "de": "Beim Drücken",
+        "fr": "À l’appui",
+        "es": "Al pulsar"
+    },
+    "events.whenEvent": {
+        "en": "When {event}",
+        "de": "Wenn {event}",
+        "fr": "Quand {event}",
+        "es": "Cuando {event}"
+    },
+    "events.eventChange": {
+        "en": "it changes",
+        "de": "es sich ändert",
+        "fr": "il change",
+        "es": "cambia"
+    },
+    "events.eventInput": {
+        "en": "something is typed",
+        "de": "etwas getippt wird",
+        "fr": "on y écrit",
+        "es": "se escribe"
+    },
+    "events.eventSelect": {
+        "en": "something is chosen",
+        "de": "etwas gewählt wird",
+        "fr": "quelque chose est choisi",
+        "es": "se elige algo"
+    },
+    "events.eventActivate": {
+        "en": "it is opened",
+        "de": "es geöffnet wird",
+        "fr": "il est ouvert",
+        "es": "se abre"
+    },
+    "events.eventSubmit": {
+        "en": "it is sent",
+        "de": "es gesendet wird",
+        "fr": "il est envoyé",
+        "es": "se envía"
+    },
+    "events.eventInvalid": {
+        "en": "a field is wrong",
+        "de": "ein Feld falsch ist",
+        "fr": "un champ est incorrect",
+        "es": "un campo es incorrecto"
+    },
+    "events.goTo": {
+        "en": "Go to {screen}",
+        "de": "Zu {screen} gehen",
+        "fr": "Aller à {screen}",
+        "es": "Ir a {screen}"
+    },
+    "events.actNavigate": {
+        "en": "Go to a screen",
+        "de": "Zu einem Bildschirm gehen",
+        "fr": "Aller à un écran",
+        "es": "Ir a una pantalla"
+    },
+    "events.actSet": {
+        "en": "Set a value",
+        "de": "Einen Wert setzen",
+        "fr": "Définir une valeur",
+        "es": "Fijar un valor"
+    },
+    "events.actToggle": {
+        "en": "Switch a value on or off",
+        "de": "Einen Wert ein- oder ausschalten",
+        "fr": "Activer ou désactiver une valeur",
+        "es": "Activar o desactivar un valor"
+    },
+    "events.actShowHide": {
+        "en": "Show or hide a part",
+        "de": "Ein Teil zeigen oder verbergen",
+        "fr": "Afficher ou masquer un élément",
+        "es": "Mostrar u ocultar una parte"
+    },
+    "events.actTell": {
+        "en": "Tell a part to…",
+        "de": "Einem Teil sagen…",
+        "fr": "Dire à un élément de…",
+        "es": "Decir a una parte que…"
+    },
+    "events.actUndo": {
+        "en": "Undo",
+        "de": "Rückgängig",
+        "fr": "Annuler",
+        "es": "Deshacer"
+    },
+    "events.actRedo": {
+        "en": "Redo",
+        "de": "Wiederholen",
+        "fr": "Rétablir",
+        "es": "Rehacer"
+    },
+    "events.actOther": {
+        "en": "Does: {commands}",
+        "de": "Macht: {commands}",
+        "fr": "Fait : {commands}",
+        "es": "Hace: {commands}"
+    },
+    "events.actSave": {
+        "en": "Save a record",
+        "de": "Einen Datensatz speichern",
+        "fr": "Enregistrer une fiche",
+        "es": "Guardar un registro"
+    },
+    "events.actAdd": {
+        "en": "Add…",
+        "de": "Hinzufügen…",
+        "fr": "Ajouter…",
+        "es": "Añadir…"
+    },
+    "events.actNavigateAt": {
+        "en": "Go to a screen, action {n} of {event}",
+        "de": "Zu einem Bildschirm gehen, Aktion {n} unter {event}",
+        "fr": "Aller à un écran, action {n} de {event}",
+        "es": "Ir a una pantalla, acción {n} de {event}"
+    },
+    "events.whereAt": {
+        "en": "Where, action {n} of {event}",
+        "de": "Wo, Aktion {n} unter {event}",
+        "fr": "Où, action {n} de {event}",
+        "es": "Dónde, acción {n} de {event}"
+    },
+    "events.setToAt": {
+        "en": "Set to, action {n} of {event}",
+        "de": "Setzen auf, Aktion {n} unter {event}",
+        "fr": "Mettre à, action {n} de {event}",
+        "es": "Poner en, acción {n} de {event}"
+    },
+    "events.partAt": {
+        "en": "Part, action {n} of {event}",
+        "de": "Teil, Aktion {n} unter {event}",
+        "fr": "Élément, action {n} de {event}",
+        "es": "Parte, acción {n} de {event}"
+    },
+    "events.showHideAt": {
+        "en": "Show or hide, action {n} of {event}",
+        "de": "Zeigen oder verbergen, Aktion {n} unter {event}",
+        "fr": "Afficher ou masquer, action {n} de {event}",
+        "es": "Mostrar u ocultar, acción {n} de {event}"
+    },
+    "events.whatAt": {
+        "en": "What, action {n} of {event}",
+        "de": "Was, Aktion {n} unter {event}",
+        "fr": "Quoi, action {n} de {event}",
+        "es": "Qué, acción {n} de {event}"
+    },
+    "events.valueAt": {
+        "en": "Value, action {n} of {event}",
+        "de": "Wert, Aktion {n} unter {event}",
+        "fr": "Valeur, action {n} de {event}",
+        "es": "Valor, acción {n} de {event}"
+    },
+    "events.actUpAt": {
+        "en": "Move action {n} of {event} up",
+        "de": "Aktion {n} unter {event} nach oben",
+        "fr": "Monter l’action {n} de {event}",
+        "es": "Subir la acción {n} de {event}"
+    },
+    "events.actRemoveAt": {
+        "en": "Remove action {n} of {event}",
+        "de": "Aktion {n} unter {event} entfernen",
+        "fr": "Retirer l’action {n} de {event}",
+        "es": "Quitar la acción {n} de {event}"
+    },
+    "events.where": {
+        "en": "Where",
+        "de": "Wo",
+        "fr": "Où",
+        "es": "Dónde"
+    },
+    "events.part": {
+        "en": "Part",
+        "de": "Teil",
+        "fr": "Élément",
+        "es": "Parte"
+    },
+    "events.what": {
+        "en": "What",
+        "de": "Was",
+        "fr": "Quoi",
+        "es": "Qué"
+    },
+    "events.show": {
+        "en": "Show it",
+        "de": "Zeigen",
+        "fr": "L’afficher",
+        "es": "Mostrarla"
+    },
+    "events.hide": {
+        "en": "Hide it",
+        "de": "Verbergen",
+        "fr": "Le masquer",
+        "es": "Ocultarla"
+    },
+    "events.switchShown": {
+        "en": "Show it or hide it in turn",
+        "de": "Abwechselnd zeigen und verbergen",
+        "fr": "L’afficher ou le masquer tour à tour",
+        "es": "Mostrarla u ocultarla por turnos"
+    },
+    "events.setTo": {
+        "en": "Set to",
+        "de": "Setzen auf",
+        "fr": "Mettre à",
+        "es": "Poner en"
+    },
+    "events.beforeSave": {
+        "en": "Runs at once, before the save",
+        "de": "Läuft sofort, vor dem Speichern",
+        "fr": "S’exécute tout de suite, avant l’enregistrement",
+        "es": "Se ejecuta enseguida, antes de guardar"
+    },
+    "events.thisPart": {
+        "en": "This part",
+        "de": "Dieses Teil",
+        "fr": "Cet élément",
+        "es": "Esta parte"
+    },
+    "events.fromRow": {
+        "en": "This row",
+        "de": "Diese Zeile",
+        "fr": "Cette ligne",
+        "es": "Esta fila"
+    },
+    "events.fromSelected": {
+        "en": "Selected in {part}",
+        "de": "Ausgewählt in {part}",
+        "fr": "Sélectionné dans {part}",
+        "es": "Seleccionado en {part}"
+    },
+    "events.around": {
+        "en": "The {component} around it",
+        "de": "{component} darum",
+        "fr": "Le {component} autour",
+        "es": "El {component} que la rodea"
+    },
+    "events.commandClear": {
+        "en": "empty it",
+        "de": "leeren",
+        "fr": "le vider",
+        "es": "vaciarlo"
+    },
+    "events.commandClose": {
+        "en": "close it",
+        "de": "schließen",
+        "fr": "le fermer",
+        "es": "cerrarla"
+    },
+    "events.commandFocus": {
+        "en": "put the cursor in it",
+        "de": "den Cursor hineinsetzen",
+        "fr": "y placer le curseur",
+        "es": "poner el cursor en ella"
+    },
+    "events.commandOpen": {
+        "en": "open it",
+        "de": "öffnen",
+        "fr": "l’ouvrir",
+        "es": "abrirla"
+    },
+    "events.commandReset": {
+        "en": "put it back as it was",
+        "de": "zurücksetzen",
+        "fr": "le remettre comme avant",
+        "es": "dejarlo como estaba"
+    },
+    "events.commandSubmit": {
+        "en": "send it",
+        "de": "absenden",
+        "fr": "l’envoyer",
+        "es": "enviarlo"
+    },
+    "events.commandValidate": {
+        "en": "check its fields",
+        "de": "seine Felder prüfen",
+        "fr": "vérifier ses champs",
+        "es": "comprobar sus campos"
+    },
+    "events.actRuns": {
+        "en": "Runs {unit}",
+        "de": "Führt {unit} aus",
+        "fr": "Lance {unit}",
+        "es": "Ejecuta {unit}"
+    },
+    "events.saveSentence": {
+        "en": "Save a record into {dataset}",
+        "de": "Einen Datensatz in {dataset} speichern",
+        "fr": "Enregistrer une fiche dans {dataset}",
+        "es": "Guardar un registro en {dataset}"
+    },
+    "events.saveNoNumber": {
+        "en": "{field} is left out: an optional number is not saved from a field",
+        "de": "{field} bleibt weg: eine optionale Zahl wird nicht aus einem Feld gespeichert",
+        "fr": "{field} est omis : un nombre facultatif n’est pas enregistré depuis un champ",
+        "es": "{field} se omite: un número opcional no se guarda desde un campo"
+    },
+    "events.saveNoKindNeeded": {
+        "en": "{field} is a list or an object, which no field gives, and the model needs it: this dataset cannot be saved into here",
+        "de": "{field} ist eine Liste oder ein Objekt, das kein Feld liefert, und das Modell braucht es: in diesen Datensatz kann hier nicht gespeichert werden",
+        "fr": "{field} est une liste ou un objet, qu’aucun champ ne donne, et le modèle l’exige : impossible d’enregistrer dans ces données ici",
+        "es": "{field} es una lista o un objeto, que ningún campo da, y el modelo lo necesita: aquí no se puede guardar en estos datos"
+    },
+    "events.saveNoKind": {
+        "en": "{field} is left out: a list or an object is not saved from a field",
+        "de": "{field} bleibt weg: eine Liste oder ein Objekt wird nicht aus einem Feld gespeichert",
+        "fr": "{field} est omis : une liste ou un objet n’est pas enregistré depuis un champ",
+        "es": "{field} se omite: una lista o un objeto no se guarda desde un campo"
+    },
+    "events.saveNothing": {
+        "en": "Nothing",
+        "de": "Nichts",
+        "fr": "Rien",
+        "es": "Nada"
+    },
+    "events.saveRequired": {
+        "en": "{field} from (a source is needed)",
+        "de": "{field} aus (eine Quelle ist nötig)",
+        "fr": "{field} depuis (une source est requise)",
+        "es": "{field} desde (se necesita una fuente)"
+    },
+    "events.saveFrom": {
+        "en": "{field} from",
+        "de": "{field} aus",
+        "fr": "{field} depuis",
+        "es": "{field} desde"
+    },
+    "events.saveGuard": {
+        "en": "Nothing is saved while {fields} is empty; the field then says it is required",
+        "de": "Solange {fields} leer ist, wird nichts gespeichert; das Feld zeigt dann, dass es nötig ist",
+        "fr": "Rien n’est enregistré tant que {fields} est vide ; le champ indique alors qu’il est requis",
+        "es": "No se guarda nada mientras {fields} esté vacío; el campo indica entonces que es obligatorio"
+    },
+    "events.stayHere": {
+        "en": "Stay here",
+        "de": "Hier bleiben",
+        "fr": "Rester ici",
+        "es": "Quedarse aquí"
+    },
+    "events.saveNames": {
+        "en": "Name of {part}",
+        "de": "Name von {part}",
+        "fr": "Nom de {part}",
+        "es": "Nombre de {part}"
+    },
+    "events.rulesRemove": {
+        "en": "Delete the rules {units}?",
+        "de": "Die Regeln {units} löschen?",
+        "fr": "Supprimer les règles {units} ?",
+        "es": "¿Eliminar las reglas {units}?"
+    },
+    "events.actRemove": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "fr": "Retirer",
+        "es": "Quitar"
+    },
+    "events.evAdd": {
+        "en": "Add something that happens when…",
+        "de": "Etwas hinzufügen, das passiert, wenn…",
+        "fr": "Ajouter ce qui se passe quand…",
+        "es": "Añadir algo que ocurre cuando…"
+    },
+    "events.openLogic": {
+        "en": "Open in Logic",
+        "de": "In Logik öffnen",
+        "fr": "Ouvrir dans Logique",
+        "es": "Abrir en Lógica"
+    },
+    "events.saveStale": {
+        "en": "This save names a field or a dataset the app no longer has: open it and press Save this",
+        "de": "Dieses Speichern nennt ein Feld oder einen Datensatz, den die App nicht mehr hat: öffnen und Dies speichern drücken",
+        "fr": "Cet enregistrement nomme un champ ou des données que l’app n’a plus : ouvrez-le et appuyez sur Enregistrer ceci",
+        "es": "Este guardado nombra un campo o unos datos que la app ya no tiene: ábralo y pulse Guardar esto"
+    },
+    "events.saveInto": {
+        "en": "Into",
+        "de": "In",
+        "fr": "Dans",
+        "es": "En"
+    },
+    "events.saveForm": {
+        "en": "The form’s fields",
+        "de": "Die Felder des Formulars",
+        "fr": "Les champs du formulaire",
+        "es": "Los campos del formulario"
+    },
+    "events.saveClear": {
+        "en": "Then clear the fields",
+        "de": "Danach die Felder leeren",
+        "fr": "Puis vider les champs",
+        "es": "Después vaciar los campos"
+    },
+    "events.saveThen": {
+        "en": "Then go to",
+        "de": "Danach gehen zu",
+        "fr": "Puis aller à",
+        "es": "Después ir a"
+    },
+    "events.saveApply": {
+        "en": "Save this",
+        "de": "Dies speichern",
+        "fr": "Enregistrer ceci",
+        "es": "Guardar esto"
+    },
+    "props.intentAt": {
+        "en": "$.data.inspect.propertiesIntent",
+        "de": "$.data.inspect.propertiesIntent",
+        "fr": "$.data.inspect.propertiesIntent",
+        "es": "$.data.inspect.propertiesIntent"
+    },
+    "props.typedAt": {
+        "en": "$.data.inspect.propertiesTyped",
+        "de": "$.data.inspect.propertiesTyped",
+        "fr": "$.data.inspect.propertiesTyped",
+        "es": "$.data.inspect.propertiesTyped"
+    },
+    "props.locale": {
+        "en": "en",
+        "de": "de",
+        "fr": "fr",
+        "es": "es"
+    },
+    "props.link": {
+        "en": "Link {label} to state",
+        "de": "{label} mit dem Zustand verknüpfen",
+        "fr": "Lier {label} à l’état",
+        "es": "Vincular {label} al estado"
+    },
+    "props.linkedTo": {
+        "en": "{label}: {target}",
+        "de": "{label}: {target}",
+        "fr": "{label} : {target}",
+        "es": "{label}: {target}"
+    },
+    "props.linkChange": {
+        "en": "Change",
+        "de": "Ändern",
+        "fr": "Changer",
+        "es": "Cambiar"
+    },
+    "props.unlink": {
+        "en": "Unlink",
+        "de": "Verknüpfung lösen",
+        "fr": "Délier",
+        "es": "Desvincular"
+    },
+    "props.unlinkWhat": {
+        "en": "Unlink {label}",
+        "de": "Verknüpfung von {label} lösen",
+        "fr": "Délier {label}",
+        "es": "Desvincular {label}"
+    },
+    "props.emptyUntilChosen": {
+        "en": "Empty until a row is chosen",
+        "de": "Leer, bis eine Zeile gewählt ist",
+        "fr": "Vide tant qu’aucune ligne n’est choisie",
+        "es": "Vacío hasta elegir una fila"
+    },
+    "props.notTranslated": {
+        "en": "A linked text is not translated",
+        "de": "Ein verknüpfter Text wird nicht übersetzt",
+        "fr": "Un texte lié n’est pas traduit",
+        "es": "Un texto vinculado no se traduce"
+    },
+    "props.nothingFits": {
+        "en": "Nothing in this app fits {label}",
+        "de": "Nichts in dieser App passt zu {label}",
+        "fr": "Rien dans cette app ne convient à {label}",
+        "es": "Nada en esta app encaja con {label}"
+    },
+    "props.noData": {
+        "en": "This app has no data yet. Make a dataset in Statenet.",
+        "de": "Diese App hat noch keine Daten. Lege in Statenet einen Datenbestand an.",
+        "fr": "Cette app n’a pas encore de données. Créez un jeu de données dans Statenet.",
+        "es": "Esta app aún no tiene datos. Crea un conjunto de datos en Statenet."
+    },
+    "props.openStatenet": {
+        "en": "Open Statenet",
+        "de": "Statenet öffnen",
+        "fr": "Ouvrir Statenet",
+        "es": "Abrir Statenet"
+    },
+    "props.noList": {
+        "en": "Place a list to link to the row chosen in it",
+        "de": "Platziere eine Liste, um mit der darin gewählten Zeile zu verknüpfen",
+        "fr": "Placez une liste pour lier à la ligne qui y est choisie",
+        "es": "Coloca una lista para vincular con la fila elegida en ella"
+    },
+    "props.linkFrom": {
+        "en": "From",
+        "de": "Aus",
+        "fr": "Depuis",
+        "es": "Desde"
+    },
+    "props.linkField": {
+        "en": "Field",
+        "de": "Feld",
+        "fr": "Champ",
+        "es": "Campo"
+    },
+    "props.expressionField": {
+        "en": "Expression",
+        "de": "Ausdruck",
+        "fr": "Expression",
+        "es": "Expresión"
+    },
+    "props.expressionHint": {
+        "en": "It reads the app’s state, such as {example}",
+        "de": "Er liest den Zustand der App, etwa {example}",
+        "fr": "Elle lit l’état de l’app, par exemple {example}",
+        "es": "Lee el estado de la app, por ejemplo {example}"
+    },
+    "props.computedApply": {
+        "en": "Show this",
+        "de": "Dies zeigen",
+        "fr": "Afficher ceci",
+        "es": "Mostrar esto"
+    },
+    "props.cancel": {
+        "en": "Cancel",
+        "de": "Abbrechen",
+        "fr": "Annuler",
+        "es": "Cancelar"
+    },
+    "props.fromRow": {
+        "en": "This row",
+        "de": "Diese Zeile",
+        "fr": "Cette ligne",
+        "es": "Esta fila"
+    },
+    "props.fromSelected": {
+        "en": "Selected in {part}",
+        "de": "Ausgewählt in {part}",
+        "fr": "Sélectionné dans {part}",
+        "es": "Seleccionado en {part}"
+    },
+    "props.allRecords": {
+        "en": "All records",
+        "de": "Alle Datensätze",
+        "fr": "Tous les enregistrements",
+        "es": "Todos los registros"
+    },
+    "props.fromSync": {
+        "en": "The connection",
+        "de": "Die Verbindung",
+        "fr": "La connexion",
+        "es": "La conexión"
+    },
+    "props.syncStatus": {
+        "en": "Whether the app is connected",
+        "de": "Ob die App verbunden ist",
+        "fr": "Si l’app est connectée",
+        "es": "Si la app está conectada"
+    },
+    "props.syncMode": {
+        "en": "How the app syncs",
+        "de": "Wie die App synchronisiert",
+        "fr": "Comment l’app se synchronise",
+        "es": "Cómo sincroniza la app"
+    },
+    "props.syncWaiting": {
+        "en": "Changes waiting to be sent",
+        "de": "Änderungen, die auf das Senden warten",
+        "fr": "Modifications en attente d’envoi",
+        "es": "Cambios pendientes de enviar"
+    },
+    "props.fromParts": {
+        "en": "Parts of this screen",
+        "de": "Teile dieses Bildschirms",
+        "fr": "Éléments de cet écran",
+        "es": "Partes de esta pantalla"
+    },
+    "props.computed": {
+        "en": "Shows a computed value",
+        "de": "Zeigt einen berechneten Wert",
+        "fr": "Affiche une valeur calculée",
+        "es": "Muestra un valor calculado"
+    },
+    "props.countOf": {
+        "en": "Count of {dataset}",
+        "de": "Anzahl in {dataset}",
+        "fr": "Nombre dans {dataset}",
+        "es": "Número en {dataset}"
+    },
+    "props.sumOf": {
+        "en": "Sum of {field} in {dataset}",
+        "de": "Summe von {field} in {dataset}",
+        "fr": "Somme de {field} dans {dataset}",
+        "es": "Suma de {field} en {dataset}"
+    },
+    "props.smallestOf": {
+        "en": "Smallest {field} in {dataset}",
+        "de": "Kleinstes {field} in {dataset}",
+        "fr": "Plus petit {field} dans {dataset}",
+        "es": "Menor {field} en {dataset}"
+    },
+    "props.largestOf": {
+        "en": "Largest {field} in {dataset}",
+        "de": "Größtes {field} in {dataset}",
+        "fr": "Plus grand {field} dans {dataset}",
+        "es": "Mayor {field} en {dataset}"
+    },
+    "props.expressionOf": {
+        "en": "the expression {expression}",
+        "de": "der Ausdruck {expression}",
+        "fr": "l’expression {expression}",
+        "es": "la expresión {expression}"
+    },
+    "props.expression": {
+        "en": "An expression…",
+        "de": "Ein Ausdruck…",
+        "fr": "Une expression…",
+        "es": "Una expresión…"
+    },
+    "props.setByRule": {
+        "en": "set by the rule {unit}",
+        "de": "gesetzt von der Regel {unit}",
+        "fr": "défini par la règle {unit}",
+        "es": "fijado por la regla {unit}"
+    },
+    "props.remove": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "fr": "Retirer",
+        "es": "Quitar"
+    },
+    "props.openLogic": {
+        "en": "Open in Logic",
+        "de": "In Logik öffnen",
+        "fr": "Ouvrir dans Logique",
+        "es": "Abrir en Lógica"
+    },
+    "props.inDefault": {
+        "en": "{label} ({language})",
+        "de": "{label} ({language})",
+        "fr": "{label} ({language})",
+        "es": "{label} ({language})"
+    },
+    "props.translations": {
+        "en": "Translations",
+        "de": "Übersetzungen",
+        "fr": "Traductions",
+        "es": "Traducciones"
+    },
+    "props.translationOf": {
+        "en": "{label} in {language}",
+        "de": "{label} auf {language}",
+        "fr": "{label} en {language}",
+        "es": "{label} en {language}"
+    },
+    "props.expressionBraces": {
+        "en": "Type the expression without the double braces around it",
+        "de": "Den Ausdruck ohne die doppelten geschweiften Klammern eingeben",
+        "fr": "Saisissez l’expression sans les doubles accolades",
+        "es": "Escriba la expresión sin las llaves dobles"
+    },
+    "props.expressionBrackets": {
+        "en": "The brackets of this expression do not pair up: each ( needs its ) and each [ its ]",
+        "de": "Die Klammern dieses Ausdrucks passen nicht zusammen: jede ( braucht ihre ) und jede [ ihre ]",
+        "fr": "Les parenthèses de cette expression ne vont pas par paires : chaque ( demande sa ) et chaque [ son ]",
+        "es": "Los paréntesis de esta expresión no forman pares: cada ( necesita su ) y cada [ su ]"
+    },
+    "props.expressionFunction": {
+        "en": "There is no function named {name}: use one such as size, sum, min, max, round or string",
+        "de": "Es gibt keine Funktion namens {name}: nehmen Sie eine wie size, sum, min, max, round oder string",
+        "fr": "Aucune fonction ne s’appelle {name} : utilisez-en une comme size, sum, min, max, round ou string",
+        "es": "No hay ninguna función llamada {name}: use una como size, sum, min, max, round o string"
+    },
+    "props.expressionData": {
+        "en": "The app has no data at {path}: check its name in Statenet",
+        "de": "Die App hat keine Daten unter {path}: prüfen Sie den Namen in Statenet",
+        "fr": "L’app n’a pas de données à {path} : vérifiez son nom dans Statenet",
+        "es": "La app no tiene datos en {path}: compruebe su nombre en Statenet"
+    },
+    "props.expressionNoField": {
+        "en": "The records of {dataset} have no field {field}: check its name in Statenet",
+        "de": "Die Datensätze von {dataset} haben kein Feld {field}: prüfen Sie den Namen in Statenet",
+        "fr": "Les enregistrements de {dataset} n’ont pas de champ {field} : vérifiez son nom dans Statenet",
+        "es": "Los registros de {dataset} no tienen el campo {field}: compruebe su nombre en Statenet"
+    },
+    "props.expressionReads": {
+        "en": "An expression must read the app’s state, such as {example}, from one place: $.data, $.app, $.screens or $.route",
+        "de": "Ein Ausdruck muss den Zustand der App lesen, etwa {example}, aus einem Bereich: $.data, $.app, $.screens oder $.route",
+        "fr": "Une expression doit lire l’état de l’app, par exemple {example}, à un seul endroit : $.data, $.app, $.screens ou $.route",
+        "es": "Una expresión debe leer el estado de la app, por ejemplo {example}, de un solo lugar: $.data, $.app, $.screens o $.route"
+    },
+    "props.ruleRemove": {
+        "en": "Delete the rule {unit}?",
+        "de": "Die Regel {unit} löschen?",
+        "fr": "Supprimer la règle {unit} ?",
+        "es": "¿Eliminar la regla {unit}?"
+    },
+    "props.keep": {
+        "en": "Keep",
+        "de": "Behalten",
+        "fr": "Garder",
+        "es": "Mantener"
+    },
+    "props.notSet": {
+        "en": "Not set",
+        "de": "Nicht gesetzt",
+        "fr": "Non défini",
+        "es": "Sin definir"
+    },
+    "inspector.events": {
+        "en": "Events",
+        "de": "Ereignisse",
+        "fr": "Événements",
+        "es": "Eventos"
     }
 };

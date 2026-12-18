@@ -133,6 +133,717 @@
                         "<-height": "$row.height",
                         "<-_label": "$row.title",
                         "<-hidden": "$row.add",
+                        "<-measure": "$row.measure",
+                        "<-marks": "$row.marks",
+                        "<-xray": "$row.xray",
+                        "<-focus": "$row.focus",
+                        "<-overlayZoom": "$row.overlayZoom",
+                        "overlay": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "layout": {
+                            "type": "adhoc"
+                          },
+                          "children": {
+                            "boxes": {
+                              "component": "drawing",
+                              "<-hidden": "$row.noBoxes",
+                              "placement": {
+                                "x": "0px",
+                                "y": "0px",
+                                "right": "0px",
+                                "bottom": "0px"
+                              },
+                              "<-viewBox": "$row.viewBox",
+                              "fit": "stretch",
+                              "theme": {
+                                "drawing": {
+                                  "height": "100%"
+                                }
+                              },
+                              "colors": "theme",
+                              "children": {
+                                "inner": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.boxes",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.innerX",
+                                    "<-y": "$row.innerY",
+                                    "<-width": "$row.innerWidth",
+                                    "<-height": "$row.innerHeight",
+                                    "fill": "{color.accent.base}",
+                                    "opacity": 0.06
+                                  }
+                                },
+                                "outline": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.boxes",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-width": "$row.width",
+                                    "<-height": "$row.height",
+                                    "fill": "transparent",
+                                    "stroke": "{color.accent.base}",
+                                    "strokeWidth": 1,
+                                    "interactive": true,
+                                    "<-_label": "$row.path",
+                                    "@id": "box"
+                                  }
+                                },
+                                "tags": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.boxes",
+                                  "row": {
+                                    "component": "drawText",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-_text": "$row.component",
+                                    "baseline": "hanging",
+                                    "fontSize": 11,
+                                    "fill": "{color.accent.base}"
+                                  }
+                                }
+                              }
+                            },
+                            "inspect": {
+                              "component": "drawing",
+                              "<-hidden": "$row.noInspect",
+                              "placement": {
+                                "x": "0px",
+                                "y": "0px",
+                                "right": "0px",
+                                "bottom": "0px"
+                              },
+                              "<-viewBox": "$row.viewBox",
+                              "fit": "stretch",
+                              "theme": {
+                                "drawing": {
+                                  "height": "100%",
+                                  "background": "transparent"
+                                }
+                              },
+                              "colors": "theme",
+                              "children": {
+                                "pick": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.boxes",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-width": "$row.width",
+                                    "<-height": "$row.height",
+                                    "fill": "transparent",
+                                    "interactive": true,
+                                    "<-_label": "$row.path",
+                                    "@id": "pick"
+                                  }
+                                },
+                                "layout": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.markedLayout",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-width": "$row.width",
+                                    "<-height": "$row.height",
+                                    "fill": "{color.accent.base}",
+                                    "opacity": 0.14
+                                  }
+                                },
+                                "outline": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.marked",
+                                  "row": {
+                                    "component": "rect",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-width": "$row.width",
+                                    "<-height": "$row.height",
+                                    "fill": "transparent",
+                                    "stroke": "{color.accent.base}",
+                                    "<-strokeWidth": "$row.strokeWidth",
+                                    "<-dash": "$row.dash"
+                                  }
+                                },
+                                "tags": {
+                                  "component": "drawRepeat",
+                                  "<-records": "#app.marked",
+                                  "row": {
+                                    "component": "drawText",
+                                    "<-x": "$row.x",
+                                    "<-y": "$row.y",
+                                    "<-_text": "$row.tag",
+                                    "baseline": "alphabetic",
+                                    "<-fontSize": "$row.tagSize",
+                                    "fill": "{color.accent.base}"
+                                  }
+                                }
+                              }
+                            },
+                            "xray": {
+                              "component": "panel",
+                              "padding": "none",
+                              "<-hidden": "$row.noXray",
+                              "placement": {
+                                "x": "0px",
+                                "y": "0px",
+                                "right": "0px",
+                                "bottom": "0px"
+                              },
+                              "layout": {
+                                "type": "column",
+                                "gap": "none"
+                              },
+                              "children": {
+                                "view": {
+                                  "component": "repeat",
+                                  "<-items": "#app.xrayView",
+                                  "equal": true,
+                                  "placement": {
+                                    "grow": 1
+                                  },
+                                  "row": {
+                                    "component": "panel",
+                                    "bordered": true,
+                                    "corners": "square",
+                                    "theme": {
+                                      "panel": {
+                                        "border": {
+                                          "width": "1px"
+                                        }
+                                      }
+                                    },
+                                    "padding": "md",
+                                    "overflow": "scroll",
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "top": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "crumbs": {
+                                            "component": "repeat",
+                                            "<-items": "$row.crumbs",
+                                            "direction": "row",
+                                            "gap": "none",
+                                            "align": "start",
+                                            "row": {
+                                              "component": "panel",
+                                              "padding": "none",
+                                              "layout": {
+                                                "type": "row",
+                                                "gap": "sm",
+                                                "align": "center"
+                                              },
+                                              "children": {
+                                                "link": {
+                                                  "component": "button",
+                                                  "variant": "ghost",
+                                                  "size": "sm",
+                                                  "<-_title": "$row.key",
+                                                  "<-hidden": "$row.hideLink",
+                                                  "@id": "xcrumb"
+                                                },
+                                                "next": {
+                                                  "component": "text",
+                                                  "muted": true,
+                                                  "_text": "›",
+                                                  "<-hidden": "$row.hideLink"
+                                                },
+                                                "now": {
+                                                  "component": "text",
+                                                  "textRole": "label",
+                                                  "<-_text": "$row.key",
+                                                  "<-hidden": "$row.hideNow"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "gap": {
+                                            "component": "panel",
+                                            "padding": "none",
+                                            "passThrough": true,
+                                            "placement": {
+                                              "grow": 1
+                                            }
+                                          },
+                                          "props": {
+                                            "component": "button",
+                                            "icon": "pencil",
+                                            "iconPosition": "only",
+                                            "variant": "ghost",
+                                            "size": "sm",
+                                            "tone": "neutral",
+                                            "_title": "Properties",
+                                            "@id": "xhprops"
+                                          },
+                                          "remove": {
+                                            "component": "button",
+                                            "icon": "x",
+                                            "iconPosition": "only",
+                                            "variant": "ghost",
+                                            "size": "sm",
+                                            "tone": "neutral",
+                                            "_title": "Delete",
+                                            "<-hidden": "$row.hideRemove",
+                                            "@id": "xhremove"
+                                          }
+                                        }
+                                      },
+                                      "lines": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "indent": {
+                                            "component": "panel",
+                                            "padding": "none",
+                                            "passThrough": true,
+                                            "placement": {
+                                              "basis": "16px"
+                                            }
+                                          },
+                                          "content": {
+                                            "component": "repeat",
+                                            "<-items": "$row.lines",
+                                            "gap": "none",
+                                            "row": {
+                                              "component": "panel",
+                                              "padding": "none",
+                                              "layout": {
+                                                "type": "row",
+                                                "gap": "sm",
+                                                "align": "center"
+                                              },
+                                              "children": {
+                                                "text": {
+                                                  "component": "text",
+                                                  "textRole": "caption",
+                                                  "truncate": 1,
+                                                  "<-_text": "$row.text",
+                                                  "<-hidden": "$row.hideText"
+                                                },
+                                                "unit": {
+                                                  "component": "button",
+                                                  "variant": "link",
+                                                  "size": "sm",
+                                                  "<-_title": "$row.text",
+                                                  "<-hidden": "$row.hideUnit",
+                                                  "@id": "xhunit"
+                                                }
+                                              }
+                                            },
+                                            "placement": {
+                                              "grow": 1
+                                            }
+                                          }
+                                        },
+                                        "<-hidden": "$row.hideLines"
+                                      },
+                                      "items": {
+                                        "component": "repeat",
+                                        "<-items": "$row.items",
+                                        "<-hidden": "$row.hideItems",
+                                        "<-direction": "$row.flow",
+                                        "<-equal": "$row.grow",
+                                        "gap": "sm",
+                                        "row": {
+                                          "component": "panel",
+                                          "<-bordered": "$row.container",
+                                          "theme": {
+                                            "panel": {
+                                              "border": {
+                                                "width": "1px"
+                                              }
+                                            }
+                                          },
+                                          "<-dashed": "$row.container",
+                                          "padding": "sm",
+                                          "layout": {
+                                            "type": "column",
+                                            "gap": "sm"
+                                          },
+                                          "children": {
+                                            "line": {
+                                              "component": "panel",
+                                              "padding": "none",
+                                              "layout": {
+                                                "type": "row",
+                                                "gap": "sm",
+                                                "align": "center"
+                                              },
+                                              "children": {
+                                                "focus": {
+                                                  "component": "button",
+                                                  "variant": "soft",
+                                                  "size": "sm",
+                                                  "truncate": 1,
+                                                  "<-_title": "$row.label",
+                                                  "<-hidden": "$row.hideCard",
+                                                  "@id": "xifocus"
+                                                },
+                                                "part": {
+                                                  "component": "button",
+                                                  "variant": "soft",
+                                                  "size": "sm",
+                                                  "truncate": 1,
+                                                  "<-_title": "$row.label",
+                                                  "<-hidden": "$row.hidePart",
+                                                  "@id": "xipart"
+                                                },
+                                                "gap": {
+                                                  "component": "panel",
+                                                  "padding": "none",
+                                                  "passThrough": true,
+                                                  "placement": {
+                                                    "grow": 1
+                                                  }
+                                                },
+                                                "props": {
+                                                  "component": "button",
+                                                  "icon": "pencil",
+                                                  "iconPosition": "only",
+                                                  "variant": "ghost",
+                                                  "size": "sm",
+                                                  "tone": "neutral",
+                                                  "_title": "Properties",
+                                                  "@id": "xiprops"
+                                                },
+                                                "remove": {
+                                                  "component": "button",
+                                                  "icon": "x",
+                                                  "iconPosition": "only",
+                                                  "variant": "ghost",
+                                                  "size": "sm",
+                                                  "tone": "neutral",
+                                                  "_title": "Delete",
+                                                  "<-hidden": "$row.hideRemove",
+                                                  "@id": "xiremove"
+                                                }
+                                              }
+                                            },
+                                            "lines": {
+                                              "component": "panel",
+                                              "padding": "none",
+                                              "layout": {
+                                                "type": "row",
+                                                "gap": "sm",
+                                                "align": "center"
+                                              },
+                                              "children": {
+                                                "indent": {
+                                                  "component": "panel",
+                                                  "padding": "none",
+                                                  "passThrough": true,
+                                                  "placement": {
+                                                    "basis": "16px"
+                                                  }
+                                                },
+                                                "content": {
+                                                  "component": "repeat",
+                                                  "<-items": "$row.lines",
+                                                  "gap": "none",
+                                                  "row": {
+                                                    "component": "panel",
+                                                    "padding": "none",
+                                                    "layout": {
+                                                      "type": "row",
+                                                      "gap": "sm",
+                                                      "align": "center"
+                                                    },
+                                                    "children": {
+                                                      "text": {
+                                                        "component": "text",
+                                                        "textRole": "caption",
+                                                        "truncate": 1,
+                                                        "<-_text": "$row.text",
+                                                        "<-hidden": "$row.hideText"
+                                                      },
+                                                      "unit": {
+                                                        "component": "button",
+                                                        "variant": "link",
+                                                        "size": "sm",
+                                                        "<-_title": "$row.text",
+                                                        "<-hidden": "$row.hideUnit",
+                                                        "@id": "xiunit"
+                                                      }
+                                                    }
+                                                  },
+                                                  "placement": {
+                                                    "grow": 1
+                                                  }
+                                                }
+                                              },
+                                              "<-hidden": "$row.hideLines"
+                                            },
+                                            "noHandler": {
+                                              "component": "text",
+                                              "muted": true,
+                                              "textRole": "caption",
+                                              "_text": "no handler yet",
+                                              "<-hidden": "$row.hideNoHandler"
+                                            },
+                                            "noLink": {
+                                              "component": "text",
+                                              "muted": true,
+                                              "textRole": "caption",
+                                              "_text": "no data yet",
+                                              "<-hidden": "$row.hideNoLink"
+                                            },
+                                            "children": {
+                                              "component": "panel",
+                                              "padding": "none",
+                                              "layout": {
+                                                "type": "row",
+                                                "gap": "sm",
+                                                "align": "center"
+                                              },
+                                              "children": {
+                                                "indent": {
+                                                  "component": "panel",
+                                                  "padding": "none",
+                                                  "passThrough": true,
+                                                  "placement": {
+                                                    "basis": "12px"
+                                                  }
+                                                },
+                                                "content": {
+                                                  "component": "repeat",
+                                                  "<-items": "$row.children",
+                                                  "gap": "sm",
+                                                  "row": {
+                                                    "component": "panel",
+                                                    "padding": "none",
+                                                    "layout": {
+                                                      "type": "column",
+                                                      "gap": "none"
+                                                    },
+                                                    "children": {
+                                                      "line": {
+                                                        "component": "panel",
+                                                        "padding": "none",
+                                                        "layout": {
+                                                          "type": "row",
+                                                          "gap": "sm",
+                                                          "align": "center"
+                                                        },
+                                                        "children": {
+                                                          "focus": {
+                                                            "component": "button",
+                                                            "variant": "ghost",
+                                                            "size": "sm",
+                                                            "truncate": 1,
+                                                            "<-_title": "$row.label",
+                                                            "<-hidden": "$row.hideCard",
+                                                            "@id": "xcfocus"
+                                                          },
+                                                          "part": {
+                                                            "component": "button",
+                                                            "variant": "ghost",
+                                                            "size": "sm",
+                                                            "truncate": 1,
+                                                            "<-_title": "$row.label",
+                                                            "<-hidden": "$row.hidePart",
+                                                            "@id": "xcpart"
+                                                          },
+                                                          "gap": {
+                                                            "component": "panel",
+                                                            "padding": "none",
+                                                            "passThrough": true,
+                                                            "placement": {
+                                                              "grow": 1
+                                                            }
+                                                          },
+                                                          "props": {
+                                                            "component": "button",
+                                                            "icon": "pencil",
+                                                            "iconPosition": "only",
+                                                            "variant": "ghost",
+                                                            "size": "sm",
+                                                            "tone": "neutral",
+                                                            "_title": "Properties",
+                                                            "@id": "xcprops"
+                                                          },
+                                                          "remove": {
+                                                            "component": "button",
+                                                            "icon": "x",
+                                                            "iconPosition": "only",
+                                                            "variant": "ghost",
+                                                            "size": "sm",
+                                                            "tone": "neutral",
+                                                            "_title": "Delete",
+                                                            "<-hidden": "$row.hideRemove",
+                                                            "@id": "xcremove"
+                                                          }
+                                                        }
+                                                      },
+                                                      "lines": {
+                                                        "component": "panel",
+                                                        "padding": "none",
+                                                        "layout": {
+                                                          "type": "row",
+                                                          "gap": "sm",
+                                                          "align": "center"
+                                                        },
+                                                        "children": {
+                                                          "indent": {
+                                                            "component": "panel",
+                                                            "padding": "none",
+                                                            "passThrough": true,
+                                                            "placement": {
+                                                              "basis": "16px"
+                                                            }
+                                                          },
+                                                          "content": {
+                                                            "component": "repeat",
+                                                            "<-items": "$row.lines",
+                                                            "gap": "none",
+                                                            "row": {
+                                                              "component": "panel",
+                                                              "padding": "none",
+                                                              "layout": {
+                                                                "type": "row",
+                                                                "gap": "sm",
+                                                                "align": "center"
+                                                              },
+                                                              "children": {
+                                                                "text": {
+                                                                  "component": "text",
+                                                                  "textRole": "caption",
+                                                                  "truncate": 1,
+                                                                  "<-_text": "$row.text",
+                                                                  "<-hidden": "$row.hideText"
+                                                                },
+                                                                "unit": {
+                                                                  "component": "button",
+                                                                  "variant": "link",
+                                                                  "size": "sm",
+                                                                  "<-_title": "$row.text",
+                                                                  "<-hidden": "$row.hideUnit",
+                                                                  "@id": "xcunit"
+                                                                }
+                                                              }
+                                                            },
+                                                            "placement": {
+                                                              "grow": 1
+                                                            }
+                                                          }
+                                                        },
+                                                        "<-hidden": "$row.hideLines"
+                                                      },
+                                                      "noHandler": {
+                                                        "component": "text",
+                                                        "muted": true,
+                                                        "textRole": "caption",
+                                                        "_text": "no handler yet",
+                                                        "<-hidden": "$row.hideNoHandler"
+                                                      },
+                                                      "noLink": {
+                                                        "component": "text",
+                                                        "muted": true,
+                                                        "textRole": "caption",
+                                                        "_text": "no data yet",
+                                                        "<-hidden": "$row.hideNoLink"
+                                                      }
+                                                    }
+                                                  },
+                                                  "placement": {
+                                                    "grow": 1
+                                                  }
+                                                }
+                                              },
+                                              "<-hidden": "$row.hideChildren"
+                                            },
+                                            "add": {
+                                              "component": "button",
+                                              "icon": "plus",
+                                              "iconPosition": "only",
+                                              "variant": "outline",
+                                              "size": "sm",
+                                              "_title": "Add a part",
+                                              "<-hidden": "$row.hideAdd",
+                                              "@id": "xiadd"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "empty": {
+                                        "component": "text",
+                                        "muted": true,
+                                        "_text": "Nothing of this layer in {part}",
+                                        "<-values": "$row.values",
+                                        "<-hidden": "$row.hideEmpty"
+                                      },
+                                      "add": {
+                                        "component": "button",
+                                        "icon": "plus",
+                                        "iconPosition": "only",
+                                        "variant": "outline",
+                                        "size": "sm",
+                                        "_title": "Add a part",
+                                        "<-hidden": "$row.hideAdd",
+                                        "@id": "xhadd"
+                                      },
+                                      "chips": {
+                                        "component": "repeat",
+                                        "<-items": "$row.chips",
+                                        "<-hidden": "$row.hideChips",
+                                        "direction": "wrap",
+                                        "align": "start",
+                                        "gap": "sm",
+                                        "row": {
+                                          "component": "panel",
+                                          "padding": "none",
+                                          "layout": {
+                                            "type": "row",
+                                            "gap": "sm",
+                                            "align": "center"
+                                          },
+                                          "children": {
+                                            "path": {
+                                              "component": "button",
+                                              "variant": "outline",
+                                              "size": "sm",
+                                              "<-_title": "$row.label",
+                                              "<-hidden": "$row.hidePath",
+                                              "@id": "xask"
+                                            },
+                                            "unit": {
+                                              "component": "button",
+                                              "variant": "outline",
+                                              "size": "sm",
+                                              "<-_title": "$row.label",
+                                              "<-hidden": "$row.hideUnit",
+                                              "@id": "xlogic"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
                         "@id": "app"
                       },
                       "add": {
@@ -400,6 +1111,98 @@
                   "children": {
                     "tile": {
                       "children": {
+                        "app": {
+                          "overlay": {
+                            "children": {
+                              "xray": {
+                                "children": {
+                                  "view": {
+                                    "row": {
+                                      "children": {
+                                        "top": {
+                                          "children": {
+                                            "crumbs": {
+                                              "row": {
+                                                "children": {
+                                                  "next": {
+                                                    "_text": "›"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "props": {
+                                              "_title": "Eigenschaften"
+                                            },
+                                            "remove": {
+                                              "_title": "Löschen"
+                                            }
+                                          }
+                                        },
+                                        "items": {
+                                          "row": {
+                                            "children": {
+                                              "line": {
+                                                "children": {
+                                                  "props": {
+                                                    "_title": "Eigenschaften"
+                                                  },
+                                                  "remove": {
+                                                    "_title": "Löschen"
+                                                  }
+                                                }
+                                              },
+                                              "noHandler": {
+                                                "_text": "noch kein Handler"
+                                              },
+                                              "noLink": {
+                                                "_text": "noch keine Daten"
+                                              },
+                                              "children": {
+                                                "children": {
+                                                  "content": {
+                                                    "row": {
+                                                      "children": {
+                                                        "line": {
+                                                          "children": {
+                                                            "props": {
+                                                              "_title": "Eigenschaften"
+                                                            },
+                                                            "remove": {
+                                                              "_title": "Löschen"
+                                                            }
+                                                          }
+                                                        },
+                                                        "noHandler": {
+                                                          "_text": "noch kein Handler"
+                                                        },
+                                                        "noLink": {
+                                                          "_text": "noch keine Daten"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "add": {
+                                                "_title": "Teil hinzufügen"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "empty": {
+                                          "_text": "Nichts von dieser Ebene in {part}"
+                                        },
+                                        "add": {
+                                          "_title": "Teil hinzufügen"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
                         "add": {
                           "_title": "Eine Seite hinzufügen"
                         }
@@ -498,6 +1301,98 @@
                   "children": {
                     "tile": {
                       "children": {
+                        "app": {
+                          "overlay": {
+                            "children": {
+                              "xray": {
+                                "children": {
+                                  "view": {
+                                    "row": {
+                                      "children": {
+                                        "top": {
+                                          "children": {
+                                            "crumbs": {
+                                              "row": {
+                                                "children": {
+                                                  "next": {
+                                                    "_text": "›"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "props": {
+                                              "_title": "Propriétés"
+                                            },
+                                            "remove": {
+                                              "_title": "Supprimer"
+                                            }
+                                          }
+                                        },
+                                        "items": {
+                                          "row": {
+                                            "children": {
+                                              "line": {
+                                                "children": {
+                                                  "props": {
+                                                    "_title": "Propriétés"
+                                                  },
+                                                  "remove": {
+                                                    "_title": "Supprimer"
+                                                  }
+                                                }
+                                              },
+                                              "noHandler": {
+                                                "_text": "pas encore de gestionnaire"
+                                              },
+                                              "noLink": {
+                                                "_text": "pas encore de données"
+                                              },
+                                              "children": {
+                                                "children": {
+                                                  "content": {
+                                                    "row": {
+                                                      "children": {
+                                                        "line": {
+                                                          "children": {
+                                                            "props": {
+                                                              "_title": "Propriétés"
+                                                            },
+                                                            "remove": {
+                                                              "_title": "Supprimer"
+                                                            }
+                                                          }
+                                                        },
+                                                        "noHandler": {
+                                                          "_text": "pas encore de gestionnaire"
+                                                        },
+                                                        "noLink": {
+                                                          "_text": "pas encore de données"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "add": {
+                                                "_title": "Ajouter une partie"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "empty": {
+                                          "_text": "Rien de ce calque dans {part}"
+                                        },
+                                        "add": {
+                                          "_title": "Ajouter une partie"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
                         "add": {
                           "_title": "Ajouter un écran"
                         }
@@ -596,6 +1491,98 @@
                   "children": {
                     "tile": {
                       "children": {
+                        "app": {
+                          "overlay": {
+                            "children": {
+                              "xray": {
+                                "children": {
+                                  "view": {
+                                    "row": {
+                                      "children": {
+                                        "top": {
+                                          "children": {
+                                            "crumbs": {
+                                              "row": {
+                                                "children": {
+                                                  "next": {
+                                                    "_text": "›"
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            "props": {
+                                              "_title": "Propiedades"
+                                            },
+                                            "remove": {
+                                              "_title": "Eliminar"
+                                            }
+                                          }
+                                        },
+                                        "items": {
+                                          "row": {
+                                            "children": {
+                                              "line": {
+                                                "children": {
+                                                  "props": {
+                                                    "_title": "Propiedades"
+                                                  },
+                                                  "remove": {
+                                                    "_title": "Eliminar"
+                                                  }
+                                                }
+                                              },
+                                              "noHandler": {
+                                                "_text": "aún sin controlador"
+                                              },
+                                              "noLink": {
+                                                "_text": "aún sin datos"
+                                              },
+                                              "children": {
+                                                "children": {
+                                                  "content": {
+                                                    "row": {
+                                                      "children": {
+                                                        "line": {
+                                                          "children": {
+                                                            "props": {
+                                                              "_title": "Propiedades"
+                                                            },
+                                                            "remove": {
+                                                              "_title": "Eliminar"
+                                                            }
+                                                          }
+                                                        },
+                                                        "noHandler": {
+                                                          "_text": "aún sin controlador"
+                                                        },
+                                                        "noLink": {
+                                                          "_text": "aún sin datos"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              "add": {
+                                                "_title": "Añadir una parte"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        "empty": {
+                                          "_text": "Nada de esta capa en {part}"
+                                        },
+                                        "add": {
+                                          "_title": "Añadir una parte"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
                         "add": {
                           "_title": "Añadir una pantalla"
                         }
