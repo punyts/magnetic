@@ -277,6 +277,8 @@ const RECORDS = {
         { op: 'set', field: 'blockGroup', type: 'string', default: 'all' },
         { op: 'set', field: 'blockGroups', type: 'object', default: {} },
         { op: 'set', field: 'blockHint', type: 'string', default: '' },
+        // The library opened by a + of the Layout layer: its components only, its tabs hidden
+        { op: 'set', field: 'blockAimed', type: 'boolean', default: false },
         // The line over the board while a component is being placed: what to do, and whether it is hidden
         { op: 'set', field: 'placingHint', type: 'string', default: '' },
         ...flags('notPlacing')
@@ -961,6 +963,7 @@ function libraryBody(t) {
                 options: Object.fromEntries(Object.entries(BLOCK_LAYERS).map(([name, glyph]) => [name, { _label: t[`blocks.${name}`], icon: glyph }])),
                 overflow: 'scroll',
                 '<-value': e('blockLayer'),
+                'own:hidden': e('blockAimed'),
                 '@id': 'blockLayer'
             },
             // The layer's groups: the components' categories, or the first part of the library's names (business, science…)

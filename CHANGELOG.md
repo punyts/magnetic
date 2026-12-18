@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The editor's library hides its tabs when aimed at a container.** `blockAimed` in the editor's blocks record hides
+  the library's tab row, so a library opened by a + of the Layout layer shows Components only. Test:
+  `test/systemSeed.test.ts`.
 - **The chat bar has a handle that stows it.** A small handle under the middle of the chat bar flies the bar down past
   the window's edge (the panel's `stow`), leaving the handle at the bottom; pressing it again brings the bar back. It
   is the person's own state in their editor instance, which the page script never writes
