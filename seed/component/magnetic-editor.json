@@ -567,8 +567,9 @@
                         "on": {
                           "press": [
                             {
-                              "command": "toggle",
-                              "target": "$.data.rail.inspectorOpen"
+                              "command": "set",
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "inspector"
                             }
                           ]
                         }
@@ -903,8 +904,9 @@
                         "on": {
                           "press": [
                             {
-                              "command": "toggle",
-                              "target": "$.data.rail.inspectorOpen"
+                              "command": "set",
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "inspector"
                             }
                           ]
                         }
@@ -2471,9 +2473,9 @@
                 "padding": "sm",
                 "density": "compact",
                 "placement": {
-                  "right": "12px",
-                  "bottom": "100px",
-                  "y": "clamp(64px, (760px - 100vw) * 1000, calc(55vh - 100px))",
+                  "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
+                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 100px)",
+                  "y": "clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))",
                   "width": "clamp(min(320px, calc(100% - 24px)), (760px - 100vw) * 1000, calc(100% - 24px))"
                 },
                 "layout": {
@@ -2518,8 +2520,8 @@
                           "press": [
                             {
                               "command": "set",
-                              "target": "$.data.rail.inspectorOpen",
-                              "value": false
+                              "target": "$.data.rail.sidePanel",
+                              "value": ""
                             }
                           ]
                         }
@@ -2684,7 +2686,8 @@
                                 "component": "propertyInspector",
                                 "linkable": true,
                                 "hidden": true,
-                                "@id": "props"
+                                "@id": "props",
+                                "<-live": "$.data.inspect.liveState"
                               },
                               "words": {
                                 "component": "panel",
@@ -2708,7 +2711,7 @@
                                   },
                                   "link": {
                                     "component": "text",
-                                    "_text": "Link {label} to state",
+                                    "_text": "Show data here",
                                     "@id": "prW_link"
                                   },
                                   "linkedTo": {
@@ -6269,7 +6272,7 @@
                                       "_text": "de"
                                     },
                                     "link": {
-                                      "_text": "{label} mit dem Zustand verknüpfen"
+                                      "_text": "Daten hier anzeigen"
                                     },
                                     "linkedTo": {
                                       "_text": "{label}: {target}"
@@ -7838,7 +7841,7 @@
                                       "_text": "fr"
                                     },
                                     "link": {
-                                      "_text": "Lier {label} à l’état"
+                                      "_text": "Afficher des données ici"
                                     },
                                     "linkedTo": {
                                       "_text": "{label} : {target}"
@@ -9408,7 +9411,7 @@
                                       "_text": "es"
                                     },
                                     "link": {
-                                      "_text": "Vincular {label} al estado"
+                                      "_text": "Mostrar datos aquí"
                                     },
                                     "linkedTo": {
                                       "_text": "{label}: {target}"
@@ -10859,39 +10862,31 @@
             "command": "set",
             "target": "#themesRailTop.tone",
             "value": "{{ $.data.rail.sidePanel == 'themes' ? 'accent' : 'neutral' }}"
-          }
-        ],
-        "runs": "browser"
-      },
-      "inspectorOpen": {
-        "when": {
-          "path": "$.data.rail.inspectorOpen"
-        },
-        "do": [
+          },
           {
             "command": "set",
             "target": "#inspectorPane.hidden",
-            "value": "{{ !$.data.rail.inspectorOpen }}"
+            "value": "{{ $.data.rail.sidePanel != 'inspector' }}"
           },
           {
             "command": "set",
             "target": "#inspectorRail.variant",
-            "value": "{{ $.data.rail.inspectorOpen ? 'soft' : 'ghost' }}"
+            "value": "{{ $.data.rail.sidePanel == 'inspector' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#inspectorRail.tone",
-            "value": "{{ $.data.rail.inspectorOpen ? 'accent' : 'neutral' }}"
+            "value": "{{ $.data.rail.sidePanel == 'inspector' ? 'accent' : 'neutral' }}"
           },
           {
             "command": "set",
             "target": "#inspectorRailTop.variant",
-            "value": "{{ $.data.rail.inspectorOpen ? 'soft' : 'ghost' }}"
+            "value": "{{ $.data.rail.sidePanel == 'inspector' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#inspectorRailTop.tone",
-            "value": "{{ $.data.rail.inspectorOpen ? 'accent' : 'neutral' }}"
+            "value": "{{ $.data.rail.sidePanel == 'inspector' ? 'accent' : 'neutral' }}"
           }
         ],
         "runs": "browser"

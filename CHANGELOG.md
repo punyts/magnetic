@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **The inspector is a rail side panel, board tags are chips, and the link reads "Show data here".** The editor puts the
+  inspector in `SIDE_PANELS` (its own logic is gone), draws the tags group as square chips on the outline, and words
+  the link "Show data here" in en, de, fr and es. Test: `npm test`.
+- **The inspector shows the running app's state.** The editor's props node links `live` to `liveState`, so the State
+  group draws the selected node's live values. Test: `npm test` (the seed is the build of its sources).
 - **Themes are on the rail, Preview and Code on the live screen card, and theme cards draw light and dark.** A palette
   button opens the Themes panel: include or take out a theme, make it the default, pick the theme the screens show; a
   refusal says the reason and the first problem. The Theme view's cards are separate raised shapes that wrap with no

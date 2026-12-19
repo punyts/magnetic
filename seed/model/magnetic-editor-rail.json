@@ -25,10 +25,6 @@
     "sidePanelAsk": {
       "type": "string",
       "default": ""
-    },
-    "inspectorOpen": {
-      "type": "boolean",
-      "default": false
     }
   }
 }

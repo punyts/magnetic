@@ -2405,10 +2405,10 @@ export const EDITOR_TEXTS = {
         "es": "es"
     },
     "props.link": {
-        "en": "Link {label} to state",
-        "de": "{label} mit dem Zustand verknüpfen",
-        "fr": "Lier {label} à l’état",
-        "es": "Vincular {label} al estado"
+        "en": "Show data here",
+        "de": "Daten hier anzeigen",
+        "fr": "Afficher des données ici",
+        "es": "Mostrar datos aquí"
     },
     "props.linkedTo": {
         "en": "{label}: {target}",

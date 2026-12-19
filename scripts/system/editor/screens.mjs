@@ -315,7 +315,15 @@ function tile(addFirst, t) {
                                         tags: {
                                             component: 'drawRepeat',
                                             '<-records': '#app.marked',
-                                            row: { component: 'drawText', '<-x': '$row.x', '<-y': '$row.y', '<-_text': '$row.tag', baseline: 'alphabetic', '<-fontSize': '$row.tagSize', fill: '{color.accent.base}' }
+                                            row: {
+                                                component: 'drawGroup',
+                                                '<-x': '$row.x',
+                                                '<-y': '$row.y',
+                                                children: {
+                                                    chip: { component: 'rect', x: 0, '<-y': '$row.tagTop', '<-width': '$row.tagWidth', '<-height': '$row.tagHeight', '<-radius': '$row.tagRadius', fill: '{color.accent.base}' },
+                                                    label: { component: 'drawText', '<-x': '$row.tagTextX', '<-y': '$row.tagTextY', '<-_text': '$row.tag', baseline: 'alphabetic', '<-fontSize': '$row.tagSize', fill: '{color.accent.on}' }
+                                                }
+                                            }
                                         },
                                         sections: {
                                             component: 'drawRepeat',

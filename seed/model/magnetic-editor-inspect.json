@@ -57,6 +57,10 @@
     "propertiesTyped": {
       "type": "object",
       "default": {}
+    },
+    "liveState": {
+      "type": "object",
+      "default": {}
     }
   }
 }

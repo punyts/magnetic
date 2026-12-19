@@ -256,8 +256,6 @@ const RECORDS = {
         { op: 'set', field: 'layerTone', type: 'object', default: { layout: 'neutral', data: 'neutral', logic: 'neutral', boxes: 'neutral' } },
         { op: 'set', field: 'sidePanel', type: 'string', default: '' },
         { op: 'set', field: 'sidePanelAsk', type: 'string', default: '' },
-        // whether the inspector shows: its rail button and its close keep it, the Select tool opens it (INSPECTOR_LOGIC)
-        { op: 'set', field: 'inspectorOpen', type: 'boolean', default: false },
         ...['library'].flatMap((panel) => [
             { op: 'set', field: `${panel}Look`, type: 'string', default: 'ghost' },
             { op: 'set', field: `${panel}Tone`, type: 'string', default: 'neutral' }
@@ -308,7 +306,9 @@ const RECORDS = {
         // besides the app's, and what its fields typed, by each field's key
         { op: 'set', field: 'propertiesHeld', type: 'any' },
         { op: 'set', field: 'propertiesLanguages', type: 'any' },
-        { op: 'set', field: 'propertiesTyped', type: 'object', default: {} }
+        { op: 'set', field: 'propertiesTyped', type: 'object', default: {} },
+        // The selected part's state as the live app holds it, which the State group shows (inspect.js follows it)
+        { op: 'set', field: 'liveState', type: 'object', default: {} }
     ],
     // The Shared data panel: the same for the datasets shared with the workspace
     sharedPanel: [...texts('sharedStatus'), ...flags('noSharedStatus', 'cannotManageData')],
@@ -458,11 +458,11 @@ const BELOW_RAIL = 'clamp(64px, (760px - 100vw) * 1000, 116px)';
  * as the old editor's was, so the app stays in sight above it
  */
 const INSPECTOR = {
-    right: '12px',
-    // Above the chat bar, also when it shows what the next request is about on a line of its own
-    bottom: '100px',
+    // Right of the rail with the other side panels, below the corners; above the chat bar while it would reach under it
     // (760px - 100vw) * 1000 is far below the lower bound from 760px up and far above the upper one below it
-    y: 'clamp(64px, (760px - 100vw) * 1000, calc(55vh - 100px))',
+    x: 'clamp(12px, (100vw - 760px) * 1000, 96px)',
+    bottom: 'clamp(12px, (1432px - 100vw) * 1000, 100px)',
+    y: 'clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))',
     width: `clamp(${fit('320px')}, (760px - 100vw) * 1000, calc(100% - 24px))`
 };
 /**
@@ -699,7 +699,7 @@ function rail(t, narrow = false) {
                 screens: { component: 'button', size: 'sm', icon: 'screens', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['screens.open'], '@id': 'screensPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'screens' }] } },
                 connections: { component: 'button', size: 'sm', icon: 'connections', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['connectionsPanel.open'], '@id': 'connectionsPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'connections' }] } },
                 shared: { component: 'button', size: 'sm', icon: 'shared-data', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['sharedPanel.open'], '@id': 'sharedPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'shared' }] } },
-                inspector: { component: 'button', size: 'sm', icon: 'adjustments', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['shell.inspector'], '@id': 'inspectorRail' + top, on: { press: [{ command: 'toggle', target: e('inspectorOpen') }] } },
+                inspector: { component: 'button', size: 'sm', icon: 'adjustments', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['shell.inspector'], '@id': 'inspectorRail' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'inspector' }] } },
                 themes: { component: 'button', size: 'sm', icon: 'palette', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['themesPanel.open'], '@id': 'themesRail' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'themes' }] } }
             }
         },
@@ -943,7 +943,7 @@ function propertiesSection(t) {
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
         children: {
-            props: { component: 'propertyInspector', linkable: true, hidden: true, '@id': 'props' },
+            props: { component: 'propertyInspector', linkable: true, hidden: true, '@id': 'props', '<-live': e('liveState') },
             words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(PROPERTIES_WORDS.map((word) => [word, { component: 'text', _text: t[`props.${word}`], '@id': `prW_${word}` }])) }
         }
     };
@@ -1438,13 +1438,13 @@ function stateTab(t) {
         }
     };
 }
-/** The inspector at the right: its title and close button, what it is doing, and its tabs, Properties, State and Events (the library is a panel of its own) */
+/** The inspector, a side panel beside the rail: its title and close button, what it is doing, and its tabs, Properties, State and Events (the library is a panel of its own) */
 function inspector(t) {
     return float(INSPECTOR, {
         head: row({
             title: { component: 'text', textRole: 'label', _text: t['shell.inspector'] },
             status: bound(e('inspectorStatus'), { textRole: 'caption', truncate: 1, placement: { grow: 1 } }),
-            close: icon(t['shell.closeInspector'], 'inspectorClose', 'x', { on: { press: [{ command: 'set', target: e('inspectorOpen'), value: false }] } })
+            close: icon(t['shell.closeInspector'], 'inspectorClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
         }),
         // The tabs take the inspector's height below its head, and the open tab scrolls
         tabs: { component: 'tabs', placement: { grow: 1 }, '<-active': e('tab'), '@id': 'tab', children: { properties: propertiesTab(t), state: stateTab(t), events: eventsTab(t) } }
@@ -1787,7 +1787,7 @@ const THEMES_LOGIC = {
     'rules.themesRevised': { when: { path: '$.data.writes.heldRevision' }, do: [{ command: 'set', target: e('themesStale'), value: '{{ nowMs() }}' }], runs: 'browser' }
 };
 /** The side panels beside the rail, by sidePanel's value: each panel's pane and its buttons on the rail and the top rail */
-const SIDE_PANELS = { screens: ['screensPane', 'screensPanel'], connections: ['connectionsPane', 'connectionsPanel'], shared: ['sharedPane', 'sharedPanel'], themes: ['themesPane', 'themesRail'] };
+const SIDE_PANELS = { screens: ['screensPane', 'screensPanel'], connections: ['connectionsPane', 'connectionsPanel'], shared: ['sharedPane', 'sharedPanel'], themes: ['themesPane', 'themesRail'], inspector: ['inspectorPane', 'inspectorRail'] };
 /**
  * One side panel at a time (docs/design/editor-all-stateui.md): a button asks for its panel through sidePanelAsk, which
  * opens it, or closes it when it is the open one, and lets go of the ask; a close sets sidePanel empty. sidePanel shows
@@ -1811,20 +1811,6 @@ const SIDE_LOGIC = {
                 { command: 'set', target: `#${id}.tone`, value: `{{ ${e('sidePanel')} == '${name}' ? 'accent' : 'neutral' }}` }
             ])
         ]),
-        runs: 'browser'
-    }
-};
-/** The inspector shows while inspectorOpen is on, and its rail buttons are marked then */
-const INSPECTOR_LOGIC = {
-    'rules.inspectorOpen': {
-        when: { path: e('inspectorOpen') },
-        do: [
-            { command: 'set', target: '#inspectorPane.hidden', value: `{{ !${e('inspectorOpen')} }}` },
-            ...['inspectorRail', 'inspectorRailTop'].flatMap((id) => [
-                { command: 'set', target: `#${id}.variant`, value: `{{ ${e('inspectorOpen')} ? 'soft' : 'ghost' }}` },
-                { command: 'set', target: `#${id}.tone`, value: `{{ ${e('inspectorOpen')} ? 'accent' : 'neutral' }}` }
-            ])
-        ],
         runs: 'browser'
     }
 };
@@ -1935,7 +1921,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...INSPECTOR_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */
