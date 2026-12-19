@@ -2632,11 +2632,23 @@ export const EDITOR_TEXTS = {
         "fr": "{label} ({language})",
         "es": "{label} ({language})"
     },
-    "props.translations": {
-        "en": "Translations",
-        "de": "Übersetzungen",
-        "fr": "Traductions",
-        "es": "Traducciones"
+    "props.showTranslations": {
+        "en": "Translations ({count})",
+        "de": "Übersetzungen ({count})",
+        "fr": "Traductions ({count})",
+        "es": "Traducciones ({count})"
+    },
+    "props.addLanguage": {
+        "en": "Add a language",
+        "de": "Sprache hinzufügen",
+        "fr": "Ajouter une langue",
+        "es": "Añadir un idioma"
+    },
+    "props.noTranslations": {
+        "en": "Not translated yet",
+        "de": "Noch nicht übersetzt",
+        "fr": "Pas encore traduit",
+        "es": "Aún sin traducir"
     },
     "props.translationOf": {
         "en": "{label} in {language}",

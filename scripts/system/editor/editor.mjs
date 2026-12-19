@@ -932,9 +932,9 @@ const PROPERTIES_WORDS = [
     'link', 'linkedTo', 'linkChange', 'unlink', 'unlinkWhat', 'emptyUntilChosen', 'notTranslated', 'nothingFits', 'noData', 'openStatenet',
     'noList', 'linkFrom', 'linkField', 'expressionField', 'expressionHint', 'computedApply', 'cancel', 'fromRow', 'fromSelected',
     'allRecords', 'fromSync', 'syncStatus', 'syncMode', 'syncWaiting', 'fromParts', 'computed', 'countOf', 'sumOf', 'smallestOf',
-    'largestOf', 'expressionOf', 'expression', 'setByRule', 'remove', 'openLogic', 'inDefault', 'translations', 'translationOf',
+    'largestOf', 'expressionOf', 'expression', 'setByRule', 'remove', 'openLogic', 'inDefault', 'translationOf',
     'expressionBraces', 'expressionBrackets', 'expressionFunction', 'expressionData', 'expressionNoField', 'expressionReads',
-    'ruleRemove', 'keep', 'notSet'
+    'ruleRemove', 'keep', 'notSet', 'showTranslations', 'addLanguage', 'noTranslations'
 ];
 /**
  * The properties section of the selected part (docs/design/editor-all-stateui.md, 4c): the property inspector, whose

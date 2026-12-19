@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **A text's translations sit behind a "Translations" button in the inspector.** The editor's properties words gain
+  `showTranslations`, `addLanguage` and `noTranslations` (en, de, fr, es) and lose `translations`. Test:
+  `npm test`.
 - **The inspector's tabs are Properties, Style, Events and Data.** The Style tab draws the selected part's
   tokens; the Events tab draws the values its events write above what they do; the State tab is renamed Data. Texts in
   en, de, fr and es. Test: `npm test`.

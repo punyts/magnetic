@@ -2888,11 +2888,6 @@
                                     "_text": "{label} ({language})",
                                     "@id": "prW_inDefault"
                                   },
-                                  "translations": {
-                                    "component": "text",
-                                    "_text": "Translations",
-                                    "@id": "prW_translations"
-                                  },
                                   "translationOf": {
                                     "component": "text",
                                     "_text": "{label} in {language}",
@@ -2942,6 +2937,21 @@
                                     "component": "text",
                                     "_text": "Not set",
                                     "@id": "prW_notSet"
+                                  },
+                                  "showTranslations": {
+                                    "component": "text",
+                                    "_text": "Translations ({count})",
+                                    "@id": "prW_showTranslations"
+                                  },
+                                  "addLanguage": {
+                                    "component": "text",
+                                    "_text": "Add a language",
+                                    "@id": "prW_addLanguage"
+                                  },
+                                  "noTranslations": {
+                                    "component": "text",
+                                    "_text": "Not translated yet",
+                                    "@id": "prW_noTranslations"
                                   }
                                 }
                               }
@@ -6425,9 +6435,6 @@
                                     "inDefault": {
                                       "_text": "{label} ({language})"
                                     },
-                                    "translations": {
-                                      "_text": "Übersetzungen"
-                                    },
                                     "translationOf": {
                                       "_text": "{label} auf {language}"
                                     },
@@ -6457,6 +6464,15 @@
                                     },
                                     "notSet": {
                                       "_text": "Nicht gesetzt"
+                                    },
+                                    "showTranslations": {
+                                      "_text": "Übersetzungen ({count})"
+                                    },
+                                    "addLanguage": {
+                                      "_text": "Sprache hinzufügen"
+                                    },
+                                    "noTranslations": {
+                                      "_text": "Noch nicht übersetzt"
                                     }
                                   }
                                 }
@@ -8004,9 +8020,6 @@
                                     "inDefault": {
                                       "_text": "{label} ({language})"
                                     },
-                                    "translations": {
-                                      "_text": "Traductions"
-                                    },
                                     "translationOf": {
                                       "_text": "{label} en {language}"
                                     },
@@ -8036,6 +8049,15 @@
                                     },
                                     "notSet": {
                                       "_text": "Non défini"
+                                    },
+                                    "showTranslations": {
+                                      "_text": "Traductions ({count})"
+                                    },
+                                    "addLanguage": {
+                                      "_text": "Ajouter une langue"
+                                    },
+                                    "noTranslations": {
+                                      "_text": "Pas encore traduit"
                                     }
                                   }
                                 }
@@ -9584,9 +9606,6 @@
                                     "inDefault": {
                                       "_text": "{label} ({language})"
                                     },
-                                    "translations": {
-                                      "_text": "Traducciones"
-                                    },
                                     "translationOf": {
                                       "_text": "{label} en {language}"
                                     },
@@ -9616,6 +9635,15 @@
                                     },
                                     "notSet": {
                                       "_text": "Sin definir"
+                                    },
+                                    "showTranslations": {
+                                      "_text": "Traducciones ({count})"
+                                    },
+                                    "addLanguage": {
+                                      "_text": "Añadir un idioma"
+                                    },
+                                    "noTranslations": {
+                                      "_text": "Aún sin traducir"
                                     }
                                   }
                                 }
@@ -10646,7 +10674,6 @@
           "remove": "#prW_remove._text",
           "openLogic": "#prW_openLogic._text",
           "inDefault": "#prW_inDefault._text",
-          "translations": "#prW_translations._text",
           "translationOf": "#prW_translationOf._text",
           "expressionBraces": "#prW_expressionBraces._text",
           "expressionBrackets": "#prW_expressionBrackets._text",
@@ -10656,7 +10683,10 @@
           "expressionReads": "#prW_expressionReads._text",
           "ruleRemove": "#prW_ruleRemove._text",
           "keep": "#prW_keep._text",
-          "notSet": "#prW_notSet._text"
+          "notSet": "#prW_notSet._text",
+          "showTranslations": "#prW_showTranslations._text",
+          "addLanguage": "#prW_addLanguage._text",
+          "noTranslations": "#prW_noTranslations._text"
         },
         "run": "$.components.propertyInspector.functions.propertiesSection",
         "outputs": {
