@@ -1847,10 +1847,10 @@ export const EDITOR_TEXTS = {
         "es": "Se llama {name}"
     },
     "inspector.namedBy": {
-        "en": "used in {count} places",
-        "de": "an {count} Stellen verwendet",
-        "fr": "utilisé à {count} endroits",
-        "es": "usado en {count} lugares"
+        "en": { "one": "used in {count} place", "other": "used in {count} places" },
+        "de": { "one": "an {count} Stelle verwendet", "other": "an {count} Stellen verwendet" },
+        "fr": { "one": "utilisé à {count} endroit", "many": "utilisé à {count} endroits", "other": "utilisé à {count} endroits" },
+        "es": { "one": "usado en {count} lugar", "many": "usado en {count} lugares", "other": "usado en {count} lugares" }
     },
     "inspector.rename": {
         "en": "Rename",

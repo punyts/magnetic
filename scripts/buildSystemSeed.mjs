@@ -47,12 +47,15 @@ export const SYSTEM_PAGES = () => [homeApp(), signInApp(), linkApp(), adminApp()
 export const EDITOR_OWN = EDITOR.own;
 
 /** Each English text by its words, in a table of texts */
-const keysOf = (texts) => new Map(Object.entries(texts).map(([key, text]) => [text.en, key]));
+// A text is found by its English: a string, or plural forms ({ one, other }) by their JSON
+const textId = (english) => (typeof english === 'string' ? english : JSON.stringify(english));
+const keysOf = (texts) => new Map(Object.entries(texts).map(([key, text]) => [textId(text.en), key]));
+const isForms = (value) => typeof value === 'object' && value !== null && !Array.isArray(value) && typeof value.other === 'string' && Object.values(value).every((form) => typeof form === 'string');
 const KEYS_OF = new Map([[TEXTS, keysOf(TEXTS)], [EDITOR_TEXTS, keysOf(EDITOR_TEXTS)]]);
 
 /**
  * The translations of a tree in one language: every content value (`_…`) whose English is one of the texts (the
- * seeded pages' own, or the boards' and the editor's, `EDITOR_TEXTS`)
+ * seeded pages' own, or the boards' and the editor's, `EDITOR_TEXTS`); a text of plural forms is translated form by form
  */
 export function localeOperations(tree, language, at = 'root', texts = TEXTS) {
     const KEY_OF = KEYS_OF.get(texts) ?? keysOf(texts);
@@ -67,6 +70,9 @@ export function localeOperations(tree, language, at = 'root', texts = TEXTS) {
                 const translated = textKey === undefined ? inner : texts[textKey][language];
                 // A text the same in a language (Magnetic) is written too, so the locale is whole
                 if (translated !== undefined) operations.push({ op: 'set', path: here, value: translated });
+            } else if (key.startsWith('_') && isForms(inner) && KEY_OF.has(textId(inner))) {
+                const translated = texts[KEY_OF.get(textId(inner))][language];
+                if (isForms(translated)) for (const [form, text] of Object.entries(translated)) operations.push({ op: 'set', path: `${here}.${form}`, value: text });
             } else if (!key.startsWith('<-') && key !== 'on') {
                 visit(inner, here);
             }

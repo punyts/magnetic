@@ -3488,7 +3488,10 @@
                               "used": {
                                 "component": "text",
                                 "muted": true,
-                                "_text": "used in {count} places",
+                                "_text": {
+                                  "one": "used in {count} place",
+                                  "other": "used in {count} places"
+                                },
                                 "hidden": true,
                                 "<-values": "#nameNamed.values",
                                 "@id": "nameUsed"
@@ -6510,7 +6513,10 @@
                                   }
                                 },
                                 "used": {
-                                  "_text": "an {count} Stellen verwendet"
+                                  "_text": {
+                                    "one": "an {count} Stelle verwendet",
+                                    "other": "an {count} Stellen verwendet"
+                                  }
                                 },
                                 "fixed": {
                                   "_text": "Eine Regel nennt dieses Teil"
@@ -8076,7 +8082,11 @@
                                   }
                                 },
                                 "used": {
-                                  "_text": "utilisé à {count} endroits"
+                                  "_text": {
+                                    "one": "utilisé à {count} endroit",
+                                    "many": "utilisé à {count} endroits",
+                                    "other": "utilisé à {count} endroits"
+                                  }
                                 },
                                 "fixed": {
                                   "_text": "Une règle nomme cet élément"
@@ -9642,7 +9652,11 @@
                                   }
                                 },
                                 "used": {
-                                  "_text": "usado en {count} lugares"
+                                  "_text": {
+                                    "one": "usado en {count} lugar",
+                                    "many": "usado en {count} lugares",
+                                    "other": "usado en {count} lugares"
+                                  }
                                 },
                                 "fixed": {
                                   "_text": "Una regla nombra esta parte"
