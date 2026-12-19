@@ -17,6 +17,14 @@
         "logic": false,
         "boxes": false
       }
+    },
+    "sidePanel": {
+      "type": "string",
+      "default": ""
+    },
+    "sidePanelAsk": {
+      "type": "string",
+      "default": ""
     }
   }
 }

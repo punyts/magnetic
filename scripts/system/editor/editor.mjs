@@ -97,9 +97,6 @@ export const EDITOR_HEARING = {
     'layerLogic.press': { name: 'layerLogic' },
     'layerBoxes.press': { name: 'layerBoxes' },
     'library.press': { name: 'library' },
-    'screensPanel.press': { name: 'screensPanel' },
-    'connectionsPanel.press': { name: 'connectionsPanel' },
-    'sharedPanel.press': { name: 'sharedPanel' },
     'toolUseTop.press': { name: 'tool', send: 'use' },
     'toolMoveTop.press': { name: 'tool', send: 'move' },
     'toolSelectTop.press': { name: 'tool', send: 'select' },
@@ -108,9 +105,6 @@ export const EDITOR_HEARING = {
     'layerLogicTop.press': { name: 'layerLogic' },
     'layerBoxesTop.press': { name: 'layerBoxes' },
     'libraryTop.press': { name: 'library' },
-    'screensPanelTop.press': { name: 'screensPanel' },
-    'connectionsPanelTop.press': { name: 'connectionsPanel' },
-    'sharedPanelTop.press': { name: 'sharedPanel' },
     'idea1.press': { name: 'idea1' },
     'idea2.press': { name: 'idea2' },
     'idea3.press': { name: 'idea3' },
@@ -127,14 +121,11 @@ export const EDITOR_HEARING = {
     'chatClose.press': { name: 'chatClose' },
     'hintClose.press': { name: 'hintClose' },
     'previewBack.press': { name: 'previewBack' },
-    'connectionsClose.press': { name: 'connectionsClose' },
     'connectionsManage.press': { name: 'connectionsManage' },
-    'sharedClose.press': { name: 'sharedClose' },
     'sharedManage.press': { name: 'sharedManage' },
     // The Blocks modal's own close (its button, Escape, the backdrop): the page keeps its flag in step
     'libraryPane.close': { name: 'libraryClose' },
     'blockLayer.change': { name: 'blockLayer' },
-    'screensClose.press': { name: 'screensClose' },
     'screenNew.change': { name: 'screenNew' },
     'screenRenameText.change': { name: 'screenRenameText' },
     'screenAdd.press': { name: 'screenAdd' },
@@ -165,7 +156,7 @@ const HIDDEN_AT_FIRST = [
  * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
-export const EDITOR_PANES = Object.fromEntries(['chat', 'inspector', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'screens', 'connections', 'shared', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+export const EDITOR_PANES = Object.fromEntries(['chat', 'inspector', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 /** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
 const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
@@ -263,7 +254,9 @@ const RECORDS = {
         { op: 'set', field: 'toolTone', type: 'object', default: { use: 'accent', move: 'neutral', select: 'neutral' } },
         { op: 'set', field: 'layerLook', type: 'object', default: { layout: 'ghost', data: 'ghost', logic: 'ghost', boxes: 'ghost' } },
         { op: 'set', field: 'layerTone', type: 'object', default: { layout: 'neutral', data: 'neutral', logic: 'neutral', boxes: 'neutral' } },
-        ...['library', 'screens', 'connections', 'shared'].flatMap((panel) => [
+        { op: 'set', field: 'sidePanel', type: 'string', default: '' },
+        { op: 'set', field: 'sidePanelAsk', type: 'string', default: '' },
+        ...['library'].flatMap((panel) => [
             { op: 'set', field: `${panel}Look`, type: 'string', default: 'ghost' },
             { op: 'set', field: `${panel}Tone`, type: 'string', default: 'neutral' }
         ])
@@ -327,8 +320,7 @@ const RECORDS = {
         { op: 'set', field: 'themesShownOptions', type: 'object', default: {} },
         // the mode the screens show, the edited app's own and apart from the editor's: system follows the editor's setting
         { op: 'set', field: 'themesShownMode', type: 'string', default: 'system' },
-        { op: 'set', field: 'themesWrite', type: 'object', default: { error: { reason: '' } } },
-        { op: 'set', field: 'themesOpen', type: 'boolean', default: false }
+        { op: 'set', field: 'themesWrite', type: 'object', default: { error: { reason: '' } } }
     ]
 };
 /** The model of a namespace of the editor's data */
@@ -573,7 +565,30 @@ function frameDimensions(t, id, extra) {
         ...extra
     };
 }
-/** The corner at the top left: Magnetic's logo (back to the apps), the app's name, the frame size, its turn and Open, on one line; below 760px only the logo, the name and Open */
+/**
+ * The rail's Screen button and its popover beside the rail: the frame's device, its size among the device's common sizes,
+ * and the turn between landscape and portrait (its width and height swap). Below 760px the device and size are on the top rail
+ */
+function screenSize(t) {
+    return {
+        component: 'popover',
+        anchor: 'end',
+        width: 'sm',
+        _label: t['shell.frameSize'],
+        trigger: { component: 'button', size: 'sm', icon: 'devices', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['shell.frameSize'], '@id': 'screenSize' },
+        body: {
+            component: 'panel',
+            padding: 'none',
+            layout: { type: 'column', gap: 'sm', align: 'stretch' },
+            children: {
+                size: frameSize(t, 'size', { width: 'fill', titlePosition: 'top' }),
+                frame: frameDimensions(t, 'frame', { width: 'fill', titlePosition: 'top' }),
+                turn: button(t['shell.turnShort'], 'turn', { icon: 'rotate-rectangle', variant: 'soft', tone: 'neutral' })
+            }
+        }
+    };
+}
+/** The corner at the top left: Magnetic's logo (back to the apps), the app's name, its workspace and Open, on one line; below 760px only the logo, the name and Open */
 function nameCorner(t) {
     // Up to half the window, or all but the share corner when that is more; below 760px all but the share corner (its
     // bug, appearance, mounts and Share buttons, about 176px, and the gaps)
@@ -582,12 +597,8 @@ function nameCorner(t) {
             home: { component: 'image', src: LOGO, _alt: t['shell.allApps'], interactive: true, backdrop: false, ratio: '1:1', fit: 'contain', placement: { height: '28px' }, '@id': 'home' },
             name: bound(e('appName'), { textRole: 'heading', truncate: 1, placement: { grow: 1 } }),
             // The workspace the app is in: the person's own, or an org's. Below 760px the corner has room only for the logo, the
-            // name and Open, all on one line: the workspace and the frame size are on the top rail
+            // name and Open, all on one line: the workspace is on the top rail
             workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1, 'own:hidden': e('isNarrow') }),
-            size: frameSize(t, 'size', { 'own:hidden': e('isNarrow') }),
-            frame: frameDimensions(t, 'frame', { 'own:hidden': e('isNarrow') }),
-            // Turns the frame between landscape and portrait: its width and height swap. Below 760px the corner has no room
-            turn: icon(t['shell.turn'], 'turn', 'rotate-rectangle', { 'own:hidden': e('isNarrow') }),
             // Soft, so its box shows: every part of the bar is then a box with the same space either side
             open: button(t['shell.open'], 'open', { tone: 'accent', variant: 'soft' })
         }, { layout: { ...CORNER_ROW.layout, wrap: false } })
@@ -682,11 +693,11 @@ function rail(t, narrow = false) {
                 select: tool('select', 'shell.selectKey', 'select'),
                 // Solid while the library shows, as a tool is while it is on
                 library: { component: 'button', size: 'sm', icon: 'components', iconPosition: 'only', _title: t['library.open'], 'own:variant': e('libraryLook'), 'own:tone': e('libraryTone'), '@id': 'library' + top },
-                screens: { component: 'button', size: 'sm', icon: 'screens', iconPosition: 'only', _title: t['screens.open'], 'own:variant': e('screensLook'), 'own:tone': e('screensTone'), '@id': 'screensPanel' + top },
-                connections: { component: 'button', size: 'sm', icon: 'connections', iconPosition: 'only', _title: t['connectionsPanel.open'], 'own:variant': e('connectionsLook'), 'own:tone': e('connectionsTone'), '@id': 'connectionsPanel' + top },
-                shared: { component: 'button', size: 'sm', icon: 'shared-data', iconPosition: 'only', _title: t['sharedPanel.open'], 'own:variant': e('sharedLook'), 'own:tone': e('sharedTone'), '@id': 'sharedPanel' + top },
-                // The page's own logic opens and closes the Themes panel (THEMES_LOGIC)
-                themes: { component: 'button', size: 'sm', icon: 'palette', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['themesPanel.open'], '@id': 'themesRail' + top, on: { press: [{ command: 'set', target: e('themesOpen'), value: `{{ !${e('themesOpen')} }}` }] } }
+                // the side panels' buttons ask the page's logic for their panel (SIDE_LOGIC): pressed again, it closes
+                screens: { component: 'button', size: 'sm', icon: 'screens', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['screens.open'], '@id': 'screensPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'screens' }] } },
+                connections: { component: 'button', size: 'sm', icon: 'connections', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['connectionsPanel.open'], '@id': 'connectionsPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'connections' }] } },
+                shared: { component: 'button', size: 'sm', icon: 'shared-data', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['sharedPanel.open'], '@id': 'sharedPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'shared' }] } },
+                themes: { component: 'button', size: 'sm', icon: 'palette', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['themesPanel.open'], '@id': 'themesRail' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'themes' }] } }
             }
         },
         line: { component: 'divider', orientation: narrow ? 'vertical' : 'horizontal', ...screensOnly },
@@ -698,6 +709,8 @@ function rail(t, narrow = false) {
             layout: { type: line, gap: 'sm', align: 'stretch' },
             children: { layerLayout: layer('layout', 'layerLayout'), layerData: layer('data', 'layerData'), layerLogic: layer('logic', 'layerLogic'), layerBoxes: layer('boxes', 'layerBoxes') }
         },
+        // The screen's device, its size among the device's common sizes and its turn, in a popover beside the rail
+        ...(!narrow && { screenLine: { component: 'divider', orientation: 'horizontal' }, screen: screenSize(t) }),
         // Below 760px the name corner has no room for the workspace and the frame size
         ...(narrow && { workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1 }), size: frameSize(t, 'sizeTop', screensOnly), frame: frameDimensions(t, 'frameTop', screensOnly) })
         // The divider and the Layers label get the room the buttons' own padding gives their icons, not the tools' tight gap
@@ -1212,7 +1225,7 @@ function connectionsPanel(t) {
     return float(LIBRARY, {
         head: row({
             title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['connectionsPanel.title'] },
-            close: icon(t['connectionsPanel.close'], 'connectionsClose', 'x')
+            close: icon(t['connectionsPanel.close'], 'connectionsClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
         }),
         hint: caption(t['connectionsPanel.hint']),
         status: bound(e('connectionsStatus'), { textRole: 'caption', muted: true, 'own:hidden': e('noConnectionsStatus') }),
@@ -1235,7 +1248,7 @@ function sharedPanel(t) {
     return float(LIBRARY, {
         head: row({
             title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['sharedPanel.title'] },
-            close: icon(t['sharedPanel.close'], 'sharedClose', 'x')
+            close: icon(t['sharedPanel.close'], 'sharedClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
         }),
         hint: caption(t['sharedPanel.hint']),
         status: bound(e('sharedStatus'), { textRole: 'caption', muted: true, 'own:hidden': e('noSharedStatus') }),
@@ -1256,11 +1269,10 @@ function sharedPanel(t) {
  * app as the view's own (nothing is written). Its reads and writes are the page's logic (THEMES_LOGIC)
  */
 function themesPanel(t) {
-    const close = { command: 'set', target: e('themesOpen'), value: false };
     return float(LIBRARY, {
         head: row({
             title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['themesPanel.title'] },
-            close: icon(t['themesPanel.close'], 'themesClose', 'x', { on: { press: [close] } })
+            close: icon(t['themesPanel.close'], 'themesClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
         }),
         shown: { component: 'selectField', size: 'sm', _label: t['themesPanel.shown'], '<-options': e('themesShownOptions'), '<-value': e('themesShown') },
         mode: { component: 'segmented', size: 'sm', _label: t['themesPanel.mode'], options: { system: { _label: t['themesPanel.modeSystem'] }, light: { _label: t['themesPanel.modeLight'] }, dark: { _label: t['themesPanel.modeDark'] } }, '<-value': e('themesShownMode') },
@@ -1322,7 +1334,7 @@ function screensPanel(t) {
     return float(LIBRARY, {
         head: row({
             title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['screens.title'] },
-            close: icon(t['screens.close'], 'screensClose', 'x')
+            close: icon(t['screens.close'], 'screensClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
         }),
         hint: caption(t['screens.pick']),
         columns: {
@@ -1771,16 +1783,33 @@ const THEMES_LOGIC = {
     // The choice shows the theme the screens show: the one chosen while the app includes it, else the default
     'rules.themesShown': { when: { path: e('themesShownKey') }, do: [{ command: 'set', target: e('themesShown'), value: `{{ ${e('themesShownKey')} }}` }], runs: 'browser' },
     // Any write of the app (this panel's, the agent's, another view's) reads the themes again
-    'rules.themesRevised': { when: { path: '$.data.writes.heldRevision' }, do: [{ command: 'set', target: e('themesStale'), value: '{{ nowMs() }}' }], runs: 'browser' },
-    'rules.themesOpen': {
-        when: { path: e('themesOpen') },
+    'rules.themesRevised': { when: { path: '$.data.writes.heldRevision' }, do: [{ command: 'set', target: e('themesStale'), value: '{{ nowMs() }}' }], runs: 'browser' }
+};
+/** The side panels beside the rail, by sidePanel's value: each panel's pane and its buttons on the rail and the top rail */
+const SIDE_PANELS = { screens: ['screensPane', 'screensPanel'], connections: ['connectionsPane', 'connectionsPanel'], shared: ['sharedPane', 'sharedPanel'], themes: ['themesPane', 'themesRail'] };
+/**
+ * One side panel at a time (docs/design/editor-all-stateui.md): a button asks for its panel through sidePanelAsk, which
+ * opens it, or closes it when it is the open one, and lets go of the ask; a close sets sidePanel empty. sidePanel shows
+ * its pane, hides the others and marks its buttons; the page script follows it for the address and the lists it fetches
+ */
+const SIDE_LOGIC = {
+    'rules.sidePanelAsk': {
+        when: { path: e('sidePanelAsk') },
         do: [
-            { command: 'set', target: '#themesPane.hidden', value: `{{ !${e('themesOpen')} }}` },
-            ...['themesRail', 'themesRailTop'].flatMap((id) => [
-                { command: 'set', target: `#${id}.variant`, value: `{{ ${e('themesOpen')} ? 'soft' : 'ghost' }}` },
-                { command: 'set', target: `#${id}.tone`, value: `{{ ${e('themesOpen')} ? 'accent' : 'neutral' }}` }
-            ])
+            { command: 'set', target: e('sidePanel'), value: `{{ ${e('sidePanelAsk')} == '' ? ${e('sidePanel')} : ${e('sidePanel')} == ${e('sidePanelAsk')} ? '' : ${e('sidePanelAsk')} }}` },
+            { command: 'set', target: e('sidePanelAsk'), value: '' }
         ],
+        runs: 'browser'
+    },
+    'rules.sidePanel': {
+        when: { path: e('sidePanel') },
+        do: Object.entries(SIDE_PANELS).flatMap(([name, [pane, button]]) => [
+            { command: 'set', target: `#${pane}.hidden`, value: `{{ ${e('sidePanel')} != '${name}' }}` },
+            ...[button, button + 'Top'].flatMap((id) => [
+                { command: 'set', target: `#${id}.variant`, value: `{{ ${e('sidePanel')} == '${name}' ? 'soft' : 'ghost' }}` },
+                { command: 'set', target: `#${id}.tone`, value: `{{ ${e('sidePanel')} == '${name}' ? 'accent' : 'neutral' }}` }
+            ])
+        ]),
         runs: 'browser'
     }
 };
@@ -1893,7 +1922,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...THEMES_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

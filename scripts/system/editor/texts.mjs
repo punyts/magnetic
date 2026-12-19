@@ -1216,6 +1216,12 @@ export const EDITOR_TEXTS = {
         "fr": "Tourner le cadre : paysage ou portrait",
         "es": "Girar el marco: horizontal o vertical"
     },
+    "shell.turnShort": {
+        "en": "Landscape or portrait",
+        "de": "Quer- oder Hochformat",
+        "fr": "Paysage ou portrait",
+        "es": "Horizontal o vertical"
+    },
     "shell.useKey": {
         "en": "Use the app (V)",
         "de": "Die App benutzen (V)",

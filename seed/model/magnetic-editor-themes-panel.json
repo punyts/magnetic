@@ -56,10 +56,6 @@
           "reason": ""
         }
       }
-    },
-    "themesOpen": {
-      "type": "boolean",
-      "default": false
     }
   }
 }

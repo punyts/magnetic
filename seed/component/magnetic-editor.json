@@ -329,52 +329,6 @@
                         "hidden": false,
                         "@id": "workspacePart"
                       },
-                      "size": {
-                        "component": "selectField",
-                        "size": "sm",
-                        "variant": "soft",
-                        "width": "auto",
-                        "titlePosition": "hidden",
-                        "_label": "Device",
-                        "options": {
-                          "desktop": {
-                            "_label": "Desktop"
-                          },
-                          "tablet": {
-                            "_label": "Tablet"
-                          },
-                          "phone": {
-                            "_label": "Phone"
-                          }
-                        },
-                        "<-value": "$.data.canvas.size",
-                        "@id": "size",
-                        "hidden": false
-                      },
-                      "frame": {
-                        "component": "selectField",
-                        "size": "sm",
-                        "variant": "soft",
-                        "width": "auto",
-                        "titlePosition": "hidden",
-                        "_label": "Screen size",
-                        "<-options": "$.data.canvas.frames",
-                        "<-value": "$.data.canvas.frame",
-                        "@id": "frame",
-                        "hidden": false
-                      },
-                      "turn": {
-                        "component": "button",
-                        "size": "sm",
-                        "variant": "ghost",
-                        "_title": "Turn the frame: landscape or portrait",
-                        "@id": "turn",
-                        "icon": "rotate-rectangle",
-                        "iconPosition": "only",
-                        "corners": "pill",
-                        "tone": "neutral",
-                        "hidden": false
-                      },
                       "open": {
                         "component": "button",
                         "size": "sm",
@@ -549,30 +503,57 @@
                         "size": "sm",
                         "icon": "screens",
                         "iconPosition": "only",
-                        "_title": "Screens (P)",
                         "variant": "ghost",
                         "tone": "neutral",
-                        "@id": "screensPanel"
+                        "_title": "Screens (P)",
+                        "@id": "screensPanel",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "screens"
+                            }
+                          ]
+                        }
                       },
                       "connections": {
                         "component": "button",
                         "size": "sm",
                         "icon": "connections",
                         "iconPosition": "only",
-                        "_title": "Connections (C)",
                         "variant": "ghost",
                         "tone": "neutral",
-                        "@id": "connectionsPanel"
+                        "_title": "Connections (C)",
+                        "@id": "connectionsPanel",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "connections"
+                            }
+                          ]
+                        }
                       },
                       "shared": {
                         "component": "button",
                         "size": "sm",
                         "icon": "shared-data",
                         "iconPosition": "only",
-                        "_title": "Shared data (D)",
                         "variant": "ghost",
                         "tone": "neutral",
-                        "@id": "sharedPanel"
+                        "_title": "Shared data (D)",
+                        "@id": "sharedPanel",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "shared"
+                            }
+                          ]
+                        }
                       },
                       "themes": {
                         "component": "button",
@@ -587,8 +568,8 @@
                           "press": [
                             {
                               "command": "set",
-                              "target": "$.data.themesPanel.themesOpen",
-                              "value": "{{ !$.data.themesPanel.themesOpen }}"
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "themes"
                             }
                           ]
                         }
@@ -651,6 +632,78 @@
                         "variant": "ghost",
                         "tone": "neutral",
                         "@id": "layerBoxes"
+                      }
+                    }
+                  },
+                  "screenLine": {
+                    "component": "divider",
+                    "orientation": "horizontal"
+                  },
+                  "screen": {
+                    "component": "popover",
+                    "anchor": "end",
+                    "width": "sm",
+                    "_label": "Device",
+                    "trigger": {
+                      "component": "button",
+                      "size": "sm",
+                      "icon": "devices",
+                      "iconPosition": "only",
+                      "variant": "ghost",
+                      "tone": "neutral",
+                      "_title": "Device",
+                      "@id": "screenSize"
+                    },
+                    "body": {
+                      "component": "panel",
+                      "padding": "none",
+                      "layout": {
+                        "type": "column",
+                        "gap": "sm",
+                        "align": "stretch"
+                      },
+                      "children": {
+                        "size": {
+                          "component": "selectField",
+                          "size": "sm",
+                          "variant": "soft",
+                          "width": "fill",
+                          "titlePosition": "top",
+                          "_label": "Device",
+                          "options": {
+                            "desktop": {
+                              "_label": "Desktop"
+                            },
+                            "tablet": {
+                              "_label": "Tablet"
+                            },
+                            "phone": {
+                              "_label": "Phone"
+                            }
+                          },
+                          "<-value": "$.data.canvas.size",
+                          "@id": "size"
+                        },
+                        "frame": {
+                          "component": "selectField",
+                          "size": "sm",
+                          "variant": "soft",
+                          "width": "fill",
+                          "titlePosition": "top",
+                          "_label": "Screen size",
+                          "<-options": "$.data.canvas.frames",
+                          "<-value": "$.data.canvas.frame",
+                          "@id": "frame"
+                        },
+                        "turn": {
+                          "component": "button",
+                          "size": "sm",
+                          "variant": "soft",
+                          "_title": "Landscape or portrait",
+                          "@id": "turn",
+                          "icon": "rotate-rectangle",
+                          "tone": "neutral"
+                        }
                       }
                     }
                   }
@@ -758,30 +811,57 @@
                         "size": "sm",
                         "icon": "screens",
                         "iconPosition": "only",
-                        "_title": "Screens (P)",
                         "variant": "ghost",
                         "tone": "neutral",
-                        "@id": "screensPanelTop"
+                        "_title": "Screens (P)",
+                        "@id": "screensPanelTop",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "screens"
+                            }
+                          ]
+                        }
                       },
                       "connections": {
                         "component": "button",
                         "size": "sm",
                         "icon": "connections",
                         "iconPosition": "only",
-                        "_title": "Connections (C)",
                         "variant": "ghost",
                         "tone": "neutral",
-                        "@id": "connectionsPanelTop"
+                        "_title": "Connections (C)",
+                        "@id": "connectionsPanelTop",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "connections"
+                            }
+                          ]
+                        }
                       },
                       "shared": {
                         "component": "button",
                         "size": "sm",
                         "icon": "shared-data",
                         "iconPosition": "only",
-                        "_title": "Shared data (D)",
                         "variant": "ghost",
                         "tone": "neutral",
-                        "@id": "sharedPanelTop"
+                        "_title": "Shared data (D)",
+                        "@id": "sharedPanelTop",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "shared"
+                            }
+                          ]
+                        }
                       },
                       "themes": {
                         "component": "button",
@@ -796,8 +876,8 @@
                           "press": [
                             {
                               "command": "set",
-                              "target": "$.data.themesPanel.themesOpen",
-                              "value": "{{ !$.data.themesPanel.themesOpen }}"
+                              "target": "$.data.rail.sidePanelAsk",
+                              "value": "themes"
                             }
                           ]
                         }
@@ -1739,7 +1819,16 @@
                         "icon": "x",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanel",
+                              "value": ""
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -1960,7 +2049,16 @@
                         "icon": "x",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanel",
+                              "value": ""
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -2049,7 +2147,16 @@
                         "icon": "x",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.sidePanel",
+                              "value": ""
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -2143,8 +2250,8 @@
                           "press": [
                             {
                               "command": "set",
-                              "target": "$.data.themesPanel.themesOpen",
-                              "value": false
+                              "target": "$.data.rail.sidePanel",
+                              "value": ""
                             }
                           ]
                         }
@@ -5554,26 +5661,6 @@
                         "home": {
                           "_alt": "Alle deine Apps"
                         },
-                        "size": {
-                          "_label": "Gerät",
-                          "options": {
-                            "desktop": {
-                              "_label": "Desktop"
-                            },
-                            "tablet": {
-                              "_label": "Tablet"
-                            },
-                            "phone": {
-                              "_label": "Telefon"
-                            }
-                          }
-                        },
-                        "frame": {
-                          "_label": "Bildschirmgröße"
-                        },
-                        "turn": {
-                          "_title": "Rahmen drehen: Quer- oder Hochformat"
-                        },
                         "open": {
                           "_title": "Öffnen"
                         }
@@ -5667,6 +5754,36 @@
                         },
                         "layerBoxes": {
                           "_title": "Boxen"
+                        }
+                      }
+                    },
+                    "screen": {
+                      "_label": "Gerät",
+                      "trigger": {
+                        "_title": "Gerät"
+                      },
+                      "body": {
+                        "children": {
+                          "size": {
+                            "_label": "Gerät",
+                            "options": {
+                              "desktop": {
+                                "_label": "Desktop"
+                              },
+                              "tablet": {
+                                "_label": "Tablet"
+                              },
+                              "phone": {
+                                "_label": "Telefon"
+                              }
+                            }
+                          },
+                          "frame": {
+                            "_label": "Bildschirmgröße"
+                          },
+                          "turn": {
+                            "_title": "Quer- oder Hochformat"
+                          }
                         }
                       }
                     }
@@ -7119,26 +7236,6 @@
                         "home": {
                           "_alt": "Toutes vos applications"
                         },
-                        "size": {
-                          "_label": "Appareil",
-                          "options": {
-                            "desktop": {
-                              "_label": "Ordinateur"
-                            },
-                            "tablet": {
-                              "_label": "Tablette"
-                            },
-                            "phone": {
-                              "_label": "Téléphone"
-                            }
-                          }
-                        },
-                        "frame": {
-                          "_label": "Taille d’écran"
-                        },
-                        "turn": {
-                          "_title": "Tourner le cadre : paysage ou portrait"
-                        },
                         "open": {
                           "_title": "Ouvrir"
                         }
@@ -7232,6 +7329,36 @@
                         },
                         "layerBoxes": {
                           "_title": "Boîtes"
+                        }
+                      }
+                    },
+                    "screen": {
+                      "_label": "Appareil",
+                      "trigger": {
+                        "_title": "Appareil"
+                      },
+                      "body": {
+                        "children": {
+                          "size": {
+                            "_label": "Appareil",
+                            "options": {
+                              "desktop": {
+                                "_label": "Ordinateur"
+                              },
+                              "tablet": {
+                                "_label": "Tablette"
+                              },
+                              "phone": {
+                                "_label": "Téléphone"
+                              }
+                            }
+                          },
+                          "frame": {
+                            "_label": "Taille d’écran"
+                          },
+                          "turn": {
+                            "_title": "Paysage ou portrait"
+                          }
                         }
                       }
                     }
@@ -8684,26 +8811,6 @@
                         "home": {
                           "_alt": "Todas tus aplicaciones"
                         },
-                        "size": {
-                          "_label": "Dispositivo",
-                          "options": {
-                            "desktop": {
-                              "_label": "Escritorio"
-                            },
-                            "tablet": {
-                              "_label": "Tableta"
-                            },
-                            "phone": {
-                              "_label": "Teléfono"
-                            }
-                          }
-                        },
-                        "frame": {
-                          "_label": "Tamaño de pantalla"
-                        },
-                        "turn": {
-                          "_title": "Girar el marco: horizontal o vertical"
-                        },
                         "open": {
                           "_title": "Abrir"
                         }
@@ -8797,6 +8904,36 @@
                         },
                         "layerBoxes": {
                           "_title": "Cajas"
+                        }
+                      }
+                    },
+                    "screen": {
+                      "_label": "Dispositivo",
+                      "trigger": {
+                        "_title": "Dispositivo"
+                      },
+                      "body": {
+                        "children": {
+                          "size": {
+                            "_label": "Dispositivo",
+                            "options": {
+                              "desktop": {
+                                "_label": "Escritorio"
+                              },
+                              "tablet": {
+                                "_label": "Tableta"
+                              },
+                              "phone": {
+                                "_label": "Teléfono"
+                              }
+                            }
+                          },
+                          "frame": {
+                            "_label": "Tamaño de pantalla"
+                          },
+                          "turn": {
+                            "_title": "Horizontal o vertical"
+                          }
                         }
                       }
                     }
@@ -10679,35 +10816,128 @@
         ],
         "runs": "browser"
       },
-      "themesOpen": {
+      "sidePanelAsk": {
         "when": {
-          "path": "$.data.themesPanel.themesOpen"
+          "path": "$.data.rail.sidePanelAsk"
         },
         "do": [
           {
             "command": "set",
+            "target": "$.data.rail.sidePanel",
+            "value": "{{ $.data.rail.sidePanelAsk == '' ? $.data.rail.sidePanel : $.data.rail.sidePanel == $.data.rail.sidePanelAsk ? '' : $.data.rail.sidePanelAsk }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanelAsk",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sidePanel": {
+        "when": {
+          "path": "$.data.rail.sidePanel"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#screensPane.hidden",
+            "value": "{{ $.data.rail.sidePanel != 'screens' }}"
+          },
+          {
+            "command": "set",
+            "target": "#screensPanel.variant",
+            "value": "{{ $.data.rail.sidePanel == 'screens' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#screensPanel.tone",
+            "value": "{{ $.data.rail.sidePanel == 'screens' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#screensPanelTop.variant",
+            "value": "{{ $.data.rail.sidePanel == 'screens' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#screensPanelTop.tone",
+            "value": "{{ $.data.rail.sidePanel == 'screens' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#connectionsPane.hidden",
+            "value": "{{ $.data.rail.sidePanel != 'connections' }}"
+          },
+          {
+            "command": "set",
+            "target": "#connectionsPanel.variant",
+            "value": "{{ $.data.rail.sidePanel == 'connections' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#connectionsPanel.tone",
+            "value": "{{ $.data.rail.sidePanel == 'connections' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#connectionsPanelTop.variant",
+            "value": "{{ $.data.rail.sidePanel == 'connections' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#connectionsPanelTop.tone",
+            "value": "{{ $.data.rail.sidePanel == 'connections' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#sharedPane.hidden",
+            "value": "{{ $.data.rail.sidePanel != 'shared' }}"
+          },
+          {
+            "command": "set",
+            "target": "#sharedPanel.variant",
+            "value": "{{ $.data.rail.sidePanel == 'shared' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#sharedPanel.tone",
+            "value": "{{ $.data.rail.sidePanel == 'shared' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#sharedPanelTop.variant",
+            "value": "{{ $.data.rail.sidePanel == 'shared' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#sharedPanelTop.tone",
+            "value": "{{ $.data.rail.sidePanel == 'shared' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
             "target": "#themesPane.hidden",
-            "value": "{{ !$.data.themesPanel.themesOpen }}"
+            "value": "{{ $.data.rail.sidePanel != 'themes' }}"
           },
           {
             "command": "set",
             "target": "#themesRail.variant",
-            "value": "{{ $.data.themesPanel.themesOpen ? 'soft' : 'ghost' }}"
+            "value": "{{ $.data.rail.sidePanel == 'themes' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#themesRail.tone",
-            "value": "{{ $.data.themesPanel.themesOpen ? 'accent' : 'neutral' }}"
+            "value": "{{ $.data.rail.sidePanel == 'themes' ? 'accent' : 'neutral' }}"
           },
           {
             "command": "set",
             "target": "#themesRailTop.variant",
-            "value": "{{ $.data.themesPanel.themesOpen ? 'soft' : 'ghost' }}"
+            "value": "{{ $.data.rail.sidePanel == 'themes' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#themesRailTop.tone",
-            "value": "{{ $.data.themesPanel.themesOpen ? 'accent' : 'neutral' }}"
+            "value": "{{ $.data.rail.sidePanel == 'themes' ? 'accent' : 'neutral' }}"
           }
         ],
         "runs": "browser"
