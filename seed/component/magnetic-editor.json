@@ -2158,6 +2158,23 @@
                     "<-options": "$.data.themesPanel.themesShownOptions",
                     "<-value": "$.data.themesPanel.themesShown"
                   },
+                  "mode": {
+                    "component": "segmented",
+                    "size": "sm",
+                    "_label": "Screens mode",
+                    "options": {
+                      "system": {
+                        "_label": "As the editor"
+                      },
+                      "light": {
+                        "_label": "Light"
+                      },
+                      "dark": {
+                        "_label": "Dark"
+                      }
+                    },
+                    "<-value": "$.data.themesPanel.themesShownMode"
+                  },
                   "hint": {
                     "component": "text",
                     "textRole": "caption",
@@ -6064,6 +6081,20 @@
                     "shown": {
                       "_label": "Screens zeigen"
                     },
+                    "mode": {
+                      "_label": "Screens-Modus",
+                      "options": {
+                        "system": {
+                          "_label": "Wie der Editor"
+                        },
+                        "light": {
+                          "_label": "Hell"
+                        },
+                        "dark": {
+                          "_label": "Dunkel"
+                        }
+                      }
+                    },
                     "hint": {
                       "_text": "Die Themes des Bereichs. Ein Haken nimmt eines in diese App auf; der Stern macht es zum Standard, den man zuerst sieht."
                     },
@@ -7615,6 +7646,20 @@
                     "shown": {
                       "_label": "Les écrans montrent"
                     },
+                    "mode": {
+                      "_label": "Mode des écrans",
+                      "options": {
+                        "system": {
+                          "_label": "Comme l’éditeur"
+                        },
+                        "light": {
+                          "_label": "Clair"
+                        },
+                        "dark": {
+                          "_label": "Sombre"
+                        }
+                      }
+                    },
                     "hint": {
                       "_text": "Les thèmes de l’espace. Une coche en inclut un dans cette app ; l’étoile en fait le thème par défaut, vu en premier."
                     },
@@ -9165,6 +9210,20 @@
                     },
                     "shown": {
                       "_label": "Las pantallas muestran"
+                    },
+                    "mode": {
+                      "_label": "Modo de las pantallas",
+                      "options": {
+                        "system": {
+                          "_label": "Como el editor"
+                        },
+                        "light": {
+                          "_label": "Claro"
+                        },
+                        "dark": {
+                          "_label": "Oscuro"
+                        }
+                      }
                     },
                     "hint": {
                       "_text": "Los temas del espacio. Una marca incluye uno en esta app; la estrella lo hace el predeterminado, el que se ve primero."

@@ -28,6 +28,30 @@ export const EDITOR_TEXTS = {
         "fr": "Les écrans montrent",
         "es": "Las pantallas muestran"
     },
+    "themesPanel.mode": {
+        "en": "Screens mode",
+        "de": "Screens-Modus",
+        "fr": "Mode des écrans",
+        "es": "Modo de las pantallas"
+    },
+    "themesPanel.modeSystem": {
+        "en": "As the editor",
+        "de": "Wie der Editor",
+        "fr": "Comme l’éditeur",
+        "es": "Como el editor"
+    },
+    "themesPanel.modeLight": {
+        "en": "Light",
+        "de": "Hell",
+        "fr": "Clair",
+        "es": "Claro"
+    },
+    "themesPanel.modeDark": {
+        "en": "Dark",
+        "de": "Dunkel",
+        "fr": "Sombre",
+        "es": "Oscuro"
+    },
     "themesPanel.hint": {
         "en": "The workspace’s themes. A check includes one in this app; the star makes it the default people see first.",
         "de": "Die Themes des Bereichs. Ein Haken nimmt eines in diese App auf; der Stern macht es zum Standard, den man zuerst sieht.",

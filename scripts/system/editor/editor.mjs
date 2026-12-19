@@ -325,6 +325,8 @@ const RECORDS = {
         { op: 'set', field: 'themesRead', type: 'object', default: {} },
         { op: 'set', field: 'themesRows', type: 'any', default: [] },
         { op: 'set', field: 'themesShownOptions', type: 'object', default: {} },
+        // the mode the screens show, the edited app's own and apart from the editor's: system follows the editor's setting
+        { op: 'set', field: 'themesShownMode', type: 'string', default: 'system' },
         { op: 'set', field: 'themesWrite', type: 'object', default: { error: { reason: '' } } },
         { op: 'set', field: 'themesOpen', type: 'boolean', default: false }
     ]
@@ -1261,6 +1263,7 @@ function themesPanel(t) {
             close: icon(t['themesPanel.close'], 'themesClose', 'x', { on: { press: [close] } })
         }),
         shown: { component: 'selectField', size: 'sm', _label: t['themesPanel.shown'], '<-options': e('themesShownOptions'), '<-value': e('themesShown') },
+        mode: { component: 'segmented', size: 'sm', _label: t['themesPanel.mode'], options: { system: { _label: t['themesPanel.modeSystem'] }, light: { _label: t['themesPanel.modeLight'] }, dark: { _label: t['themesPanel.modeDark'] } }, '<-value': e('themesShownMode') },
         hint: caption(t['themesPanel.hint'], { muted: true }),
         // a refusal says why at the top, above the list (the route names the first problem a theme would bring)
         refused: { component: 'alert', tone: 'danger', hidden: true, '<-_text': `${e('themesWrite')}.error.reason`, '@id': 'themesRefused' },
