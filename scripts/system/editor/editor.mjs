@@ -307,8 +307,12 @@ const RECORDS = {
         { op: 'set', field: 'propertiesHeld', type: 'any' },
         { op: 'set', field: 'propertiesLanguages', type: 'any' },
         { op: 'set', field: 'propertiesTyped', type: 'object', default: {} },
-        // The selected part's state as the live app holds it, which the State group shows (inspect.js follows it)
-        { op: 'set', field: 'liveState', type: 'object', default: {} }
+        // The values the selected part's events write as the live app holds them, which the Events tab shows
+        // (inspect.js follows them), then its component's tokens and its own theme, which the Style tab shows
+        { op: 'set', field: 'liveState', type: 'object', default: {} },
+        { op: 'set', field: 'styleTokens', type: 'array', default: [] },
+        { op: 'set', field: 'styleTheme', type: 'object', default: {} },
+        { op: 'set', field: 'styleNoteHidden', type: 'boolean', default: true }
     ],
     // The Shared data panel: the same for the datasets shared with the workspace
     sharedPanel: [...texts('sharedStatus'), ...flags('noSharedStatus', 'cannotManageData')],
@@ -943,12 +947,46 @@ function propertiesSection(t) {
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
         children: {
-            props: { component: 'propertyInspector', linkable: true, hidden: true, '@id': 'props', '<-live': e('liveState') },
+            props: { component: 'propertyInspector', linkable: true, hidden: true, '@id': 'props' },
             words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(PROPERTIES_WORDS.map((word) => [word, { component: 'text', _text: t[`props.${word}`], '@id': `prW_${word}` }])) }
         }
     };
 }
-/** The Events tab: what the selected part is, then what its events do */
+/**
+ * The values the selected part's events write, which their actions read: a property inspector showing only those, as
+ * the running app holds them, fed what the properties section's compute gives the Properties tab's
+ */
+function eventValues() {
+    const from = (name) => '#props.' + name;
+    return {
+        component: 'propertyInspector',
+        show: 'events',
+        '@id': 'eventValues',
+        '<-hidden': from('hidden'),
+        '<-shapes': from('shapes'),
+        '<-groups': from('groups'),
+        '<-values': from('values'),
+        '<-hide': from('hide'),
+        '<-choices': from('choices'),
+        '<-replace': from('replace'),
+        '<-live': e('liveState')
+    };
+}
+/** The Style tab: what the selected part is, then its component's tokens, each set to the theme's or its own value */
+function styleTab(t) {
+    return {
+        component: 'panel',
+        placement: { _tab: t['inspector.style'] },
+        padding: 'sm',
+        layout: { type: 'column', gap: 'sm' },
+        children: {
+            heading: bound(e('heading'), { textRole: 'label' }),
+            style: { component: 'propertyInspector', show: 'style', '@id': 'styleProps', 'own:hidden': e('noSelection'), '<-tokens': e('styleTokens'), '<-overrides': e('styleTheme') },
+            styleNote: { component: 'text', muted: true, textRole: 'caption', _text: t['inspector.noStyle'], 'own:hidden': e('styleNoteHidden') }
+        }
+    };
+}
+/** The Events tab: what the selected part is, the values its events write, then what its events do */
 function eventsTab(t) {
     return {
         component: 'panel',
@@ -957,6 +995,7 @@ function eventsTab(t) {
         layout: { type: 'column', gap: 'sm' },
         children: {
             heading: bound(e('heading'), { textRole: 'label' }),
+            values: eventValues(),
             events: eventsSection(t)
         }
     };
@@ -1410,11 +1449,11 @@ function libraryBody(t) {
         }
     };
 }
-/** The State tab: `$.data` as a tree, what uses the chosen path, and the changes as they happen */
-function stateTab(t) {
+/** The Data tab: `$.data` as a tree, what uses the chosen path, and the changes as they happen */
+function dataTab(t) {
     return {
         component: 'panel',
-        placement: { _tab: t['inspector.state'] },
+        placement: { _tab: t['inspector.data'] },
         padding: 'sm',
         layout: { type: 'column', gap: 'sm' },
         children: {
@@ -1438,7 +1477,7 @@ function stateTab(t) {
         }
     };
 }
-/** The inspector, a side panel beside the rail: its title and close button, what it is doing, and its tabs, Properties, State and Events (the library is a panel of its own) */
+/** The inspector, a side panel beside the rail: its title and close button, what it is doing, and its tabs, Properties, Style, Events and Data (the library is a panel of its own) */
 function inspector(t) {
     return float(INSPECTOR, {
         head: row({
@@ -1447,7 +1486,7 @@ function inspector(t) {
             close: icon(t['shell.closeInspector'], 'inspectorClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
         }),
         // The tabs take the inspector's height below its head, and the open tab scrolls
-        tabs: { component: 'tabs', placement: { grow: 1 }, '<-active': e('tab'), '@id': 'tab', children: { properties: propertiesTab(t), state: stateTab(t), events: eventsTab(t) } }
+        tabs: { component: 'tabs', placement: { grow: 1 }, '<-active': e('tab'), '@id': 'tab', children: { properties: propertiesTab(t), style: styleTab(t), events: eventsTab(t), data: dataTab(t) } }
     }, { hidden: true, '@id': 'inspectorPane' });
 }
 /**

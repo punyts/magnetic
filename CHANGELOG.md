@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The inspector's tabs are Properties, Style, Events and Data.** The Style tab draws the selected part's
+  tokens; the Events tab draws the values its events write above what they do; the State tab is renamed Data. Texts in
+  en, de, fr and es. Test: `npm test`.
 - **The inspector is a rail side panel, board tags are chips, and the link reads "Show data here".** The editor puts the
   inspector in `SIDE_PANELS` (its own logic is gone), draws the tags group as square chips on the outline, and words
   the link "Show data here" in en, de, fr and es. Test: `npm test`.

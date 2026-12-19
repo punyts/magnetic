@@ -2686,8 +2686,7 @@
                                 "component": "propertyInspector",
                                 "linkable": true,
                                 "hidden": true,
-                                "@id": "props",
-                                "<-live": "$.data.inspect.liveState"
+                                "@id": "props"
                               },
                               "words": {
                                 "component": "panel",
@@ -3550,10 +3549,10 @@
                           }
                         }
                       },
-                      "state": {
+                      "style": {
                         "component": "panel",
                         "placement": {
-                          "_tab": "State"
+                          "_tab": "Style"
                         },
                         "padding": "sm",
                         "layout": {
@@ -3561,79 +3560,26 @@
                           "gap": "sm"
                         },
                         "children": {
-                          "paths": {
-                            "component": "tree",
-                            "<-records": "$.data.paths",
-                            "selectable": "single",
-                            "density": "compact",
-                            "placement": {
-                              "height": "calc(100vh - 520px)"
-                            },
-                            "@id": "path"
-                          },
-                          "detail": {
-                            "component": "panel",
-                            "padding": "none",
-                            "hidden": true,
-                            "layout": {
-                              "type": "column",
-                              "gap": "sm"
-                            },
-                            "children": {
-                              "path": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailPath",
-                                "textRole": "label"
-                              },
-                              "value": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailValue",
-                                "textRole": "caption"
-                              },
-                              "shown": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailShown",
-                                "textRole": "caption"
-                              },
-                              "read": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailRead",
-                                "textRole": "caption"
-                              },
-                              "written": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailWritten",
-                                "textRole": "caption"
-                              },
-                              "ask": {
-                                "component": "button",
-                                "size": "sm",
-                                "variant": "soft",
-                                "_title": "Ask the agent about it",
-                                "@id": "ask"
-                              }
-                            },
-                            "@id": "detailPart"
-                          },
-                          "feedTitle": {
+                          "heading": {
                             "component": "text",
-                            "textRole": "label",
-                            "_text": "Changes"
+                            "<-_text": "$.data.inspector.heading",
+                            "textRole": "label"
                           },
-                          "feed": {
-                            "component": "list",
-                            "<-items": "$.data.feed",
-                            "density": "compact",
-                            "placement": {
-                              "height": "140px"
-                            },
-                            "_empty": "Use the app to see its state change here.",
-                            "row": {
-                              "component": "text",
-                              "truncate": 1,
-                              "textRole": "caption",
-                              "<-_text": "$row.line"
-                            }
+                          "style": {
+                            "component": "propertyInspector",
+                            "show": "style",
+                            "@id": "styleProps",
+                            "hidden": true,
+                            "<-tokens": "$.data.inspect.styleTokens",
+                            "<-overrides": "$.data.inspect.styleTheme"
+                          },
+                          "styleNote": {
+                            "component": "text",
+                            "muted": true,
+                            "textRole": "caption",
+                            "_text": "This part has no style of its own: its theme decides how it looks",
+                            "hidden": true,
+                            "@id": "styleNotePart"
                           }
                         }
                       },
@@ -3652,6 +3598,19 @@
                             "component": "text",
                             "<-_text": "$.data.inspector.heading",
                             "textRole": "label"
+                          },
+                          "values": {
+                            "component": "propertyInspector",
+                            "show": "events",
+                            "@id": "eventValues",
+                            "<-hidden": "#props.hidden",
+                            "<-shapes": "#props.shapes",
+                            "<-groups": "#props.groups",
+                            "<-values": "#props.values",
+                            "<-hide": "#props.hide",
+                            "<-choices": "#props.choices",
+                            "<-replace": "#props.replace",
+                            "<-live": "$.data.inspect.liveState"
                           },
                           "events": {
                             "component": "panel",
@@ -4604,6 +4563,93 @@
                               }
                             },
                             "@id": "eventsPart"
+                          }
+                        }
+                      },
+                      "data": {
+                        "component": "panel",
+                        "placement": {
+                          "_tab": "Data"
+                        },
+                        "padding": "sm",
+                        "layout": {
+                          "type": "column",
+                          "gap": "sm"
+                        },
+                        "children": {
+                          "paths": {
+                            "component": "tree",
+                            "<-records": "$.data.paths",
+                            "selectable": "single",
+                            "density": "compact",
+                            "placement": {
+                              "height": "calc(100vh - 520px)"
+                            },
+                            "@id": "path"
+                          },
+                          "detail": {
+                            "component": "panel",
+                            "padding": "none",
+                            "hidden": true,
+                            "layout": {
+                              "type": "column",
+                              "gap": "sm"
+                            },
+                            "children": {
+                              "path": {
+                                "component": "text",
+                                "<-_text": "$.data.inspector.detailPath",
+                                "textRole": "label"
+                              },
+                              "value": {
+                                "component": "text",
+                                "<-_text": "$.data.inspector.detailValue",
+                                "textRole": "caption"
+                              },
+                              "shown": {
+                                "component": "text",
+                                "<-_text": "$.data.inspector.detailShown",
+                                "textRole": "caption"
+                              },
+                              "read": {
+                                "component": "text",
+                                "<-_text": "$.data.inspector.detailRead",
+                                "textRole": "caption"
+                              },
+                              "written": {
+                                "component": "text",
+                                "<-_text": "$.data.inspector.detailWritten",
+                                "textRole": "caption"
+                              },
+                              "ask": {
+                                "component": "button",
+                                "size": "sm",
+                                "variant": "soft",
+                                "_title": "Ask the agent about it",
+                                "@id": "ask"
+                              }
+                            },
+                            "@id": "detailPart"
+                          },
+                          "feedTitle": {
+                            "component": "text",
+                            "textRole": "label",
+                            "_text": "Changes"
+                          },
+                          "feed": {
+                            "component": "list",
+                            "<-items": "$.data.feed",
+                            "density": "compact",
+                            "placement": {
+                              "height": "140px"
+                            },
+                            "_empty": "Use the app to see its state change here.",
+                            "row": {
+                              "component": "text",
+                              "truncate": 1,
+                              "textRole": "caption",
+                              "<-_text": "$row.line"
+                            }
                           }
                         }
                       }
@@ -6528,23 +6574,13 @@
                             }
                           }
                         },
-                        "state": {
+                        "style": {
                           "placement": {
-                            "_tab": "Zustand"
+                            "_tab": "Stil"
                           },
                           "children": {
-                            "detail": {
-                              "children": {
-                                "ask": {
-                                  "_title": "Den Agenten danach fragen"
-                                }
-                              }
-                            },
-                            "feedTitle": {
-                              "_text": "Änderungen"
-                            },
-                            "feed": {
-                              "_empty": "Benutz die App, um hier ihre Zustandsänderungen zu sehen."
+                            "styleNote": {
+                              "_text": "Dieser Teil hat keinen eigenen Stil: sein Theme bestimmt, wie er aussieht"
                             }
                           }
                         },
@@ -6824,6 +6860,26 @@
                                   "_label": "Etwas hinzufügen, das passiert, wenn…"
                                 }
                               }
+                            }
+                          }
+                        },
+                        "data": {
+                          "placement": {
+                            "_tab": "Daten"
+                          },
+                          "children": {
+                            "detail": {
+                              "children": {
+                                "ask": {
+                                  "_title": "Den Agenten danach fragen"
+                                }
+                              }
+                            },
+                            "feedTitle": {
+                              "_text": "Änderungen"
+                            },
+                            "feed": {
+                              "_empty": "Benutz die App, um hier ihre Zustandsänderungen zu sehen."
                             }
                           }
                         }
@@ -8098,23 +8154,13 @@
                             }
                           }
                         },
-                        "state": {
+                        "style": {
                           "placement": {
-                            "_tab": "État"
+                            "_tab": "Style"
                           },
                           "children": {
-                            "detail": {
-                              "children": {
-                                "ask": {
-                                  "_title": "Demander à l’agent"
-                                }
-                              }
-                            },
-                            "feedTitle": {
-                              "_text": "Modifications"
-                            },
-                            "feed": {
-                              "_empty": "Utilisez l’application pour voir son état changer ici."
+                            "styleNote": {
+                              "_text": "Cette partie n'a pas de style propre : son thème décide de son apparence"
                             }
                           }
                         },
@@ -8394,6 +8440,26 @@
                                   "_label": "Ajouter ce qui se passe quand…"
                                 }
                               }
+                            }
+                          }
+                        },
+                        "data": {
+                          "placement": {
+                            "_tab": "Données"
+                          },
+                          "children": {
+                            "detail": {
+                              "children": {
+                                "ask": {
+                                  "_title": "Demander à l’agent"
+                                }
+                              }
+                            },
+                            "feedTitle": {
+                              "_text": "Modifications"
+                            },
+                            "feed": {
+                              "_empty": "Utilisez l’application pour voir son état changer ici."
                             }
                           }
                         }
@@ -9668,23 +9734,13 @@
                             }
                           }
                         },
-                        "state": {
+                        "style": {
                           "placement": {
-                            "_tab": "Estado"
+                            "_tab": "Estilo"
                           },
                           "children": {
-                            "detail": {
-                              "children": {
-                                "ask": {
-                                  "_title": "Preguntar al agente"
-                                }
-                              }
-                            },
-                            "feedTitle": {
-                              "_text": "Cambios"
-                            },
-                            "feed": {
-                              "_empty": "Usa la aplicación para ver aquí cómo cambia su estado."
+                            "styleNote": {
+                              "_text": "Esta parte no tiene estilo propio: su tema decide su aspecto"
                             }
                           }
                         },
@@ -9964,6 +10020,26 @@
                                   "_label": "Añadir algo que ocurre cuando…"
                                 }
                               }
+                            }
+                          }
+                        },
+                        "data": {
+                          "placement": {
+                            "_tab": "Datos"
+                          },
+                          "children": {
+                            "detail": {
+                              "children": {
+                                "ask": {
+                                  "_title": "Preguntar al agente"
+                                }
+                              }
+                            },
+                            "feedTitle": {
+                              "_text": "Cambios"
+                            },
+                            "feed": {
+                              "_empty": "Usa la aplicación para ver aquí cómo cambia su estado."
                             }
                           }
                         }

@@ -508,11 +508,23 @@ export const EDITOR_TEXTS = {
         "fr": "Propriétés",
         "es": "Propiedades"
     },
-    "inspector.state": {
-        "en": "State",
-        "de": "Zustand",
-        "fr": "État",
-        "es": "Estado"
+    "inspector.data": {
+        "en": "Data",
+        "de": "Daten",
+        "fr": "Données",
+        "es": "Datos"
+    },
+    "inspector.style": {
+        "en": "Style",
+        "de": "Stil",
+        "fr": "Style",
+        "es": "Estilo"
+    },
+    "inspector.noStyle": {
+        "en": "This part has no style of its own: its theme decides how it looks",
+        "de": "Dieser Teil hat keinen eigenen Stil: sein Theme bestimmt, wie er aussieht",
+        "fr": "Cette partie n'a pas de style propre : son thème décide de son apparence",
+        "es": "Esta parte no tiene estilo propio: su tema decide su aspecto"
     },
     "library.close": {
         "en": "Close the blocks",
