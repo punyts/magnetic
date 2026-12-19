@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **Themes are on the rail, Preview and Code on the live screen card, and theme cards draw light and dark.** A palette
+  button opens the Themes panel: include or take out a theme, make it the default, pick the theme the screens show; a
+  refusal says the reason and the first problem. The Theme view's cards are separate raised shapes that wrap with no
+  scroller and draw every colour and the shadows in both modes. The screen card's head has the Preview and Code switch,
+  and the Code pane a Preview button. Texts in four languages; the seed is rebuilt. Covered by the seed test.
 - **The editor's rail has a Boxes layer button.** `layerBoxes` beside Layout, Data and Logic, with its looks and its title
   in four languages; the seed is rebuilt. Covered by the seed test.
 - **The editor's library hides its tabs when aimed at a container.** `blockAimed` in the editor's blocks record hides
