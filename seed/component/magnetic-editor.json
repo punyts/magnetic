@@ -1050,8 +1050,8 @@
                 "padding": "sm",
                 "density": "compact",
                 "placement": {
-                  "right": "12px",
-                  "bottom": "clamp(12px, (1120px - 100vw) * 1000, 80px)"
+                  "x": "12px",
+                  "bottom": "clamp(12px, (760px - 100vw) * 1000, 80px)"
                 },
                 "layout": {
                   "type": "column",
@@ -1199,9 +1199,9 @@
                 "padding": "sm",
                 "density": "compact",
                 "placement": {
-                  "center": "x",
+                  "x": "clamp(12px, (100vw - 760px) * 1000, max(212px, (100% - 640px) / 2))",
                   "bottom": "76px",
-                  "width": "min(640px, calc(100% - 24px))",
+                  "width": "clamp(min(640px, 100% - 224px), (760px - 100vw) * 1000, min(640px, 100% - 24px))",
                   "height": "min(480px, calc(100% - 176px))"
                 },
                 "layout": {
@@ -1342,9 +1342,9 @@
                 "padding": "sm",
                 "density": "compact",
                 "placement": {
-                  "center": "x",
+                  "x": "clamp(12px, (100vw - 760px) * 1000, max(212px, (100% - 640px) / 2))",
                   "bottom": "12px",
-                  "width": "min(640px, calc(100% - 24px))"
+                  "width": "clamp(min(640px, 100% - 224px), (760px - 100vw) * 1000, min(640px, 100% - 24px))"
                 },
                 "layout": {
                   "type": "column",
@@ -1625,13 +1625,15 @@
                 "padding": "none",
                 "passThrough": true,
                 "placement": {
-                  "center": "x",
+                  "x": "clamp(12px, (100vw - 760px) * 1000, max(212px, (100% - 640px) / 2))",
+                  "width": "clamp(min(640px, 100% - 224px), (760px - 100vw) * 1000, min(640px, 100% - 24px))",
                   "bottom": "0px"
                 },
                 "layout": {
                   "type": "row",
                   "gap": "none",
-                  "align": "center"
+                  "align": "center",
+                  "justify": "center"
                 },
                 "children": {
                   "stow": {

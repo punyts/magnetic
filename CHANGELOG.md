@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The zoom sits in the bottom left corner, and the chat bar never covers it.** From 760px the chat bar, its handle and
+  the chat are centred while that clears the zoom and otherwise start beside it and narrow; below 760px the bar spans
+  the window and the zoom sits above it. Test: `npm test`.
 - **A text's translations open from a "Translations" button in a popover beside the inspector.** The editor's properties words gain
   `showTranslations`, `addLanguage` and `noTranslations` (en, de, fr, es) and lose `translations`. Test:
   `npm test`.

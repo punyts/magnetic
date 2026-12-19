@@ -530,8 +530,15 @@ const LIBRARY = {
     y: 'clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))',
     width: `clamp(${fit('288px')}, (760px - 100vw) * 1000, calc(100% - 24px))`
 };
-/** Below 1120px the chat bar reaches the zoom's corner, so the zoom sits above it */
-const ABOVE_CHAT = 'clamp(12px, (1120px - 100vw) * 1000, 80px)';
+/** Below 760px the chat bar takes the whole bottom edge, so the zoom sits above it */
+const ABOVE_CHAT = 'clamp(12px, (760px - 100vw) * 1000, 80px)';
+/**
+ * The chat bar never reaches the zoom in the bottom left corner (12px in, about 180px wide): from 760px it is centred
+ * while that clears the zoom and otherwise starts beside it, narrowing to fit; below 760px it spans the window and the
+ * zoom sits above it. Its handle and the chat above it follow it
+ */
+const CHAT_X = 'clamp(12px, (100vw - 760px) * 1000, max(212px, (100% - 640px) / 2))';
+const CHAT_WIDTH = 'clamp(min(640px, 100% - 224px), (760px - 100vw) * 1000, min(640px, 100% - 24px))';
 /** A row inside a floating panel; a spacer that grows pushes what follows it to the end */
 function row(children, extra = {}) {
     return { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center' }, children, ...extra };
@@ -723,9 +730,9 @@ function rail(t, narrow = false) {
         // The divider and the Layers label get the room the buttons' own padding gives their icons, not the tools' tight gap
     }, narrow ? { hidden: true, '@id': 'narrowPane', layout: { type: 'row', gap: 'sm', align: 'center' } } : { hidden: false, overflow: 'scroll', '@id': 'widePane', layout: { type: 'column', gap: 'md' } });
 }
-/** The zoom at the bottom right, above the chat bar when the window is too narrow for both; hidden in the views without the board (Theme, Logic) */
+/** The zoom at the bottom left, above the chat bar when the window is too narrow for both; hidden in the views without the board (Theme, Logic) */
 function zoom(t) {
-    return float({ right: '12px', bottom: ABOVE_CHAT }, {
+    return float({ x: '12px', bottom: ABOVE_CHAT }, {
         bar: row({
             out: icon(t['shell.zoomOutKey'], 'zoomOut', 'minus'),
             reset: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', '<-_title': e('zoom'), '@id': 'zoomReset' },
@@ -738,7 +745,7 @@ function zoom(t) {
 function chatBar(t) {
     // The lines above the bar sit in from its rounded ends, as the old ones did (0.9rem)
     const line = (children, hidden) => row(children, { padding: 'md', theme: { panel: { padding: '0px 14px' } }, ...hiddenBy(hidden) });
-    return float({ center: 'x', bottom: '12px', width: fit('640px') }, {
+    return float({ x: CHAT_X, bottom: '12px', width: CHAT_WIDTH }, {
         // While the board shows the app in another language than its default (the Locale view's Show on the board): which
         // language, and Back to the default. In the chat bar, which no side panel reaches, rather than over the board,
         // where the library and the inspector lie over it on a narrow window; on a phone it wraps and Back is 44px tall
@@ -836,8 +843,9 @@ function chatHandle(t) {
         component: 'panel',
         padding: 'none',
         passThrough: true,
-        placement: { center: 'x', bottom: '0px' },
-        layout: { type: 'row', gap: 'none', align: 'center' },
+        // As wide as the bar and passing presses through, with the handle in its middle
+        placement: { x: CHAT_X, width: CHAT_WIDTH, bottom: '0px' },
+        layout: { type: 'row', gap: 'none', align: 'center', justify: 'center' },
         children: {
             stow: handle(t['shell.stowChatBar'], 'chevron-down', 'chatBarStow', 'down', 'chatBarShow', false),
             show: handle(t['shell.showChatBar'], 'chevron-up', 'chatBarShow', 'none', 'chatBarStow', true)
@@ -846,7 +854,7 @@ function chatHandle(t) {
 }
 /** The chat above the bar: the conversation, and the agent's activity while it works */
 function chatPanel(t) {
-    return float({ center: 'x', bottom: '76px', width: fit('640px'), height: 'min(480px, calc(100% - 176px))' }, {
+    return float({ x: CHAT_X, bottom: '76px', width: CHAT_WIDTH, height: 'min(480px, calc(100% - 176px))' }, {
         head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.chat'] }, close: icon(t['shell.closeChat'], 'chatClose', 'x') }),
         empty: caption(t['chat.empty'], { 'own:hidden': e('hasMessages') }),
         messages: { component: 'messageList', '<-records': '$.data.messages', 'own:hidden': e('noMessages'), placement: { grow: 1 } },
