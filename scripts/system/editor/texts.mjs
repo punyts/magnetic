@@ -1216,6 +1216,12 @@ export const EDITOR_TEXTS = {
         "fr": "Tourner le cadre : paysage ou portrait",
         "es": "Girar el marco: horizontal o vertical"
     },
+    "shell.inspector": {
+        "en": "Inspector",
+        "de": "Inspektor",
+        "fr": "Inspecteur",
+        "es": "Inspector"
+    },
     "shell.turnShort": {
         "en": "Landscape or portrait",
         "de": "Quer- oder Hochformat",

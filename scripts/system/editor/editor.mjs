@@ -156,7 +156,7 @@ const HIDDEN_AT_FIRST = [
  * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
-export const EDITOR_PANES = Object.fromEntries(['chat', 'inspector', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+export const EDITOR_PANES = Object.fromEntries(['chat', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 /** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
 const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
@@ -256,6 +256,8 @@ const RECORDS = {
         { op: 'set', field: 'layerTone', type: 'object', default: { layout: 'neutral', data: 'neutral', logic: 'neutral', boxes: 'neutral' } },
         { op: 'set', field: 'sidePanel', type: 'string', default: '' },
         { op: 'set', field: 'sidePanelAsk', type: 'string', default: '' },
+        // whether the inspector shows: its rail button and its close keep it, the Select tool opens it (INSPECTOR_LOGIC)
+        { op: 'set', field: 'inspectorOpen', type: 'boolean', default: false },
         ...['library'].flatMap((panel) => [
             { op: 'set', field: `${panel}Look`, type: 'string', default: 'ghost' },
             { op: 'set', field: `${panel}Tone`, type: 'string', default: 'neutral' }
@@ -697,6 +699,7 @@ function rail(t, narrow = false) {
                 screens: { component: 'button', size: 'sm', icon: 'screens', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['screens.open'], '@id': 'screensPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'screens' }] } },
                 connections: { component: 'button', size: 'sm', icon: 'connections', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['connectionsPanel.open'], '@id': 'connectionsPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'connections' }] } },
                 shared: { component: 'button', size: 'sm', icon: 'shared-data', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['sharedPanel.open'], '@id': 'sharedPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'shared' }] } },
+                inspector: { component: 'button', size: 'sm', icon: 'adjustments', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['shell.inspector'], '@id': 'inspectorRail' + top, on: { press: [{ command: 'toggle', target: e('inspectorOpen') }] } },
                 themes: { component: 'button', size: 'sm', icon: 'palette', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['themesPanel.open'], '@id': 'themesRail' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'themes' }] } }
             }
         },
@@ -885,6 +888,18 @@ function propertiesTab(t) {
         layout: { type: 'column', gap: 'sm' },
         children: {
             crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), '<-current': e('crumb'), 'own:hidden': e('noSelection'), '@id': 'crumb' },
+            // The selected part's name, edited in place: a press turns it into a field, Enter or leaving it saves (the name
+            // section's intent, which its compute makes the node write of), Escape keeps the name; empty for a part with no name
+            title: {
+                component: 'editableText',
+                level: 'title',
+                _label: t['inspector.rename'],
+                _placeholder: t['inspector.nameIt'],
+                '<-value': '#nameNamed.values.name',
+                'own:hidden': e('noSelection'),
+                '@id': 'nameInline',
+                on: { change: [setFrom('nameIntent', '#nameInline.value')] }
+            },
             heading: bound(e('heading'), { textRole: 'label' }),
             // What to do with the selected node, above its fields so it is always in sight: give it to the agent with
             // the next request, or delete it
@@ -953,24 +968,19 @@ const setFrom = (field, from) => ({ command: 'set', target: e(field), from });
 /** Sets a property of a node, by its name, as an `on` or logic command */
 const setNode = (target, value) => ({ command: 'set', target, value });
 /**
- * The name section of the selected part (docs/design/editor-all-stateui.md, 4c): its name and the places that name it,
- * each place a part to select or a logic unit; Rename (Name it for a part with no name) opens a field with Save and
- * Cancel. Its state is its nodes' own: the field's value is what is typed, the two rows' `hidden` whether it is open,
- * and what it shows the section's compute writes into its nodes (NAME_OUTPUTS). Save writes what was typed as the
- * section's intent, which its compute makes the node write of
+ * The places that use the selected part's name (docs/design/editor-all-stateui.md, 4c), each a part to select or a logic
+ * unit, and why a name cannot change; the name itself is edited in place above (`nameInline`). What it shows the name
+ * section's compute writes into its nodes (SECTION_OUTPUTS); `nameNamed` only holds the name it read
  */
 function nameSection(t) {
-    const editing = (open) => [setNode('#nameOpen.hidden', !open), setNode('#nameClosed.hidden', open)];
     return {
         component: 'panel',
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
         'own:hidden': e('noSelection'),
         children: {
-            line: row({
-                named: { component: 'text', _text: t['inspector.named'], hidden: true, '@id': 'nameNamed' },
-                used: { component: 'text', muted: true, _text: t['inspector.namedBy'], hidden: true, '<-values': '#nameNamed.values', '@id': 'nameUsed' }
-            }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true } }),
+            held: { component: 'panel', padding: 'none', hidden: true, children: { named: { component: 'text', _text: t['inspector.named'], '@id': 'nameNamed' } } },
+            used: { component: 'text', muted: true, _text: t['inspector.namedBy'], hidden: true, '<-values': '#nameNamed.values', '@id': 'nameUsed' },
             places: {
                 component: 'repeat',
                 '@id': 'namePlaces',
@@ -981,16 +991,7 @@ function nameSection(t) {
                     unit: { component: 'text', muted: true, '<-_text': '$row.label', '<-hidden': '$row.part' }
                 })
             },
-            fixed: { component: 'text', muted: true, _text: t['inspector.nameFixed'], hidden: true, '@id': 'nameFixedNote' },
-            closed: row({
-                rename: { component: 'button', variant: 'soft', size: 'sm', _title: t['inspector.rename'], '<-hidden': '#nameNamed.hidden', '@id': 'nameRename', on: { press: [{ command: 'set', target: '#nameField.value', from: '#nameNamed.values.name' }, ...editing(true)] } },
-                nameIt: { component: 'button', variant: 'soft', size: 'sm', _title: t['inspector.nameIt'], '@id': 'nameIt', on: { press: [setNode('#nameField.value', ''), ...editing(true)] } }
-            }, { '@id': 'nameClosed' }),
-            open: row({
-                field: { component: 'textField', size: 'sm', _label: t['inspector.rename'], '@id': 'nameField', placement: { grow: 1 } },
-                save: { component: 'button', size: 'sm', _title: t['inspector.nameSave'], on: { press: [setFrom('nameIntent', '#nameField.value')] } },
-                cancel: { component: 'button', variant: 'soft', size: 'sm', _title: t['inspector.cancel'], on: { press: editing(false) } }
-            }, { hidden: true, '@id': 'nameOpen' })
+            fixed: { component: 'text', muted: true, _text: t['inspector.nameFixed'], hidden: true, '@id': 'nameFixedNote' }
         }
     };
 }
@@ -1443,7 +1444,7 @@ function inspector(t) {
         head: row({
             title: { component: 'text', textRole: 'label', _text: t['shell.inspector'] },
             status: bound(e('inspectorStatus'), { textRole: 'caption', truncate: 1, placement: { grow: 1 } }),
-            close: icon(t['shell.closeInspector'], 'inspectorClose', 'x')
+            close: icon(t['shell.closeInspector'], 'inspectorClose', 'x', { on: { press: [{ command: 'set', target: e('inspectorOpen'), value: false }] } })
         }),
         // The tabs take the inspector's height below its head, and the open tab scrolls
         tabs: { component: 'tabs', placement: { grow: 1 }, '<-active': e('tab'), '@id': 'tab', children: { properties: propertiesTab(t), state: stateTab(t), events: eventsTab(t) } }
@@ -1813,21 +1814,33 @@ const SIDE_LOGIC = {
         runs: 'browser'
     }
 };
+/** The inspector shows while inspectorOpen is on, and its rail buttons are marked then */
+const INSPECTOR_LOGIC = {
+    'rules.inspectorOpen': {
+        when: { path: e('inspectorOpen') },
+        do: [
+            { command: 'set', target: '#inspectorPane.hidden', value: `{{ !${e('inspectorOpen')} }}` },
+            ...['inspectorRail', 'inspectorRailTop'].flatMap((id) => [
+                { command: 'set', target: `#${id}.variant`, value: `{{ ${e('inspectorOpen')} ? 'soft' : 'ghost' }}` },
+                { command: 'set', target: `#${id}.tone`, value: `{{ ${e('inspectorOpen')} ? 'accent' : 'neutral' }}` }
+            ])
+        ],
+        runs: 'browser'
+    }
+};
 /**
  * The inspector's sections (docs/design/editor-all-stateui.md, 4c): each a compute of propertyInspector's functions
  * from the selected part's nodeInfo and nodeScope and the section's intent, to its view and its write; and a rule that
- * closes the open name field when the part is read anew (selected, or written)
+ * lets go of each section's intent when the part is read anew (selected, or written)
  */
 /** Where each section's compute writes what the section shows: an output of its function to a node's own property */
 const SECTION_OUTPUTS = {
     name: {
         values: '#nameNamed.values',
-        unnamed: '#nameNamed.hidden',
         notUsed: '#nameUsed.hidden',
         places: '#namePlaces.items',
         notFixed: '#nameFixedNote.hidden',
-        fixed: '#nameRename.disabled',
-        named: '#nameIt.hidden'
+        fixed: '#nameInline.disabled'
     },
     data: {
         hidden: '#dataPart.hidden',
@@ -1911,7 +1924,7 @@ const INSPECT_LOGIC = {
     },
     // Another part read (or this one again, after a write) closes the name field
     // and lets go of an intent no write was made of
-    'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [setNode('#nameOpen.hidden', true), setNode('#nameClosed.hidden', false), ...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null))], runs: 'browser' }
+    'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null))], runs: 'browser' }
 };
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
 const SPEC = pageSpec({
@@ -1922,7 +1935,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...INSPECTOR_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

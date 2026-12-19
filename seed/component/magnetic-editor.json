@@ -555,6 +555,24 @@
                           ]
                         }
                       },
+                      "inspector": {
+                        "component": "button",
+                        "size": "sm",
+                        "icon": "adjustments",
+                        "iconPosition": "only",
+                        "variant": "ghost",
+                        "tone": "neutral",
+                        "_title": "Inspector",
+                        "@id": "inspectorRail",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "toggle",
+                              "target": "$.data.rail.inspectorOpen"
+                            }
+                          ]
+                        }
+                      },
                       "themes": {
                         "component": "button",
                         "size": "sm",
@@ -869,6 +887,24 @@
                               "command": "set",
                               "target": "$.data.rail.sidePanelAsk",
                               "value": "shared"
+                            }
+                          ]
+                        }
+                      },
+                      "inspector": {
+                        "component": "button",
+                        "size": "sm",
+                        "icon": "adjustments",
+                        "iconPosition": "only",
+                        "variant": "ghost",
+                        "tone": "neutral",
+                        "_title": "Inspector",
+                        "@id": "inspectorRailTop",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "toggle",
+                              "target": "$.data.rail.inspectorOpen"
                             }
                           ]
                         }
@@ -2477,7 +2513,16 @@
                         "icon": "x",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.rail.inspectorOpen",
+                              "value": false
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -2506,6 +2551,24 @@
                             "<-current": "$.data.inspector.crumb",
                             "hidden": true,
                             "@id": "crumb"
+                          },
+                          "title": {
+                            "component": "editableText",
+                            "level": "title",
+                            "_label": "Rename",
+                            "_placeholder": "Name it",
+                            "<-value": "#nameNamed.values.name",
+                            "hidden": true,
+                            "@id": "nameInline",
+                            "on": {
+                              "change": [
+                                {
+                                  "command": "set",
+                                  "target": "$.data.inspect.nameIntent",
+                                  "from": "#nameInline.value"
+                                }
+                              ]
+                            }
                           },
                           "heading": {
                             "component": "text",
@@ -3410,31 +3473,25 @@
                             },
                             "hidden": true,
                             "children": {
-                              "line": {
+                              "held": {
                                 "component": "panel",
                                 "padding": "none",
-                                "layout": {
-                                  "type": "row",
-                                  "gap": "sm",
-                                  "align": "center",
-                                  "wrap": true
-                                },
+                                "hidden": true,
                                 "children": {
                                   "named": {
                                     "component": "text",
                                     "_text": "Named {name}",
-                                    "hidden": true,
                                     "@id": "nameNamed"
-                                  },
-                                  "used": {
-                                    "component": "text",
-                                    "muted": true,
-                                    "_text": "used in {count} places",
-                                    "hidden": true,
-                                    "<-values": "#nameNamed.values",
-                                    "@id": "nameUsed"
                                   }
                                 }
+                              },
+                              "used": {
+                                "component": "text",
+                                "muted": true,
+                                "_text": "used in {count} places",
+                                "hidden": true,
+                                "<-values": "#nameNamed.values",
+                                "@id": "nameUsed"
                               },
                               "places": {
                                 "component": "repeat",
@@ -3481,127 +3538,6 @@
                                 "_text": "A rule names this part",
                                 "hidden": true,
                                 "@id": "nameFixedNote"
-                              },
-                              "closed": {
-                                "component": "panel",
-                                "padding": "none",
-                                "layout": {
-                                  "type": "row",
-                                  "gap": "sm",
-                                  "align": "center"
-                                },
-                                "children": {
-                                  "rename": {
-                                    "component": "button",
-                                    "variant": "soft",
-                                    "size": "sm",
-                                    "_title": "Rename",
-                                    "<-hidden": "#nameNamed.hidden",
-                                    "@id": "nameRename",
-                                    "on": {
-                                      "press": [
-                                        {
-                                          "command": "set",
-                                          "target": "#nameField.value",
-                                          "from": "#nameNamed.values.name"
-                                        },
-                                        {
-                                          "command": "set",
-                                          "target": "#nameOpen.hidden",
-                                          "value": false
-                                        },
-                                        {
-                                          "command": "set",
-                                          "target": "#nameClosed.hidden",
-                                          "value": true
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "nameIt": {
-                                    "component": "button",
-                                    "variant": "soft",
-                                    "size": "sm",
-                                    "_title": "Name it",
-                                    "@id": "nameIt",
-                                    "on": {
-                                      "press": [
-                                        {
-                                          "command": "set",
-                                          "target": "#nameField.value",
-                                          "value": ""
-                                        },
-                                        {
-                                          "command": "set",
-                                          "target": "#nameOpen.hidden",
-                                          "value": false
-                                        },
-                                        {
-                                          "command": "set",
-                                          "target": "#nameClosed.hidden",
-                                          "value": true
-                                        }
-                                      ]
-                                    }
-                                  }
-                                },
-                                "@id": "nameClosed"
-                              },
-                              "open": {
-                                "component": "panel",
-                                "padding": "none",
-                                "layout": {
-                                  "type": "row",
-                                  "gap": "sm",
-                                  "align": "center"
-                                },
-                                "children": {
-                                  "field": {
-                                    "component": "textField",
-                                    "size": "sm",
-                                    "_label": "Rename",
-                                    "@id": "nameField",
-                                    "placement": {
-                                      "grow": 1
-                                    }
-                                  },
-                                  "save": {
-                                    "component": "button",
-                                    "size": "sm",
-                                    "_title": "Save",
-                                    "on": {
-                                      "press": [
-                                        {
-                                          "command": "set",
-                                          "target": "$.data.inspect.nameIntent",
-                                          "from": "#nameField.value"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  "cancel": {
-                                    "component": "button",
-                                    "variant": "soft",
-                                    "size": "sm",
-                                    "_title": "Cancel",
-                                    "on": {
-                                      "press": [
-                                        {
-                                          "command": "set",
-                                          "target": "#nameOpen.hidden",
-                                          "value": true
-                                        },
-                                        {
-                                          "command": "set",
-                                          "target": "#nameClosed.hidden",
-                                          "value": false
-                                        }
-                                      ]
-                                    }
-                                  }
-                                },
-                                "hidden": true,
-                                "@id": "nameOpen"
                               }
                             },
                             "@id": "namePart"
@@ -5743,6 +5679,9 @@
                         "shared": {
                           "_title": "Geteilte Daten (D)"
                         },
+                        "inspector": {
+                          "_title": "Inspektor"
+                        },
                         "themes": {
                           "_title": "Themes"
                         }
@@ -5847,6 +5786,9 @@
                         },
                         "shared": {
                           "_title": "Geteilte Daten (D)"
+                        },
+                        "inspector": {
+                          "_title": "Inspektor"
                         },
                         "themes": {
                           "_title": "Themes"
@@ -6279,6 +6221,10 @@
                             "_tab": "Eigenschaften"
                           },
                           "children": {
+                            "title": {
+                              "_label": "Umbenennen",
+                              "_placeholder": "Benennen"
+                            },
                             "actions": {
                               "children": {
                                 "addToChat": {
@@ -6556,41 +6502,18 @@
                             },
                             "name": {
                               "children": {
-                                "line": {
+                                "held": {
                                   "children": {
                                     "named": {
                                       "_text": "Heißt {name}"
-                                    },
-                                    "used": {
-                                      "_text": "an {count} Stellen verwendet"
                                     }
                                   }
+                                },
+                                "used": {
+                                  "_text": "an {count} Stellen verwendet"
                                 },
                                 "fixed": {
                                   "_text": "Eine Regel nennt dieses Teil"
-                                },
-                                "closed": {
-                                  "children": {
-                                    "rename": {
-                                      "_title": "Umbenennen"
-                                    },
-                                    "nameIt": {
-                                      "_title": "Benennen"
-                                    }
-                                  }
-                                },
-                                "open": {
-                                  "children": {
-                                    "field": {
-                                      "_label": "Umbenennen"
-                                    },
-                                    "save": {
-                                      "_title": "Speichern"
-                                    },
-                                    "cancel": {
-                                      "_title": "Abbrechen"
-                                    }
-                                  }
                                 }
                               }
                             }
@@ -7322,6 +7245,9 @@
                         "shared": {
                           "_title": "Données partagées (D)"
                         },
+                        "inspector": {
+                          "_title": "Inspecteur"
+                        },
                         "themes": {
                           "_title": "Thèmes"
                         }
@@ -7426,6 +7352,9 @@
                         },
                         "shared": {
                           "_title": "Données partagées (D)"
+                        },
+                        "inspector": {
+                          "_title": "Inspecteur"
                         },
                         "themes": {
                           "_title": "Thèmes"
@@ -7858,6 +7787,10 @@
                             "_tab": "Propriétés"
                           },
                           "children": {
+                            "title": {
+                              "_label": "Renommer",
+                              "_placeholder": "Nommer"
+                            },
                             "actions": {
                               "children": {
                                 "addToChat": {
@@ -8135,41 +8068,18 @@
                             },
                             "name": {
                               "children": {
-                                "line": {
+                                "held": {
                                   "children": {
                                     "named": {
                                       "_text": "Nommé {name}"
-                                    },
-                                    "used": {
-                                      "_text": "utilisé à {count} endroits"
                                     }
                                   }
+                                },
+                                "used": {
+                                  "_text": "utilisé à {count} endroits"
                                 },
                                 "fixed": {
                                   "_text": "Une règle nomme cet élément"
-                                },
-                                "closed": {
-                                  "children": {
-                                    "rename": {
-                                      "_title": "Renommer"
-                                    },
-                                    "nameIt": {
-                                      "_title": "Nommer"
-                                    }
-                                  }
-                                },
-                                "open": {
-                                  "children": {
-                                    "field": {
-                                      "_label": "Renommer"
-                                    },
-                                    "save": {
-                                      "_title": "Enregistrer"
-                                    },
-                                    "cancel": {
-                                      "_title": "Annuler"
-                                    }
-                                  }
                                 }
                               }
                             }
@@ -8901,6 +8811,9 @@
                         "shared": {
                           "_title": "Datos compartidos (D)"
                         },
+                        "inspector": {
+                          "_title": "Inspector"
+                        },
                         "themes": {
                           "_title": "Temas"
                         }
@@ -9005,6 +8918,9 @@
                         },
                         "shared": {
                           "_title": "Datos compartidos (D)"
+                        },
+                        "inspector": {
+                          "_title": "Inspector"
                         },
                         "themes": {
                           "_title": "Temas"
@@ -9437,6 +9353,10 @@
                             "_tab": "Propiedades"
                           },
                           "children": {
+                            "title": {
+                              "_label": "Renombrar",
+                              "_placeholder": "Nombrar"
+                            },
                             "actions": {
                               "children": {
                                 "addToChat": {
@@ -9714,41 +9634,18 @@
                             },
                             "name": {
                               "children": {
-                                "line": {
+                                "held": {
                                   "children": {
                                     "named": {
                                       "_text": "Se llama {name}"
-                                    },
-                                    "used": {
-                                      "_text": "usado en {count} lugares"
                                     }
                                   }
+                                },
+                                "used": {
+                                  "_text": "usado en {count} lugares"
                                 },
                                 "fixed": {
                                   "_text": "Una regla nombra esta parte"
-                                },
-                                "closed": {
-                                  "children": {
-                                    "rename": {
-                                      "_title": "Renombrar"
-                                    },
-                                    "nameIt": {
-                                      "_title": "Nombrar"
-                                    }
-                                  }
-                                },
-                                "open": {
-                                  "children": {
-                                    "field": {
-                                      "_label": "Renombrar"
-                                    },
-                                    "save": {
-                                      "_title": "Guardar"
-                                    },
-                                    "cancel": {
-                                      "_title": "Cancelar"
-                                    }
-                                  }
                                 }
                               }
                             }
@@ -10460,12 +10357,10 @@
         "run": "$.components.propertyInspector.functions.nameSection",
         "outputs": {
           "values": "#nameNamed.values",
-          "unnamed": "#nameNamed.hidden",
           "notUsed": "#nameUsed.hidden",
           "places": "#namePlaces.items",
           "notFixed": "#nameFixedNote.hidden",
-          "fixed": "#nameRename.disabled",
-          "named": "#nameIt.hidden",
+          "fixed": "#nameInline.disabled",
           "write": "$.data.inspect.nameWrite"
         },
         "runs": "browser"
@@ -10748,16 +10643,6 @@
         "do": [
           {
             "command": "set",
-            "target": "#nameOpen.hidden",
-            "value": true
-          },
-          {
-            "command": "set",
-            "target": "#nameClosed.hidden",
-            "value": false
-          },
-          {
-            "command": "set",
             "target": "$.data.inspect.nameIntent",
             "value": null
           },
@@ -10960,6 +10845,39 @@
             "command": "set",
             "target": "#themesRailTop.tone",
             "value": "{{ $.data.rail.sidePanel == 'themes' ? 'accent' : 'neutral' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectorOpen": {
+        "when": {
+          "path": "$.data.rail.inspectorOpen"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#inspectorPane.hidden",
+            "value": "{{ !$.data.rail.inspectorOpen }}"
+          },
+          {
+            "command": "set",
+            "target": "#inspectorRail.variant",
+            "value": "{{ $.data.rail.inspectorOpen ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#inspectorRail.tone",
+            "value": "{{ $.data.rail.inspectorOpen ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#inspectorRailTop.variant",
+            "value": "{{ $.data.rail.inspectorOpen ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#inspectorRailTop.tone",
+            "value": "{{ $.data.rail.inspectorOpen ? 'accent' : 'neutral' }}"
           }
         ],
         "runs": "browser"
