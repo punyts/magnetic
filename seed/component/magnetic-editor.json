@@ -74,6 +74,10 @@
         "model": "magnetic-editor-shared-panel",
         "scope": "person"
       },
+      "themesPanel": {
+        "model": "magnetic-editor-themes-panel",
+        "scope": "person"
+      },
       "messages": {
         "model": "magnetic-message",
         "scope": "person"
@@ -206,10 +210,10 @@
                 "fill": true,
                 "_label": "Theme",
                 "placement": {
-                  "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
-                  "y": "clamp(76px, (760px - 100vw) * 1000, 116px)",
-                  "right": "12px",
-                  "bottom": "clamp(96px, (760px - 100vw) * 1000, 132px)",
+                  "x": "0px",
+                  "y": "0px",
+                  "width": "100%",
+                  "height": "100%",
                   "z": 0
                 },
                 "theme": {
@@ -407,22 +411,6 @@
                       "align": "center"
                     },
                     "children": {
-                      "codeMode": {
-                        "component": "segmented",
-                        "size": "sm",
-                        "_label": "Mode",
-                        "options": {
-                          "preview": {
-                            "_label": "Preview"
-                          },
-                          "code": {
-                            "_label": "Code"
-                          }
-                        },
-                        "<-value": "$.data.code.codeMode",
-                        "hidden": false,
-                        "@id": "codeMode"
-                      },
                       "views": {
                         "component": "segmented",
                         "size": "sm",
@@ -585,6 +573,25 @@
                         "variant": "ghost",
                         "tone": "neutral",
                         "@id": "sharedPanel"
+                      },
+                      "themes": {
+                        "component": "button",
+                        "size": "sm",
+                        "icon": "palette",
+                        "iconPosition": "only",
+                        "variant": "ghost",
+                        "tone": "neutral",
+                        "_title": "Themes",
+                        "@id": "themesRail",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.themesPanel.themesOpen",
+                              "value": "{{ !$.data.themesPanel.themesOpen }}"
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -775,6 +782,25 @@
                         "variant": "ghost",
                         "tone": "neutral",
                         "@id": "sharedPanelTop"
+                      },
+                      "themes": {
+                        "component": "button",
+                        "size": "sm",
+                        "icon": "palette",
+                        "iconPosition": "only",
+                        "variant": "ghost",
+                        "tone": "neutral",
+                        "_title": "Themes",
+                        "@id": "themesRailTop",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.themesPanel.themesOpen",
+                              "value": "{{ !$.data.themesPanel.themesOpen }}"
+                            }
+                          ]
+                        }
                       }
                     },
                     "@id": "toolsPart"
@@ -2068,6 +2094,177 @@
                 },
                 "hidden": true,
                 "@id": "sharedPane"
+              },
+              "themes": {
+                "component": "panel",
+                "elevation": "raised",
+                "bordered": true,
+                "padding": "sm",
+                "density": "compact",
+                "placement": {
+                  "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
+                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 100px)",
+                  "y": "clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))",
+                  "width": "clamp(min(288px, calc(100% - 24px)), (760px - 100vw) * 1000, calc(100% - 24px))"
+                },
+                "layout": {
+                  "type": "column",
+                  "gap": "sm"
+                },
+                "children": {
+                  "head": {
+                    "component": "panel",
+                    "padding": "none",
+                    "layout": {
+                      "type": "row",
+                      "gap": "sm",
+                      "align": "center"
+                    },
+                    "children": {
+                      "title": {
+                        "component": "text",
+                        "textRole": "label",
+                        "placement": {
+                          "grow": 1
+                        },
+                        "_text": "Themes"
+                      },
+                      "close": {
+                        "component": "button",
+                        "size": "sm",
+                        "variant": "ghost",
+                        "_title": "Close the themes",
+                        "@id": "themesClose",
+                        "icon": "x",
+                        "iconPosition": "only",
+                        "corners": "pill",
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.themesPanel.themesOpen",
+                              "value": false
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "shown": {
+                    "component": "selectField",
+                    "size": "sm",
+                    "_label": "Screens show",
+                    "<-options": "$.data.themesPanel.themesShownOptions",
+                    "<-value": "$.data.themesPanel.themesShown"
+                  },
+                  "hint": {
+                    "component": "text",
+                    "textRole": "caption",
+                    "_text": "The workspace’s themes. A check includes one in this app; the star makes it the default people see first.",
+                    "muted": true
+                  },
+                  "refused": {
+                    "component": "alert",
+                    "tone": "danger",
+                    "hidden": true,
+                    "<-_text": "$.data.themesPanel.themesWrite.error.reason",
+                    "@id": "themesRefused"
+                  },
+                  "list": {
+                    "component": "repeat",
+                    "<-items": "$.data.themesPanel.themesRows",
+                    "gap": "none",
+                    "row": {
+                      "component": "panel",
+                      "padding": "none",
+                      "layout": {
+                        "type": "row",
+                        "gap": "sm",
+                        "align": "center"
+                      },
+                      "children": {
+                        "include": {
+                          "component": "button",
+                          "iconPosition": "only",
+                          "size": "sm",
+                          "tone": "accent",
+                          "<-icon": "$row.includeIcon",
+                          "<-variant": "$row.includeLook",
+                          "<-_title": "$row.includeTitle",
+                          "<-disabled": "$row.noToggle",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.themesPanel.themesToggle",
+                                "value": "$row.name"
+                              }
+                            ]
+                          }
+                        },
+                        "name": {
+                          "component": "text",
+                          "textRole": "label",
+                          "truncate": 1,
+                          "placement": {
+                            "grow": 1
+                          },
+                          "<-_text": "$row.name"
+                        },
+                        "note": {
+                          "component": "badge",
+                          "<-_text": "$row.note",
+                          "<-hidden": "$row.noNote"
+                        },
+                        "star": {
+                          "component": "button",
+                          "icon": "star",
+                          "iconPosition": "only",
+                          "variant": "ghost",
+                          "size": "sm",
+                          "tone": "neutral",
+                          "_title": "Make it the default",
+                          "<-hidden": "$row.noDefault",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.themesPanel.themesDefault",
+                                "value": "$row.name"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "words": {
+                    "component": "panel",
+                    "padding": "none",
+                    "hidden": true,
+                    "children": {
+                      "isDefault": {
+                        "component": "text",
+                        "_text": "Default",
+                        "@id": "thpW_isDefault"
+                      },
+                      "include": {
+                        "component": "text",
+                        "_text": "Include it in this app",
+                        "@id": "thpW_include"
+                      },
+                      "takeOut": {
+                        "component": "text",
+                        "_text": "Take it out of this app",
+                        "@id": "thpW_takeOut"
+                      }
+                    }
+                  }
+                },
+                "hidden": true,
+                "overflow": "scroll",
+                "@id": "themesPane"
               },
               "side": {
                 "component": "panel",
@@ -4423,6 +4620,13 @@
                         "@id": "codeSave",
                         "tone": "accent",
                         "<-disabled": "$.data.code.codeReadonly"
+                      },
+                      "preview": {
+                        "component": "button",
+                        "size": "sm",
+                        "variant": "soft",
+                        "_title": "Preview",
+                        "@id": "codePreview"
                       }
                     }
                   },
@@ -5364,17 +5568,6 @@
                   "children": {
                     "bar": {
                       "children": {
-                        "codeMode": {
-                          "_label": "Modus",
-                          "options": {
-                            "preview": {
-                              "_label": "Vorschau"
-                            },
-                            "code": {
-                              "_label": "Code"
-                            }
-                          }
-                        },
                         "views": {
                           "_label": "Ansicht",
                           "options": {
@@ -5435,6 +5628,9 @@
                         },
                         "shared": {
                           "_title": "Geteilte Daten (D)"
+                        },
+                        "themes": {
+                          "_title": "Themes"
                         }
                       }
                     },
@@ -5503,6 +5699,9 @@
                         },
                         "shared": {
                           "_title": "Geteilte Daten (D)"
+                        },
+                        "themes": {
+                          "_title": "Themes"
                         }
                       }
                     },
@@ -5847,6 +6046,48 @@
                     },
                     "manage": {
                       "_title": "Daten verwalten"
+                    }
+                  }
+                },
+                "themes": {
+                  "children": {
+                    "head": {
+                      "children": {
+                        "title": {
+                          "_text": "Themes"
+                        },
+                        "close": {
+                          "_title": "Themes schließen"
+                        }
+                      }
+                    },
+                    "shown": {
+                      "_label": "Screens zeigen"
+                    },
+                    "hint": {
+                      "_text": "Die Themes des Bereichs. Ein Haken nimmt eines in diese App auf; der Stern macht es zum Standard, den man zuerst sieht."
+                    },
+                    "list": {
+                      "row": {
+                        "children": {
+                          "star": {
+                            "_title": "Zum Standard machen"
+                          }
+                        }
+                      }
+                    },
+                    "words": {
+                      "children": {
+                        "isDefault": {
+                          "_text": "Standard"
+                        },
+                        "include": {
+                          "_text": "In diese App aufnehmen"
+                        },
+                        "takeOut": {
+                          "_text": "Aus dieser App entfernen"
+                        }
+                      }
                     }
                   }
                 },
@@ -6522,6 +6763,9 @@
                         },
                         "save": {
                           "_title": "Speichern"
+                        },
+                        "preview": {
+                          "_title": "Vorschau"
                         }
                       }
                     },
@@ -6875,17 +7119,6 @@
                   "children": {
                     "bar": {
                       "children": {
-                        "codeMode": {
-                          "_label": "Mode",
-                          "options": {
-                            "preview": {
-                              "_label": "Aperçu"
-                            },
-                            "code": {
-                              "_label": "Code"
-                            }
-                          }
-                        },
                         "views": {
                           "_label": "Vue",
                           "options": {
@@ -6946,6 +7179,9 @@
                         },
                         "shared": {
                           "_title": "Données partagées (D)"
+                        },
+                        "themes": {
+                          "_title": "Thèmes"
                         }
                       }
                     },
@@ -7014,6 +7250,9 @@
                         },
                         "shared": {
                           "_title": "Données partagées (D)"
+                        },
+                        "themes": {
+                          "_title": "Thèmes"
                         }
                       }
                     },
@@ -7358,6 +7597,48 @@
                     },
                     "manage": {
                       "_title": "Gérer les données"
+                    }
+                  }
+                },
+                "themes": {
+                  "children": {
+                    "head": {
+                      "children": {
+                        "title": {
+                          "_text": "Thèmes"
+                        },
+                        "close": {
+                          "_title": "Fermer les thèmes"
+                        }
+                      }
+                    },
+                    "shown": {
+                      "_label": "Les écrans montrent"
+                    },
+                    "hint": {
+                      "_text": "Les thèmes de l’espace. Une coche en inclut un dans cette app ; l’étoile en fait le thème par défaut, vu en premier."
+                    },
+                    "list": {
+                      "row": {
+                        "children": {
+                          "star": {
+                            "_title": "En faire le thème par défaut"
+                          }
+                        }
+                      }
+                    },
+                    "words": {
+                      "children": {
+                        "isDefault": {
+                          "_text": "Par défaut"
+                        },
+                        "include": {
+                          "_text": "L’inclure dans cette app"
+                        },
+                        "takeOut": {
+                          "_text": "Le retirer de cette app"
+                        }
+                      }
                     }
                   }
                 },
@@ -8033,6 +8314,9 @@
                         },
                         "save": {
                           "_title": "Enregistrer"
+                        },
+                        "preview": {
+                          "_title": "Aperçu"
                         }
                       }
                     },
@@ -8189,7 +8473,7 @@
                       }
                     },
                     "motion": {
-                      "_label": "Animation",
+                      "_label": "Mouvement",
                       "options": {
                         "system": {
                           "_label": "Comme le système"
@@ -8386,17 +8670,6 @@
                   "children": {
                     "bar": {
                       "children": {
-                        "codeMode": {
-                          "_label": "Modo",
-                          "options": {
-                            "preview": {
-                              "_label": "Vista previa"
-                            },
-                            "code": {
-                              "_label": "Código"
-                            }
-                          }
-                        },
                         "views": {
                           "_label": "Vista",
                           "options": {
@@ -8457,6 +8730,9 @@
                         },
                         "shared": {
                           "_title": "Datos compartidos (D)"
+                        },
+                        "themes": {
+                          "_title": "Temas"
                         }
                       }
                     },
@@ -8525,6 +8801,9 @@
                         },
                         "shared": {
                           "_title": "Datos compartidos (D)"
+                        },
+                        "themes": {
+                          "_title": "Temas"
                         }
                       }
                     },
@@ -8869,6 +9148,48 @@
                     },
                     "manage": {
                       "_title": "Gestionar los datos"
+                    }
+                  }
+                },
+                "themes": {
+                  "children": {
+                    "head": {
+                      "children": {
+                        "title": {
+                          "_text": "Temas"
+                        },
+                        "close": {
+                          "_title": "Cerrar los temas"
+                        }
+                      }
+                    },
+                    "shown": {
+                      "_label": "Las pantallas muestran"
+                    },
+                    "hint": {
+                      "_text": "Los temas del espacio. Una marca incluye uno en esta app; la estrella lo hace el predeterminado, el que se ve primero."
+                    },
+                    "list": {
+                      "row": {
+                        "children": {
+                          "star": {
+                            "_title": "Hacerlo el predeterminado"
+                          }
+                        }
+                      }
+                    },
+                    "words": {
+                      "children": {
+                        "isDefault": {
+                          "_text": "Predeterminado"
+                        },
+                        "include": {
+                          "_text": "Incluirlo en esta app"
+                        },
+                        "takeOut": {
+                          "_text": "Quitarlo de esta app"
+                        }
+                      }
                     }
                   }
                 },
@@ -9544,6 +9865,9 @@
                         },
                         "save": {
                           "_title": "Guardar"
+                        },
+                        "preview": {
+                          "_title": "Vista previa"
                         }
                       }
                     },
@@ -9886,6 +10210,26 @@
           "history": "$.data.writes.history",
           "step": "undo"
         }
+      },
+      "themesRead": {
+        "request": "$.data.themesPanel.themesRead.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/theme",
+        "status": "$.data.themesPanel.themesRead.status",
+        "value": "$.data.themesPanel.themesRead.value",
+        "error": "$.data.themesPanel.themesRead.error"
+      },
+      "appThemeWrite": {
+        "request": "$.data.themesPanel.themesWrite.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/theme",
+        "status": "$.data.themesPanel.themesWrite.status",
+        "value": "$.data.themesPanel.themesWrite.value",
+        "error": "$.data.themesPanel.themesWrite.error",
+        "revision": {
+          "at": "$.data.writes.heldRevision",
+          "from": "appRevision"
+        }
       }
     },
     "computes": {
@@ -10135,6 +10479,47 @@
           "noRedo": "#redoLast.hidden"
         },
         "runs": "browser"
+      },
+      "themesRead": {
+        "inputs": {
+          "app": "$.data.themesPanel.themesApp",
+          "stale": "$.data.themesPanel.themesStale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.themesPanel.themesRead.request"
+        },
+        "runs": "browser"
+      },
+      "appThemes": {
+        "inputs": {
+          "read": "$.data.themesPanel.themesRead.value",
+          "shown": "$.data.themesPanel.themesShown",
+          "isDefault": "#thpW_isDefault._text",
+          "include": "#thpW_include._text",
+          "takeOut": "#thpW_takeOut._text"
+        },
+        "run": "$.components.embeddedApp.functions.appThemes",
+        "outputs": {
+          "rows": "$.data.themesPanel.themesRows",
+          "shownOptions": "$.data.themesPanel.themesShownOptions",
+          "shownName": "$.data.themesPanel.themesShownName",
+          "shownKey": "$.data.themesPanel.themesShownKey"
+        },
+        "runs": "browser"
+      },
+      "appThemeWrite": {
+        "inputs": {
+          "app": "$.data.themesPanel.themesApp",
+          "read": "$.data.themesPanel.themesRead.value",
+          "makeDefault": "$.data.themesPanel.themesDefault",
+          "toggle": "$.data.themesPanel.themesToggle"
+        },
+        "run": "$.components.embeddedApp.functions.appThemeWrite",
+        "outputs": {
+          "request": "$.data.themesPanel.themesWrite.request"
+        },
+        "runs": "browser"
       }
     },
     "rules": {
@@ -10177,6 +10562,93 @@
             "command": "set",
             "target": "$.data.inspect.propertiesIntent",
             "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "themesWritten": {
+        "when": {
+          "path": "$.data.themesPanel.themesWrite.status.state"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#themesRefused.hidden",
+            "value": "{{ $.data.themesPanel.themesWrite.status.state != 'error' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.themesPanel.themesDefault",
+            "value": "{{ $.data.themesPanel.themesWrite.status.state == 'loading' ? $.data.themesPanel.themesDefault : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.themesPanel.themesToggle",
+            "value": "{{ $.data.themesPanel.themesWrite.status.state == 'loading' ? $.data.themesPanel.themesToggle : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.themesPanel.themesStale",
+            "value": "{{ $.data.themesPanel.themesWrite.status.state == 'error' ? nowMs() : $.data.themesPanel.themesStale }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "themesShown": {
+        "when": {
+          "path": "$.data.themesPanel.themesShownKey"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.themesPanel.themesShown",
+            "value": "{{ $.data.themesPanel.themesShownKey }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "themesRevised": {
+        "when": {
+          "path": "$.data.writes.heldRevision"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.themesPanel.themesStale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "themesOpen": {
+        "when": {
+          "path": "$.data.themesPanel.themesOpen"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#themesPane.hidden",
+            "value": "{{ !$.data.themesPanel.themesOpen }}"
+          },
+          {
+            "command": "set",
+            "target": "#themesRail.variant",
+            "value": "{{ $.data.themesPanel.themesOpen ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#themesRail.tone",
+            "value": "{{ $.data.themesPanel.themesOpen ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#themesRailTop.variant",
+            "value": "{{ $.data.themesPanel.themesOpen ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#themesRailTop.tone",
+            "value": "{{ $.data.themesPanel.themesOpen ? 'accent' : 'neutral' }}"
           }
         ],
         "runs": "browser"

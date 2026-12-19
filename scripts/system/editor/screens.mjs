@@ -12,6 +12,8 @@ const CANVAS = `$.screens.home.children.${SCREENS_KEYS.canvas}`;
 /** What the page script hears of the screens board (src/http/raised.ts) */
 export const SCREENS_HEARING = {
     'headMore.press': { name: 'menu', from: 'row.id' },
+    // the live card's Preview and Code, heard as the editor's own switch (src/http/code.ts)
+    'headCode.change': { name: 'codeMode' },
     'cornerMore.press': { name: 'menu', from: 'row.id' },
     'close.press': { name: 'deselect', from: 'row.id' },
     'app.press': { name: 'press' },
@@ -222,6 +224,7 @@ function tile(addFirst, t) {
                         children: {
                             title: { component: 'text', textRole: 'title', '<-_text': '$row.title' },
                             note: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, '<-_text': '$row.note' },
+                            code: { component: 'segmented', size: 'sm', _label: t['code.mode'], options: { preview: { _label: t['code.preview'] }, code: { _label: t['code.code'] } }, '<-value': '$row.mode', '<-hidden': '$row.noCode', '@id': 'headCode' },
                             more: tool('dots', '$row.moreLabel', 'md', undefined, 'headMore')
                         }
                     },
@@ -471,8 +474,8 @@ export const SCREENS = pageSpec({
     sample: {
         [S]: {
             tiles: [
-                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
-                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
+                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
+                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
             ],
             lanes: { c0: { _title: '' }, c1: { _title: '' } }
         }

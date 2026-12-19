@@ -1,0 +1,61 @@
+{
+  "@part": {
+    "id": "a1e0df78-8d22-54ec-b80b-931da5d322c0",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "themesApp": {
+      "type": "string",
+      "default": ""
+    },
+    "themesShown": {
+      "type": "string",
+      "default": ""
+    },
+    "themesShownName": {
+      "type": "string",
+      "default": ""
+    },
+    "themesShownKey": {
+      "type": "string",
+      "default": ""
+    },
+    "themesToggle": {
+      "type": "string",
+      "default": ""
+    },
+    "themesDefault": {
+      "type": "string",
+      "default": ""
+    },
+    "themesStale": {
+      "type": "number",
+      "default": 0
+    },
+    "themesRead": {
+      "type": "object",
+      "default": {}
+    },
+    "themesRows": {
+      "type": "any",
+      "default": []
+    },
+    "themesShownOptions": {
+      "type": "object",
+      "default": {}
+    },
+    "themesWrite": {
+      "type": "object",
+      "default": {
+        "error": {
+          "reason": ""
+        }
+      }
+    },
+    "themesOpen": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

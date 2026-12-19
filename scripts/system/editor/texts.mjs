@@ -4,6 +4,114 @@
 
 /** Each text by its key */
 export const EDITOR_TEXTS = {
+    "themesPanel.open": {
+        "en": "Themes",
+        "de": "Themes",
+        "fr": "Thèmes",
+        "es": "Temas"
+    },
+    "themesPanel.title": {
+        "en": "Themes",
+        "de": "Themes",
+        "fr": "Thèmes",
+        "es": "Temas"
+    },
+    "themesPanel.close": {
+        "en": "Close the themes",
+        "de": "Themes schließen",
+        "fr": "Fermer les thèmes",
+        "es": "Cerrar los temas"
+    },
+    "themesPanel.shown": {
+        "en": "Screens show",
+        "de": "Screens zeigen",
+        "fr": "Les écrans montrent",
+        "es": "Las pantallas muestran"
+    },
+    "themesPanel.hint": {
+        "en": "The workspace’s themes. A check includes one in this app; the star makes it the default people see first.",
+        "de": "Die Themes des Bereichs. Ein Haken nimmt eines in diese App auf; der Stern macht es zum Standard, den man zuerst sieht.",
+        "fr": "Les thèmes de l’espace. Une coche en inclut un dans cette app ; l’étoile en fait le thème par défaut, vu en premier.",
+        "es": "Los temas del espacio. Una marca incluye uno en esta app; la estrella lo hace el predeterminado, el que se ve primero."
+    },
+    "themesPanel.makeDefault": {
+        "en": "Make it the default",
+        "de": "Als Standard festlegen",
+        "fr": "En faire le thème par défaut",
+        "es": "Hacerlo el predeterminado"
+    },
+    "themesPanel.default": {
+        "en": "Default",
+        "de": "Standard",
+        "fr": "Par défaut",
+        "es": "Predeterminado"
+    },
+    "themesPanel.include": {
+        "en": "Include it in this app",
+        "de": "In diese App aufnehmen",
+        "fr": "L’inclure dans cette app",
+        "es": "Incluirlo en esta app"
+    },
+    "themesPanel.takeOut": {
+        "en": "Take it out of this app",
+        "de": "Aus dieser App entfernen",
+        "fr": "Le retirer de cette app",
+        "es": "Quitarlo de esta app"
+    },
+    "views.layerThisApp": {
+        "en": "this app",
+        "de": "diese App",
+        "fr": "cette app",
+        "es": "esta app"
+    },
+    "views.layerUnused": {
+        "en": "No app uses it",
+        "de": "Keine App nutzt es",
+        "fr": "Aucune app ne l’utilise",
+        "es": "Ninguna app lo usa"
+    },
+    "views.layerThemeSets": {
+        "en": "Set in the theme itself",
+        "de": "Im Theme selbst festgelegt",
+        "fr": "Défini dans le thème lui-même",
+        "es": "Definido en el propio tema"
+    },
+    "views.backToThemes": {
+        "en": "All themes",
+        "de": "Alle Themes",
+        "fr": "Tous les thèmes",
+        "es": "Todos los temas"
+    },
+    "views.closePanel": {
+        "en": "Close",
+        "de": "Schließen",
+        "fr": "Fermer",
+        "es": "Cerrar"
+    },
+    "views.facetChoice": {
+        "en": "Takes its values from",
+        "de": "Übernimmt die Werte von",
+        "fr": "Prend ses valeurs de",
+        "es": "Toma sus valores de"
+    },
+    "views.facetChoiceNote": {
+        "en": "Every app that uses this theme changes with it.",
+        "de": "Jede App mit diesem Theme ändert sich mit.",
+        "fr": "Chaque app qui utilise ce thème change avec lui.",
+        "es": "Cada app que usa este tema cambia con él."
+    },
+    "views.openTheme": {
+        "en": "Open the theme",
+        "de": "Theme öffnen",
+        "fr": "Ouvrir le thème",
+        "es": "Abrir el tema"
+    },
+    "views.changePart": {
+        "en": "Change",
+        "de": "Ändern",
+        "fr": "Modifier",
+        "es": "Cambiar"
+    },
     "views.xrayProperties": {
         "en": "Properties",
         "de": "Eigenschaften",
@@ -2547,5 +2655,209 @@ export const EDITOR_TEXTS = {
         "de": "Ereignisse",
         "fr": "Événements",
         "es": "Eventos"
+    },
+    "views.layers": {
+        "en": "Layers",
+        "de": "Ebenen",
+        "fr": "Calques",
+        "es": "Capas"
+    },
+    "views.themeParts": {
+        "en": "Theme parts",
+        "de": "Theme-Teile",
+        "fr": "Éléments de thème",
+        "es": "Partes del tema"
+    },
+    "views.layer.themes": {
+        "en": "Themes",
+        "de": "Themes",
+        "fr": "Thèmes",
+        "es": "Temas"
+    },
+    "views.layer.palettes": {
+        "en": "Palettes",
+        "de": "Paletten",
+        "fr": "Palettes",
+        "es": "Paletas"
+    },
+    "views.layer.typography": {
+        "en": "Typography",
+        "de": "Typografie",
+        "fr": "Typographie",
+        "es": "Tipografía"
+    },
+    "views.layer.shapes": {
+        "en": "Shapes",
+        "de": "Formen",
+        "fr": "Formes",
+        "es": "Formas"
+    },
+    "views.layer.elevation": {
+        "en": "Elevation",
+        "de": "Erhöhung",
+        "fr": "Élévation",
+        "es": "Elevación"
+    },
+    "views.layer.spacing": {
+        "en": "Spacing",
+        "de": "Abstände",
+        "fr": "Espacement",
+        "es": "Espaciado"
+    },
+    "views.layer.motion": {
+        "en": "Motion",
+        "de": "Bewegung",
+        "fr": "Mouvement",
+        "es": "Movimiento"
+    },
+    "views.layer.materials": {
+        "en": "Materials",
+        "de": "Materialien",
+        "fr": "Matériaux",
+        "es": "Materiales"
+    },
+    "views.layer.diagrams": {
+        "en": "Diagram styles",
+        "de": "Diagrammstile",
+        "fr": "Styles de diagramme",
+        "es": "Estilos de diagrama"
+    },
+    "views.layerUsedBy": {
+        "en": "Used by",
+        "de": "Verwendet von",
+        "fr": "Utilisé par",
+        "es": "Usado por"
+    },
+    "views.layerNames": {
+        "en": "Shares",
+        "de": "Teilt",
+        "fr": "Partage",
+        "es": "Comparte"
+    },
+    "views.layerNamedBy": {
+        "en": "Named by",
+        "de": "Genannt von",
+        "fr": "Nommé par",
+        "es": "Nombrado por"
+    },
+    "views.layerOwnValues": {
+        "en": "Its own values throughout",
+        "de": "Durchgehend eigene Werte",
+        "fr": "Ses propres valeurs partout",
+        "es": "Sus propios valores en todo"
+    },
+    "views.layerRaised": {
+        "en": "raised",
+        "de": "erhöht",
+        "fr": "surélevé",
+        "es": "elevado"
+    },
+    "views.layerOverlay": {
+        "en": "overlay",
+        "de": "Overlay",
+        "fr": "superposé",
+        "es": "superpuesto"
+    },
+    "views.layerModal": {
+        "en": "modal",
+        "de": "Modal",
+        "fr": "modal",
+        "es": "modal"
+    },
+    "views.layerSample": {
+        "en": "Aa",
+        "de": "Aa",
+        "fr": "Aa",
+        "es": "Aa"
+    },
+    "views.layerHeading": {
+        "en": "Heading",
+        "de": "Überschrift",
+        "fr": "Titre",
+        "es": "Título"
+    },
+    "views.layerBody": {
+        "en": "Body text reads here",
+        "de": "So liest sich der Fließtext",
+        "fr": "Le texte courant se lit ici",
+        "es": "El texto se lee aquí"
+    },
+    "views.role.accent": {
+        "en": "Accent",
+        "de": "Akzent",
+        "fr": "Accent",
+        "es": "Acento"
+    },
+    "views.role.secondary": {
+        "en": "Secondary",
+        "de": "Sekundär",
+        "fr": "Secondaire",
+        "es": "Secundario"
+    },
+    "views.role.tertiary": {
+        "en": "Tertiary",
+        "de": "Tertiär",
+        "fr": "Tertiaire",
+        "es": "Terciario"
+    },
+    "views.role.neutral": {
+        "en": "Neutral",
+        "de": "Neutral",
+        "fr": "Neutre",
+        "es": "Neutro"
+    },
+    "views.role.info": {
+        "en": "Info",
+        "de": "Info",
+        "fr": "Info",
+        "es": "Info"
+    },
+    "views.role.warning": {
+        "en": "Warning",
+        "de": "Warnung",
+        "fr": "Avertissement",
+        "es": "Aviso"
+    },
+    "views.coloursRoles": {
+        "en": "Base · on · soft",
+        "de": "Basis · darauf · weich",
+        "fr": "Base · dessus · doux",
+        "es": "Base · encima · suave"
+    },
+    "views.coloursPlain": {
+        "en": "Surface · text · border",
+        "de": "Fläche · Text · Rand",
+        "fr": "Surface · texte · bord",
+        "es": "Superficie · texto · borde"
+    },
+    "views.coloursData": {
+        "en": "Data",
+        "de": "Daten",
+        "fr": "Données",
+        "es": "Datos"
+    },
+    "views.modeLight": {
+        "en": "Light",
+        "de": "Hell",
+        "fr": "Clair",
+        "es": "Claro"
+    },
+    "views.modeDark": {
+        "en": "Dark",
+        "de": "Dunkel",
+        "fr": "Sombre",
+        "es": "Oscuro"
+    },
+    "views.role.success": {
+        "en": "Success",
+        "de": "Erfolg",
+        "fr": "Succès",
+        "es": "Éxito"
+    },
+    "views.role.danger": {
+        "en": "Danger",
+        "de": "Gefahr",
+        "fr": "Danger",
+        "es": "Peligro"
     }
 };

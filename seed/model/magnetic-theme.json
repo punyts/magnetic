@@ -5,131 +5,105 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
-    "themes": {
-      "type": "object",
-      "default": {}
+    "app": {
+      "type": "string",
+      "default": ""
+    },
+    "appName": {
+      "type": "string",
+      "default": ""
+    },
+    "appRevision": {
+      "type": "number",
+      "default": 0
+    },
+    "stale": {
+      "type": "number",
+      "default": 0
+    },
+    "mapSelected": {
+      "type": "string",
+      "default": ""
     },
     "chosen": {
       "type": "string",
       "default": ""
     },
-    "others": {
+    "layer": {
+      "type": "string",
+      "default": "themes"
+    },
+    "view": {
+      "type": "object",
+      "default": {
+        "x": 112,
+        "y": 96,
+        "zoom": 0.5
+      }
+    },
+    "read": {
       "type": "object",
       "default": {}
     },
-    "adding": {
-      "type": "string",
-      "default": ""
-    },
-    "newName": {
-      "type": "string",
-      "default": ""
-    },
-    "preset": {
-      "type": "string",
-      "default": "zinc"
-    },
-    "specimens": {
+    "layers": {
       "type": "object",
       "default": {
-        "light": {
-          "surface": "#ffffff",
-          "border": "#d0d0d0",
-          "text": "#111111",
-          "accent": "#3d5afe",
-          "accentOn": "#ffffff"
-        },
-        "dark": {
-          "surface": "#ffffff",
-          "border": "#d0d0d0",
-          "text": "#111111",
-          "accent": "#3d5afe",
-          "accentOn": "#ffffff"
-        },
-        "contrast": {
-          "surface": "#ffffff",
-          "border": "#d0d0d0",
-          "text": "#111111",
-          "accent": "#3d5afe",
-          "accentOn": "#ffffff"
+        "themes": {},
+        "palettes": {},
+        "typography": {},
+        "shapes": {},
+        "elevation": {},
+        "spacing": {},
+        "motion": {},
+        "materials": {},
+        "diagrams": {},
+        "titles": {
+          "themes": "",
+          "palettes": "",
+          "typography": "",
+          "shapes": "",
+          "elevation": "",
+          "spacing": "",
+          "motion": "",
+          "materials": "",
+          "diagrams": ""
         }
       }
     },
-    "tokens": {
-      "type": "array",
-      "default": []
-    },
-    "sharedText": {
+    "part": {
       "type": "string",
       "default": ""
     },
-    "status": {
+    "choice": {
       "type": "string",
       "default": ""
     },
-    "refusal": {
-      "type": "string",
-      "default": ""
-    },
-    "facetsLocked": {
-      "type": "boolean",
-      "default": false
-    },
-    "paletteFacets": {
+    "drill": {
       "type": "object",
-      "default": {}
+      "default": {
+        "title": "",
+        "note": "",
+        "parts": {
+          "palettes": {},
+          "typography": {},
+          "shapes": {},
+          "elevation": {},
+          "spacing": {},
+          "motion": {},
+          "materials": {},
+          "diagrams": {}
+        },
+        "partTitle": "",
+        "options": {}
+      }
     },
-    "paletteFacet": {
-      "type": "string",
-      "default": "-"
-    },
-    "typographyFacets": {
+    "write": {
       "type": "object",
-      "default": {}
-    },
-    "typographyFacet": {
-      "type": "string",
-      "default": "-"
-    },
-    "spacingFacets": {
-      "type": "object",
-      "default": {}
-    },
-    "spacingFacet": {
-      "type": "string",
-      "default": "-"
-    },
-    "shapeFacets": {
-      "type": "object",
-      "default": {}
-    },
-    "shapeFacet": {
-      "type": "string",
-      "default": "-"
-    },
-    "elevationFacets": {
-      "type": "object",
-      "default": {}
-    },
-    "elevationFacet": {
-      "type": "string",
-      "default": "-"
-    },
-    "motionFacets": {
-      "type": "object",
-      "default": {}
-    },
-    "motionFacet": {
-      "type": "string",
-      "default": "-"
-    },
-    "diagramFacets": {
-      "type": "object",
-      "default": {}
-    },
-    "diagramFacet": {
-      "type": "string",
-      "default": "-"
+      "default": {
+        "error": {
+          "reason": ""
+        }
+      }
     }
   }
 }

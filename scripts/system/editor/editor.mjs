@@ -79,7 +79,7 @@ export const EDITOR_HEARING = {
     'frame.change': { name: 'frame' },
     'frameTop.change': { name: 'frame' },
     'views.change': { name: 'view' },
-    'codeMode.change': { name: 'codeMode' },
+    'codePreview.press': { name: 'codeMode', send: 'preview' },
     'codePart.change': { name: 'codePart' },
     'codeShown.change': { name: 'codeShown' },
     'codeFormat.press': { name: 'codeFormat' },
@@ -316,7 +316,18 @@ const RECORDS = {
         { op: 'set', field: 'propertiesTyped', type: 'object', default: {} }
     ],
     // The Shared data panel: the same for the datasets shared with the workspace
-    sharedPanel: [...texts('sharedStatus'), ...flags('noSharedStatus', 'cannotManageData')]
+    sharedPanel: [...texts('sharedStatus'), ...flags('noSharedStatus', 'cannotManageData')],
+    // The Themes panel (THEMES_LOGIC): the app it reads, the stamp that reads it again, the read, the rows and choices made
+    // of it, the theme the screens show, the theme taken in or out or made the default, the write, and whether it is open
+    themesPanel: [
+        ...texts('themesApp', 'themesShown', 'themesShownName', 'themesShownKey', 'themesToggle', 'themesDefault'),
+        { op: 'set', field: 'themesStale', type: 'number', default: 0 },
+        { op: 'set', field: 'themesRead', type: 'object', default: {} },
+        { op: 'set', field: 'themesRows', type: 'any', default: [] },
+        { op: 'set', field: 'themesShownOptions', type: 'object', default: {} },
+        { op: 'set', field: 'themesWrite', type: 'object', default: { error: { reason: '' } } },
+        { op: 'set', field: 'themesOpen', type: 'boolean', default: false }
+    ]
 };
 /** The model of a namespace of the editor's data */
 const modelOf = (namespace) => `magnetic-editor-${namespace.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
@@ -468,10 +479,10 @@ const SIDE_PLACEMENT = {
     y: 'clamp(64px, (760px - 100vw) * 1000, 50vh)',
     width: 'clamp(min(360px, 45%), (760px - 100vw) * 1000, calc(100% - 24px))'
 };
-/** The whole window, under every panel: where the board and Statenet are placed */
+/** The whole window, under every panel: where the board, Statenet and Theme are placed */
 const WHOLE = { x: '0px', y: '0px', width: '100%', height: '100%' };
 /**
- * Where Theme and Logic show: right of the rail, below the corners, down to above the chat bar; below 760px under the
+ * Where Logic and Locale show: right of the rail, below the corners, down to above the chat bar; below 760px under the
  * rail along the top, down to above the chat bar and the zoom
  */
 const VIEW_PLACEMENT = {
@@ -485,7 +496,7 @@ const CANVAS_FRAME = { embed: { border: 'transparent', radius: '0px', fill: 'tra
 /**
  * The canvas: Magnetic's pages the view selector shows (`$.data.canvas.view`), each a live embeddedApp the page's app
  * host opens by name, first on the stage so every panel lies over it. The screens board and Statenet take the whole
- * window, Theme, Logic and Locale the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
+ * window, Logic and Locale the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
  * it; the page script shows one at a time through their own `hidden` (`boardPane`, `statenetPane`, `themePane`, `logicPane`, `localePane`). Each is
  * a stack of its own (`z: 0`), so what is drawn over a page's app, such as the inspector's layer, stays under the panels
  */
@@ -496,7 +507,7 @@ function canvasPages(t) {
     return {
         board: page(SCREENS_APP, t['screens.board'], WHOLE, 'boardPane'),
         statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane'),
-        theme: page(THEME_APP, t['shell.view.theme'], VIEW_PLACEMENT, 'themePane'),
+        theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane'),
         logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane'),
         locale: page(LOCALE_APP, t['shell.view.locale'], VIEW_PLACEMENT, 'localePane')
     };
@@ -583,13 +594,12 @@ function nameCorner(t) {
 /** The editor's views, in the order the selector shows them (docs/design/magnetic-show-views.md) */
 export const EDITOR_VIEWS = ['screens', 'statenet', 'theme', 'logic', 'locale'];
 /**
- * The corner at the top right: the view selector (a segmented control; below 760px a menu on the top rail instead),
+ * The corner at the top right (Preview and Code are on the live screen's card, screens.mjs): the view selector (a segmented control; below 760px a menu on the top rail instead),
  * the bug button (feedback), the person's choices, the layers the app's state is laid over (mounts) and Share
  */
 function shareCorner(t) {
     return float({ right: '12px', y: '12px' }, {
         bar: row({
-            codeMode: { component: 'segmented', size: 'sm', _label: t['code.mode'], options: { preview: { _label: t['code.preview'] }, code: { _label: t['code.code'] } }, '<-value': e('codeMode'), 'own:hidden': e('isNarrow'), '@id': 'codeMode' },
             views: { component: 'segmented', size: 'sm', _label: t['shell.view'], options: viewOptions(t), '<-value': e('view'), 'own:hidden': e('isNarrow'), '@id': 'views' },
             feedback: icon(t['feedback.open'], 'feedback', 'bug'),
             prefs: icon(t['prefs.open'], 'prefs', 'prefs'),
@@ -601,7 +611,8 @@ function shareCorner(t) {
 /**
  * The Code pane (docs/design/magnetic-code-mode.md): in Code mode, over the area the panels leave, the JSON of one part
  * of the app (a screen, the app node, its logic, or a module, theme or model it uses) in a codeEditor. The head chooses
- * the part, Stored (edited) or Expanded (what the app runs, read only), lays the JSON out, reads it again and saves it;
+ * the part, Stored (edited) or Expanded (what the app runs, read only), lays the JSON out, reads it again, saves it and
+ * goes back to the preview;
  * the page script (/assets/code.js) fills it and writes through the editor's view routes
  */
 function codePanel(t) {
@@ -612,7 +623,9 @@ function codePanel(t) {
             gap: spacer(),
             format: button(t['code.format'], 'codeFormat'),
             reload: button(t['code.reload'], 'codeReload'),
-            save: button(t['code.save'], 'codeSave', { variant: 'solid', tone: 'accent', '<-disabled': e('codeReadonly') })
+            save: button(t['code.save'], 'codeSave', { variant: 'solid', tone: 'accent', '<-disabled': e('codeReadonly') }),
+            // back to the screens: Code is entered from the live screen card's switch, which this pane covers
+            preview: button(t['code.preview'], 'codePreview', { variant: 'soft' })
         }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true } }),
         status: bound(e('codeStatus'), { textRole: 'caption', 'own:hidden': e('noCodeStatus') }),
         codeEditor: { component: 'codeEditor', fill: true, _label: t['code.editor'], '<-value': e('codeText'), '<-path': e('codePath'), '<-problems': e('codeProblems'), '<-readonly': e('codeReadonly'), placement: { grow: 1 }, '@id': 'codeEditor' }
@@ -669,7 +682,9 @@ function rail(t, narrow = false) {
                 library: { component: 'button', size: 'sm', icon: 'components', iconPosition: 'only', _title: t['library.open'], 'own:variant': e('libraryLook'), 'own:tone': e('libraryTone'), '@id': 'library' + top },
                 screens: { component: 'button', size: 'sm', icon: 'screens', iconPosition: 'only', _title: t['screens.open'], 'own:variant': e('screensLook'), 'own:tone': e('screensTone'), '@id': 'screensPanel' + top },
                 connections: { component: 'button', size: 'sm', icon: 'connections', iconPosition: 'only', _title: t['connectionsPanel.open'], 'own:variant': e('connectionsLook'), 'own:tone': e('connectionsTone'), '@id': 'connectionsPanel' + top },
-                shared: { component: 'button', size: 'sm', icon: 'shared-data', iconPosition: 'only', _title: t['sharedPanel.open'], 'own:variant': e('sharedLook'), 'own:tone': e('sharedTone'), '@id': 'sharedPanel' + top }
+                shared: { component: 'button', size: 'sm', icon: 'shared-data', iconPosition: 'only', _title: t['sharedPanel.open'], 'own:variant': e('sharedLook'), 'own:tone': e('sharedTone'), '@id': 'sharedPanel' + top },
+                // The page's own logic opens and closes the Themes panel (THEMES_LOGIC)
+                themes: { component: 'button', size: 'sm', icon: 'palette', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['themesPanel.open'], '@id': 'themesRail' + top, on: { press: [{ command: 'set', target: e('themesOpen'), value: `{{ !${e('themesOpen')} }}` }] } }
             }
         },
         line: { component: 'divider', orientation: narrow ? 'vertical' : 'horizontal', ...screensOnly },
@@ -1232,6 +1247,39 @@ function sharedPanel(t) {
         manage: button(t['sharedPanel.manage'], 'sharedManage', { variant: 'soft', 'own:hidden': e('cannotManageData') })
     }, { hidden: true, '@id': 'sharedPane' });
 }
+/**
+ * The Themes panel, in the library's place beside the rail (the panels take turns): every theme of the app's workspace,
+ * the app's own first, the first its default. A theme's check takes it in or out of the app (the app keeps one), its star
+ * makes it the default, and the choice at the top is the theme the screens show, which the page script hands the live
+ * app as the view's own (nothing is written). Its reads and writes are the page's logic (THEMES_LOGIC)
+ */
+function themesPanel(t) {
+    const close = { command: 'set', target: e('themesOpen'), value: false };
+    return float(LIBRARY, {
+        head: row({
+            title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['themesPanel.title'] },
+            close: icon(t['themesPanel.close'], 'themesClose', 'x', { on: { press: [close] } })
+        }),
+        shown: { component: 'selectField', size: 'sm', _label: t['themesPanel.shown'], '<-options': e('themesShownOptions'), '<-value': e('themesShown') },
+        hint: caption(t['themesPanel.hint'], { muted: true }),
+        // a refusal says why at the top, above the list
+        refused: { component: 'alert', tone: 'danger', hidden: true, '<-_text': `${e('themesWrite')}.error.reason`, '@id': 'themesRefused' },
+        list: {
+            component: 'repeat',
+            '<-items': e('themesRows'),
+            gap: 'none',
+            row: row({
+                include: { component: 'button', iconPosition: 'only', size: 'sm', tone: 'accent', '<-icon': '$row.includeIcon', '<-variant': '$row.includeLook', '<-_title': '$row.includeTitle', '<-disabled': '$row.noToggle', on: { press: [{ command: 'set', target: e('themesToggle'), value: '$row.name' }] } },
+                name: { component: 'text', textRole: 'label', truncate: 1, placement: { grow: 1 }, '<-_text': '$row.name' },
+                note: { component: 'badge', '<-_text': '$row.note', '<-hidden': '$row.noNote' },
+                star: { component: 'button', icon: 'star', iconPosition: 'only', variant: 'ghost', size: 'sm', tone: 'neutral', _title: t['themesPanel.makeDefault'], '<-hidden': '$row.noDefault', on: { press: [{ command: 'set', target: e('themesDefault'), value: '$row.name' }] } }
+            })
+        },
+        words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(THEMES_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `thpW_${word}` }])) }
+    }, { hidden: true, overflow: 'scroll', '@id': 'themesPane' });
+}
+/** The words the Themes panel's compute reads, each a hidden text of the panel (`thpW_<word>`), so the page's locale translates them */
+const THEMES_WORDS = { isDefault: 'themesPanel.default', include: 'themesPanel.include', takeOut: 'themesPanel.takeOut' };
 /** The layers of blocks the Blocks modal offers, each with its icon (docs/design/magnetic-editor-blocks.md) */
 export const BLOCK_LAYERS = { components: 'components', screens: 'layout-dashboard', themes: 'palette', data: 'database', logic: 'git-branch' };
 /**
@@ -1620,6 +1668,7 @@ function editorScreen(t) {
                     screens: screensPanel(t),
                     connections: connectionsPanel(t),
                     shared: sharedPanel(t),
+                    themes: themesPanel(t),
                     side: sidePanel(t),
                     inspector: inspector(t),
                     code: codePanel(t),
@@ -1672,6 +1721,66 @@ const WRITES_LOGIC = Object.fromEntries(
         return [`effects.${name}`, { request: `${at}.request`, method: 'POST', route, status: `${at}.status`, value: `${at}.value`, error: `${at}.error`, revision: { at: '$.data.writes.heldRevision', from, history: HISTORY, step: 'undo' } }];
     })
 );
+/** A function of embeddedApp's, which the Themes panel's computes run */
+const fn = (name) => `$.components.embeddedApp.functions.${name}`;
+/**
+ * The Themes panel's logic: it reads the theme view of the app (`viewRead`), again whenever the revision the editor holds
+ * moves and after a write refused; makes the rows and choices of it (`appThemes`); and sends a theme taken in or out or
+ * made the default (`appThemeWrite`) as a document write at the revision the editor holds, which its answer moves on
+ */
+const THEMES_READ = e('themesRead');
+const THEMES_WRITE = e('themesWrite');
+const THEMES_LOGIC = {
+    'computes.themesRead': { inputs: { app: e('themesApp'), stale: e('themesStale') }, run: fn('viewRead'), outputs: { request: `${THEMES_READ}.request` }, runs: 'browser' },
+    'effects.themesRead': { request: `${THEMES_READ}.request`, method: 'GET', route: '/edit/{app}/views/theme', status: `${THEMES_READ}.status`, value: `${THEMES_READ}.value`, error: `${THEMES_READ}.error` },
+    'computes.appThemes': {
+        inputs: { read: `${THEMES_READ}.value`, shown: e('themesShown'), ...Object.fromEntries(Object.keys(THEMES_WORDS).map((word) => [word, `#thpW_${word}._text`])) },
+        run: fn('appThemes'),
+        outputs: { rows: e('themesRows'), shownOptions: e('themesShownOptions'), shownName: e('themesShownName'), shownKey: e('themesShownKey') },
+        runs: 'browser'
+    },
+    'computes.appThemeWrite': {
+        inputs: { app: e('themesApp'), read: `${THEMES_READ}.value`, makeDefault: e('themesDefault'), toggle: e('themesToggle') },
+        run: fn('appThemeWrite'),
+        outputs: { request: `${THEMES_WRITE}.request` },
+        runs: 'browser'
+    },
+    'effects.appThemeWrite': {
+        request: `${THEMES_WRITE}.request`,
+        method: 'POST',
+        route: '/edit/{app}/views/theme',
+        status: `${THEMES_WRITE}.status`,
+        value: `${THEMES_WRITE}.value`,
+        error: `${THEMES_WRITE}.error`,
+        revision: { at: '$.data.writes.heldRevision', from: 'appRevision' }
+    },
+    // An answer lets go of what was asked; a refusal says why and reads the themes again
+    'rules.themesWritten': {
+        when: { path: `${THEMES_WRITE}.status.state` },
+        do: [
+            { command: 'set', target: '#themesRefused.hidden', value: `{{ ${THEMES_WRITE}.status.state != 'error' }}` },
+            { command: 'set', target: e('themesDefault'), value: `{{ ${THEMES_WRITE}.status.state == 'loading' ? ${e('themesDefault')} : '' }}` },
+            { command: 'set', target: e('themesToggle'), value: `{{ ${THEMES_WRITE}.status.state == 'loading' ? ${e('themesToggle')} : '' }}` },
+            { command: 'set', target: e('themesStale'), value: `{{ ${THEMES_WRITE}.status.state == 'error' ? nowMs() : ${e('themesStale')} }}` }
+        ],
+        runs: 'browser'
+    },
+    // The choice shows the theme the screens show: the one chosen while the app includes it, else the default
+    'rules.themesShown': { when: { path: e('themesShownKey') }, do: [{ command: 'set', target: e('themesShown'), value: `{{ ${e('themesShownKey')} }}` }], runs: 'browser' },
+    // Any write of the app (this panel's, the agent's, another view's) reads the themes again
+    'rules.themesRevised': { when: { path: '$.data.writes.heldRevision' }, do: [{ command: 'set', target: e('themesStale'), value: '{{ nowMs() }}' }], runs: 'browser' },
+    'rules.themesOpen': {
+        when: { path: e('themesOpen') },
+        do: [
+            { command: 'set', target: '#themesPane.hidden', value: `{{ !${e('themesOpen')} }}` },
+            ...['themesRail', 'themesRailTop'].flatMap((id) => [
+                { command: 'set', target: `#${id}.variant`, value: `{{ ${e('themesOpen')} ? 'soft' : 'ghost' }}` },
+                { command: 'set', target: `#${id}.tone`, value: `{{ ${e('themesOpen')} ? 'accent' : 'neutral' }}` }
+            ])
+        ],
+        runs: 'browser'
+    }
+};
 /**
  * The inspector's sections (docs/design/editor-all-stateui.md, 4c): each a compute of propertyInspector's functions
  * from the selected part's nodeInfo and nodeScope and the section's intent, to its view and its write; and a rule that
@@ -1781,7 +1890,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...THEMES_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

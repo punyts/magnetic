@@ -1,131 +1,300 @@
 import { hearingIds, hiddenBy, pageSpec, textsOf } from './common.mjs';
-import { DIAGRAM_SLOTS } from '@punyts/stateui-app/core';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { SEED_OWNERS, seedDirOf } from '@punyts/statenet';
 
-/** The theme org's themes (statenet's seed of owner 5): each one's part name and summary; its facets are not themes an app lists */
-const THEMES_DIR = join(seedDirOf(SEED_OWNERS.themes), 'theme');
-const THEMES = readdirSync(THEMES_DIR)
-    .filter((file) => file.endsWith('.json'))
-    .map((file) => ({ name: file.slice(0, -'.json'.length), state: JSON.parse(readFileSync(join(THEMES_DIR, file), 'utf8')) }))
-    .filter(({ state }) => state.facet === undefined)
-    .map(({ name, state }) => ({ name, summary: state.summary }));
-/** The kinds of facet a theme names (docs/design/theme-facets.md), in the order they apply */
-export const FACET_KINDS = ['palette', 'typography', 'spacing', 'shape', 'elevation', 'motion', 'diagram'];
 /** The app name of the Theme view's page, in every workspace that has it */
 export const THEME_APP = 'magnetic-theme';
-
-/**
- * A drawing of a box in each diagram slot (docs/design/shape-colour-slots.md), with a dot in its second tone and a square
- * in its third below it, so the shape colors facet shows its effect on a shape's body and its parts
- */
-function slotSample() {
-    const children = {};
-    DIAGRAM_SLOTS.forEach((slot, index) => {
-        const x = index * 64;
-        children[`b${slot}`] = { component: 'rect', x, y: 0, width: 56, height: 28, radius: 4, fill: `{diagram.${slot}.fill}`, stroke: `{diagram.${slot}.stroke}`, strokeWidth: 1.5 };
-        children[`t${slot}`] = { component: 'drawText', _text: slot, x: x + 28, y: 14, fontSize: 10, anchor: 'middle', baseline: 'middle', fill: `{diagram.${slot}.text}` };
-        children[`s${slot}`] = { component: 'circle', cx: x + 19, cy: 42, r: 7, fill: `{diagram.${slot}.fill2}`, stroke: `{diagram.${slot}.stroke2}`, strokeWidth: 1.5 };
-        children[`h${slot}`] = { component: 'rect', x: x + 30, y: 35, width: 14, height: 14, radius: 2, fill: `{diagram.${slot}.fill3}`, stroke: `{diagram.${slot}.stroke3}`, strokeWidth: 1.5 };
-    });
-    return { component: 'drawing', _title: 'Shape colors', viewBox: { x: -2, y: -2, width: DIAGRAM_SLOTS.length * 64, height: 54 }, fit: 'width', children };
-}
-/** The modes the page shows a column and a specimen for: the modes every theme has */
-export const THEME_MODES = ['light', 'dark', 'contrast'];
-/**
- * The theme org's themes a new theme starts from: the preset name `ui_theme_create` takes (the last segment of the
- * theme's name) and its title (its summary up to the colon), a proper noun in every language. zinc, the neutral one,
- * comes first, as the edge's default, then the platforms, shadcn/ui's and the editors' themes, as the edge lists them
- */
-function rankOf(preset) {
-    return preset.name === 'zinc' ? -1 : ['platform', 'shadcn', 'editor'].indexOf(preset.subject);
-}
-export const THEME_PRESETS = THEMES.map((theme) => {
-    const [, subject, name] = theme.name.split('.');
-    return { name, subject, title: theme.summary.slice(0, theme.summary.indexOf(':')) };
-}).sort((a, b) => rankOf(a) - rankOf(b) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 const T = '$.data.theme';
-/**
- * What the page script hears of the Theme view (src/http/raised.ts): a token's value cell sends its row with the new
- * value in the field of its column, and the preset and the new theme's name are kept as they change, for Create and Clone
- */
+/** What the page script hears of the Theme view: only Back, to Statenet; everything else is the page's own logic */
 export const THEME_HEARING = {
-    'back.press': { name: 'back' },
-    'choose.change': { name: 'choose' },
-    'makeDefault.press': { name: 'default' },
-    'clone.press': { name: 'clone' },
-    'cloneShared.press': { name: 'clone' },
-    'remove.press': { name: 'remove' },
-    'add.change': { name: 'add' },
-    'newName.change': { keep: '$.data.theme.newName' },
-    'preset.change': { keep: '$.data.theme.preset' },
-    'create.press': { name: 'create', from: '$.data.theme.preset' },
-    'editAll.press': { name: 'editAll' },
-    'refused.close': { name: 'dismiss' },
-    ...Object.fromEntries(FACET_KINDS.map((kind) => [`${kind}Facet.change`, { name: `${kind}Facet` }])),
-    ...Object.fromEntries(['all', ...THEME_MODES].map((column) => [`${column}Value.change`, { name: 'token', from: 'row', merge: column }]))
+    'back.press': { name: 'back' }
 };
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });
+/** The page's functions, embeddedApp's (stateui-components `src/functions/embeddedApp.ts`) */
+const fn = (name) => `$.components.embeddedApp.functions.${name}`;
+
 /**
- * One token's value for all modes (`all`) or in one mode, edited in place: the value the theme sets there, or empty with
- * the value it shows as the placeholder. A change sends the whole record, its new value in the field of the column. A
- * mode's cell is disabled for a token no mode may set (`modesLocked`), the value for all modes by `locked`
+ * The layers, in the toolbar's order (stateui-components' `THEME_LAYERS`): each one's name, the kind of part it holds,
+ * its icon, how many cards a row holds, and its card's drawing height
  */
-function valueCell(column) {
+const LAYERS = [
+    { name: 'themes', kind: 'theme', icon: 'palette', columns: 2, height: 260 },
+    { name: 'palettes', kind: 'palette', icon: 'droplet', columns: 3, height: 214 },
+    { name: 'typography', kind: 'typography', icon: 'baseline', columns: 3, height: 180 },
+    { name: 'shapes', kind: 'shape', icon: 'square', columns: 3, height: 156 },
+    { name: 'elevation', kind: 'elevation', icon: 'stack-2', columns: 3, height: 230 },
+    { name: 'spacing', kind: 'spacing', icon: 'spacing-horizontal', columns: 3, height: 180 },
+    { name: 'motion', kind: 'motion', icon: 'activity', columns: 3, height: 204 },
+    { name: 'materials', kind: 'material', icon: 'box', columns: 3, height: 180 },
+    { name: 'diagrams', kind: 'diagram', icon: 'git-branch', columns: 3, height: 168 }
+];
+/** The colour roles a palette card shows with their soft and on colours, in order (stateui-components' `THEME_LAYER_ROLES`) */
+const ROLES = ['accent', 'secondary', 'tertiary', 'neutral', 'success', 'info', 'warning', 'danger'];
+/** How many plain colours (surfaces, text, borders, focus, backdrop) and data colours a palette card shows (`THEME_LAYER_PLAIN`, `THEME_LAYER_DATA`) */
+const PLAIN = 12;
+const DATA = 8;
+/** Where the view opens: the cards' grid at half size, right of the Layers rail */
+const HOME_VIEW = { x: 112, y: 96, zoom: 0.5 };
+/** The Layers rail: a thin column of icon buttons in the page's corner, like the Screens board's tools */
+const LAYERS_PLACEMENT = { x: '24px', y: '96px', width: '56px', z: 2 };
+
+/** The edit panel of a theme's part: at the page's right edge */
+const PANEL_PLACEMENT = { x: 'calc(100% - 344px)', y: '96px', width: '320px', z: 2 };
+
+/** The words the layers compute reads, each a hidden text of the page (`thW_<word>`), so the page's locale translates them */
+const WORDS = {
+    ...Object.fromEntries(LAYERS.map((layer) => [`title_${layer.name}`, `views.layer.${layer.name}`])),
+    usedBy: 'views.layerUsedBy',
+    names: 'views.layerNames',
+    namedBy: 'views.layerNamedBy',
+    ownValues: 'views.layerOwnValues',
+    unused: 'views.layerUnused',
+    themeSets: 'views.layerThemeSets',
+    thisApp: 'views.layerThisApp'
+};
+const wordsOf = (names) => Object.fromEntries(names.map((word) => [word, `#thW_${word}._text`]));
+const wordInputs = wordsOf(['usedBy', 'names', 'namedBy', 'ownValues', ...LAYERS.map((layer) => `title_${layer.name}`)]);
+const drillWords = wordsOf(['usedBy', 'unused', 'ownValues', 'themeSets', 'thisApp', ...LAYERS.map((layer) => `title_${layer.name}`)]);
+/** The layers of a theme's parts: every layer but the themes */
+const PART_LAYERS = LAYERS.filter((layer) => layer.kind !== 'theme');
+
+/**
+ * The Theme view's logic (docs/design/editor-all-stateui.md, 5a): the page reads the workspace's themes and facets
+ * (`themeRead`, from the app and a stamp) and makes each layer's cards from them in the browser (`themeLayers`). A layer
+ * chosen shows its cards alone and marks its button. A theme opened (its card's Open, or Statenet's card) shows the drill
+ * (`themeDrill`): a card for each of its parts, drawn from its own values; a part's Change opens the edit panel, whose
+ * facet chosen is written at the theme's revision (`themeFacetWrite`), and the view is read again once it is
+ */
+const THEME_LOGIC = {
+    'computes.themeRead': { inputs: { app: `${T}.app`, stale: `${T}.stale` }, run: fn('viewRead'), outputs: { request: `${T}.read.request` }, runs: 'browser' },
+    'effects.themeRead': { request: `${T}.read.request`, method: 'GET', route: '/edit/{app}/views/theme', status: `${T}.read.status`, value: `${T}.read.value`, error: `${T}.read.error` },
+    'computes.themeLayers': {
+        inputs: { read: `${T}.read.value`, ...wordInputs },
+        run: fn('themeLayers'),
+        outputs: { ...Object.fromEntries(LAYERS.map((layer) => [layer.name, `${T}.layers.${layer.name}`])), titles: `${T}.layers.titles` },
+        runs: 'browser'
+    },
+    'rules.pick': {
+        when: { path: `${T}.layer` },
+        do: [
+            ...LAYERS.flatMap((layer) => [
+                { command: 'set', target: `#lb_${layer.name}.variant`, value: `{{ ${T}.layer == '${layer.name}' ? 'soft' : 'ghost' }}` },
+                { command: 'set', target: `#ll_${layer.name}.hidden`, value: `{{ ${T}.layer != '${layer.name}' }}` }
+            ]),
+            { command: 'set', target: '#ll_drill.hidden', value: `{{ ${T}.layer != 'drill' }}` },
+            // a layer chosen lets go of the theme open
+            { command: 'set', target: `${T}.chosen`, value: `{{ ${T}.layer == 'drill' ? ${T}.chosen : '' }}` },
+            { command: 'set', target: `${T}.view`, value: HOME_VIEW }
+        ],
+        runs: 'browser'
+    },
+    // A theme opened shows the drill, with no part open
+    'rules.drill': {
+        when: { path: `${T}.chosen` },
+        do: [
+            { command: 'set', target: `${T}.part`, value: '' },
+            { command: 'set', target: `${T}.layer`, value: `{{ ${T}.chosen == '' ? ${T}.layer : 'drill' }}` }
+        ],
+        runs: 'browser'
+    },
+    // Statenet's card opens a theme
+    'rules.opened': {
+        when: { path: `${T}.mapSelected` },
+        do: [{ command: 'set', target: `${T}.chosen`, value: `{{ ${T}.mapSelected }}` }],
+        runs: 'browser'
+    },
+    'computes.themeDrill': {
+        inputs: { read: `${T}.read.value`, chosen: `${T}.chosen`, part: `${T}.part`, ...drillWords },
+        run: fn('themeDrill'),
+        outputs: { title: `${T}.drill.title`, note: `${T}.drill.note`, parts: `${T}.drill.parts`, partTitle: `${T}.drill.partTitle`, options: `${T}.drill.options`, choice: `${T}.choice`, noPart: '#partPanel.hidden' },
+        runs: 'browser'
+    },
+    'computes.themeFacetWrite': {
+        inputs: { app: `${T}.app`, read: `${T}.read.value`, chosen: `${T}.chosen`, part: `${T}.part`, choice: `${T}.choice` },
+        run: fn('themeFacetWrite'),
+        outputs: { request: `${T}.write.request` },
+        runs: 'browser'
+    },
+    'effects.themeFacetWrite': { request: `${T}.write.request`, method: 'POST', route: '/edit/{app}/views/theme', status: `${T}.write.status`, value: `${T}.write.value`, error: `${T}.write.error` },
+    // A write answered reads the view again; a refused one says why in the panel
+    'rules.written': {
+        when: { path: `${T}.write.status.state` },
+        do: [
+            { command: 'set', target: '#refused.hidden', value: `{{ ${T}.write.status.state != 'error' }}` },
+            { command: 'set', target: `${T}.stale`, value: `{{ ${T}.write.status.state == 'ready' ? nowMs() : ${T}.stale }}` }
+        ],
+        runs: 'browser'
+    }
+};
+
+// The cards' drawings: each reads its card's record (`$row`), which `themeLayers` makes
+const bound = (x, y, size, link, more = {}) => ({ component: 'drawText', x, y, fontSize: size, '<-_text': link, ...more });
+const said = (x, y, size, text, more = {}) => ({ component: 'drawText', x, y, fontSize: size, _text: text, ...more });
+const MUTED = { opacity: 0.7 };
+const LINE = '{color.border.base}';
+const INK = '{color.accent.base}';
+/** The record field of each property of a shadow's ring (`<mode><level><ring><field>`, mode `e` light and `n` dark) */
+const RING_FIELDS = { x: 'x', y: 'y', width: 'w', height: 'h', opacity: 'o', radius: 'r' };
+/** The width the layer rows lay their cards out in; the cards of a layer share it in its columns */
+const ROW_WIDTH = 1440;
+
+/**
+ * A card in a row panel that gives it its size: a repeat draws its rows at their own size, so the board's cards, which
+ * a pannable board never scrolls, take a fixed width and height this way rather than from a virtual grid that scrolls
+ */
+function sized(node, placement) {
+    return { component: 'panel', padding: 'none', passThrough: true, layout: { type: 'row' }, children: { card: { ...node, placement } } };
+}
+
+/** One mode's band of swatches: the swatches' height, and where the dark band starts */
+const BAND = 92;
+const DARK_AT = 14 + BAND + 6;
+/** The height the swatches take: the roles' names, then the light band on the light surface, then the dark band on the dark one */
+const SWATCHES_HEIGHT = DARK_AT + BAND + 4;
+/**
+ * A theme's colours in light and in dark, each mode's band drawn on that mode's surface with its hex codes in its text,
+ * so a band reads as the mode: each role's base with its on colour over it and its soft colour under it, then the plain
+ * colours, then the data colours, each row named at the right
+ */
+function swatches(t) {
+    const swatch = (x, y, width, height, link, radius = 3) => ({ component: 'rect', x, y, width, height, radius, stroke: LINE, strokeWidth: 0.5, '<-fill': link });
+    const band = (mode, top) => [
+        [`${mode}band`, { component: 'rect', x: -6, y: top, width: 396, height: BAND, radius: 8, stroke: LINE, strokeWidth: 0.5, '<-fill': `$row.${mode}bg` }],
+        ...ROLES.flatMap((role, index) => {
+            const x = index * 48;
+            const n = index + 1;
+            return [
+                [`${mode}b${n}`, swatch(x, top + 6, 40, 24, `$row.${mode}r${n}`, 5)],
+                [`${mode}a${n}`, said(x + 6, top + 23, 11, t['views.layerSample'], { weight: 700, '<-fill': `$row.${mode}o${n}` })],
+                [`${mode}f${n}`, swatch(x, top + 32, 40, 7, `$row.${mode}s${n}`, 2)],
+                [`${mode}h${n}`, bound(x, top + 49, 7.5, `$row.${mode}x${n}`, { weight: 600, '<-fill': `$row.${mode}tx` })]
+            ];
+        }),
+        ...Array.from({ length: PLAIN }, (_, index) => [`${mode}p${index + 1}`, swatch(index * 32, top + 56, 26, 14, `$row.${mode}p${index + 1}`)]),
+        ...Array.from({ length: DATA }, (_, index) => [`${mode}k${index + 1}`, swatch(index * 48, top + 76, 40, 10, `$row.${mode}k${index + 1}`, 2)])
+    ];
+    return Object.fromEntries([
+        ...ROLES.map((role, index) => [`r${index + 1}`, said(index * 48, 8, 8.5, t[`views.role.${role}`], MUTED)]),
+        ...band('l', 14),
+        ...band('d', DARK_AT),
+        // what each row is, at the right of the bands
+        ['cr', said(398, 34, 8.5, t['views.coloursRoles'], MUTED)],
+        ['cp', said(398, 80, 8.5, t['views.coloursPlain'], MUTED)],
+        ['ck', said(398, 98, 8.5, t['views.coloursData'], MUTED)],
+        ['cl', said(398, 22, 8.5, t['views.modeLight'], { weight: 600 })],
+        ['cd', said(398, DARK_AT + 8, 8.5, t['views.modeDark'], { weight: 600 })]
+    ]);
+}
+const corners = (x, y, size) => Object.fromEntries(['rs', 'rm', 'rl'].map((radius, index) => [`q${index + 1}`, { component: 'rect', x: x + index * (size + 12), y, width: size, height: size, stroke: LINE, strokeWidth: 1.5, fill: 'transparent', '<-radius': `$row.${radius}` }]));
+function specimen(t, x, top) {
     return {
-        component: 'input',
-        '<-value': `$row.${column}`,
-        '<-_placeholder': `$row.${column}Shown`,
-        '<-_label': `$row.${column}Label`,
-        '<-disabled': column === 'all' ? '$row.locked' : '$row.modesLocked',
-        '@id': `${column}Value`
+        aa: { component: 'drawText', _text: t['views.layerSample'], x: 0, y: top + 24, weight: 700, '<-fontSize': '$row.display' },
+        hs: { component: 'drawText', _text: t['views.layerHeading'], x, y: top + 4, weight: 600, '<-fontSize': '$row.heading' },
+        bs: { component: 'drawText', _text: t['views.layerBody'], x, y: top + 24, '<-fontSize': '$row.body' }
     };
 }
+/** The height the shadows take: a light band, then a dark one */
+const LEVEL_BAND = 80;
+const LEVELS_HEIGHT = LEVEL_BAND * 2 + 6;
 /**
- * The theme in one mode, drawn with its own colours: its surface, border and text, and a button in its accent. The
- * colours are the theme's values, not tokens of the page's own theme
+ * The three levels of shadow in each mode, from (left, top): a box in the mode's raised surface with its rings in the
+ * mode's shadow colour, on a band of the mode's surface, named in its muted text (dark often darkens the shadows)
  */
-function specimen(mode, title, text, button) {
-    const at = `${T}.specimens.${mode}`;
+function levels(t, left, top) {
+    const band = (mode, rings, y) => [
+        [`${mode}lv`, { component: 'rect', x: left - 6, y, width: 330, height: LEVEL_BAND, radius: 8, stroke: LINE, strokeWidth: 0.5, '<-fill': `$row.${mode}bg` }],
+        ...['Raised', 'Overlay', 'Modal'].flatMap((level, index) => {
+            const at = index + 1;
+            const x = left + index * 108 + 12;
+            const shadow = Object.fromEntries([4, 3, 2, 1].map((ring) => [`sh${ring}`, { component: 'rect', '<-fill': `$row.${rings}${at}c`, ...Object.fromEntries(Object.entries(RING_FIELDS).map(([property, suffix]) => [`<-${property}`, `$row.${rings}${at}${ring}${suffix}`])) }]));
+            return [
+                [`${mode}g${at}`, { component: 'drawGroup', x, y: y + 10, children: { ...shadow, box: { component: 'rect', x: 0, y: 0, width: 72, height: 48, radius: 6, stroke: LINE, strokeWidth: 0.5, '<-fill': `$row.${mode}rs` } } }],
+                [`${mode}n${at}`, said(x, y + 72, 9, t[`views.layer${level}`], { '<-fill': `$row.${mode}mu` })]
+            ];
+        })
+    ];
+    return Object.fromEntries([...band('l', 'e', top), ...band('d', 'n', top + LEVEL_BAND + 6)]);
+}
+/** The spacing steps as bars, with the density and steps under them, from (left, top) */
+const bars = (left, top) => ({ ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((step) => [`b${step}`, { component: 'rect', x: left, y: top + (step - 1) * 13, height: 9, radius: 2, fill: INK, '<-width': `$row.sw${step}` }])), dn: bound(left, top + 94, 11, '$row.density', MUTED) });
+function drawings(t) {
+    const box = (width, height, x = 0, y = 0) => ({ x, y, width, height });
     return {
-        component: 'drawing',
-        viewBox: { x: 0, y: 0, width: 240, height: 120 },
-        _title: title,
-        children: {
-            surface: { component: 'rect', x: 1, y: 1, width: 238, height: 118, radius: 12, '<-fill': `${at}.surface`, '<-stroke': `${at}.border` },
-            title: { component: 'drawText', _text: title, x: 16, y: 30, fontSize: 16, '<-fill': `${at}.text` },
-            sample: { component: 'drawText', _text: text, x: 16, y: 54, fontSize: 9, '<-fill': `${at}.text` },
-            pill: { component: 'rect', x: 16, y: 74, width: 84, height: 28, radius: 14, '<-fill': `${at}.accent` },
-            label: { component: 'drawText', _text: button, x: 58, y: 88, anchor: 'middle', baseline: 'middle', fontSize: 11, '<-fill': `${at}.accentOn` }
+        // a theme: its colours and type at the left, its shadows and spacing at the right
+        themes: { viewBox: box(856, 300, -6, -6), children: { ...levels(t, 522, 0), ...bars(522, LEVELS_HEIGHT + 14), ...swatches(t), ...specimen(t, 70, SWATCHES_HEIGHT + 18), ...corners(256, SWATCHES_HEIGHT + 12, 24), fl: bound(0, SWATCHES_HEIGHT + 66, 9, '$row.font', MUTED), sl: bound(70, SWATCHES_HEIGHT + 66, 9, '$row.sizes', MUTED), rl: bound(256, SWATCHES_HEIGHT + 66, 9, '$row.radii', MUTED) } },
+        palettes: { viewBox: box(506, SWATCHES_HEIGHT, -6), children: swatches(t) },
+        typography: { viewBox: box(320, 76), children: { ...specimen(t, 80, 26), fl: bound(0, 74, 10, '$row.font', { weight: 600 }), sl: bound(120, 74, 10, '$row.sizes', MUTED) } },
+        shapes: { viewBox: box(320, 56), children: { ...corners(2, 2, 44), pill: { component: 'rect', x: 180, y: 12, width: 96, height: 28, '<-radius': '$row.rm', fill: 'transparent', stroke: LINE, strokeWidth: 1.5 }, rl: bound(180, 54, 10, '$row.radii', MUTED) } },
+        elevation: { viewBox: box(336, LEVELS_HEIGHT, -6), children: levels(t, 0, 0) },
+        spacing: { viewBox: box(320, 96), children: bars(0, 0) },
+        motion: {
+            viewBox: box(320, 84),
+            children: {
+                frame: { component: 'rect', x: 8, y: 8, width: 104, height: 64, fill: 'transparent', stroke: LINE, strokeWidth: 1 },
+                curve: { component: 'path', fill: 'transparent', stroke: INK, strokeWidth: 2.5, '<-d': '$row.curve' },
+                ...Object.fromEntries([['bf', 'mf', 12, 0.5], ['bb', 'mb', 30, 0.75], ['bs', 'ms', 48, 1]].map(([key, link, y, opacity]) => [key, { component: 'rect', x: 130, y, height: 10, radius: 3, fill: INK, opacity, '<-width': `$row.${link}` }])),
+                dt: bound(130, 76, 10, '$row.dtext', MUTED)
+            }
+        },
+        materials: {
+            viewBox: box(320, 76),
+            children: Object.fromEntries([1, 2, 3, 4, 5, 6].flatMap((index) => {
+                const x = (index - 1) * 54 + 22;
+                return [[`m${index}`, { component: 'circle', cx: x, cy: 22, r: 20, stroke: LINE, strokeWidth: 1, '<-fill': `$row.m${index}` }], [`n${index}`, bound(x, 62, 9, `$row.mn${index}`, { anchor: 'middle', ...MUTED })]];
+            }))
+        },
+        diagrams: {
+            viewBox: box(320, 64),
+            children: {
+                step: { component: 'rect', x: 4, y: 8, width: 90, height: 48, radius: 6, strokeWidth: 2, '<-fill': '$row.f1', '<-stroke': '$row.k1' },
+                decision: { component: 'polygon', points: [[160, 4], [204, 32], [160, 60], [116, 32]], strokeWidth: 2, '<-fill': '$row.f2', '<-stroke': '$row.k2' },
+                event: { component: 'circle', cx: 262, cy: 32, r: 26, strokeWidth: 2, '<-fill': '$row.f3', '<-stroke': '$row.k3' }
+            }
         }
     };
 }
-const tool = (title, id, hidden, extra = {}) => ({
-    component: 'button',
-    size: 'sm',
-    variant: 'outline',
-    _title: title,
-    ...(hidden !== undefined && hiddenBy(hidden)),
-    ...extra,
-    '@id': id
-});
+/** A theme card's action: opens that theme */
+let openAction;
+/** A part card's action: opens the edit panel on that part */
+let editAction;
 /**
- * The Theme view as a page of Magnetic's (docs/design/magnetic-editor-in-page.md, B4b): the app's themes, the chosen one
- * as a specimen per mode above its tokens, each token's value for all modes and in each mode, edited in place. The page
- * script (`views.ts`) drives it through `$.data.theme` and hears it through the ids of its nodes only (`THEME_HEARING`):
+ * One card of a layer: its title with its action (a theme's Open, a part's Change, or none), its drawing, the shadows'
+ * values on elevation, and its note
+ */
+function card(layer, drawn, action) {
+    return {
+        component: 'card',
+        padding: 'md',
+        // Raised, so each card stands on the board as its own shape
+        elevation: 'raised',
+        layout: { type: 'column', gap: 'sm' },
+        children: {
+            head: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'row', gap: 'sm', align: 'center' },
+                children: {
+                    label: { component: 'text', textRole: 'label', placement: { grow: 1 }, '<-_text': '$row.label' },
+                    ...(action !== undefined && { act: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', icon: action.icon, _title: action.title, on: { press: [action.press] } } })
+                }
+            },
+            visual: { component: 'drawing', fit: 'width', ...drawn[layer.name] },
+            ...(layer.name === 'elevation' && { values: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.stext' } }),
+            note: { component: 'text', textRole: 'caption', muted: true, truncate: 2, '<-_text': '$row.note' },
+            ...(layer.name === 'themes' && { used: { component: 'text', textRole: 'caption', muted: true, truncate: 1, '<-_text': '$row.used' } })
+        }
+    };
+}
+
+/**
+ * The Theme view as a page of Magnetic's (docs/design/editor-all-stateui.md, 5a), a board like the screens board: a
+ * canvas that pans and zooms, holding one layer's cards at a time, and the Layers card over it, which chooses the layer.
+ * The layers are the workspace's themes and each kind of facet: palettes, typography, shapes, elevation, spacing,
+ * motion, materials and diagram styles, the workspace's own and the theme org's. Each card draws its values: a theme's
+ * colours, type and corners, a palette's roles, a shadow's rings, an easing's curve.
  *
- * - It writes `themes` (the app's themes as options, keyed by name), `chosen`, `others` (the workspace's themes the app
- *   does not use, as options), `specimens` (per mode: `surface`, `border`, `text`, `accent`, `accentOn`),
- *   `tokens` (one record per token: `id` its path, `group`, `name`, `all` and each mode's value set by the theme, with
- *   `<column>Shown` and `<column>Label`, `locked` and `modesLocked`: shared, or a token no mode may set), `sharedText` (other apps use the theme), what is
- *   hidden (`noTheme` and `hasTheme`, `notShared`, `noDefault`, `noClone`, `noRemove`, `noOthers`, `noBack`), `status`
- *   (saving, saved) and `refusal` with `noRefusal` (why a change was refused; the person can close it, `dismiss`, and
- *   `refusalOpen` opens it again for the next one).
- * - It hears `choose` with a theme's name, `token` with a token's record once a value is changed, `editAll` (edit a
- *   shared theme for every app), `clone`, `default`, `remove`, `add` with a theme's name, `create` with the preset
- *   and `back` (to Statenet). The name typed beside the preset (`newName`) is the new theme's: Create needs it, and
- *   Clone takes it, or else a free name made from the theme's and the app's.
+ * The page reads through its own logic (`THEME_LOGIC`); the edge writes only `app`, `appName` and `appRevision` (and
+ * `noBack`, and `mapSelected` when Statenet opens a theme), mirrors `appRevision` with the editor's and hears Back
+ * (`THEME_HEARING`). Its data holds `layer` (the one shown), `chosen`, `view` (linked to the canvas), `stale`, the read's
+ * holder `read`, and `layers`, each layer's cards and `titles`, each layer's title with its count.
  */
 export const THEME = pageSpec({
     records: [{ path: T, model: THEME_APP }],
@@ -133,173 +302,189 @@ export const THEME = pageSpec({
     title: 'Theme',
     themed: true,
     required: hearingIds(THEME_HEARING),
+    logic: THEME_LOGIC,
     sample: {
         [T]: {
-            themes: { shop: { _label: '★ shop' } },
-            chosen: 'shop',
-            others: {},
-            noOthers: true,
-            specimens: Object.fromEntries(THEME_MODES.map((mode) => [mode, mode === 'light' ? { surface: '#ffffff', border: '#d0d0d0', text: '#111111', accent: '#3d5afe', accentOn: '#ffffff' } : { surface: '#15171c', border: '#3a3d45', text: '#f2f2f2', accent: '#8c9eff', accentOn: '#111111' }])),
-            tokens: [
-                { id: 'color.accent.base', group: 'color', name: 'accent.base', all: '#3d5afe', allShown: '', allLabel: 'color.accent.base', light: '', lightShown: '#3d5afe', lightLabel: 'color.accent.base light', dark: '#8c9eff', darkShown: '', darkLabel: 'color.accent.base dark', contrast: '', contrastShown: '#0000ee', contrastLabel: 'color.accent.base contrast', locked: false, modesLocked: false }
-            ]
+            layers: {
+                themes: {
+                    p_shop: { id: 'p_shop', name: 'shop', label: 'shop', note: 'Shares nord palette', inApp: true, library: false, font: 'Inter', display: 36, heading: 20, body: 16, sizes: '36 · 20 · 16 · 12 px', rs: 4, rm: 8, rl: 12, radii: '4 · 8 · 12 px' }
+                },
+                titles: { themes: 'Themes · 1' }
+            }
         }
     },
     models: {
         [THEME_APP]: [
-            field('themes', 'object', {}),
+            field('app', 'string', ''),
+            field('appName', 'string', ''),
+            field('appRevision', 'number', 0),
+            field('stale', 'number', 0),
+            field('mapSelected', 'string', ''),
             field('chosen', 'string', ''),
-            field('others', 'object', {}),
-            field('adding', 'string', ''),
-            field('newName', 'string', ''),
-            field('preset', 'string', THEME_PRESETS[0].name),
-            field('specimens', 'object', Object.fromEntries(THEME_MODES.map((mode) => [mode, { surface: '#ffffff', border: '#d0d0d0', text: '#111111', accent: '#3d5afe', accentOn: '#ffffff' }]))),
-            field('tokens', 'array', []),
-            field('notShared', 'boolean', true),
-            field('sharedText', 'string', ''),
-            field('noTheme', 'boolean', false),
-            field('hasTheme', 'boolean', true),
-            field('noDefault', 'boolean', true),
-            field('noClone', 'boolean', true),
-            field('noRemove', 'boolean', true),
-            field('noOthers', 'boolean', true),
-            field('status', 'string', ''),
-            field('refusal', 'string', ''),
-            field('noRefusal', 'boolean', true),
-            field('refusalOpen', 'boolean', true),
-            field('noBack', 'boolean', true),
-            field('facetsLocked', 'boolean', false),
-            ...FACET_KINDS.flatMap((kind) => [field(`${kind}Facets`, 'object', {}), field(`${kind}Facet`, 'string', '-')])
+            field('layer', 'string', 'themes'),
+            field('view', 'object', HOME_VIEW),
+            field('read', 'object', {}),
+            // every layer's key is there from the start: the grids and the buttons link them
+            field('layers', 'object', { ...Object.fromEntries(LAYERS.map((layer) => [layer.name, {}])), titles: Object.fromEntries(LAYERS.map((layer) => [layer.name, ''])) }),
+            field('part', 'string', ''),
+            field('choice', 'string', ''),
+            // every part's key is there from the start: the drill's grids link them
+            field('drill', 'object', { title: '', note: '', parts: Object.fromEntries(PART_LAYERS.map((layer) => [layer.name, {}])), partTitle: '', options: {} }),
+            field('write', 'object', { error: { reason: '' } }),
+            field('noBack', 'boolean', true)
         ]
     },
     definition: () => {
         const t = textsOf('en');
-        const modeTitle = (mode) => t[`views.mode.${mode}`];
+        const drawn = drawings(t);
+        openAction = { icon: 'arrow-right', title: t['views.openTheme'], press: { command: 'set', target: `${T}.chosen`, value: '$row.name' } };
+        editAction = { icon: 'pencil', title: t['views.changePart'], press: { command: 'set', target: `${T}.part`, value: '$row.kind' } };
         return {
-            title: t['shell.view.theme'],
             data: { theme: { model: THEME_APP, scope: 'person' } },
             home: {
                 component: 'panel',
-                elevation: 'raised',
-                padding: 'md',
-                layout: { type: 'column', gap: 'md' },
+                padding: 'none',
+                layout: { type: 'adhoc' },
                 children: {
-                    head: {
-                        component: 'panel',
-                        padding: 'none',
-                        layout: { type: 'row', gap: 'sm', align: 'end', wrap: true },
-                        children: {
-                            back: tool(t['views.backToGraph'], 'back', `${T}.noBack`),
-                            choose: {
-                                component: 'selectField',
-                                _label: t['shell.view.theme'],
-                                width: '24ch',
-                                size: 'sm',
-                                '<-options': `${T}.themes`,
-                                '<-value': `${T}.chosen`,
-                                'own:hidden': `${T}.noTheme`,
-                                '@id': 'choose'
-                            },
-                            makeDefault: tool(t['views.makeDefault'], 'makeDefault', `${T}.noDefault`),
-                            clone: tool(t['views.cloneForApp'], 'clone', `${T}.noClone`),
-                            remove: tool(t['views.removeTheme'], 'remove', `${T}.noRemove`, { tone: 'danger' }),
-                            add: {
-                                component: 'selectField',
-                                _label: t['views.addTheme'],
-                                width: '22ch',
-                                size: 'sm',
-                                '<-options': `${T}.others`,
-                                '<-value': `${T}.adding`,
-                                'own:hidden': `${T}.noOthers`,
-                                '@id': 'add'
-                            },
-                            newName: { component: 'textField', _label: t['views.cloneName'], width: '20ch', size: 'sm', '<-value': `${T}.newName`, '@id': 'newName' },
-                            preset: {
-                                component: 'selectField',
-                                _label: t['views.preset'],
-                                width: '16ch',
-                                size: 'sm',
-                                options: Object.fromEntries(THEME_PRESETS.map((preset) => [preset.name, { _label: preset.title }])),
-                                '<-value': `${T}.preset`,
-                                '@id': 'preset'
-                            },
-                            create: tool(t['views.newTheme'], 'create'),
-                            status: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, align: 'end', '<-_text': `${T}.status` }
-                        }
-                    },
-                    refused: { component: 'alert', tone: 'danger', '<-_text': `${T}.refusal`, dismissible: true, 'own:hidden': `${T}.noRefusal`, 'own:open': `${T}.refusalOpen`, '@id': 'refused' },
-                    none: { component: 'text', muted: true, _text: t['views.noTheme'], 'own:hidden': `${T}.hasTheme` },
-                    shared: {
-                        component: 'alert',
-                        tone: 'info',
-                        '<-_text': `${T}.sharedText`,
-                        'own:hidden': `${T}.notShared`,
-                        actions: {
+                    canvas: {
+                        component: 'viewport',
+                        grid: true,
+                        // The window less the borders around it: the editor's stage, the page's frame and its own panel
+                        placement: { x: '0px', y: '0px', width: '100%', height: 'calc(100vh - 7px)' },
+                        _label: t['views.themeParts'],
+                        '<-x': `${T}.view.x`,
+                        '<-y': `${T}.view.y`,
+                        '<-zoom': `${T}.view.zoom`,
+                        // The layout panels draw no surface (passThrough), so each card stands on the board alone and a press
+                        // between cards pans it
+                        content: {
                             component: 'panel',
                             padding: 'none',
-                            layout: { type: 'row', gap: 'sm' },
-                            children: {
-                                editAll: tool(t['views.editForAll'], 'editAll'),
-                                cloneShared: tool(t['views.cloneForApp'], 'cloneShared')
+                            passThrough: true,
+                            layout: { type: 'column', gap: 'lg' },
+                            children: { ...Object.fromEntries(LAYERS.map((layer, index) => [`l_${layer.name}`, {
+                                component: 'panel',
+                                padding: 'none',
+                                passThrough: true,
+                                layout: { type: 'column', gap: 'md' },
+                                hidden: index !== 0,
+                                '@id': `ll_${layer.name}`,
+                                children: {
+                                    heading: { component: 'text', textRole: 'title', '<-_text': `${T}.layers.titles.${layer.name}` },
+                                    // a row holds the grid at a fixed width, so the cards keep their size at every zoom
+                                    cards: {
+                                        component: 'panel',
+                                        padding: 'none',
+                                        passThrough: true,
+                                        layout: { type: 'row', gap: 'none' },
+                                        children: {
+                                            inner: {
+                                                component: 'panel',
+                                                padding: 'none',
+                                                passThrough: true,
+                                                placement: { basis: `${ROW_WIDTH}px`, shrink: 0 },
+                                                children: {
+                                                    grid: { component: 'repeat', direction: 'wrap', gap: 'lg', '<-items': `${T}.layers.${layer.name}`, row: sized(card(layer, drawn, layer.kind === 'theme' ? openAction : undefined), { basis: `${Math.floor((ROW_WIDTH - (layer.columns - 1) * 32) / layer.columns)}px`, shrink: 0, height: `${layer.height + 60}px` }) }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }])),
+                                // One theme opened: a card for each of its parts
+                                l_drill: {
+                                    component: 'panel',
+                                    padding: 'none',
+                                    passThrough: true,
+                                    layout: { type: 'column', gap: 'md' },
+                                    hidden: true,
+                                    '@id': 'll_drill',
+                                    children: {
+                                        head: {
+                                            component: 'panel',
+                                            padding: 'none',
+                                            passThrough: true,
+                                            layout: { type: 'row', gap: 'md', align: 'center' },
+                                            children: {
+                                                allThemes: { component: 'button', variant: 'ghost', tone: 'neutral', icon: 'arrow-left', _title: t['views.backToThemes'], on: { press: [{ command: 'set', target: `${T}.layer`, value: 'themes' }] } },
+                                                title: { component: 'text', textRole: 'title', '<-_text': `${T}.drill.title` },
+                                                note: { component: 'text', muted: true, '<-_text': `${T}.drill.note` }
+                                            }
+                                        },
+                                        parts: {
+                                            component: 'panel',
+                                            padding: 'none',
+                                            passThrough: true,
+                                            layout: { type: 'row', gap: 'none' },
+                                            children: {
+                                                inner: {
+                                                    component: 'panel',
+                                                    padding: 'none',
+                                                    passThrough: true,
+                                                    placement: { basis: '1360px', shrink: 0 },
+                                                    layout: { type: 'grid', cols: 4, gap: 'lg' },
+                                                    children: Object.fromEntries(PART_LAYERS.map((layer) => [layer.name, {
+                                                        component: 'panel',
+                                                        padding: 'none',
+                                                        layout: { type: 'column', gap: 'sm' },
+                                                        children: {
+                                                            kind: { component: 'text', textRole: 'label', muted: true, _text: t[`views.layer.${layer.name}`] },
+                                                            grid: { component: 'repeat', direction: 'column', gap: 'md', '<-items': `${T}.drill.parts.${layer.name}`, row: sized(card(layer, drawn, editAction), { grow: 1, height: `${layer.height + 60}px` }) }
+                                                        }
+                                                    }]))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     },
-                    facets: {
-                        component: 'panel',
-                        padding: 'none',
-                        'own:hidden': `${T}.noTheme`,
-                        layout: { type: 'row', gap: 'sm', wrap: true },
-                        children: Object.fromEntries(FACET_KINDS.map((kind) => [`${kind}Facet`, {
-                            component: 'selectField',
-                            _label: t[`views.facet.${kind}`],
-                            width: '18ch',
-                            size: 'sm',
-                            '<-options': `${T}.${kind}Facets`,
-                            '<-value': `${T}.${kind}Facet`,
-                            '<-disabled': `${T}.facetsLocked`,
-                            '@id': `${kind}Facet`
-                        }]))
-                    },
-                    colours: {
-                        component: 'panel',
-                        padding: 'none',
-                        'own:hidden': `${T}.noTheme`,
-                        layout: { type: 'column', gap: 'sm' },
+                    // The edit panel of the part open: the facet it takes, or the theme's own values
+                    partPanel: {
+                        component: 'card',
+                        padding: 'md',
+                        elevation: 'raised',
+                        placement: PANEL_PLACEMENT,
+                        layout: { type: 'column', gap: 'md' },
+                        hidden: true,
+                        '@id': 'partPanel',
                         children: {
-                            // the badges wrap in a row; the slots drawing takes the panel's whole width below them
-                            badges: {
+                            head: {
                                 component: 'panel',
                                 padding: 'none',
-                                layout: { type: 'row', gap: 'sm', wrap: true, align: 'center' },
+                                layout: { type: 'row', gap: 'sm', align: 'center' },
                                 children: {
-                                    ...Object.fromEntries(['accent', 'secondary', 'tertiary'].map((tone) => [tone, { component: 'badge', tone, _text: tone }])),
-                                    ...Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8'].map((category) => [`c${category}`, { component: 'badge', category, _text: category }]))
+                                    title: { component: 'text', textRole: 'title', placement: { grow: 1 }, '<-_text': `${T}.drill.partTitle` },
+                                    close: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', icon: 'x', _title: t['views.closePanel'], on: { press: [{ command: 'set', target: `${T}.part`, value: '' }] } }
                                 }
                             },
-                            slots: slotSample()
+                            facet: { component: 'selectField', _label: t['views.facetChoice'], '<-options': `${T}.drill.options`, '<-value': `${T}.choice` },
+                            note: { component: 'text', textRole: 'caption', muted: true, _text: t['views.facetChoiceNote'] },
+                            refused: { component: 'alert', tone: 'danger', hidden: true, '<-_text': `${T}.write.error.reason`, '@id': 'refused' }
                         }
                     },
-                    specimens: {
-                        component: 'panel',
-                        padding: 'none',
-                        'own:hidden': `${T}.noTheme`,
-                        layout: { type: 'grid', cols: 3, gap: 'md', collapseBelow: 'md' },
-                        children: Object.fromEntries(THEME_MODES.map((mode) => [mode, specimen(mode, modeTitle(mode), t['views.specimenText'], t['views.specimenButton'])]))
-                    },
-                    tokens: {
-                        component: 'table',
-                        stackBelow: 'sm',
-                        _empty: t['views.noTheme'],
-                        placement: { height: '480px' },
-                        'own:hidden': `${T}.noTheme`,
-                        '<-items': `${T}.tokens`,
-                        columns: {
-                            group: { _title: '', field: 'group', width: '100px' },
-                            name: { _title: t['views.token'], field: 'name', width: '2fr' },
-                            all: { _title: t['views.allModes'], width: '1fr', cell: valueCell('all') },
-                            ...Object.fromEntries(THEME_MODES.map((mode) => [mode, { _title: modeTitle(mode), width: '1fr', cell: valueCell(mode) }]))
+                    layers: {
+                        component: 'card',
+                        padding: 'sm',
+                        elevation: 'raised',
+                        placement: LAYERS_PLACEMENT,
+                        layout: { type: 'column', gap: 'sm', align: 'center' },
+                        children: {
+                            back: { component: 'button', iconPosition: 'only', variant: 'ghost', tone: 'neutral', icon: 'arrow-left', _title: t['views.backToGraph'], ...hiddenBy(`${T}.noBack`), '@id': 'back' },
+                            ...Object.fromEntries(LAYERS.map((layer, index) => [`b_${layer.name}`, {
+                                component: 'button',
+                                iconPosition: 'only',
+                                tone: 'neutral',
+                                icon: layer.icon,
+                                variant: index === 0 ? 'soft' : 'ghost',
+                                '<-_title': `${T}.layers.titles.${layer.name}`,
+                                on: { press: [{ command: 'set', target: `${T}.layer`, value: layer.name }] },
+                                '@id': `lb_${layer.name}`
+                            }]))
                         }
-                    }
+                    },
+                    words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `thW_${word}` }])) }
                 }
             }
         };
