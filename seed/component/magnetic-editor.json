@@ -640,69 +640,79 @@
                     "orientation": "horizontal"
                   },
                   "screen": {
-                    "component": "popover",
-                    "anchor": "end",
-                    "width": "sm",
-                    "_label": "Device",
-                    "trigger": {
-                      "component": "button",
-                      "size": "sm",
-                      "icon": "devices",
-                      "iconPosition": "only",
-                      "variant": "ghost",
-                      "tone": "neutral",
-                      "_title": "Device",
-                      "@id": "screenSize"
+                    "component": "panel",
+                    "padding": "none",
+                    "layout": {
+                      "type": "column",
+                      "align": "center"
                     },
-                    "body": {
-                      "component": "panel",
-                      "padding": "none",
-                      "layout": {
-                        "type": "column",
-                        "gap": "sm",
-                        "align": "stretch"
-                      },
-                      "children": {
-                        "size": {
-                          "component": "selectField",
-                          "size": "sm",
-                          "variant": "soft",
-                          "width": "fill",
-                          "titlePosition": "top",
-                          "_label": "Device",
-                          "options": {
-                            "desktop": {
-                              "_label": "Desktop"
-                            },
-                            "tablet": {
-                              "_label": "Tablet"
-                            },
-                            "phone": {
-                              "_label": "Phone"
-                            }
-                          },
-                          "<-value": "$.data.canvas.size",
-                          "@id": "size"
-                        },
-                        "frame": {
-                          "component": "selectField",
-                          "size": "sm",
-                          "variant": "soft",
-                          "width": "fill",
-                          "titlePosition": "top",
-                          "_label": "Screen size",
-                          "<-options": "$.data.canvas.frames",
-                          "<-value": "$.data.canvas.frame",
-                          "@id": "frame"
-                        },
-                        "turn": {
+                    "children": {
+                      "size": {
+                        "component": "popover",
+                        "anchor": "end",
+                        "width": "sm",
+                        "_label": "Device",
+                        "trigger": {
                           "component": "button",
                           "size": "sm",
-                          "variant": "soft",
-                          "_title": "Landscape or portrait",
-                          "@id": "turn",
-                          "icon": "rotate-rectangle",
-                          "tone": "neutral"
+                          "icon": "devices",
+                          "iconPosition": "only",
+                          "variant": "ghost",
+                          "tone": "neutral",
+                          "_title": "Device",
+                          "@id": "screenSize"
+                        },
+                        "body": {
+                          "component": "panel",
+                          "padding": "none",
+                          "layout": {
+                            "type": "column",
+                            "gap": "sm",
+                            "align": "stretch"
+                          },
+                          "children": {
+                            "size": {
+                              "component": "selectField",
+                              "size": "sm",
+                              "variant": "soft",
+                              "width": "fill",
+                              "titlePosition": "top",
+                              "_label": "Device",
+                              "options": {
+                                "desktop": {
+                                  "_label": "Desktop"
+                                },
+                                "tablet": {
+                                  "_label": "Tablet"
+                                },
+                                "phone": {
+                                  "_label": "Phone"
+                                }
+                              },
+                              "<-value": "$.data.canvas.size",
+                              "@id": "size"
+                            },
+                            "frame": {
+                              "component": "selectField",
+                              "size": "sm",
+                              "variant": "soft",
+                              "width": "fill",
+                              "titlePosition": "top",
+                              "_label": "Screen size",
+                              "<-options": "$.data.canvas.frames",
+                              "<-value": "$.data.canvas.frame",
+                              "@id": "frame"
+                            },
+                            "turn": {
+                              "component": "button",
+                              "size": "sm",
+                              "variant": "soft",
+                              "_title": "Landscape or portrait",
+                              "@id": "turn",
+                              "icon": "rotate-rectangle",
+                              "tone": "neutral"
+                            }
+                          }
                         }
                       }
                     }
@@ -5758,31 +5768,35 @@
                       }
                     },
                     "screen": {
-                      "_label": "Gerät",
-                      "trigger": {
-                        "_title": "Gerät"
-                      },
-                      "body": {
-                        "children": {
-                          "size": {
-                            "_label": "Gerät",
-                            "options": {
-                              "desktop": {
-                                "_label": "Desktop"
+                      "children": {
+                        "size": {
+                          "_label": "Gerät",
+                          "trigger": {
+                            "_title": "Gerät"
+                          },
+                          "body": {
+                            "children": {
+                              "size": {
+                                "_label": "Gerät",
+                                "options": {
+                                  "desktop": {
+                                    "_label": "Desktop"
+                                  },
+                                  "tablet": {
+                                    "_label": "Tablet"
+                                  },
+                                  "phone": {
+                                    "_label": "Telefon"
+                                  }
+                                }
                               },
-                              "tablet": {
-                                "_label": "Tablet"
+                              "frame": {
+                                "_label": "Bildschirmgröße"
                               },
-                              "phone": {
-                                "_label": "Telefon"
+                              "turn": {
+                                "_title": "Quer- oder Hochformat"
                               }
                             }
-                          },
-                          "frame": {
-                            "_label": "Bildschirmgröße"
-                          },
-                          "turn": {
-                            "_title": "Quer- oder Hochformat"
                           }
                         }
                       }
@@ -7333,31 +7347,35 @@
                       }
                     },
                     "screen": {
-                      "_label": "Appareil",
-                      "trigger": {
-                        "_title": "Appareil"
-                      },
-                      "body": {
-                        "children": {
-                          "size": {
-                            "_label": "Appareil",
-                            "options": {
-                              "desktop": {
-                                "_label": "Ordinateur"
+                      "children": {
+                        "size": {
+                          "_label": "Appareil",
+                          "trigger": {
+                            "_title": "Appareil"
+                          },
+                          "body": {
+                            "children": {
+                              "size": {
+                                "_label": "Appareil",
+                                "options": {
+                                  "desktop": {
+                                    "_label": "Ordinateur"
+                                  },
+                                  "tablet": {
+                                    "_label": "Tablette"
+                                  },
+                                  "phone": {
+                                    "_label": "Téléphone"
+                                  }
+                                }
                               },
-                              "tablet": {
-                                "_label": "Tablette"
+                              "frame": {
+                                "_label": "Taille d’écran"
                               },
-                              "phone": {
-                                "_label": "Téléphone"
+                              "turn": {
+                                "_title": "Paysage ou portrait"
                               }
                             }
-                          },
-                          "frame": {
-                            "_label": "Taille d’écran"
-                          },
-                          "turn": {
-                            "_title": "Paysage ou portrait"
                           }
                         }
                       }
@@ -8908,31 +8926,35 @@
                       }
                     },
                     "screen": {
-                      "_label": "Dispositivo",
-                      "trigger": {
-                        "_title": "Dispositivo"
-                      },
-                      "body": {
-                        "children": {
-                          "size": {
-                            "_label": "Dispositivo",
-                            "options": {
-                              "desktop": {
-                                "_label": "Escritorio"
+                      "children": {
+                        "size": {
+                          "_label": "Dispositivo",
+                          "trigger": {
+                            "_title": "Dispositivo"
+                          },
+                          "body": {
+                            "children": {
+                              "size": {
+                                "_label": "Dispositivo",
+                                "options": {
+                                  "desktop": {
+                                    "_label": "Escritorio"
+                                  },
+                                  "tablet": {
+                                    "_label": "Tableta"
+                                  },
+                                  "phone": {
+                                    "_label": "Teléfono"
+                                  }
+                                }
                               },
-                              "tablet": {
-                                "_label": "Tableta"
+                              "frame": {
+                                "_label": "Tamaño de pantalla"
                               },
-                              "phone": {
-                                "_label": "Teléfono"
+                              "turn": {
+                                "_title": "Horizontal o vertical"
                               }
                             }
-                          },
-                          "frame": {
-                            "_label": "Tamaño de pantalla"
-                          },
-                          "turn": {
-                            "_title": "Horizontal o vertical"
                           }
                         }
                       }

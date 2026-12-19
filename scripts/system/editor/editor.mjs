@@ -710,7 +710,7 @@ function rail(t, narrow = false) {
             children: { layerLayout: layer('layout', 'layerLayout'), layerData: layer('data', 'layerData'), layerLogic: layer('logic', 'layerLogic'), layerBoxes: layer('boxes', 'layerBoxes') }
         },
         // The screen's device, its size among the device's common sizes and its turn, in a popover beside the rail
-        ...(!narrow && { screenLine: { component: 'divider', orientation: 'horizontal' }, screen: screenSize(t) }),
+        ...(!narrow && { screenLine: { component: 'divider', orientation: 'horizontal' }, screen: { component: 'panel', padding: 'none', layout: { type: 'column', align: 'center' }, children: { size: screenSize(t) } } }),
         // Below 760px the name corner has no room for the workspace and the frame size
         ...(narrow && { workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1 }), size: frameSize(t, 'sizeTop', screensOnly), frame: frameDimensions(t, 'frameTop', screensOnly) })
         // The divider and the Layers label get the room the buttons' own padding gives their icons, not the tools' tight gap
