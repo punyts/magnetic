@@ -6,7 +6,8 @@
 // `npm run build`) when a page's sources change; `-- --shots <dir>` also writes a screenshot of each page with its
 // sample data, at full page and at 375 px. Magnetic's settings are the dataset `settings`, which the seed keeps
 // (`kept.json`): it fills it only while it is empty.
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -170,6 +171,22 @@ export async function buildSystem(tools, shots, only) {
     }
 }
 
+/**
+ * Each page's assembled document passes the check a mount runs (`validateDocument`), which ui_validate does not wholly
+ * repeat: ui_validate takes a `$.data` link to any path below a field its model declares, while a mount needs the path
+ * in the page's data. A page that fails it would never mount (the editor stuck on Loading)
+ */
+async function mountable(services, only) {
+    const { validateDocument } = await import('@punyts/stateui-app/core');
+    const catalog = JSON.parse(await readFile(createRequire(import.meta.url).resolve('@punyts/stateui-components/catalog.json'), 'utf8'));
+    for (const page of SYSTEM_PAGES().filter((each) => only === undefined || only.includes(each.name))) {
+        const app = await services.parts.findByName('apps', page.name);
+        const { document } = await services.instanceViews.message(app, 'attach');
+        const errors = validateDocument(document, catalog).errors.filter((error) => error.severity !== 'warning');
+        if (errors.length > 0) throw new Error(`${page.name} would not mount: ${JSON.stringify(errors).slice(0, 4000)}`);
+    }
+}
+
 /** Magnetic's pages as seed namespaces: built in a temporary owner, exported, each part with its starter id and `BUILT_AT` */
 export async function systemSeed(shots, only) {
     const { createServices, startViewServer } = await import('@punyts/stateui-mcp');
@@ -186,6 +203,7 @@ export async function systemSeed(shots, only) {
         if (http !== undefined) origin = http.origin;
         try {
             await buildSystem(createAgentTools(services), shots, only);
+            await mountable(services, only);
         } finally {
             await http?.close();
             await services.browser.close();
