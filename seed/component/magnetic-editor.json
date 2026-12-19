@@ -2168,8 +2168,7 @@
                     "component": "alert",
                     "tone": "danger",
                     "hidden": true,
-                    "<-_title": "$.data.themesPanel.themesWrite.error.reason",
-                    "<-_text": "$.data.themesPanel.themesWrite.error.value.errors.0.message",
+                    "<-_text": "$.data.themesPanel.themesWrite.error.reason",
                     "@id": "themesRefused"
                   },
                   "list": {

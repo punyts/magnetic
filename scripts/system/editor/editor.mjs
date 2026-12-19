@@ -1262,8 +1262,8 @@ function themesPanel(t) {
         }),
         shown: { component: 'selectField', size: 'sm', _label: t['themesPanel.shown'], '<-options': e('themesShownOptions'), '<-value': e('themesShown') },
         hint: caption(t['themesPanel.hint'], { muted: true }),
-        // a refusal says why at the top, above the list: the route's reason, then the first problem it names (its path)
-        refused: { component: 'alert', tone: 'danger', hidden: true, '<-_title': `${e('themesWrite')}.error.reason`, '<-_text': `${e('themesWrite')}.error.value.errors.0.message`, '@id': 'themesRefused' },
+        // a refusal says why at the top, above the list (the route names the first problem a theme would bring)
+        refused: { component: 'alert', tone: 'danger', hidden: true, '<-_text': `${e('themesWrite')}.error.reason`, '@id': 'themesRefused' },
         list: {
             component: 'repeat',
             '<-items': e('themesRows'),
