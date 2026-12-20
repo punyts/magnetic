@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **The x-ray is drawn half as large again.** The app node reads `overlayZoom` from the row again; the x-ray is laid
+  out at two thirds of the app's pixels and drawn back up, and still scales with the zoom. Test: `npm test`.
 - **The x-ray scales with the board's zoom and covers the whole screen; a card's + keeps space from the part above.**
   It no longer reads `overlayZoom`, so it is laid out in the app's own pixels as the screen is; its outer panel draws
   the border and scrolls, so a short focus still fills the screen; a 6px space sits above each card's +. Test: `npm test`.

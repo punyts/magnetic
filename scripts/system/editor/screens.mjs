@@ -79,8 +79,9 @@ const field = (name, type, value) => ({ op: 'set', field: name, type, default: v
  * focuses its container, `xcrumb`) with its tools, its children in its own flow (a container a dashed card with its
  * children set in under its head, a part a filled row), its + in Layout, and the paths (Data, which ask the agent) or
  * units (Logic, which open the unit) the screen uses as chips. A container's name focuses it, a part's opens it in the
- * inspector, as each pencil does; × deletes a node (Layout); a unit's line opens the unit. It is laid out in the app's
- * own pixels, so it scales with the board's zoom as the screen does
+ * inspector, as each pencil does; × deletes a node (Layout); a unit's line opens the unit. It is laid out at two thirds
+ * of the app's pixels and drawn back up (`overlayZoom`), so it is half as large again and scales with the board's zoom
+ * as the screen does
  */
 function xray(t) {
     const tool = (icon, title, hidden, id) => ({ component: 'button', icon, iconPosition: 'only', variant: 'ghost', size: 'sm', tone: 'neutral', _title: title, ...(hidden !== undefined && { '<-hidden': hidden }), '@id': id });
@@ -255,6 +256,7 @@ function tile(addFirst, t) {
                         '<-marks': '$row.marks',
                         '<-xray': '$row.xray',
                         '<-focus': '$row.focus',
+                        '<-overlayZoom': '$row.overlayZoom',
                         '<-drop': '$row.drop',
                         '<-dropAt': '$row.dropAt',
                         // The Boxes layer: the live app's real layout drawn over it in its own pixels, each node's content box
@@ -494,8 +496,8 @@ export const SCREENS = pageSpec({
     sample: {
         [S]: {
             tiles: [
-                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
-                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
+                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
+                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
             ],
             lanes: { c0: { _title: '' }, c1: { _title: '' } }
         }

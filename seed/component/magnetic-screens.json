@@ -153,6 +153,7 @@
                         "<-marks": "$row.marks",
                         "<-xray": "$row.xray",
                         "<-focus": "$row.focus",
+                        "<-overlayZoom": "$row.overlayZoom",
                         "<-drop": "$row.drop",
                         "<-dropAt": "$row.dropAt",
                         "overlay": {
