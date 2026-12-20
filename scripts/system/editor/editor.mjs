@@ -311,7 +311,11 @@ const RECORDS = {
         { op: 'set', field: 'liveState', type: 'object', default: {} },
         { op: 'set', field: 'styleTokens', type: 'array', default: [] },
         { op: 'set', field: 'styleTheme', type: 'object', default: {} },
-        { op: 'set', field: 'styleNoteHidden', type: 'boolean', default: true }
+        { op: 'set', field: 'styleNoteHidden', type: 'boolean', default: true },
+        // Make component (docs/design/make-component.md): its form open, the name it was asked with, its request effect's holder
+        { op: 'set', field: 'makeOpen', type: 'boolean', default: false },
+        { op: 'set', field: 'makeGo', type: 'string', default: '' },
+        { op: 'set', field: 'makeWrite', type: 'object', default: { error: { reason: '' } } }
     ],
     // The Shared data panel: the same for the datasets shared with the workspace
     sharedPanel: [...texts('sharedStatus'), ...flags('noSharedStatus', 'cannotManageData')],
@@ -910,12 +914,47 @@ function propertiesTab(t) {
                 '@id': 'nameInline',
                 on: { change: [setFrom('nameIntent', '#nameInline.value')] }
             },
+            make: makeSection(t),
             // How to select, while nothing is: a selected node shows its name and fields instead
             hint: bound(e('heading'), { textRole: 'label', 'own:hidden': e('hasSelection'), '@id': 'selectHint' }),
             [EDITOR_KEYS.propertyFields]: propertiesSection(t),
             layout: layoutSection(t),
             data: dataSection(t),
             name: nameSection(t)
+        }
+    };
+}
+/**
+ * Make component (docs/design/make-component.md): a button that opens a name field with Make and Cancel, and what a
+ * refusal said. Its compute hides it for a root; Make asks with the name typed (makeGo), which its effect sends
+ */
+function makeSection(t) {
+    return {
+        component: 'panel',
+        padding: 'none',
+        hidden: true,
+        layout: { type: 'column', gap: 'sm' },
+        '@id': 'makePart',
+        children: {
+            open: { component: 'button', size: 'sm', variant: 'soft', _title: t['inspector.makeComponent'], '@id': 'makeOpenButton', on: { press: [setTo('makeOpen', true)] } },
+            form: {
+                component: 'panel',
+                padding: 'none',
+                hidden: true,
+                layout: { type: 'column', gap: 'sm' },
+                '@id': 'makeForm',
+                children: {
+                    name: { component: 'textField', size: 'sm', _label: t['inspector.makeName'], _placeholder: t['inspector.makePlaceholder'], '@id': 'makeName' },
+                    actions: {
+                        component: 'toolbar',
+                        children: {
+                            go: { component: 'button', size: 'sm', variant: 'solid', _title: t['inspector.make'], '@id': 'makeGoButton', on: { press: [setFrom('makeGo', '#makeName.value')] } },
+                            cancel: { component: 'button', size: 'sm', variant: 'ghost', _title: t['inspector.makeCancel'], '@id': 'makeCancel', on: { press: [setTo('makeOpen', false)] } }
+                        }
+                    }
+                }
+            },
+            refused: { component: 'alert', tone: 'danger', hidden: true, '<-_text': `${e('makeWrite')}.error.reason`, '@id': 'makeRefused' }
         }
     };
 }
@@ -1997,7 +2036,48 @@ const INSPECT_LOGIC = {
     }])),
     // Another part read (or this one again, after a write) closes the name field
     // and lets go of an intent no write was made of
-    'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null))], runs: 'browser' }
+    'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null)), setTo('makeOpen', false)], runs: 'browser' }
+};
+/**
+ * Make component's logic (docs/design/make-component.md): its compute hides it for a root and makes the request of the
+ * name asked for, which its effect sends at the revision the editor holds; the answer moves that on. The form opens and
+ * closes with makeOpen; a request out lets go of the name asked for, an answer closes the form and a refusal is said
+ */
+const MAKE_WRITE = e('makeWrite');
+const MAKE_LOGIC = {
+    'computes.componentMake': {
+        inputs: { app: e('themesApp'), info: e('nodeInfo'), go: e('makeGo') },
+        run: '$.components.propertyInspector.functions.componentMake',
+        outputs: { hidden: '#makePart.hidden', request: `${MAKE_WRITE}.request` },
+        runs: 'browser'
+    },
+    'effects.componentMake': {
+        request: `${MAKE_WRITE}.request`,
+        method: 'POST',
+        route: '/edit/{app}/components',
+        status: `${MAKE_WRITE}.status`,
+        value: `${MAKE_WRITE}.value`,
+        error: `${MAKE_WRITE}.error`,
+        revision: { at: '$.data.writes.heldRevision', from: 'revision' }
+    },
+    'rules.makeOpen': {
+        when: { path: e('makeOpen') },
+        do: [
+            { command: 'set', target: '#makeForm.hidden', value: `{{ ${e('makeOpen')} != true }}` },
+            { command: 'set', target: '#makeOpenButton.hidden', value: `{{ ${e('makeOpen')} }}` },
+            { command: 'set', target: '#makeRefused.hidden', value: true }
+        ],
+        runs: 'browser'
+    },
+    'rules.makeWritten': {
+        when: { path: `${MAKE_WRITE}.status.state` },
+        do: [
+            { command: 'set', target: '#makeRefused.hidden', value: `{{ ${MAKE_WRITE}.status.state != 'error' }}` },
+            { command: 'set', target: e('makeGo'), value: `{{ ${MAKE_WRITE}.status.state == 'loading' ? ${e('makeGo')} : '' }}` },
+            { command: 'set', target: e('makeOpen'), value: `{{ ${MAKE_WRITE}.status.state == 'ready' ? false : ${e('makeOpen')} }}` }
+        ],
+        runs: 'browser'
+    }
 };
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
 const SPEC = pageSpec({
@@ -2008,7 +2088,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

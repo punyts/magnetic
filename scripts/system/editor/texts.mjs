@@ -1828,6 +1828,36 @@ export const EDITOR_TEXTS = {
         "fr": "Nommer",
         "es": "Nombrar"
     },
+    "inspector.makeComponent": {
+        "en": "Make component",
+        "de": "Komponente erstellen",
+        "fr": "Créer un composant",
+        "es": "Crear componente"
+    },
+    "inspector.makeName": {
+        "en": "Component name",
+        "de": "Name der Komponente",
+        "fr": "Nom du composant",
+        "es": "Nombre del componente"
+    },
+    "inspector.makePlaceholder": {
+        "en": "such as price-card",
+        "de": "etwa price-card",
+        "fr": "par exemple price-card",
+        "es": "por ejemplo price-card"
+    },
+    "inspector.make": {
+        "en": "Make",
+        "de": "Erstellen",
+        "fr": "Créer",
+        "es": "Crear"
+    },
+    "inspector.makeCancel": {
+        "en": "Cancel",
+        "de": "Abbrechen",
+        "fr": "Annuler",
+        "es": "Cancelar"
+    },
     "inspector.nameSave": {
         "en": "Save",
         "de": "Speichern",

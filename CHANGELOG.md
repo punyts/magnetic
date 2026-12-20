@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **The inspector's Make component.** Properties gains a Make component button and a form (name, Make, Cancel) that
+  sends the request as page logic, with a refusal said under it; texts in en, de, fr and es. Test: `npm test`.
 - **Magnetic's pages title their boxes with heading children.** The org, admin, billing, connections and home boxes hold
   a heading text and a caption before their content, since a panel draws no header. Test: `npm test` (the seed is the
   build of its sources).

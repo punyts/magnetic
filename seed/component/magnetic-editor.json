@@ -2576,6 +2576,97 @@
                               ]
                             }
                           },
+                          "make": {
+                            "component": "panel",
+                            "padding": "none",
+                            "hidden": true,
+                            "layout": {
+                              "type": "column",
+                              "gap": "sm"
+                            },
+                            "@id": "makePart",
+                            "children": {
+                              "open": {
+                                "component": "button",
+                                "size": "sm",
+                                "variant": "soft",
+                                "_title": "Make component",
+                                "@id": "makeOpenButton",
+                                "on": {
+                                  "press": [
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspect.makeOpen",
+                                      "value": true
+                                    }
+                                  ]
+                                }
+                              },
+                              "form": {
+                                "component": "panel",
+                                "padding": "none",
+                                "hidden": true,
+                                "layout": {
+                                  "type": "column",
+                                  "gap": "sm"
+                                },
+                                "@id": "makeForm",
+                                "children": {
+                                  "name": {
+                                    "component": "textField",
+                                    "size": "sm",
+                                    "_label": "Component name",
+                                    "_placeholder": "such as price-card",
+                                    "@id": "makeName"
+                                  },
+                                  "actions": {
+                                    "component": "toolbar",
+                                    "children": {
+                                      "go": {
+                                        "component": "button",
+                                        "size": "sm",
+                                        "variant": "solid",
+                                        "_title": "Make",
+                                        "@id": "makeGoButton",
+                                        "on": {
+                                          "press": [
+                                            {
+                                              "command": "set",
+                                              "target": "$.data.inspect.makeGo",
+                                              "from": "#makeName.value"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "cancel": {
+                                        "component": "button",
+                                        "size": "sm",
+                                        "variant": "ghost",
+                                        "_title": "Cancel",
+                                        "@id": "makeCancel",
+                                        "on": {
+                                          "press": [
+                                            {
+                                              "command": "set",
+                                              "target": "$.data.inspect.makeOpen",
+                                              "value": false
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "refused": {
+                                "component": "alert",
+                                "tone": "danger",
+                                "hidden": true,
+                                "<-_text": "$.data.inspect.makeWrite.error.reason",
+                                "@id": "makeRefused"
+                              }
+                            }
+                          },
                           "hint": {
                             "component": "text",
                             "<-_text": "$.data.inspector.heading",
@@ -6301,6 +6392,31 @@
                               "_label": "Umbenennen",
                               "_placeholder": "Benennen"
                             },
+                            "make": {
+                              "children": {
+                                "open": {
+                                  "_title": "Komponente erstellen"
+                                },
+                                "form": {
+                                  "children": {
+                                    "name": {
+                                      "_label": "Name der Komponente",
+                                      "_placeholder": "etwa price-card"
+                                    },
+                                    "actions": {
+                                      "children": {
+                                        "go": {
+                                          "_title": "Erstellen"
+                                        },
+                                        "cancel": {
+                                          "_title": "Abbrechen"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
                             "propertyFields": {
                               "children": {
                                 "words": {
@@ -7867,6 +7983,31 @@
                             "title": {
                               "_label": "Renommer",
                               "_placeholder": "Nommer"
+                            },
+                            "make": {
+                              "children": {
+                                "open": {
+                                  "_title": "Créer un composant"
+                                },
+                                "form": {
+                                  "children": {
+                                    "name": {
+                                      "_label": "Nom du composant",
+                                      "_placeholder": "par exemple price-card"
+                                    },
+                                    "actions": {
+                                      "children": {
+                                        "go": {
+                                          "_title": "Créer"
+                                        },
+                                        "cancel": {
+                                          "_title": "Annuler"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             },
                             "propertyFields": {
                               "children": {
@@ -9436,6 +9577,31 @@
                               "_label": "Renombrar",
                               "_placeholder": "Nombrar"
                             },
+                            "make": {
+                              "children": {
+                                "open": {
+                                  "_title": "Crear componente"
+                                },
+                                "form": {
+                                  "children": {
+                                    "name": {
+                                      "_label": "Nombre del componente",
+                                      "_placeholder": "por ejemplo price-card"
+                                    },
+                                    "actions": {
+                                      "children": {
+                                        "go": {
+                                          "_title": "Crear"
+                                        },
+                                        "cancel": {
+                                          "_title": "Cancelar"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
                             "propertyFields": {
                               "children": {
                                 "words": {
@@ -10407,6 +10573,18 @@
           "step": "undo"
         }
       },
+      "componentMake": {
+        "request": "$.data.inspect.makeWrite.request",
+        "method": "POST",
+        "route": "/edit/{app}/components",
+        "status": "$.data.inspect.makeWrite.status",
+        "value": "$.data.inspect.makeWrite.value",
+        "error": "$.data.inspect.makeWrite.error",
+        "revision": {
+          "at": "$.data.writes.heldRevision",
+          "from": "revision"
+        }
+      },
       "themesRead": {
         "request": "$.data.themesPanel.themesRead.request",
         "method": "GET",
@@ -10665,6 +10843,19 @@
         },
         "runs": "browser"
       },
+      "componentMake": {
+        "inputs": {
+          "app": "$.data.themesPanel.themesApp",
+          "info": "$.data.inspect.nodeInfo",
+          "go": "$.data.inspect.makeGo"
+        },
+        "run": "$.components.propertyInspector.functions.componentMake",
+        "outputs": {
+          "hidden": "#makePart.hidden",
+          "request": "$.data.inspect.makeWrite.request"
+        },
+        "runs": "browser"
+      },
       "themesRead": {
         "inputs": {
           "app": "$.data.themesPanel.themesApp",
@@ -10737,6 +10928,57 @@
             "command": "set",
             "target": "$.data.inspect.propertiesIntent",
             "value": null
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.makeOpen",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "makeOpen": {
+        "when": {
+          "path": "$.data.inspect.makeOpen"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#makeForm.hidden",
+            "value": "{{ $.data.inspect.makeOpen != true }}"
+          },
+          {
+            "command": "set",
+            "target": "#makeOpenButton.hidden",
+            "value": "{{ $.data.inspect.makeOpen }}"
+          },
+          {
+            "command": "set",
+            "target": "#makeRefused.hidden",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "makeWritten": {
+        "when": {
+          "path": "$.data.inspect.makeWrite.status.state"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#makeRefused.hidden",
+            "value": "{{ $.data.inspect.makeWrite.status.state != 'error' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.makeGo",
+            "value": "{{ $.data.inspect.makeWrite.status.state == 'loading' ? $.data.inspect.makeGo : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.makeOpen",
+            "value": "{{ $.data.inspect.makeWrite.status.state == 'ready' ? false : $.data.inspect.makeOpen }}"
           }
         ],
         "runs": "browser"

@@ -87,6 +87,22 @@
     "styleTheme": {
       "type": "object",
       "default": {}
+    },
+    "makeOpen": {
+      "type": "boolean",
+      "default": false
+    },
+    "makeGo": {
+      "type": "string",
+      "default": ""
+    },
+    "makeWrite": {
+      "type": "object",
+      "default": {
+        "error": {
+          "reason": ""
+        }
+      }
     }
   }
 }
