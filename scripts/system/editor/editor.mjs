@@ -19,7 +19,7 @@ export const EDITOR_APP = 'magnetic-editor';
  * - The page writes the editor's data, a record per namespace (`$.data.app`, `chat`, `inspector`, `sharing`,
  *   `appearance`, `mounting`, `feedback`, `canvas`, `rail`, `screensPanel`, `connectionsPanel`, `sharedPanel`: `RECORDS`),
  *   and the lists `messages`, `calls`, `links`, `components`, `screens`, `connections`, `shared`, `mounts`,
- *   `mountable`, `paths` and `feed`.
+ *   `mountable` and `partData`.
  * - The page hears what the person does through the ids of the editor's nodes (`EDITOR_HEARING`) and acts on it.
  * - Two parts are found by their key wherever they are: `stage`, the full-window area whose children float (each is
  *   let through), and `propertyFields`, the panel the page fills with a field per property of the selected node. The
@@ -40,16 +40,11 @@ export const EDITOR_HEARING = {
     'stop.press': { name: 'stop' },
     'continue.press': { name: 'continue' },
     'crumb.select': { name: 'crumb' },
-    'addToChat.press': { name: 'addToChat' },
-    'remove.press': { name: 'remove' },
-    'moveSelected.press': { name: 'moveSelected' },
     'connectionAsk.press': { name: 'connectionAsk', from: 'row.id' },
     'sharedAsk.press': { name: 'sharedAsk', from: 'row.id' },
     'screenColumns.change': { name: 'screenColumns' },
     'screenGo.press': { name: 'screenGo', from: 'row.name' },
     'category.change': { name: 'category' },
-    'path.select': { name: 'path' },
-    'ask.press': { name: 'ask' },
     'tab.change': { name: 'tab' },
     'orgOpen.change': { name: 'orgOpen' },
     'teamDefaults.change': { name: 'teamDefaults' },
@@ -147,7 +142,7 @@ export const EDITOR_HEARING = {
 };
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
 const HIDDEN_AT_FIRST = [
-    'noSelection', 'noDetail', 'noFocus', 'noDataLine', 'noNotice', 'cannotRemove', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
+    'noSelection', 'noFocus', 'noDataLine', 'noNotice', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
     'isHome', 'notHome', 'noScreensStatus', 'notInOrg', 'noConnectionsStatus', 'cannotManage', 'noSharedStatus', 'cannotManageData', 'noBudget', 'noShownIn',
     'noPersonas', 'noPersonaNote', 'noBranchPeople', 'hasBranchPeople', 'noCodeStatus', 'notPlacing'
 ];
@@ -188,10 +183,10 @@ const RECORDS = {
     ],
     // The inspector: what it is doing, the selection's breadcrumb and heading, the open tab, and the state path chosen
     inspector: [
-        ...texts('inspectorStatus', 'heading', 'detailPath', 'detailValue', 'detailShown', 'detailRead', 'detailWritten', 'crumb'),
+        ...texts('inspectorStatus', 'heading', 'crumb'),
         { op: 'set', field: 'crumbs', type: 'object', default: {} },
         { op: 'set', field: 'tab', type: 'string', default: 'properties' },
-        ...flags('noSelection', 'cannotRemove', 'noDetail')
+        ...flags('noSelection', 'hasSelection')
     ],
     // The Share sheet: what a new link allows, whether the org may open the app, and what the last change said
     sharing: [
@@ -411,15 +406,11 @@ const MODELS = {
         { op: 'set', field: 'title', type: 'string' },
         { op: 'set', field: 'icon', type: 'string' }
     ],
-    'inspector-path': [
+    // A link of the selected part: its property and the state path, and the path's value and what reads and writes it
+    'inspector-link': [
         { op: 'set', field: 'id', type: 'string', required: true },
-        { op: 'set', field: 'label', type: 'string', required: true },
-        { op: 'set', field: 'parentId', type: 'string' },
-        { op: 'set', field: 'hasChildren', type: 'boolean' }
-    ],
-    'inspector-change': [
-        { op: 'set', field: 'id', type: 'string', required: true },
-        { op: 'set', field: 'line', type: 'string', required: true }
+        { op: 'set', field: 'line', type: 'string', required: true },
+        { op: 'set', field: 'note', type: 'string' }
     ]
 };
 /**
@@ -896,7 +887,7 @@ function blankHint(t) {
         idea3: idea(3)
     }, { hidden: true, '@id': 'hintPane', padding: 'md' });
 }
-/** The Properties tab: the breadcrumb, what the selected node is, a field per property, and Delete */
+/** The Properties tab: the breadcrumb, the selected node's name, and a field per property; with nothing selected, how to select */
 function propertiesTab(t) {
     return {
         component: 'panel',
@@ -905,11 +896,13 @@ function propertiesTab(t) {
         layout: { type: 'column', gap: 'sm' },
         children: {
             crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), '<-current': e('crumb'), 'own:hidden': e('noSelection'), '@id': 'crumb' },
+            // A line between where the part is and what it is called
+            crumbLine: { component: 'divider', orientation: 'horizontal', 'own:hidden': e('noSelection'), '@id': 'crumbLine' },
             // The selected part's name, edited in place: a press turns it into a field, Enter or leaving it saves (the name
             // section's intent, which its compute makes the node write of), Escape keeps the name; empty for a part with no name
             title: {
                 component: 'editableText',
-                level: 'title',
+                level: 'heading',
                 _label: t['inspector.rename'],
                 _placeholder: t['inspector.nameIt'],
                 '<-value': e('nameValues.name'),
@@ -917,21 +910,8 @@ function propertiesTab(t) {
                 '@id': 'nameInline',
                 on: { change: [setFrom('nameIntent', '#nameInline.value')] }
             },
-            heading: bound(e('heading'), { textRole: 'label' }),
-            // What to do with the selected node, above its fields so it is always in sight: give it to the agent with
-            // the next request, or delete it
-            actions: row({
-                addToChat: { component: 'button', variant: 'soft', size: 'sm', icon: 'message-plus', _title: t['inspector.addToChat'], '@id': 'addToChat' },
-                move: { component: 'button', variant: 'soft', size: 'sm', icon: 'grip-vertical', 'own:hidden': e('cannotRemove'), _title: t['inspector.move'], '@id': 'moveSelected' },
-                remove: { component: 'button', variant: 'soft', tone: 'danger', size: 'sm', 'own:hidden': e('cannotRemove'), _title: t['inspector.delete'], '@id': 'remove' }
-            }, { 'own:hidden': e('noSelection') }),
-            // Undo and Redo of the editor's document writes, each shown while it has a step: the write effects keep the
-            // steps (`$.data.writes.history`), and a press sets its run (historyView titles them)
-            history: row({
-                undo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-back-up', hidden: true, on: { press: setNode(`${HISTORY}.run`, 'undo') }, '@id': 'undoLast' },
-                redo: { component: 'button', variant: 'soft', size: 'sm', icon: 'arrow-forward-up', hidden: true, on: { press: setNode(`${HISTORY}.run`, 'redo') }, '@id': 'redoLast' },
-                words: { component: 'panel', padding: 'none', hidden: true, children: { undo: { component: 'text', _text: t['history.undo'], '@id': 'undoWords' }, redo: { component: 'text', _text: t['history.redo'], '@id': 'redoWords' } } }
-            }),
+            // How to select, while nothing is: a selected node shows its name and fields instead
+            hint: bound(e('heading'), { textRole: 'label', 'own:hidden': e('hasSelection'), '@id': 'selectHint' }),
             [EDITOR_KEYS.propertyFields]: propertiesSection(t),
             layout: layoutSection(t),
             data: dataSection(t),
@@ -1526,6 +1506,7 @@ function showData(t) {
         }
     };
 }
+/** The Data tab: what the selected part shows, and its links to state */
 function dataTab(t) {
     return {
         component: 'panel',
@@ -1534,23 +1515,23 @@ function dataTab(t) {
         layout: { type: 'column', gap: 'sm' },
         children: {
             showData: showData(t),
-            paths: { component: 'tree', '<-records': '$.data.paths', selectable: 'single', density: 'compact', placement: { height: 'calc(100vh - 520px)' }, '@id': 'path' },
-            detail: {
-                component: 'panel',
-                padding: 'none',
-                'own:hidden': e('noDetail'),
-                layout: { type: 'column', gap: 'sm' },
-                children: {
-                    path: bound(e('detailPath'), { textRole: 'label' }),
-                    value: bound(e('detailValue'), { textRole: 'caption' }),
-                    shown: bound(e('detailShown'), { textRole: 'caption' }),
-                    read: bound(e('detailRead'), { textRole: 'caption' }),
-                    written: bound(e('detailWritten'), { textRole: 'caption' }),
-                    ask: { component: 'button', size: 'sm', variant: 'soft', _title: t['inspect.ask'], '@id': 'ask' }
+            // The selected part's links to state, each with its path's value and what reads and writes the path
+            links: {
+                component: 'list',
+                '<-items': '$.data.partData',
+                rowHeight: 'xl',
+                overflow: 'visible',
+                _empty: t['inspector.noPartData'],
+                row: {
+                    component: 'panel',
+                    padding: 'none',
+                    layout: { type: 'column', gap: 'none' },
+                    children: {
+                        line: { component: 'text', textRole: 'label', truncate: 1, '<-_text': '$row.line' },
+                        note: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.note' }
+                    }
                 }
-            },
-            feedTitle: { component: 'text', textRole: 'label', _text: t['inspector.changes'] },
-            feed: { component: 'list', '<-items': '$.data.feed', density: 'compact', placement: { height: '140px' }, _empty: t['inspector.noChanges'], row: { component: 'text', truncate: 1, textRole: 'caption', '<-_text': '$row.line' } }
+            }
         }
     };
 }
@@ -1834,8 +1815,7 @@ function definition() {
         mounts: { model: 'magnetic-mount', scope: 'person' },
         mountable: { model: 'magnetic-mount', scope: 'person' },
         branches: { model: 'magnetic-link', scope: 'person' },
-        paths: { model: 'inspector-path', scope: 'person' },
-        feed: { model: 'inspector-change', scope: 'person' }
+        partData: { model: 'inspector-link', scope: 'person' }
     };
     return { title: t['editor.title'], data, app: { seeThrough: true }, home: editorScreen(t) };
 }
@@ -2015,13 +1995,6 @@ const INSPECT_LOGIC = {
         outputs: { ...outputs, write: e(`${section}Write`) },
         runs: 'browser'
     }])),
-    // Undo and Redo's titles, and whether each shows, from the history
-    'computes.historyView': {
-        inputs: { history: HISTORY, undo: '#undoWords._text', redo: '#redoWords._text' },
-        run: '$.components.propertyInspector.functions.historyView',
-        outputs: { undoTitle: '#undoLast._title', redoTitle: '#redoLast._title', noUndo: '#undoLast.hidden', noRedo: '#redoLast.hidden' },
-        runs: 'browser'
-    },
     // Another part read (or this one again, after a write) closes the name field
     // and lets go of an intent no write was made of
     'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null))], runs: 'browser' }

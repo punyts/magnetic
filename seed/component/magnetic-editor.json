@@ -118,12 +118,8 @@
         "model": "magnetic-link",
         "scope": "person"
       },
-      "paths": {
-        "model": "inspector-path",
-        "scope": "person"
-      },
-      "feed": {
-        "model": "inspector-change",
+      "partData": {
+        "model": "inspector-link",
         "scope": "person"
       }
     }
@@ -2556,9 +2552,15 @@
                             "hidden": true,
                             "@id": "crumb"
                           },
+                          "crumbLine": {
+                            "component": "divider",
+                            "orientation": "horizontal",
+                            "hidden": true,
+                            "@id": "crumbLine"
+                          },
                           "title": {
                             "component": "editableText",
-                            "level": "title",
+                            "level": "heading",
                             "_label": "Rename",
                             "_placeholder": "Name it",
                             "<-value": "$.data.inspect.nameValues.name",
@@ -2574,107 +2576,12 @@
                               ]
                             }
                           },
-                          "heading": {
+                          "hint": {
                             "component": "text",
                             "<-_text": "$.data.inspector.heading",
-                            "textRole": "label"
-                          },
-                          "actions": {
-                            "component": "panel",
-                            "padding": "none",
-                            "layout": {
-                              "type": "row",
-                              "gap": "sm",
-                              "align": "center"
-                            },
-                            "children": {
-                              "addToChat": {
-                                "component": "button",
-                                "variant": "soft",
-                                "size": "sm",
-                                "icon": "message-plus",
-                                "_title": "Add to chat",
-                                "@id": "addToChat"
-                              },
-                              "move": {
-                                "component": "button",
-                                "variant": "soft",
-                                "size": "sm",
-                                "icon": "grip-vertical",
-                                "hidden": true,
-                                "_title": "Move",
-                                "@id": "moveSelected"
-                              },
-                              "remove": {
-                                "component": "button",
-                                "variant": "soft",
-                                "tone": "danger",
-                                "size": "sm",
-                                "hidden": true,
-                                "_title": "Delete",
-                                "@id": "remove"
-                              }
-                            },
-                            "hidden": true,
-                            "@id": "actionsPart"
-                          },
-                          "history": {
-                            "component": "panel",
-                            "padding": "none",
-                            "layout": {
-                              "type": "row",
-                              "gap": "sm",
-                              "align": "center"
-                            },
-                            "children": {
-                              "undo": {
-                                "component": "button",
-                                "variant": "soft",
-                                "size": "sm",
-                                "icon": "arrow-back-up",
-                                "hidden": true,
-                                "on": {
-                                  "press": {
-                                    "command": "set",
-                                    "target": "$.data.writes.history.run",
-                                    "value": "undo"
-                                  }
-                                },
-                                "@id": "undoLast"
-                              },
-                              "redo": {
-                                "component": "button",
-                                "variant": "soft",
-                                "size": "sm",
-                                "icon": "arrow-forward-up",
-                                "hidden": true,
-                                "on": {
-                                  "press": {
-                                    "command": "set",
-                                    "target": "$.data.writes.history.run",
-                                    "value": "redo"
-                                  }
-                                },
-                                "@id": "redoLast"
-                              },
-                              "words": {
-                                "component": "panel",
-                                "padding": "none",
-                                "hidden": true,
-                                "children": {
-                                  "undo": {
-                                    "component": "text",
-                                    "_text": "Undo: {what}",
-                                    "@id": "undoWords"
-                                  },
-                                  "redo": {
-                                    "component": "text",
-                                    "_text": "Redo: {what}",
-                                    "@id": "redoWords"
-                                  }
-                                }
-                              }
-                            }
+                            "textRole": "label",
+                            "hidden": false,
+                            "@id": "selectHint"
                           },
                           "propertyFields": {
                             "component": "panel",
@@ -4739,78 +4646,33 @@
                               }
                             }
                           },
-                          "paths": {
-                            "component": "tree",
-                            "<-records": "$.data.paths",
-                            "selectable": "single",
-                            "density": "compact",
-                            "placement": {
-                              "height": "calc(100vh - 520px)"
-                            },
-                            "@id": "path"
-                          },
-                          "detail": {
-                            "component": "panel",
-                            "padding": "none",
-                            "hidden": true,
-                            "layout": {
-                              "type": "column",
-                              "gap": "sm"
-                            },
-                            "children": {
-                              "path": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailPath",
-                                "textRole": "label"
-                              },
-                              "value": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailValue",
-                                "textRole": "caption"
-                              },
-                              "shown": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailShown",
-                                "textRole": "caption"
-                              },
-                              "read": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailRead",
-                                "textRole": "caption"
-                              },
-                              "written": {
-                                "component": "text",
-                                "<-_text": "$.data.inspector.detailWritten",
-                                "textRole": "caption"
-                              },
-                              "ask": {
-                                "component": "button",
-                                "size": "sm",
-                                "variant": "soft",
-                                "_title": "Ask the agent about it",
-                                "@id": "ask"
-                              }
-                            },
-                            "@id": "detailPart"
-                          },
-                          "feedTitle": {
-                            "component": "text",
-                            "textRole": "label",
-                            "_text": "Changes"
-                          },
-                          "feed": {
+                          "links": {
                             "component": "list",
-                            "<-items": "$.data.feed",
-                            "density": "compact",
-                            "placement": {
-                              "height": "140px"
-                            },
-                            "_empty": "Use the app to see its state change here.",
+                            "<-items": "$.data.partData",
+                            "rowHeight": "xl",
+                            "overflow": "visible",
+                            "_empty": "No links to data. Select a part, then Show data in… links it to a path.",
                             "row": {
-                              "component": "text",
-                              "truncate": 1,
-                              "textRole": "caption",
-                              "<-_text": "$row.line"
+                              "component": "panel",
+                              "padding": "none",
+                              "layout": {
+                                "type": "column",
+                                "gap": "none"
+                              },
+                              "children": {
+                                "line": {
+                                  "component": "text",
+                                  "textRole": "label",
+                                  "truncate": 1,
+                                  "<-_text": "$row.line"
+                                },
+                                "note": {
+                                  "component": "text",
+                                  "textRole": "caption",
+                                  "muted": true,
+                                  "<-_text": "$row.note"
+                                }
+                              }
                             }
                           }
                         }
@@ -6439,33 +6301,6 @@
                               "_label": "Umbenennen",
                               "_placeholder": "Benennen"
                             },
-                            "actions": {
-                              "children": {
-                                "addToChat": {
-                                  "_title": "Zum Chat hinzufügen"
-                                },
-                                "move": {
-                                  "_title": "Verschieben"
-                                },
-                                "remove": {
-                                  "_title": "Löschen"
-                                }
-                              }
-                            },
-                            "history": {
-                              "children": {
-                                "words": {
-                                  "children": {
-                                    "undo": {
-                                      "_text": "Rückgängig: {what}"
-                                    },
-                                    "redo": {
-                                      "_text": "Wiederholen: {what}"
-                                    }
-                                  }
-                                }
-                              }
-                            },
                             "propertyFields": {
                               "children": {
                                 "words": {
@@ -7055,18 +6890,8 @@
                                 }
                               }
                             },
-                            "detail": {
-                              "children": {
-                                "ask": {
-                                  "_title": "Den Agenten danach fragen"
-                                }
-                              }
-                            },
-                            "feedTitle": {
-                              "_text": "Änderungen"
-                            },
-                            "feed": {
-                              "_empty": "Benutz die App, um hier ihre Zustandsänderungen zu sehen."
+                            "links": {
+                              "_empty": "Keine Verknüpfungen mit Daten. Wähle ein Teil, dann verknüpft „Daten anzeigen in…“ es mit einem Pfad."
                             }
                           }
                         }
@@ -8043,33 +7868,6 @@
                               "_label": "Renommer",
                               "_placeholder": "Nommer"
                             },
-                            "actions": {
-                              "children": {
-                                "addToChat": {
-                                  "_title": "Ajouter au chat"
-                                },
-                                "move": {
-                                  "_title": "Déplacer"
-                                },
-                                "remove": {
-                                  "_title": "Supprimer"
-                                }
-                              }
-                            },
-                            "history": {
-                              "children": {
-                                "words": {
-                                  "children": {
-                                    "undo": {
-                                      "_text": "Annuler : {what}"
-                                    },
-                                    "redo": {
-                                      "_text": "Rétablir : {what}"
-                                    }
-                                  }
-                                }
-                              }
-                            },
                             "propertyFields": {
                               "children": {
                                 "words": {
@@ -8660,18 +8458,8 @@
                                 }
                               }
                             },
-                            "detail": {
-                              "children": {
-                                "ask": {
-                                  "_title": "Demander à l’agent"
-                                }
-                              }
-                            },
-                            "feedTitle": {
-                              "_text": "Modifications"
-                            },
-                            "feed": {
-                              "_empty": "Utilisez l’application pour voir son état changer ici."
+                            "links": {
+                              "_empty": "Aucun lien vers des données. Sélectionnez une partie, puis « Afficher des données dans… » la relie à un chemin."
                             }
                           }
                         }
@@ -9648,33 +9436,6 @@
                               "_label": "Renombrar",
                               "_placeholder": "Nombrar"
                             },
-                            "actions": {
-                              "children": {
-                                "addToChat": {
-                                  "_title": "Añadir al chat"
-                                },
-                                "move": {
-                                  "_title": "Mover"
-                                },
-                                "remove": {
-                                  "_title": "Eliminar"
-                                }
-                              }
-                            },
-                            "history": {
-                              "children": {
-                                "words": {
-                                  "children": {
-                                    "undo": {
-                                      "_text": "Deshacer: {what}"
-                                    },
-                                    "redo": {
-                                      "_text": "Rehacer: {what}"
-                                    }
-                                  }
-                                }
-                              }
-                            },
                             "propertyFields": {
                               "children": {
                                 "words": {
@@ -10265,18 +10026,8 @@
                                 }
                               }
                             },
-                            "detail": {
-                              "children": {
-                                "ask": {
-                                  "_title": "Preguntar al agente"
-                                }
-                              }
-                            },
-                            "feedTitle": {
-                              "_text": "Cambios"
-                            },
-                            "feed": {
-                              "_empty": "Usa la aplicación para ver aquí cómo cambia su estado."
+                            "links": {
+                              "_empty": "No hay vínculos con datos. Selecciona una parte y «Mostrar datos en…» la vincula a una ruta."
                             }
                           }
                         }
@@ -10911,21 +10662,6 @@
           "linkOptions": "#showDataIn.options",
           "linkChosen": "#showDataIn.value",
           "write": "$.data.inspect.propertiesWrite"
-        },
-        "runs": "browser"
-      },
-      "historyView": {
-        "inputs": {
-          "history": "$.data.writes.history",
-          "undo": "#undoWords._text",
-          "redo": "#redoWords._text"
-        },
-        "run": "$.components.propertyInspector.functions.historyView",
-        "outputs": {
-          "undoTitle": "#undoLast._title",
-          "redoTitle": "#redoLast._title",
-          "noUndo": "#undoLast.hidden",
-          "noRedo": "#redoLast.hidden"
         },
         "runs": "browser"
       },

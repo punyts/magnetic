@@ -13,26 +13,6 @@
       "type": "string",
       "default": ""
     },
-    "detailPath": {
-      "type": "string",
-      "default": ""
-    },
-    "detailValue": {
-      "type": "string",
-      "default": ""
-    },
-    "detailShown": {
-      "type": "string",
-      "default": ""
-    },
-    "detailRead": {
-      "type": "string",
-      "default": ""
-    },
-    "detailWritten": {
-      "type": "string",
-      "default": ""
-    },
     "crumb": {
       "type": "string",
       "default": ""

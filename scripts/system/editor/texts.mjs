@@ -370,18 +370,6 @@ export const EDITOR_TEXTS = {
         "fr": "Envoyer un avis",
         "es": "Enviar comentarios"
     },
-    "inspect.ask": {
-        "en": "Ask the agent about it",
-        "de": "Den Agenten danach fragen",
-        "fr": "Demander à l’agent",
-        "es": "Preguntar al agente"
-    },
-    "inspector.addToChat": {
-        "en": "Add to chat",
-        "de": "Zum Chat hinzufügen",
-        "fr": "Ajouter au chat",
-        "es": "Añadir al chat"
-    },
     "inspector.all": {
         "en": "All",
         "de": "Alle",
@@ -448,47 +436,11 @@ export const EDITOR_TEXTS = {
         "fr": "Catégorie",
         "es": "Categoría"
     },
-    "inspector.changes": {
-        "en": "Changes",
-        "de": "Änderungen",
-        "fr": "Modifications",
-        "es": "Cambios"
-    },
-    "history.undo": {
-        "en": "Undo: {what}",
-        "de": "Rückgängig: {what}",
-        "fr": "Annuler : {what}",
-        "es": "Deshacer: {what}"
-    },
-    "history.redo": {
-        "en": "Redo: {what}",
-        "de": "Wiederholen: {what}",
-        "fr": "Rétablir : {what}",
-        "es": "Rehacer: {what}"
-    },
-    "inspector.move": {
-        "en": "Move",
-        "de": "Verschieben",
-        "fr": "Déplacer",
-        "es": "Mover"
-    },
-    "inspector.delete": {
-        "en": "Delete",
-        "de": "Löschen",
-        "fr": "Supprimer",
-        "es": "Eliminar"
-    },
     "inspector.find": {
         "en": "Find a block",
         "de": "Baustein suchen",
         "fr": "Trouver un bloc",
         "es": "Buscar un bloque"
-    },
-    "inspector.noChanges": {
-        "en": "Use the app to see its state change here.",
-        "de": "Benutz die App, um hier ihre Zustandsänderungen zu sehen.",
-        "fr": "Utilisez l’application pour voir son état changer ici.",
-        "es": "Usa la aplicación para ver aquí cómo cambia su estado."
     },
     "inspector.noMatch": {
         "en": "No component matches.",
@@ -507,6 +459,12 @@ export const EDITOR_TEXTS = {
         "de": "Eigenschaften",
         "fr": "Propriétés",
         "es": "Propiedades"
+    },
+    "inspector.noPartData": {
+        "en": "No links to data. Select a part, then Show data in… links it to a path.",
+        "de": "Keine Verknüpfungen mit Daten. Wähle ein Teil, dann verknüpft „Daten anzeigen in…“ es mit einem Pfad.",
+        "fr": "Aucun lien vers des données. Sélectionnez une partie, puis « Afficher des données dans… » la relie à un chemin.",
+        "es": "No hay vínculos con datos. Selecciona una parte y «Mostrar datos en…» la vincula a una ruta."
     },
     "inspector.data": {
         "en": "Data",
