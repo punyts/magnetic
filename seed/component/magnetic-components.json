@@ -1,0 +1,2749 @@
+{
+  "@part": {
+    "id": "f9834834-b332-5ba3-a6ec-0f986ee93f5f",
+    "kind": "apps",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "uses": {
+    "themes": [
+      "magnetic"
+    ],
+    "data": {
+      "components": {
+        "model": "magnetic-components",
+        "scope": "person"
+      }
+    }
+  },
+  "start": "home",
+  "app": {
+    "component": "app"
+  },
+  "screens": {
+    "home": {
+      "title": "Home",
+      "root": {
+        "component": "panel",
+        "padding": "none",
+        "layout": {
+          "type": "adhoc"
+        },
+        "children": {
+          "canvas": {
+            "component": "viewport",
+            "grid": true,
+            "placement": {
+              "x": "0px",
+              "y": "0px",
+              "width": "100%",
+              "height": "calc(100vh - 7px)"
+            },
+            "_label": "Components",
+            "<-x": "$.data.components.view.x",
+            "<-y": "$.data.components.view.y",
+            "<-zoom": "$.data.components.view.zoom",
+            "content": {
+              "component": "panel",
+              "padding": "none",
+              "passThrough": true,
+              "layout": {
+                "type": "column",
+                "gap": "lg"
+              },
+              "children": {
+                "l_mine": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": false,
+                  "@id": "ll_mine",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.mine"
+                    },
+                    "make": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "form": {
+                          "component": "panel",
+                          "padding": "none",
+                          "layout": {
+                            "type": "row",
+                            "gap": "sm",
+                            "align": "end"
+                          },
+                          "placement": {
+                            "basis": "480px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "name": {
+                              "component": "textField",
+                              "_label": "New component",
+                              "_placeholder": "price-card",
+                              "placement": {
+                                "grow": 1
+                              },
+                              "<-value": "$.data.components.form.name"
+                            },
+                            "go": {
+                              "component": "button",
+                              "variant": "solid",
+                              "icon": "plus",
+                              "_title": "Make",
+                              "on": {
+                                "press": [
+                                  {
+                                    "command": "set",
+                                    "target": "$.data.components.go",
+                                    "value": "create"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.mine",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "148px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          },
+                                          "open": {
+                                            "component": "button",
+                                            "size": "sm",
+                                            "variant": "ghost",
+                                            "tone": "neutral",
+                                            "icon": "arrow-right",
+                                            "_title": "Open",
+                                            "on": {
+                                              "press": [
+                                                {
+                                                  "command": "set",
+                                                  "target": "$.data.components.chosen",
+                                                  "value": "$row.name"
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      },
+                                      "size": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.size"
+                                      },
+                                      "used": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.used"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_layout": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_layout",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.layout"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.layout",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_navigation": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_navigation",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.navigation"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.navigation",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_forms": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_forms",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.forms"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.forms",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_data": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_data",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.data"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.data",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_feedback": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_feedback",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.feedback"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.feedback",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_overlays": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_overlays",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.overlays"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.overlays",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_content": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_content",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.content"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.content",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_conversation": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_conversation",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.conversation"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.conversation",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_graphics": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_graphics",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.components.layers.titles.graphics"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1080px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.components.layers.graphics",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "placement": {
+                                      "basis": "338px",
+                                      "shrink": 0,
+                                      "height": "112px"
+                                    },
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "icon": {
+                                            "component": "icon",
+                                            "decorative": true,
+                                            "<-name": "$row.icon"
+                                          },
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "l_drill": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_drill",
+                  "children": {
+                    "head": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "md",
+                        "align": "center"
+                      },
+                      "children": {
+                        "back": {
+                          "component": "button",
+                          "variant": "ghost",
+                          "tone": "neutral",
+                          "icon": "arrow-left",
+                          "_title": "Your components",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.components.layer",
+                                "value": "mine"
+                              }
+                            ]
+                          }
+                        },
+                        "title": {
+                          "component": "text",
+                          "textRole": "title",
+                          "<-_text": "$.data.components.drill.title"
+                        },
+                        "note": {
+                          "component": "text",
+                          "muted": true,
+                          "<-_text": "$.data.components.drill.note"
+                        }
+                      }
+                    },
+                    "body": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "lg",
+                        "align": "start"
+                      },
+                      "children": {
+                        "tree": {
+                          "component": "card",
+                          "padding": "md",
+                          "elevation": "raised",
+                          "placement": {
+                            "basis": "620px",
+                            "shrink": 0
+                          },
+                          "layout": {
+                            "type": "column",
+                            "gap": "md"
+                          },
+                          "children": {
+                            "heading": {
+                              "component": "text",
+                              "textRole": "label",
+                              "_text": "Tree"
+                            },
+                            "editor": {
+                              "component": "codeEditor",
+                              "language": "json",
+                              "rows": 28,
+                              "_label": "Tree",
+                              "<-value": "$.data.components.form.tree"
+                            },
+                            "save": {
+                              "component": "panel",
+                              "padding": "none",
+                              "layout": {
+                                "type": "row",
+                                "gap": "sm",
+                                "justify": "end"
+                              },
+                              "children": {
+                                "save": {
+                                  "component": "button",
+                                  "variant": "solid",
+                                  "icon": "device-floppy",
+                                  "_title": "Save tree",
+                                  "on": {
+                                    "press": [
+                                      {
+                                        "command": "set",
+                                        "target": "$.data.components.go",
+                                        "value": "tree"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "side": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "420px",
+                            "shrink": 0
+                          },
+                          "layout": {
+                            "type": "column",
+                            "gap": "lg"
+                          },
+                          "children": {
+                            "details": {
+                              "component": "card",
+                              "padding": "md",
+                              "elevation": "raised",
+                              "layout": {
+                                "type": "column",
+                                "gap": "md"
+                              },
+                              "children": {
+                                "heading": {
+                                  "component": "text",
+                                  "textRole": "label",
+                                  "_text": "Details"
+                                },
+                                "summary": {
+                                  "component": "textField",
+                                  "_label": "Summary",
+                                  "<-value": "$.data.components.form.summary"
+                                },
+                                "category": {
+                                  "component": "selectField",
+                                  "_label": "Category",
+                                  "options": {
+                                    "layout": {
+                                      "_label": "Layout"
+                                    },
+                                    "navigation": {
+                                      "_label": "Navigation"
+                                    },
+                                    "forms": {
+                                      "_label": "Forms"
+                                    },
+                                    "data": {
+                                      "_label": "Data"
+                                    },
+                                    "feedback": {
+                                      "_label": "Feedback"
+                                    },
+                                    "overlays": {
+                                      "_label": "Overlays"
+                                    },
+                                    "content": {
+                                      "_label": "Content"
+                                    },
+                                    "conversation": {
+                                      "_label": "Conversation"
+                                    },
+                                    "graphics": {
+                                      "_label": "Graphics"
+                                    }
+                                  },
+                                  "<-value": "$.data.components.form.category"
+                                },
+                                "purposes": {
+                                  "component": "codeEditor",
+                                  "language": "text",
+                                  "rows": 5,
+                                  "lineNumbers": false,
+                                  "_label": "Purposes, one per line",
+                                  "<-value": "$.data.components.form.purposes"
+                                },
+                                "save": {
+                                  "component": "panel",
+                                  "padding": "none",
+                                  "layout": {
+                                    "type": "row",
+                                    "gap": "sm",
+                                    "justify": "end"
+                                  },
+                                  "children": {
+                                    "save": {
+                                      "component": "button",
+                                      "variant": "soft",
+                                      "icon": "device-floppy",
+                                      "_title": "Save details",
+                                      "on": {
+                                        "press": [
+                                          {
+                                            "command": "set",
+                                            "target": "$.data.components.go",
+                                            "value": "details"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "exposes": {
+                              "component": "card",
+                              "padding": "md",
+                              "elevation": "raised",
+                              "layout": {
+                                "type": "column",
+                                "gap": "md"
+                              },
+                              "children": {
+                                "heading": {
+                                  "component": "text",
+                                  "textRole": "label",
+                                  "_text": "Exposed paths"
+                                },
+                                "list": {
+                                  "component": "repeat",
+                                  "direction": "column",
+                                  "gap": "sm",
+                                  "<-items": "$.data.components.drill.exposes",
+                                  "row": {
+                                    "component": "panel",
+                                    "padding": "none",
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "none"
+                                    },
+                                    "children": {
+                                      "path": {
+                                        "component": "text",
+                                        "textRole": "label",
+                                        "<-_text": "$row.path"
+                                      },
+                                      "description": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.description"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "used": {
+                              "component": "card",
+                              "padding": "md",
+                              "elevation": "raised",
+                              "layout": {
+                                "type": "column",
+                                "gap": "md"
+                              },
+                              "children": {
+                                "heading": {
+                                  "component": "text",
+                                  "textRole": "label",
+                                  "_text": "Where it is used"
+                                },
+                                "used": {
+                                  "component": "text",
+                                  "<-_text": "$.data.components.drill.used"
+                                },
+                                "note": {
+                                  "component": "text",
+                                  "textRole": "caption",
+                                  "muted": true,
+                                  "_text": "A component is deleted only while nothing uses it."
+                                },
+                                "remove": {
+                                  "component": "panel",
+                                  "padding": "none",
+                                  "layout": {
+                                    "type": "row",
+                                    "gap": "sm",
+                                    "justify": "end"
+                                  },
+                                  "children": {
+                                    "delete": {
+                                      "component": "button",
+                                      "variant": "soft",
+                                      "tone": "danger",
+                                      "icon": "trash",
+                                      "_title": "Delete",
+                                      "hidden": true,
+                                      "@id": "delete",
+                                      "on": {
+                                        "press": [
+                                          {
+                                            "command": "set",
+                                            "target": "$.data.components.go",
+                                            "value": "delete"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "refused": {
+            "component": "alert",
+            "tone": "danger",
+            "hidden": true,
+            "placement": {
+              "x": "112px",
+              "y": "24px",
+              "width": "520px",
+              "z": 3
+            },
+            "<-_text": "$.data.components.failed",
+            "@id": "refused"
+          },
+          "layers": {
+            "component": "card",
+            "padding": "sm",
+            "elevation": "raised",
+            "placement": {
+              "x": "24px",
+              "y": "96px",
+              "width": "56px",
+              "z": 2
+            },
+            "layout": {
+              "type": "column",
+              "gap": "sm",
+              "align": "center"
+            },
+            "children": {
+              "b_mine": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "user",
+                "variant": "soft",
+                "<-_title": "$.data.components.layers.titles.mine",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "mine"
+                    }
+                  ]
+                },
+                "@id": "lb_mine"
+              },
+              "b_layout": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "layout",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.layout",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "layout"
+                    }
+                  ]
+                },
+                "@id": "lb_layout"
+              },
+              "b_navigation": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "compass",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.navigation",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "navigation"
+                    }
+                  ]
+                },
+                "@id": "lb_navigation"
+              },
+              "b_forms": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "forms",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.forms",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "forms"
+                    }
+                  ]
+                },
+                "@id": "lb_forms"
+              },
+              "b_data": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "table",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.data",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "data"
+                    }
+                  ]
+                },
+                "@id": "lb_data"
+              },
+              "b_feedback": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "bell",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.feedback",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "feedback"
+                    }
+                  ]
+                },
+                "@id": "lb_feedback"
+              },
+              "b_overlays": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "stack-2",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.overlays",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "overlays"
+                    }
+                  ]
+                },
+                "@id": "lb_overlays"
+              },
+              "b_content": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "article",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.content",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "content"
+                    }
+                  ]
+                },
+                "@id": "lb_content"
+              },
+              "b_conversation": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "message",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.conversation",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "conversation"
+                    }
+                  ]
+                },
+                "@id": "lb_conversation"
+              },
+              "b_graphics": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "shape",
+                "variant": "ghost",
+                "<-_title": "$.data.components.layers.titles.graphics",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "graphics"
+                    }
+                  ]
+                },
+                "@id": "lb_graphics"
+              }
+            }
+          },
+          "words": {
+            "component": "panel",
+            "padding": "none",
+            "hidden": true,
+            "children": {
+              "title_mine": {
+                "component": "text",
+                "_text": "Yours",
+                "@id": "cpW_title_mine"
+              },
+              "title_layout": {
+                "component": "text",
+                "_text": "Layout",
+                "@id": "cpW_title_layout"
+              },
+              "title_navigation": {
+                "component": "text",
+                "_text": "Navigation",
+                "@id": "cpW_title_navigation"
+              },
+              "title_forms": {
+                "component": "text",
+                "_text": "Forms",
+                "@id": "cpW_title_forms"
+              },
+              "title_data": {
+                "component": "text",
+                "_text": "Data",
+                "@id": "cpW_title_data"
+              },
+              "title_feedback": {
+                "component": "text",
+                "_text": "Feedback",
+                "@id": "cpW_title_feedback"
+              },
+              "title_overlays": {
+                "component": "text",
+                "_text": "Overlays",
+                "@id": "cpW_title_overlays"
+              },
+              "title_content": {
+                "component": "text",
+                "_text": "Content",
+                "@id": "cpW_title_content"
+              },
+              "title_conversation": {
+                "component": "text",
+                "_text": "Conversation",
+                "@id": "cpW_title_conversation"
+              },
+              "title_graphics": {
+                "component": "text",
+                "_text": "Graphics",
+                "@id": "cpW_title_graphics"
+              },
+              "byName": {
+                "component": "text",
+                "_text": "Found by name only",
+                "@id": "cpW_byName"
+              },
+              "size": {
+                "component": "text",
+                "_text": "{parts} parts · {exposed} exposed",
+                "@id": "cpW_size"
+              },
+              "usedBy": {
+                "component": "text",
+                "_text": "Used by",
+                "@id": "cpW_usedBy"
+              },
+              "unused": {
+                "component": "text",
+                "_text": "Not used yet",
+                "@id": "cpW_unused"
+              }
+            }
+          }
+        }
+      },
+      "locales": {
+        "de": {
+          "children": {
+            "canvas": {
+              "_label": "Komponenten",
+              "content": {
+                "children": {
+                  "l_mine": {
+                    "children": {
+                      "make": {
+                        "children": {
+                          "form": {
+                            "children": {
+                              "name": {
+                                "_label": "Neue Komponente",
+                                "_placeholder": "preis-karte"
+                              },
+                              "go": {
+                                "_title": "Erstellen"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "cards": {
+                        "children": {
+                          "inner": {
+                            "children": {
+                              "grid": {
+                                "row": {
+                                  "children": {
+                                    "card": {
+                                      "children": {
+                                        "head": {
+                                          "children": {
+                                            "open": {
+                                              "_title": "Öffnen"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "l_drill": {
+                    "children": {
+                      "head": {
+                        "children": {
+                          "back": {
+                            "_title": "Deine Komponenten"
+                          }
+                        }
+                      },
+                      "body": {
+                        "children": {
+                          "tree": {
+                            "children": {
+                              "heading": {
+                                "_text": "Baum"
+                              },
+                              "editor": {
+                                "_label": "Baum"
+                              },
+                              "save": {
+                                "children": {
+                                  "save": {
+                                    "_title": "Baum speichern"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "side": {
+                            "children": {
+                              "details": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Details"
+                                  },
+                                  "summary": {
+                                    "_label": "Zusammenfassung"
+                                  },
+                                  "category": {
+                                    "_label": "Kategorie",
+                                    "options": {
+                                      "layout": {
+                                        "_label": "Layout"
+                                      },
+                                      "navigation": {
+                                        "_label": "Navigation"
+                                      },
+                                      "forms": {
+                                        "_label": "Formulare"
+                                      },
+                                      "data": {
+                                        "_label": "Daten"
+                                      },
+                                      "feedback": {
+                                        "_label": "Rückmeldung"
+                                      },
+                                      "overlays": {
+                                        "_label": "Überlagerungen"
+                                      },
+                                      "content": {
+                                        "_label": "Inhalt"
+                                      },
+                                      "conversation": {
+                                        "_label": "Unterhaltung"
+                                      },
+                                      "graphics": {
+                                        "_label": "Grafik"
+                                      }
+                                    }
+                                  },
+                                  "purposes": {
+                                    "_label": "Zwecke, einer pro Zeile"
+                                  },
+                                  "save": {
+                                    "children": {
+                                      "save": {
+                                        "_title": "Details speichern"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "exposes": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Offene Pfade"
+                                  }
+                                }
+                              },
+                              "used": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Wo sie verwendet wird"
+                                  },
+                                  "note": {
+                                    "_text": "Eine Komponente wird nur gelöscht, solange nichts sie verwendet."
+                                  },
+                                  "remove": {
+                                    "children": {
+                                      "delete": {
+                                        "_title": "Löschen"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "title_mine": {
+                  "_text": "Deine"
+                },
+                "title_layout": {
+                  "_text": "Layout"
+                },
+                "title_navigation": {
+                  "_text": "Navigation"
+                },
+                "title_forms": {
+                  "_text": "Formulare"
+                },
+                "title_data": {
+                  "_text": "Daten"
+                },
+                "title_feedback": {
+                  "_text": "Rückmeldung"
+                },
+                "title_overlays": {
+                  "_text": "Überlagerungen"
+                },
+                "title_content": {
+                  "_text": "Inhalt"
+                },
+                "title_conversation": {
+                  "_text": "Unterhaltung"
+                },
+                "title_graphics": {
+                  "_text": "Grafik"
+                },
+                "byName": {
+                  "_text": "Nur über den Namen zu finden"
+                },
+                "size": {
+                  "_text": "{parts} Teile · {exposed} offen"
+                },
+                "usedBy": {
+                  "_text": "Verwendet von"
+                },
+                "unused": {
+                  "_text": "Noch nicht verwendet"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "children": {
+            "canvas": {
+              "_label": "Composants",
+              "content": {
+                "children": {
+                  "l_mine": {
+                    "children": {
+                      "make": {
+                        "children": {
+                          "form": {
+                            "children": {
+                              "name": {
+                                "_label": "Nouveau composant",
+                                "_placeholder": "carte-prix"
+                              },
+                              "go": {
+                                "_title": "Créer"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "cards": {
+                        "children": {
+                          "inner": {
+                            "children": {
+                              "grid": {
+                                "row": {
+                                  "children": {
+                                    "card": {
+                                      "children": {
+                                        "head": {
+                                          "children": {
+                                            "open": {
+                                              "_title": "Ouvrir"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "l_drill": {
+                    "children": {
+                      "head": {
+                        "children": {
+                          "back": {
+                            "_title": "Vos composants"
+                          }
+                        }
+                      },
+                      "body": {
+                        "children": {
+                          "tree": {
+                            "children": {
+                              "heading": {
+                                "_text": "Arbre"
+                              },
+                              "editor": {
+                                "_label": "Arbre"
+                              },
+                              "save": {
+                                "children": {
+                                  "save": {
+                                    "_title": "Enregistrer l'arbre"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "side": {
+                            "children": {
+                              "details": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Détails"
+                                  },
+                                  "summary": {
+                                    "_label": "Résumé"
+                                  },
+                                  "category": {
+                                    "_label": "Catégorie",
+                                    "options": {
+                                      "layout": {
+                                        "_label": "Mise en page"
+                                      },
+                                      "navigation": {
+                                        "_label": "Navigation"
+                                      },
+                                      "forms": {
+                                        "_label": "Formulaires"
+                                      },
+                                      "data": {
+                                        "_label": "Données"
+                                      },
+                                      "feedback": {
+                                        "_label": "Retour"
+                                      },
+                                      "overlays": {
+                                        "_label": "Superpositions"
+                                      },
+                                      "content": {
+                                        "_label": "Contenu"
+                                      },
+                                      "conversation": {
+                                        "_label": "Conversation"
+                                      },
+                                      "graphics": {
+                                        "_label": "Graphismes"
+                                      }
+                                    }
+                                  },
+                                  "purposes": {
+                                    "_label": "Usages, un par ligne"
+                                  },
+                                  "save": {
+                                    "children": {
+                                      "save": {
+                                        "_title": "Enregistrer les détails"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "exposes": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Chemins exposés"
+                                  }
+                                }
+                              },
+                              "used": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Où il est utilisé"
+                                  },
+                                  "note": {
+                                    "_text": "Un composant n'est supprimé que tant que rien ne l'utilise."
+                                  },
+                                  "remove": {
+                                    "children": {
+                                      "delete": {
+                                        "_title": "Supprimer"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "title_mine": {
+                  "_text": "Les vôtres"
+                },
+                "title_layout": {
+                  "_text": "Mise en page"
+                },
+                "title_navigation": {
+                  "_text": "Navigation"
+                },
+                "title_forms": {
+                  "_text": "Formulaires"
+                },
+                "title_data": {
+                  "_text": "Données"
+                },
+                "title_feedback": {
+                  "_text": "Retour"
+                },
+                "title_overlays": {
+                  "_text": "Superpositions"
+                },
+                "title_content": {
+                  "_text": "Contenu"
+                },
+                "title_conversation": {
+                  "_text": "Conversation"
+                },
+                "title_graphics": {
+                  "_text": "Graphismes"
+                },
+                "byName": {
+                  "_text": "Trouvé par son nom seulement"
+                },
+                "size": {
+                  "_text": "{parts} parties · {exposed} exposées"
+                },
+                "usedBy": {
+                  "_text": "Utilisé par"
+                },
+                "unused": {
+                  "_text": "Pas encore utilisé"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "children": {
+            "canvas": {
+              "_label": "Componentes",
+              "content": {
+                "children": {
+                  "l_mine": {
+                    "children": {
+                      "make": {
+                        "children": {
+                          "form": {
+                            "children": {
+                              "name": {
+                                "_label": "Nuevo componente",
+                                "_placeholder": "tarjeta-precio"
+                              },
+                              "go": {
+                                "_title": "Crear"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "cards": {
+                        "children": {
+                          "inner": {
+                            "children": {
+                              "grid": {
+                                "row": {
+                                  "children": {
+                                    "card": {
+                                      "children": {
+                                        "head": {
+                                          "children": {
+                                            "open": {
+                                              "_title": "Abrir"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "l_drill": {
+                    "children": {
+                      "head": {
+                        "children": {
+                          "back": {
+                            "_title": "Tus componentes"
+                          }
+                        }
+                      },
+                      "body": {
+                        "children": {
+                          "tree": {
+                            "children": {
+                              "heading": {
+                                "_text": "Árbol"
+                              },
+                              "editor": {
+                                "_label": "Árbol"
+                              },
+                              "save": {
+                                "children": {
+                                  "save": {
+                                    "_title": "Guardar árbol"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "side": {
+                            "children": {
+                              "details": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Detalles"
+                                  },
+                                  "summary": {
+                                    "_label": "Resumen"
+                                  },
+                                  "category": {
+                                    "_label": "Categoría",
+                                    "options": {
+                                      "layout": {
+                                        "_label": "Diseño"
+                                      },
+                                      "navigation": {
+                                        "_label": "Navegación"
+                                      },
+                                      "forms": {
+                                        "_label": "Formularios"
+                                      },
+                                      "data": {
+                                        "_label": "Datos"
+                                      },
+                                      "feedback": {
+                                        "_label": "Avisos"
+                                      },
+                                      "overlays": {
+                                        "_label": "Superposiciones"
+                                      },
+                                      "content": {
+                                        "_label": "Contenido"
+                                      },
+                                      "conversation": {
+                                        "_label": "Conversación"
+                                      },
+                                      "graphics": {
+                                        "_label": "Gráficos"
+                                      }
+                                    }
+                                  },
+                                  "purposes": {
+                                    "_label": "Usos, uno por línea"
+                                  },
+                                  "save": {
+                                    "children": {
+                                      "save": {
+                                        "_title": "Guardar detalles"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "exposes": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Rutas expuestas"
+                                  }
+                                }
+                              },
+                              "used": {
+                                "children": {
+                                  "heading": {
+                                    "_text": "Dónde se usa"
+                                  },
+                                  "note": {
+                                    "_text": "Un componente solo se elimina mientras nada lo usa."
+                                  },
+                                  "remove": {
+                                    "children": {
+                                      "delete": {
+                                        "_title": "Eliminar"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "title_mine": {
+                  "_text": "Los tuyos"
+                },
+                "title_layout": {
+                  "_text": "Diseño"
+                },
+                "title_navigation": {
+                  "_text": "Navegación"
+                },
+                "title_forms": {
+                  "_text": "Formularios"
+                },
+                "title_data": {
+                  "_text": "Datos"
+                },
+                "title_feedback": {
+                  "_text": "Avisos"
+                },
+                "title_overlays": {
+                  "_text": "Superposiciones"
+                },
+                "title_content": {
+                  "_text": "Contenido"
+                },
+                "title_conversation": {
+                  "_text": "Conversación"
+                },
+                "title_graphics": {
+                  "_text": "Gráficos"
+                },
+                "byName": {
+                  "_text": "Solo se encuentra por su nombre"
+                },
+                "size": {
+                  "_text": "{parts} partes · {exposed} expuestas"
+                },
+                "usedBy": {
+                  "_text": "Usado por"
+                },
+                "unused": {
+                  "_text": "Aún sin usar"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "logic": {
+    "computes": {
+      "componentsRead": {
+        "inputs": {
+          "app": "$.data.components.app",
+          "stale": "$.data.components.stale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.components.read.request"
+        },
+        "runs": "browser"
+      },
+      "libraryRead": {
+        "inputs": {
+          "app": "$.data.components.app"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.components.library.request"
+        },
+        "runs": "browser"
+      },
+      "componentLayers": {
+        "inputs": {
+          "read": "$.data.components.read.value",
+          "library": "$.data.components.library.value",
+          "title_mine": "#cpW_title_mine._text",
+          "title_layout": "#cpW_title_layout._text",
+          "title_navigation": "#cpW_title_navigation._text",
+          "title_forms": "#cpW_title_forms._text",
+          "title_data": "#cpW_title_data._text",
+          "title_feedback": "#cpW_title_feedback._text",
+          "title_overlays": "#cpW_title_overlays._text",
+          "title_content": "#cpW_title_content._text",
+          "title_conversation": "#cpW_title_conversation._text",
+          "title_graphics": "#cpW_title_graphics._text",
+          "byName": "#cpW_byName._text",
+          "size": "#cpW_size._text",
+          "usedBy": "#cpW_usedBy._text",
+          "unused": "#cpW_unused._text"
+        },
+        "run": "$.components.embeddedApp.functions.componentLayers",
+        "outputs": {
+          "mine": "$.data.components.layers.mine",
+          "layout": "$.data.components.layers.layout",
+          "navigation": "$.data.components.layers.navigation",
+          "forms": "$.data.components.layers.forms",
+          "data": "$.data.components.layers.data",
+          "feedback": "$.data.components.layers.feedback",
+          "overlays": "$.data.components.layers.overlays",
+          "content": "$.data.components.layers.content",
+          "conversation": "$.data.components.layers.conversation",
+          "graphics": "$.data.components.layers.graphics",
+          "titles": "$.data.components.layers.titles"
+        },
+        "runs": "browser"
+      },
+      "componentDrill": {
+        "inputs": {
+          "read": "$.data.components.read.value",
+          "chosen": "$.data.components.chosen",
+          "title_mine": "#cpW_title_mine._text",
+          "title_layout": "#cpW_title_layout._text",
+          "title_navigation": "#cpW_title_navigation._text",
+          "title_forms": "#cpW_title_forms._text",
+          "title_data": "#cpW_title_data._text",
+          "title_feedback": "#cpW_title_feedback._text",
+          "title_overlays": "#cpW_title_overlays._text",
+          "title_content": "#cpW_title_content._text",
+          "title_conversation": "#cpW_title_conversation._text",
+          "title_graphics": "#cpW_title_graphics._text",
+          "byName": "#cpW_byName._text",
+          "size": "#cpW_size._text",
+          "usedBy": "#cpW_usedBy._text",
+          "unused": "#cpW_unused._text"
+        },
+        "run": "$.components.embeddedApp.functions.componentDrill",
+        "outputs": {
+          "title": "$.data.components.drill.title",
+          "note": "$.data.components.drill.note",
+          "exposes": "$.data.components.drill.exposes",
+          "used": "$.data.components.drill.used",
+          "tree": "$.data.components.form.tree",
+          "summary": "$.data.components.form.summary",
+          "category": "$.data.components.form.category",
+          "purposes": "$.data.components.form.purposes",
+          "noDelete": "#delete.hidden"
+        },
+        "runs": "browser"
+      },
+      "componentWrite": {
+        "inputs": {
+          "app": "$.data.components.app",
+          "read": "$.data.components.read.value",
+          "chosen": "$.data.components.chosen",
+          "go": "$.data.components.go",
+          "form": "$.data.components.form"
+        },
+        "run": "$.components.embeddedApp.functions.componentWrite",
+        "outputs": {
+          "request": "$.data.components.write.request"
+        },
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "componentsRead": {
+        "request": "$.data.components.read.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/components",
+        "status": "$.data.components.read.status",
+        "value": "$.data.components.read.value",
+        "error": "$.data.components.read.error"
+      },
+      "libraryRead": {
+        "request": "$.data.components.library.request",
+        "method": "GET",
+        "route": "/edit/{app}/components",
+        "status": "$.data.components.library.status",
+        "value": "$.data.components.library.value",
+        "error": "$.data.components.library.error"
+      },
+      "componentWrite": {
+        "request": "$.data.components.write.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/components",
+        "status": "$.data.components.write.status",
+        "value": "$.data.components.write.value",
+        "error": "$.data.components.write.error"
+      }
+    },
+    "rules": {
+      "pick": {
+        "when": {
+          "path": "$.data.components.layer"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_mine.variant",
+            "value": "{{ $.data.components.layer == 'mine' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_mine.hidden",
+            "value": "{{ $.data.components.layer != 'mine' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_layout.variant",
+            "value": "{{ $.data.components.layer == 'layout' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_layout.hidden",
+            "value": "{{ $.data.components.layer != 'layout' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_navigation.variant",
+            "value": "{{ $.data.components.layer == 'navigation' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_navigation.hidden",
+            "value": "{{ $.data.components.layer != 'navigation' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_forms.variant",
+            "value": "{{ $.data.components.layer == 'forms' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_forms.hidden",
+            "value": "{{ $.data.components.layer != 'forms' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_data.variant",
+            "value": "{{ $.data.components.layer == 'data' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_data.hidden",
+            "value": "{{ $.data.components.layer != 'data' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_feedback.variant",
+            "value": "{{ $.data.components.layer == 'feedback' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_feedback.hidden",
+            "value": "{{ $.data.components.layer != 'feedback' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_overlays.variant",
+            "value": "{{ $.data.components.layer == 'overlays' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_overlays.hidden",
+            "value": "{{ $.data.components.layer != 'overlays' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_content.variant",
+            "value": "{{ $.data.components.layer == 'content' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_content.hidden",
+            "value": "{{ $.data.components.layer != 'content' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_conversation.variant",
+            "value": "{{ $.data.components.layer == 'conversation' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_conversation.hidden",
+            "value": "{{ $.data.components.layer != 'conversation' }}"
+          },
+          {
+            "command": "set",
+            "target": "#lb_graphics.variant",
+            "value": "{{ $.data.components.layer == 'graphics' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_graphics.hidden",
+            "value": "{{ $.data.components.layer != 'graphics' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_drill.hidden",
+            "value": "{{ $.data.components.layer != 'drill' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.chosen",
+            "value": "{{ $.data.components.layer == 'drill' ? $.data.components.chosen : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.view",
+            "value": {
+              "x": 112,
+              "y": 96,
+              "zoom": 1
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "drill": {
+        "when": {
+          "path": "$.data.components.chosen"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components.layer",
+            "value": "{{ $.data.components.chosen == '' ? ($.data.components.layer == 'drill' ? 'mine' : $.data.components.layer) : 'drill' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "written": {
+        "when": {
+          "path": "$.data.components.write.status.state"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components.failed",
+            "value": "{{ $.data.components.write.status.state == 'error' ? $.data.components.write.error.reason : ($.data.components.write.status.state == 'ready' ? '' : $.data.components.failed) }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.stale",
+            "value": "{{ $.data.components.write.status.state == 'ready' ? nowMs() : $.data.components.stale }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.form.name",
+            "value": "{{ $.data.components.write.status.state == 'ready' && $.data.components.go == 'create' ? '' : $.data.components.form.name }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.chosen",
+            "value": "{{ $.data.components.write.status.state != 'ready' ? $.data.components.chosen : ($.data.components.go == 'create' ? $.data.components.write.value.component : ($.data.components.go == 'delete' ? '' : $.data.components.chosen)) }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.go",
+            "value": "{{ $.data.components.write.status.state == 'ready' || $.data.components.write.status.state == 'error' ? '' : $.data.components.go }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "calm": {
+        "when": {
+          "path": "$.data.components.layer"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components.failed",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "refused": {
+        "when": {
+          "path": "$.data.components.failed"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#refused.hidden",
+            "value": "{{ $.data.components.failed == '' }}"
+          }
+        ],
+        "runs": "browser"
+      }
+    }
+  }
+}

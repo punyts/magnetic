@@ -7,6 +7,7 @@ import { SCREENS } from './screens.mjs';
 import { SIDE } from './side.mjs';
 import { STATENET } from './statenet.mjs';
 import { THEME } from './theme.mjs';
+import { COMPONENTS } from './components.mjs';
 import { EDITOR_TEXTS } from './texts.mjs';
 
 /** A page spec as the build makes it: its models, the app in English, and the sample its screenshots show */
@@ -19,10 +20,10 @@ const TYPING_PATH = 'root.children.stage.children.chat.children.messages.row.chi
 const TYPING = { de: { [TYPING_PATH]: 'Schreibt' }, fr: { [TYPING_PATH]: "En train d'écrire" }, es: { [TYPING_PATH]: 'Escribiendo' } };
 
 /** The editor's pages, in the order the build makes them */
-export const EDITOR_PAGES = () => [EDITOR, SCREENS, STATENET, THEME, LOGIC, LOCALE, SIDE].map(pageOf);
+export const EDITOR_PAGES = () => [EDITOR, SCREENS, STATENET, THEME, COMPONENTS, LOGIC, LOCALE, SIDE].map(pageOf);
 
 /**
  * Each page's own state by its data path, with the nodes (`<id>.<property>`) a write there goes to: Magnetic's page
  * scripts keep the same maps (`src/pages/contracts.ts`), checked against the seed by its tests
  */
-export const EDITOR_OWN = () => Object.fromEntries([EDITOR, SCREENS, STATENET, THEME, LOGIC, LOCALE, SIDE].map((spec) => [spec.name, spec.own]));
+export const EDITOR_OWN = () => Object.fromEntries([EDITOR, SCREENS, STATENET, THEME, COMPONENTS, LOGIC, LOCALE, SIDE].map((spec) => [spec.name, spec.own]));

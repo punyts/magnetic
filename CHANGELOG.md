@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **The Components view.** The page `magnetic-components`: a board with a rail of the owner's components and the
+  library's nine categories; New component; a component opened shows its tree to edit as JSON, its details (summary,
+  category, purposes), exposed paths, users and Delete while unused, with a refusal said over the board. The editor's
+  view selector gains Components; texts in en, de, fr and es. Test: `npm test`.
 - **The inspector's Make component.** Properties gains a Make component button and a form (name, Make, Cancel) that
   sends the request as page logic, with a refusal said under it; texts in en, de, fr and es. Test: `npm test`.
 - **Magnetic's pages title their boxes with heading children.** The org, admin, billing, connections and home boxes hold

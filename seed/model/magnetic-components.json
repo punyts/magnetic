@@ -1,0 +1,103 @@
+{
+  "@part": {
+    "id": "f6d0c99a-f79d-5a1d-88d7-4fbee2dfc548",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "app": {
+      "type": "string",
+      "default": ""
+    },
+    "stale": {
+      "type": "number",
+      "default": 0
+    },
+    "chosen": {
+      "type": "string",
+      "default": ""
+    },
+    "layer": {
+      "type": "string",
+      "default": "mine"
+    },
+    "view": {
+      "type": "object",
+      "default": {
+        "x": 112,
+        "y": 96,
+        "zoom": 1
+      }
+    },
+    "read": {
+      "type": "object",
+      "default": {}
+    },
+    "library": {
+      "type": "object",
+      "default": {}
+    },
+    "layers": {
+      "type": "object",
+      "default": {
+        "mine": {},
+        "layout": {},
+        "navigation": {},
+        "forms": {},
+        "data": {},
+        "feedback": {},
+        "overlays": {},
+        "content": {},
+        "conversation": {},
+        "graphics": {},
+        "titles": {
+          "mine": "",
+          "layout": "",
+          "navigation": "",
+          "forms": "",
+          "data": "",
+          "feedback": "",
+          "overlays": "",
+          "content": "",
+          "conversation": "",
+          "graphics": ""
+        }
+      }
+    },
+    "drill": {
+      "type": "object",
+      "default": {
+        "title": "",
+        "note": "",
+        "exposes": {},
+        "used": ""
+      }
+    },
+    "form": {
+      "type": "object",
+      "default": {
+        "name": "",
+        "tree": "",
+        "summary": "",
+        "category": "",
+        "purposes": ""
+      }
+    },
+    "go": {
+      "type": "string",
+      "default": ""
+    },
+    "failed": {
+      "type": "string",
+      "default": ""
+    },
+    "write": {
+      "type": "object",
+      "default": {
+        "error": {
+          "reason": ""
+        }
+      }
+    }
+  }
+}

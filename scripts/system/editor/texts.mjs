@@ -1234,6 +1234,192 @@ export const EDITOR_TEXTS = {
         "fr": "Statenet",
         "es": "Statenet"
     },
+    "shell.view.components": {
+        "en": "Components",
+        "de": "Komponenten",
+        "fr": "Composants",
+        "es": "Componentes"
+    },
+    "components.layer.mine": {
+        "en": "Yours",
+        "de": "Deine",
+        "fr": "Les vôtres",
+        "es": "Los tuyos"
+    },
+    "components.layer.layout": {
+        "en": "Layout",
+        "de": "Layout",
+        "fr": "Mise en page",
+        "es": "Diseño"
+    },
+    "components.layer.navigation": {
+        "en": "Navigation",
+        "de": "Navigation",
+        "fr": "Navigation",
+        "es": "Navegación"
+    },
+    "components.layer.forms": {
+        "en": "Forms",
+        "de": "Formulare",
+        "fr": "Formulaires",
+        "es": "Formularios"
+    },
+    "components.layer.data": {
+        "en": "Data",
+        "de": "Daten",
+        "fr": "Données",
+        "es": "Datos"
+    },
+    "components.layer.feedback": {
+        "en": "Feedback",
+        "de": "Rückmeldung",
+        "fr": "Retour",
+        "es": "Avisos"
+    },
+    "components.layer.overlays": {
+        "en": "Overlays",
+        "de": "Überlagerungen",
+        "fr": "Superpositions",
+        "es": "Superposiciones"
+    },
+    "components.layer.content": {
+        "en": "Content",
+        "de": "Inhalt",
+        "fr": "Contenu",
+        "es": "Contenido"
+    },
+    "components.layer.conversation": {
+        "en": "Conversation",
+        "de": "Unterhaltung",
+        "fr": "Conversation",
+        "es": "Conversación"
+    },
+    "components.layer.graphics": {
+        "en": "Graphics",
+        "de": "Grafik",
+        "fr": "Graphismes",
+        "es": "Gráficos"
+    },
+    "components.byName": {
+        "en": "Found by name only",
+        "de": "Nur über den Namen zu finden",
+        "fr": "Trouvé par son nom seulement",
+        "es": "Solo se encuentra por su nombre"
+    },
+    "components.size": {
+        "en": "{parts} parts · {exposed} exposed",
+        "de": "{parts} Teile · {exposed} offen",
+        "fr": "{parts} parties · {exposed} exposées",
+        "es": "{parts} partes · {exposed} expuestas"
+    },
+    "components.usedBy": {
+        "en": "Used by",
+        "de": "Verwendet von",
+        "fr": "Utilisé par",
+        "es": "Usado por"
+    },
+    "components.unused": {
+        "en": "Not used yet",
+        "de": "Noch nicht verwendet",
+        "fr": "Pas encore utilisé",
+        "es": "Aún sin usar"
+    },
+    "components.open": {
+        "en": "Open",
+        "de": "Öffnen",
+        "fr": "Ouvrir",
+        "es": "Abrir"
+    },
+    "components.back": {
+        "en": "Your components",
+        "de": "Deine Komponenten",
+        "fr": "Vos composants",
+        "es": "Tus componentes"
+    },
+    "components.new": {
+        "en": "New component",
+        "de": "Neue Komponente",
+        "fr": "Nouveau composant",
+        "es": "Nuevo componente"
+    },
+    "components.namePlaceholder": {
+        "en": "price-card",
+        "de": "preis-karte",
+        "fr": "carte-prix",
+        "es": "tarjeta-precio"
+    },
+    "components.make": {
+        "en": "Make",
+        "de": "Erstellen",
+        "fr": "Créer",
+        "es": "Crear"
+    },
+    "components.tree": {
+        "en": "Tree",
+        "de": "Baum",
+        "fr": "Arbre",
+        "es": "Árbol"
+    },
+    "components.saveTree": {
+        "en": "Save tree",
+        "de": "Baum speichern",
+        "fr": "Enregistrer l'arbre",
+        "es": "Guardar árbol"
+    },
+    "components.details": {
+        "en": "Details",
+        "de": "Details",
+        "fr": "Détails",
+        "es": "Detalles"
+    },
+    "components.summary": {
+        "en": "Summary",
+        "de": "Zusammenfassung",
+        "fr": "Résumé",
+        "es": "Resumen"
+    },
+    "components.category": {
+        "en": "Category",
+        "de": "Kategorie",
+        "fr": "Catégorie",
+        "es": "Categoría"
+    },
+    "components.purposes": {
+        "en": "Purposes, one per line",
+        "de": "Zwecke, einer pro Zeile",
+        "fr": "Usages, un par ligne",
+        "es": "Usos, uno por línea"
+    },
+    "components.saveDetails": {
+        "en": "Save details",
+        "de": "Details speichern",
+        "fr": "Enregistrer les détails",
+        "es": "Guardar detalles"
+    },
+    "components.exposes": {
+        "en": "Exposed paths",
+        "de": "Offene Pfade",
+        "fr": "Chemins exposés",
+        "es": "Rutas expuestas"
+    },
+    "components.usedHeading": {
+        "en": "Where it is used",
+        "de": "Wo sie verwendet wird",
+        "fr": "Où il est utilisé",
+        "es": "Dónde se usa"
+    },
+    "components.deleteNote": {
+        "en": "A component is deleted only while nothing uses it.",
+        "de": "Eine Komponente wird nur gelöscht, solange nichts sie verwendet.",
+        "fr": "Un composant n'est supprimé que tant que rien ne l'utilise.",
+        "es": "Un componente solo se elimina mientras nada lo usa."
+    },
+    "components.delete": {
+        "en": "Delete",
+        "de": "Löschen",
+        "fr": "Supprimer",
+        "es": "Eliminar"
+    },
     "shell.view.theme": {
         "en": "Theme",
         "de": "Design",

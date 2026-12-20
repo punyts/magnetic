@@ -222,6 +222,29 @@
                 "hidden": true,
                 "@id": "themePane"
               },
+              "components": {
+                "component": "embeddedApp",
+                "app": "magnetic-components",
+                "live": true,
+                "fill": true,
+                "_label": "Components",
+                "placement": {
+                  "x": "0px",
+                  "y": "0px",
+                  "width": "100%",
+                  "height": "100%",
+                  "z": 0
+                },
+                "theme": {
+                  "embed": {
+                    "border": "transparent",
+                    "radius": "0px",
+                    "fill": "transparent"
+                  }
+                },
+                "hidden": true,
+                "@id": "componentsPane"
+              },
               "logic": {
                 "component": "embeddedApp",
                 "app": "magnetic-logic",
@@ -374,6 +397,9 @@
                           },
                           "theme": {
                             "_label": "Theme"
+                          },
+                          "components": {
+                            "_label": "Components"
                           },
                           "logic": {
                             "_label": "Logic"
@@ -770,6 +796,9 @@
                       },
                       "theme": {
                         "_label": "Theme"
+                      },
+                      "components": {
+                        "_label": "Components"
                       },
                       "logic": {
                         "_label": "Logic"
@@ -5761,6 +5790,9 @@
                 "theme": {
                   "_label": "Design"
                 },
+                "components": {
+                  "_label": "Komponenten"
+                },
                 "logic": {
                   "_label": "Logik"
                 },
@@ -5796,6 +5828,9 @@
                             },
                             "theme": {
                               "_label": "Design"
+                            },
+                            "components": {
+                              "_label": "Komponenten"
                             },
                             "logic": {
                               "_label": "Logik"
@@ -5922,6 +5957,9 @@
                         },
                         "theme": {
                           "_label": "Design"
+                        },
+                        "components": {
+                          "_label": "Komponenten"
                         },
                         "logic": {
                           "_label": "Logik"
@@ -7353,6 +7391,9 @@
                 "theme": {
                   "_label": "Thème"
                 },
+                "components": {
+                  "_label": "Composants"
+                },
                 "logic": {
                   "_label": "Logique"
                 },
@@ -7388,6 +7429,9 @@
                             },
                             "theme": {
                               "_label": "Thème"
+                            },
+                            "components": {
+                              "_label": "Composants"
                             },
                             "logic": {
                               "_label": "Logique"
@@ -7514,6 +7558,9 @@
                         },
                         "theme": {
                           "_label": "Thème"
+                        },
+                        "components": {
+                          "_label": "Composants"
                         },
                         "logic": {
                           "_label": "Logique"
@@ -8946,6 +8993,9 @@
                 "theme": {
                   "_label": "Tema"
                 },
+                "components": {
+                  "_label": "Componentes"
+                },
                 "logic": {
                   "_label": "Lógica"
                 },
@@ -8981,6 +9031,9 @@
                             },
                             "theme": {
                               "_label": "Tema"
+                            },
+                            "components": {
+                              "_label": "Componentes"
                             },
                             "logic": {
                               "_label": "Lógica"
@@ -9107,6 +9160,9 @@
                         },
                         "theme": {
                           "_label": "Tema"
+                        },
+                        "components": {
+                          "_label": "Componentes"
                         },
                         "logic": {
                           "_label": "Lógica"

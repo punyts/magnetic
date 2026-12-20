@@ -5,6 +5,7 @@ import { SCREENS_APP } from './screens.mjs';
 import { SIDE_APP } from './side.mjs';
 import { STATENET_APP } from './statenet.mjs';
 import { THEME_APP } from './theme.mjs';
+import { COMPONENTS_APP } from './components.mjs';
 /** The name of each person's editor, an app of their own in their workspace */
 export const EDITOR_APP = 'magnetic-editor';
 /**
@@ -151,7 +152,7 @@ const HIDDEN_AT_FIRST = [
  * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
-export const EDITOR_PANES = Object.fromEntries(['chat', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'feedback', 'side', 'statenet', 'theme', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+export const EDITOR_PANES = Object.fromEntries(['chat', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'feedback', 'side', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 /** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
 const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
@@ -497,7 +498,7 @@ const CANVAS_FRAME = { embed: { border: 'transparent', radius: '0px', fill: 'tra
  * The canvas: Magnetic's pages the view selector shows (`$.data.canvas.view`), each a live embeddedApp the page's app
  * host opens by name, first on the stage so every panel lies over it. The screens board and Statenet take the whole
  * window, Logic and Locale the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
- * it; the page script shows one at a time through their own `hidden` (`boardPane`, `statenetPane`, `themePane`, `logicPane`, `localePane`). Each is
+ * it; the page script shows one at a time through their own `hidden` (`boardPane`, `statenetPane`, `themePane`, `componentsPane`, `logicPane`, `localePane`). Each is
  * a stack of its own (`z: 0`), so what is drawn over a page's app, such as the inspector's layer, stays under the panels
  */
 function canvasPages(t) {
@@ -508,6 +509,7 @@ function canvasPages(t) {
         board: page(SCREENS_APP, t['screens.board'], WHOLE, 'boardPane'),
         statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane'),
         theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane'),
+        components: page(COMPONENTS_APP, t['shell.view.components'], WHOLE, 'componentsPane'),
         logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane'),
         locale: page(LOCALE_APP, t['shell.view.locale'], VIEW_PLACEMENT, 'localePane')
     };
@@ -618,7 +620,7 @@ function nameCorner(t) {
     });
 }
 /** The editor's views, in the order the selector shows them (docs/design/magnetic-show-views.md) */
-export const EDITOR_VIEWS = ['screens', 'statenet', 'theme', 'logic', 'locale'];
+export const EDITOR_VIEWS = ['screens', 'statenet', 'theme', 'components', 'logic', 'locale'];
 /**
  * The corner at the top right (Preview and Code are on the live screen's card, screens.mjs): the view selector (a segmented control; below 760px a menu on the top rail instead),
  * the bug button (feedback), the person's choices, the layers the app's state is laid over (mounts) and Share
