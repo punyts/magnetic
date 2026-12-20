@@ -307,6 +307,10 @@ const RECORDS = {
         { op: 'set', field: 'propertiesHeld', type: 'any' },
         { op: 'set', field: 'propertiesLanguages', type: 'any' },
         { op: 'set', field: 'propertiesTyped', type: 'object', default: {} },
+        // What the properties and name sections show, which their nodes link to: a node never links to another node's
+        // settings (SUI-LINK-SETTING), so the Properties and Events tabs' inspectors both read the view here
+        { op: 'set', field: 'propertiesView', type: 'object', default: { hidden: true, shapes: {}, groups: {}, values: {}, hide: [], choices: {}, replace: {} } },
+        { op: 'set', field: 'nameValues', type: 'object', default: { name: '' } },
         // The values the selected part's events write as the live app holds them, which the Events tab shows
         // (inspect.js follows them), then its component's tokens and its own theme, which the Style tab shows
         { op: 'set', field: 'liveState', type: 'object', default: {} },
@@ -907,7 +911,7 @@ function propertiesTab(t) {
                 level: 'title',
                 _label: t['inspector.rename'],
                 _placeholder: t['inspector.nameIt'],
-                '<-value': '#nameNamed.values.name',
+                '<-value': e('nameValues.name'),
                 'own:hidden': e('noSelection'),
                 '@id': 'nameInline',
                 on: { change: [setFrom('nameIntent', '#nameInline.value')] }
@@ -937,7 +941,7 @@ function propertiesTab(t) {
 /** The words the properties section's compute reads, each a hidden text of its composition */
 const PROPERTIES_WORDS = [
     'intentAt', 'typedAt', 'locale',
-    'link', 'linkedTo', 'linkChange', 'unlink', 'unlinkWhat', 'emptyUntilChosen', 'notTranslated', 'nothingFits', 'noData', 'openStatenet',
+    'showDataIn', 'linkedTo', 'linkChange', 'unlink', 'unlinkWhat', 'emptyUntilChosen', 'notTranslated', 'nothingFits', 'noData', 'openStatenet',
     'noList', 'linkFrom', 'linkField', 'expressionField', 'expressionHint', 'computedApply', 'cancel', 'fromRow', 'fromSelected',
     'allRecords', 'fromSync', 'syncStatus', 'syncMode', 'syncWaiting', 'fromParts', 'computed', 'countOf', 'sumOf', 'smallestOf',
     'largestOf', 'expressionOf', 'expression', 'setByRule', 'remove', 'openLogic', 'inDefault', 'translationOf',
@@ -955,30 +959,22 @@ function propertiesSection(t) {
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
         children: {
-            props: { component: 'propertyInspector', linkable: true, hidden: true, '@id': 'props' },
+            props: { component: 'propertyInspector', ...propertiesViewLinks(), '@id': 'props' },
             words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(PROPERTIES_WORDS.map((word) => [word, { component: 'text', _text: t[`props.${word}`], '@id': `prW_${word}` }])) }
         }
     };
+}
+/** What the properties section's compute gives (`propertiesView`), as the links of a property inspector that shows it */
+const PROPERTIES_VIEW = ['hidden', 'shapes', 'groups', 'values', 'hide', 'choices', 'replace'];
+function propertiesViewLinks() {
+    return Object.fromEntries(PROPERTIES_VIEW.map((name) => [`<-${name}`, e(`propertiesView.${name}`)]));
 }
 /**
  * The values the selected part's events write, which their actions read: a property inspector showing only those, as
  * the running app holds them, fed what the properties section's compute gives the Properties tab's
  */
 function eventValues() {
-    const from = (name) => '#props.' + name;
-    return {
-        component: 'propertyInspector',
-        show: 'events',
-        '@id': 'eventValues',
-        '<-hidden': from('hidden'),
-        '<-shapes': from('shapes'),
-        '<-groups': from('groups'),
-        '<-values': from('values'),
-        '<-hide': from('hide'),
-        '<-choices': from('choices'),
-        '<-replace': from('replace'),
-        '<-live': e('liveState')
-    };
+    return { component: 'propertyInspector', show: 'events', '@id': 'eventValues', ...propertiesViewLinks(), '<-live': e('liveState') };
 }
 /** The Style tab: what the selected part is, then its component's tokens, each set to the theme's or its own value */
 function styleTab(t) {
@@ -1017,7 +1013,7 @@ const setNode = (target, value) => ({ command: 'set', target, value });
 /**
  * The places that use the selected part's name (docs/design/editor-all-stateui.md, 4c), each a part to select or a logic
  * unit, and why a name cannot change; the name itself is edited in place above (`nameInline`). What it shows the name
- * section's compute writes into its nodes (SECTION_OUTPUTS); `nameNamed` only holds the name it read
+ * section's compute writes into its nodes (SECTION_OUTPUTS), and the name it read into `nameValues`
  */
 function nameSection(t) {
     return {
@@ -1026,8 +1022,7 @@ function nameSection(t) {
         layout: { type: 'column', gap: 'sm' },
         'own:hidden': e('noSelection'),
         children: {
-            held: { component: 'panel', padding: 'none', hidden: true, children: { named: { component: 'text', _text: t['inspector.named'], '@id': 'nameNamed' } } },
-            used: { component: 'text', muted: true, _text: t['inspector.namedBy'], hidden: true, '<-values': '#nameNamed.values', '@id': 'nameUsed' },
+            used: { component: 'text', muted: true, _text: t['inspector.namedBy'], hidden: true, '<-values': e('nameValues'), '@id': 'nameUsed' },
             places: {
                 component: 'repeat',
                 '@id': 'namePlaces',
@@ -1458,6 +1453,57 @@ function libraryBody(t) {
     };
 }
 /** The Data tab: `$.data` as a tree, what uses the chosen path, and the changes as they happen */
+/**
+ * Show data, atop the Data tab (docs/design/inspector-links.md): what each property of the selected part reads, with
+ * Change and Unlink, then "Show data in…" the properties that may read data and do not. Choosing one, or Change, opens
+ * the Link chooser in place of that property's field in the Properties tab; the properties section's compute fills it
+ */
+function showData(t) {
+    const intent = (value) => ({ command: 'set', target: e('propertiesIntent'), value });
+    const toProperties = setTo('tab', 'properties');
+    return {
+        component: 'panel',
+        padding: 'none',
+        layout: { type: 'column', gap: 'sm' },
+        hidden: true,
+        '@id': 'showDataPart',
+        children: {
+            title: { component: 'text', textRole: 'label', _text: t['inspector.showData'] },
+            links: {
+                component: 'repeat',
+                '@id': 'showDataLinks',
+                direction: 'column',
+                gap: 'sm',
+                row: {
+                    component: 'panel',
+                    padding: 'none',
+                    layout: { type: 'column', gap: 'sm' },
+                    children: {
+                        line: { component: 'text', '<-_text': '$row.line' },
+                        buttons: {
+                            component: 'panel',
+                            padding: 'none',
+                            layout: { type: 'row', gap: 'sm' },
+                            children: {
+                                change: { component: 'button', variant: 'soft', size: 'sm', _title: t['props.linkChange'], on: { press: [intent({ link: '$row.name' }), toProperties] } },
+                                unlink: { component: 'button', variant: 'soft', size: 'sm', icon: 'x', _title: t['props.unlink'], '<-hidden': '$row.unlinkHidden', on: { press: [intent({ unlink: '$row.name' })] } }
+                            }
+                        }
+                    }
+                }
+            },
+            // A set's value is literal: the choice is kept among the section's typed texts, which the intent names
+            add: {
+                component: 'selectField',
+                size: 'sm',
+                titlePosition: 'hidden',
+                _label: t['props.showDataIn'],
+                '@id': 'showDataIn',
+                on: { change: [{ command: 'set', target: e('propertiesTyped.showDataIn'), from: '#showDataIn.value' }, intent({ link: true, typed: 'showDataIn' }), toProperties] }
+            }
+        }
+    };
+}
 function dataTab(t) {
     return {
         component: 'panel',
@@ -1465,6 +1511,7 @@ function dataTab(t) {
         padding: 'sm',
         layout: { type: 'column', gap: 'sm' },
         children: {
+            showData: showData(t),
             paths: { component: 'tree', '<-records': '$.data.paths', selectable: 'single', density: 'compact', placement: { height: 'calc(100vh - 520px)' }, '@id': 'path' },
             detail: {
                 component: 'panel',
@@ -1869,7 +1916,7 @@ const SIDE_LOGIC = {
 /** Where each section's compute writes what the section shows: an output of its function to a node's own property */
 const SECTION_OUTPUTS = {
     name: {
-        values: '#nameNamed.values',
+        values: e('nameValues'),
         notUsed: '#nameUsed.hidden',
         places: '#namePlaces.items',
         notFixed: '#nameFixedNote.hidden',
@@ -1924,13 +1971,11 @@ const SECTION_OUTPUTS = {
         applyDisabled: '#saveApply.disabled'
     },
     properties: {
-        hidden: '#props.hidden',
-        shapes: '#props.shapes',
-        groups: '#props.groups',
-        values: '#props.values',
-        hide: '#props.hide',
-        choices: '#props.choices',
-        replace: '#props.replace'
+        ...Object.fromEntries(PROPERTIES_VIEW.map((name) => [name, e(`propertiesView.${name}`)])),
+        linksHidden: '#showDataPart.hidden',
+        links: '#showDataLinks.items',
+        linkOptions: '#showDataIn.options',
+        linkChosen: '#showDataIn.value'
     }
 };
 /** What a section's compute reads besides the part and the intent: the words its composition gives it */

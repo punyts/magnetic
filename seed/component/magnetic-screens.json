@@ -597,7 +597,7 @@
                                           "padding": "sm",
                                           "layout": {
                                             "type": "column",
-                                            "gap": "sm"
+                                            "gap": "none"
                                           },
                                           "children": {
                                             "line": {
@@ -740,13 +740,13 @@
                                                   "padding": "none",
                                                   "passThrough": true,
                                                   "placement": {
-                                                    "basis": "12px"
+                                                    "basis": "8px"
                                                   }
                                                 },
                                                 "content": {
                                                   "component": "repeat",
                                                   "<-items": "$row.children",
-                                                  "gap": "sm",
+                                                  "gap": "none",
                                                   "row": {
                                                     "component": "panel",
                                                     "padding": "none",
@@ -896,6 +896,7 @@
                                               "iconPosition": "only",
                                               "variant": "outline",
                                               "size": "sm",
+                                              "corners": "pill",
                                               "_title": "Add a part",
                                               "<-hidden": "$row.hideAdd",
                                               "@id": "xiadd"
@@ -916,6 +917,7 @@
                                         "iconPosition": "only",
                                         "variant": "outline",
                                         "size": "sm",
+                                        "corners": "pill",
                                         "_title": "Add a part",
                                         "<-hidden": "$row.hideAdd",
                                         "@id": "xhadd"

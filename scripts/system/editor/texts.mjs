@@ -1852,12 +1852,6 @@ export const EDITOR_TEXTS = {
         "fr": "Couleurs des formes",
         "es": "Colores de las formas"
     },
-    "inspector.named": {
-        "en": "Named {name}",
-        "de": "Heißt {name}",
-        "fr": "Nommé {name}",
-        "es": "Se llama {name}"
-    },
     "inspector.namedBy": {
         "en": { "one": "used in {count} place", "other": "used in {count} places" },
         "de": { "one": "an {count} Stelle verwendet", "other": "an {count} Stellen verwendet" },
@@ -2416,11 +2410,17 @@ export const EDITOR_TEXTS = {
         "fr": "fr",
         "es": "es"
     },
-    "props.link": {
-        "en": "Show data here",
-        "de": "Daten hier anzeigen",
-        "fr": "Afficher des données ici",
-        "es": "Mostrar datos aquí"
+    "props.showDataIn": {
+        "en": "Show data in…",
+        "de": "Daten anzeigen in…",
+        "fr": "Afficher des données dans…",
+        "es": "Mostrar datos en…"
+    },
+    "inspector.showData": {
+        "en": "Show data",
+        "de": "Daten anzeigen",
+        "fr": "Afficher des données",
+        "es": "Mostrar datos"
     },
     "props.linkedTo": {
         "en": "{label}: {target}",

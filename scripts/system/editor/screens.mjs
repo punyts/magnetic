@@ -85,7 +85,7 @@ const field = (name, type, value) => ({ op: 'set', field: name, type, default: v
 function xray(t) {
     const tool = (icon, title, hidden, id) => ({ component: 'button', icon, iconPosition: 'only', variant: 'ghost', size: 'sm', tone: 'neutral', _title: title, ...(hidden !== undefined && { '<-hidden': hidden }), '@id': id });
     const note = (text, hidden) => ({ component: 'text', muted: true, textRole: 'caption', _text: text, '<-hidden': hidden });
-    const add = (id) => ({ component: 'button', icon: 'plus', iconPosition: 'only', variant: 'outline', size: 'sm', _title: t['views.xrayAdd'], '<-hidden': '$row.hideAdd', '@id': id });
+    const add = (id) => ({ component: 'button', icon: 'plus', iconPosition: 'only', variant: 'outline', size: 'sm', corners: 'pill', _title: t['views.xrayAdd'], '<-hidden': '$row.hideAdd', '@id': id });
     const row = (children, more = {}) => ({ component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center' }, children, ...more });
     const grow = { component: 'panel', padding: 'none', passThrough: true, placement: { grow: 1 } };
     // The editor's theme draws panels without a border; a card of the x-ray draws its own
@@ -125,12 +125,13 @@ function xray(t) {
         theme: edge,
         '<-dashed': '$row.container',
         padding: 'sm',
-        layout: { type: 'column', gap: 'sm' },
+        // Compact: the head, its children and its + sit line to line, each line a small button's height
+        layout: { type: 'column', gap: 'none' },
         children: {
             line: line({ focus: 'xifocus', part: 'xipart', props: 'xiprops', remove: 'xiremove' }, 'soft'),
             lines: lines('xiunit'),
             ...notes,
-            children: inset('12px', { component: 'repeat', '<-items': '$row.children', gap: 'sm', row: child }, '$row.hideChildren'),
+            children: inset('8px', { component: 'repeat', '<-items': '$row.children', gap: 'none', row: child }, '$row.hideChildren'),
             add: add('xiadd')
         }
     };

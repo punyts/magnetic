@@ -58,6 +58,24 @@
       "type": "object",
       "default": {}
     },
+    "propertiesView": {
+      "type": "object",
+      "default": {
+        "hidden": true,
+        "shapes": {},
+        "groups": {},
+        "values": {},
+        "hide": [],
+        "choices": {},
+        "replace": {}
+      }
+    },
+    "nameValues": {
+      "type": "object",
+      "default": {
+        "name": ""
+      }
+    },
     "liveState": {
       "type": "object",
       "default": {}

@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- **The Layout layer is more compact, and its + is round.** A card's head, its parts and its + sit line to line (no
+  gap) with a narrower indent; the + is a pill. Test: `npm test`.
+- **Show data moves to the Data tab, and the Properties rows lose their link buttons.** The Data tab starts with each
+  linked property of the selected part (Change, Unlink) and "Show data in…", which opens the Link chooser in the
+  Properties tab. The inspectors read the properties view from `$.data.inspect.propertiesView` and the name from
+  `nameValues` instead of linking to other nodes' settings. Texts `props.showDataIn` and `inspector.showData` replace
+  `props.link` and `inspector.named`. Test: `npm test`.
 - **The zoom sits in the bottom left corner, and the chat bar never covers it.** From 760px the chat bar, its handle and
   the chat are centred while that clears the zoom and otherwise start beside it and narrow; below 760px the bar spans
   the window and the zoom sits above it. Test: `npm test`.

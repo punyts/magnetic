@@ -2561,7 +2561,7 @@
                             "level": "title",
                             "_label": "Rename",
                             "_placeholder": "Name it",
-                            "<-value": "#nameNamed.values.name",
+                            "<-value": "$.data.inspect.nameValues.name",
                             "hidden": true,
                             "@id": "nameInline",
                             "on": {
@@ -2686,8 +2686,13 @@
                             "children": {
                               "props": {
                                 "component": "propertyInspector",
-                                "linkable": true,
-                                "hidden": true,
+                                "<-hidden": "$.data.inspect.propertiesView.hidden",
+                                "<-shapes": "$.data.inspect.propertiesView.shapes",
+                                "<-groups": "$.data.inspect.propertiesView.groups",
+                                "<-values": "$.data.inspect.propertiesView.values",
+                                "<-hide": "$.data.inspect.propertiesView.hide",
+                                "<-choices": "$.data.inspect.propertiesView.choices",
+                                "<-replace": "$.data.inspect.propertiesView.replace",
                                 "@id": "props"
                               },
                               "words": {
@@ -2710,10 +2715,10 @@
                                     "_text": "en",
                                     "@id": "prW_locale"
                                   },
-                                  "link": {
+                                  "showDataIn": {
                                     "component": "text",
-                                    "_text": "Show data here",
-                                    "@id": "prW_link"
+                                    "_text": "Show data in…",
+                                    "@id": "prW_showDataIn"
                                   },
                                   "linkedTo": {
                                     "component": "text",
@@ -3487,18 +3492,6 @@
                             },
                             "hidden": true,
                             "children": {
-                              "held": {
-                                "component": "panel",
-                                "padding": "none",
-                                "hidden": true,
-                                "children": {
-                                  "named": {
-                                    "component": "text",
-                                    "_text": "Named {name}",
-                                    "@id": "nameNamed"
-                                  }
-                                }
-                              },
                               "used": {
                                 "component": "text",
                                 "muted": true,
@@ -3507,7 +3500,7 @@
                                   "other": "used in {count} places"
                                 },
                                 "hidden": true,
-                                "<-values": "#nameNamed.values",
+                                "<-values": "$.data.inspect.nameValues",
                                 "@id": "nameUsed"
                               },
                               "places": {
@@ -3615,13 +3608,13 @@
                             "component": "propertyInspector",
                             "show": "events",
                             "@id": "eventValues",
-                            "<-hidden": "#props.hidden",
-                            "<-shapes": "#props.shapes",
-                            "<-groups": "#props.groups",
-                            "<-values": "#props.values",
-                            "<-hide": "#props.hide",
-                            "<-choices": "#props.choices",
-                            "<-replace": "#props.replace",
+                            "<-hidden": "$.data.inspect.propertiesView.hidden",
+                            "<-shapes": "$.data.inspect.propertiesView.shapes",
+                            "<-groups": "$.data.inspect.propertiesView.groups",
+                            "<-values": "$.data.inspect.propertiesView.values",
+                            "<-hide": "$.data.inspect.propertiesView.hide",
+                            "<-choices": "$.data.inspect.propertiesView.choices",
+                            "<-replace": "$.data.inspect.propertiesView.replace",
                             "<-live": "$.data.inspect.liveState"
                           },
                           "events": {
@@ -4589,6 +4582,123 @@
                           "gap": "sm"
                         },
                         "children": {
+                          "showData": {
+                            "component": "panel",
+                            "padding": "none",
+                            "layout": {
+                              "type": "column",
+                              "gap": "sm"
+                            },
+                            "hidden": true,
+                            "@id": "showDataPart",
+                            "children": {
+                              "title": {
+                                "component": "text",
+                                "textRole": "label",
+                                "_text": "Show data"
+                              },
+                              "links": {
+                                "component": "repeat",
+                                "@id": "showDataLinks",
+                                "direction": "column",
+                                "gap": "sm",
+                                "row": {
+                                  "component": "panel",
+                                  "padding": "none",
+                                  "layout": {
+                                    "type": "column",
+                                    "gap": "sm"
+                                  },
+                                  "children": {
+                                    "line": {
+                                      "component": "text",
+                                      "<-_text": "$row.line"
+                                    },
+                                    "buttons": {
+                                      "component": "panel",
+                                      "padding": "none",
+                                      "layout": {
+                                        "type": "row",
+                                        "gap": "sm"
+                                      },
+                                      "children": {
+                                        "change": {
+                                          "component": "button",
+                                          "variant": "soft",
+                                          "size": "sm",
+                                          "_title": "Change",
+                                          "on": {
+                                            "press": [
+                                              {
+                                                "command": "set",
+                                                "target": "$.data.inspect.propertiesIntent",
+                                                "value": {
+                                                  "link": "$row.name"
+                                                }
+                                              },
+                                              {
+                                                "command": "set",
+                                                "target": "$.data.inspector.tab",
+                                                "value": "properties"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "unlink": {
+                                          "component": "button",
+                                          "variant": "soft",
+                                          "size": "sm",
+                                          "icon": "x",
+                                          "_title": "Unlink",
+                                          "<-hidden": "$row.unlinkHidden",
+                                          "on": {
+                                            "press": [
+                                              {
+                                                "command": "set",
+                                                "target": "$.data.inspect.propertiesIntent",
+                                                "value": {
+                                                  "unlink": "$row.name"
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "add": {
+                                "component": "selectField",
+                                "size": "sm",
+                                "titlePosition": "hidden",
+                                "_label": "Show data in…",
+                                "@id": "showDataIn",
+                                "on": {
+                                  "change": [
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspect.propertiesTyped.showDataIn",
+                                      "from": "#showDataIn.value"
+                                    },
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspect.propertiesIntent",
+                                      "value": {
+                                        "link": true,
+                                        "typed": "showDataIn"
+                                      }
+                                    },
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspector.tab",
+                                      "value": "properties"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
                           "paths": {
                             "component": "tree",
                             "<-records": "$.data.paths",
@@ -6329,8 +6439,8 @@
                                     "locale": {
                                       "_text": "de"
                                     },
-                                    "link": {
-                                      "_text": "Daten hier anzeigen"
+                                    "showDataIn": {
+                                      "_text": "Daten anzeigen in…"
                                     },
                                     "linkedTo": {
                                       "_text": "{label}: {target}"
@@ -6572,13 +6682,6 @@
                             },
                             "name": {
                               "children": {
-                                "held": {
-                                  "children": {
-                                    "named": {
-                                      "_text": "Heißt {name}"
-                                    }
-                                  }
-                                },
                                 "used": {
                                   "_text": {
                                     "one": "an {count} Stelle verwendet",
@@ -6886,6 +6989,32 @@
                             "_tab": "Daten"
                           },
                           "children": {
+                            "showData": {
+                              "children": {
+                                "title": {
+                                  "_text": "Daten anzeigen"
+                                },
+                                "links": {
+                                  "row": {
+                                    "children": {
+                                      "buttons": {
+                                        "children": {
+                                          "change": {
+                                            "_title": "Ändern"
+                                          },
+                                          "unlink": {
+                                            "_title": "Verknüpfung lösen"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "add": {
+                                  "_label": "Daten anzeigen in…"
+                                }
+                              }
+                            },
                             "detail": {
                               "children": {
                                 "ask": {
@@ -7914,8 +8043,8 @@
                                     "locale": {
                                       "_text": "fr"
                                     },
-                                    "link": {
-                                      "_text": "Afficher des données ici"
+                                    "showDataIn": {
+                                      "_text": "Afficher des données dans…"
                                     },
                                     "linkedTo": {
                                       "_text": "{label} : {target}"
@@ -8157,13 +8286,6 @@
                             },
                             "name": {
                               "children": {
-                                "held": {
-                                  "children": {
-                                    "named": {
-                                      "_text": "Nommé {name}"
-                                    }
-                                  }
-                                },
                                 "used": {
                                   "_text": {
                                     "one": "utilisé à {count} endroit",
@@ -8472,6 +8594,32 @@
                             "_tab": "Données"
                           },
                           "children": {
+                            "showData": {
+                              "children": {
+                                "title": {
+                                  "_text": "Afficher des données"
+                                },
+                                "links": {
+                                  "row": {
+                                    "children": {
+                                      "buttons": {
+                                        "children": {
+                                          "change": {
+                                            "_title": "Changer"
+                                          },
+                                          "unlink": {
+                                            "_title": "Délier"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "add": {
+                                  "_label": "Afficher des données dans…"
+                                }
+                              }
+                            },
                             "detail": {
                               "children": {
                                 "ask": {
@@ -9500,8 +9648,8 @@
                                     "locale": {
                                       "_text": "es"
                                     },
-                                    "link": {
-                                      "_text": "Mostrar datos aquí"
+                                    "showDataIn": {
+                                      "_text": "Mostrar datos en…"
                                     },
                                     "linkedTo": {
                                       "_text": "{label}: {target}"
@@ -9743,13 +9891,6 @@
                             },
                             "name": {
                               "children": {
-                                "held": {
-                                  "children": {
-                                    "named": {
-                                      "_text": "Se llama {name}"
-                                    }
-                                  }
-                                },
                                 "used": {
                                   "_text": {
                                     "one": "usado en {count} lugar",
@@ -10058,6 +10199,32 @@
                             "_tab": "Datos"
                           },
                           "children": {
+                            "showData": {
+                              "children": {
+                                "title": {
+                                  "_text": "Mostrar datos"
+                                },
+                                "links": {
+                                  "row": {
+                                    "children": {
+                                      "buttons": {
+                                        "children": {
+                                          "change": {
+                                            "_title": "Cambiar"
+                                          },
+                                          "unlink": {
+                                            "_title": "Desvincular"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "add": {
+                                  "_label": "Mostrar datos en…"
+                                }
+                              }
+                            },
                             "detail": {
                               "children": {
                                 "ask": {
@@ -10479,7 +10646,7 @@
         },
         "run": "$.components.propertyInspector.functions.nameSection",
         "outputs": {
-          "values": "#nameNamed.values",
+          "values": "$.data.inspect.nameValues",
           "notUsed": "#nameUsed.hidden",
           "places": "#namePlaces.items",
           "notFixed": "#nameFixedNote.hidden",
@@ -10640,7 +10807,7 @@
           "intentAt": "#prW_intentAt._text",
           "typedAt": "#prW_typedAt._text",
           "locale": "#prW_locale._text",
-          "link": "#prW_link._text",
+          "showDataIn": "#prW_showDataIn._text",
           "linkedTo": "#prW_linkedTo._text",
           "linkChange": "#prW_linkChange._text",
           "unlink": "#prW_unlink._text",
@@ -10692,13 +10859,17 @@
         },
         "run": "$.components.propertyInspector.functions.propertiesSection",
         "outputs": {
-          "hidden": "#props.hidden",
-          "shapes": "#props.shapes",
-          "groups": "#props.groups",
-          "values": "#props.values",
-          "hide": "#props.hide",
-          "choices": "#props.choices",
-          "replace": "#props.replace",
+          "hidden": "$.data.inspect.propertiesView.hidden",
+          "shapes": "$.data.inspect.propertiesView.shapes",
+          "groups": "$.data.inspect.propertiesView.groups",
+          "values": "$.data.inspect.propertiesView.values",
+          "hide": "$.data.inspect.propertiesView.hide",
+          "choices": "$.data.inspect.propertiesView.choices",
+          "replace": "$.data.inspect.propertiesView.replace",
+          "linksHidden": "#showDataPart.hidden",
+          "links": "#showDataLinks.items",
+          "linkOptions": "#showDataIn.options",
+          "linkChosen": "#showDataIn.value",
           "write": "$.data.inspect.propertiesWrite"
         },
         "runs": "browser"
