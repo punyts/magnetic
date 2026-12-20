@@ -435,6 +435,11 @@
                                         "border": {
                                           "width": "1px"
                                         }
+                                      },
+                                      "size": {
+                                        "control": {
+                                          "sm": "{scale.size.3}"
+                                        }
                                       }
                                     },
                                     "padding": "md",

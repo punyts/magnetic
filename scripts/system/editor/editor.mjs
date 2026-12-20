@@ -466,10 +466,11 @@ const BELOW_RAIL = 'clamp(64px, (760px - 100vw) * 1000, 116px)';
  * as the old editor's was, so the app stays in sight above it
  */
 const INSPECTOR = {
-    // Right of the rail with the other side panels, below the corners; above the chat bar while it would reach under it
+    // Right of the rail with the other side panels, below the corners; while the chat bar would reach under it, as far above
+    // it (the bar is 12px up and about 52px tall) as the inspector is below the corners
     // (760px - 100vw) * 1000 is far below the lower bound from 760px up and far above the upper one below it
     x: 'clamp(12px, (100vw - 760px) * 1000, 96px)',
-    bottom: 'clamp(12px, (1432px - 100vw) * 1000, 100px)',
+    bottom: 'clamp(12px, (1432px - 100vw) * 1000, 80px)',
     y: 'clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))',
     width: `clamp(${fit('320px')}, (760px - 100vw) * 1000, calc(100% - 24px))`
 };
@@ -530,7 +531,7 @@ function sidePanel(t) {
  */
 const LIBRARY = {
     x: 'clamp(12px, (100vw - 760px) * 1000, 96px)',
-    bottom: 'clamp(12px, (1432px - 100vw) * 1000, 100px)',
+    bottom: 'clamp(12px, (1432px - 100vw) * 1000, 80px)',
     y: 'clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))',
     width: `clamp(${fit('288px')}, (760px - 100vw) * 1000, calc(100% - 24px))`
 };
@@ -1045,6 +1046,13 @@ function nameSection(t) {
  */
 function layoutSection(t) {
     const intent = (value) => ({ command: 'set', target: e('layoutIntent'), value });
+    // A set's value is literal (only $row is read in it): a field's choice reaches the intent through from, written after
+    // an empty intent and before the literal keys, so no step between is an intent the section acts on
+    const intentFrom = (literal, refs) => [
+        intent({}),
+        ...Object.entries(refs).map(([key, from]) => ({ command: 'set', target: e(`layoutIntent.${key}`), from })),
+        ...Object.entries(literal).map(([key, value]) => ({ command: 'set', target: e(`layoutIntent.${key}`), value }))
+    ];
     const field = (key) => ({
         component: 'panel',
         padding: 'none',
@@ -1064,7 +1072,7 @@ function layoutSection(t) {
         children: {
             notSet: { component: 'text', hidden: true, _text: t['inspector.notSet'], '@id': 'layoutNotSet' },
             layout: group(t['inspector.layout'], 'layoutGroup', {
-                type: { component: 'selectField', size: 'sm', _label: t['inspector.layoutType'], '@id': 'layoutType', on: { change: [intent({ type: '#layoutType.value' })] } },
+                type: { component: 'selectField', size: 'sm', _label: t['inspector.layoutType'], '@id': 'layoutType', on: { change: intentFrom({}, { type: '#layoutType.value' }) } },
                 settings: { component: 'repeat', '@id': 'layoutSettings', direction: 'column', gap: 'sm', row: field('setting') }
             }),
             place: group(t['inspector.placement'], 'placeGroup', {
@@ -1092,6 +1100,13 @@ const EVENTS_WORDS = [
  */
 function eventsSection(t) {
     const intent = (value) => ({ command: 'set', target: e('eventsIntent'), value });
+    // A set's value is literal (only $row is read in it): a field's choice reaches the intent through from, written after
+    // an empty intent and before the literal keys, so no step between is an intent the section acts on
+    const intentFrom = (literal, refs) => [
+        intent({}),
+        ...Object.entries(refs).map(([key, from]) => ({ command: 'set', target: e(`eventsIntent.${key}`), from })),
+        ...Object.entries(literal).map(([key, value]) => ({ command: 'set', target: e(`eventsIntent.${key}`), value }))
+    ];
     const at = { event: '$row.event', n: '$row.n' };
     const choice = (letter, more = {}) => ({ component: 'selectField', size: 'sm', titlePosition: 'hidden', '<-_label': `$row.${letter}Label`, '<-options': `$row.${letter}Options`, '<-value': `$row.${letter}Value`, on: { change: [intent({ pick: letter.toUpperCase(), ...at, value: `$row.${letter}Value` })] }, ...more });
     const small = (icon, title, hidden, value) => ({ component: 'button', variant: 'soft', size: 'sm', icon, iconPosition: 'only', '<-_title': title, '<-hidden': hidden, on: { press: [intent(value)] } });
@@ -1155,8 +1170,8 @@ function eventsSection(t) {
                         text: { component: 'text', _text: t['inspector.noData'] },
                         open: { component: 'button', size: 'sm', _title: t['inspector.openStatenet'], on: { press: [save('open')] } }
                     }, { hidden: true, '@id': 'saveNoData' }),
-                    into: { component: 'selectField', size: 'sm', _label: t['events.saveInto'], '@id': 'saveInto', on: { change: [intent({ save: 'into', value: '#saveInto.value' })] } },
-                    form: { component: 'switchField', size: 'sm', _label: t['events.saveForm'], hidden: true, '@id': 'saveForm', on: { change: [intent({ save: 'form', value: '#saveForm.checked' })] } },
+                    into: { component: 'selectField', size: 'sm', _label: t['events.saveInto'], '@id': 'saveInto', on: { change: intentFrom({ save: 'into' }, { value: '#saveInto.value' }) } },
+                    form: { component: 'switchField', size: 'sm', _label: t['events.saveForm'], hidden: true, '@id': 'saveForm', on: { change: intentFrom({ save: 'form' }, { value: '#saveForm.checked' }) } },
                     sources: {
                         component: 'repeat',
                         '@id': 'saveSources',
@@ -1172,8 +1187,8 @@ function eventsSection(t) {
                         }
                     },
                     guard: { component: 'text', muted: true, hidden: true, _text: '', '@id': 'saveGuardNote' },
-                    clear: { component: 'switchField', size: 'sm', _label: t['events.saveClear'], checked: true, '@id': 'saveClear', on: { change: [intent({ save: 'clear', value: '#saveClear.checked' })] } },
-                    then: { component: 'selectField', size: 'sm', _label: t['events.saveThen'], '@id': 'saveThen', on: { change: [intent({ save: 'then', value: '#saveThen.value' })] } },
+                    clear: { component: 'switchField', size: 'sm', _label: t['events.saveClear'], checked: true, '@id': 'saveClear', on: { change: intentFrom({ save: 'clear' }, { value: '#saveClear.checked' }) } },
+                    then: { component: 'selectField', size: 'sm', _label: t['events.saveThen'], '@id': 'saveThen', on: { change: intentFrom({ save: 'then' }, { value: '#saveThen.value' }) } },
                     names: {
                         component: 'repeat',
                         '@id': 'saveNames',
@@ -1187,7 +1202,7 @@ function eventsSection(t) {
                     })
                 }
             },
-            more: { component: 'selectField', size: 'sm', _label: t['events.evAdd'], hidden: true, '@id': 'eventsMore', on: { change: [intent({ open: '#eventsMore.value' })] } }
+            more: { component: 'selectField', size: 'sm', _label: t['events.evAdd'], hidden: true, '@id': 'eventsMore', on: { change: intentFrom({}, { open: '#eventsMore.value' }) } }
         }
     };
 }
@@ -1199,6 +1214,13 @@ function eventsSection(t) {
  */
 function dataSection(t) {
     const intent = (value) => ({ command: 'set', target: e('dataIntent'), value });
+    // A set's value is literal (only $row is read in it): a field's choice reaches the intent through from, written after
+    // an empty intent and before the literal keys, so no step between is an intent the section acts on
+    const intentFrom = (literal, refs) => [
+        intent({}),
+        ...Object.entries(refs).map(([key, from]) => ({ command: 'set', target: e(`dataIntent.${key}`), from })),
+        ...Object.entries(literal).map(([key, value]) => ({ command: 'set', target: e(`dataIntent.${key}`), value }))
+    ];
     const column = {
         component: 'panel',
         padding: 'none',
@@ -1231,7 +1253,7 @@ function dataSection(t) {
                     open: { component: 'button', size: 'sm', _title: t['inspector.openStatenet'], on: { press: [intent({ open: 'statenet' })] } }
                 }
             },
-            shows: { component: 'selectField', size: 'sm', _label: t['inspector.shows'], '@id': 'dataShows', on: { change: [intent({ shows: '#dataShows.value' })] } },
+            shows: { component: 'selectField', size: 'sm', _label: t['inspector.shows'], '@id': 'dataShows', on: { change: intentFrom({}, { shows: '#dataShows.value' }) } },
             rows: {
                 component: 'panel',
                 padding: 'none',
@@ -1240,7 +1262,7 @@ function dataSection(t) {
                 '@id': 'dataRows',
                 children: {
                     parts: { component: 'text', hidden: true, _text: t['inspector.rowParts'], '@id': 'dataRowParts' },
-                    shows: { component: 'selectField', size: 'sm', hidden: true, _label: t['inspector.rowShows'], '@id': 'dataRowShows', on: { change: [intent({ row: '#dataRowShows.value' })] } },
+                    shows: { component: 'selectField', size: 'sm', hidden: true, _label: t['inspector.rowShows'], '@id': 'dataRowShows', on: { change: intentFrom({}, { row: '#dataRowShows.value' }) } },
                     misfit: { component: 'text', muted: true, hidden: true, _text: t['inspector.rowMisfit'], '@id': 'dataRowMisfit' },
                     edit: { component: 'button', variant: 'soft', size: 'sm', hidden: true, _title: t['inspector.rowEdit'], '@id': 'dataRowEdit', on: { press: [intent({ edit: 'row' })] } }
                 }

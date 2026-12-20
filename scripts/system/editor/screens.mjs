@@ -140,7 +140,8 @@ function xray(t) {
         component: 'panel',
         bordered: true,
         corners: 'square',
-        theme: edge,
+        // A small control is 24px high in here, not 32px, so each line of the x-ray is short
+        theme: { ...edge, size: { control: { sm: '{scale.size.3}' } } },
         padding: 'md',
         overflow: 'scroll',
         layout: { type: 'column', gap: 'sm' },

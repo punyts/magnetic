@@ -1834,7 +1834,7 @@
                 "density": "compact",
                 "placement": {
                   "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
-                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 100px)",
+                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 80px)",
                   "y": "clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))",
                   "width": "clamp(min(288px, calc(100% - 24px)), (760px - 100vw) * 1000, calc(100% - 24px))"
                 },
@@ -2064,7 +2064,7 @@
                 "density": "compact",
                 "placement": {
                   "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
-                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 100px)",
+                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 80px)",
                   "y": "clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))",
                   "width": "clamp(min(288px, calc(100% - 24px)), (760px - 100vw) * 1000, calc(100% - 24px))"
                 },
@@ -2162,7 +2162,7 @@
                 "density": "compact",
                 "placement": {
                   "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
-                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 100px)",
+                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 80px)",
                   "y": "clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))",
                   "width": "clamp(min(288px, calc(100% - 24px)), (760px - 100vw) * 1000, calc(100% - 24px))"
                 },
@@ -2260,7 +2260,7 @@
                 "density": "compact",
                 "placement": {
                   "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
-                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 100px)",
+                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 80px)",
                   "y": "clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))",
                   "width": "clamp(min(288px, calc(100% - 24px)), (760px - 100vw) * 1000, calc(100% - 24px))"
                 },
@@ -2476,7 +2476,7 @@
                 "density": "compact",
                 "placement": {
                   "x": "clamp(12px, (100vw - 760px) * 1000, 96px)",
-                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 100px)",
+                  "bottom": "clamp(12px, (1432px - 100vw) * 1000, 80px)",
                   "y": "clamp(76px, (760px - 100vw) * 1000, calc(55vh - 100px))",
                   "width": "clamp(min(320px, calc(100% - 24px)), (760px - 100vw) * 1000, calc(100% - 24px))"
                 },
@@ -2999,9 +2999,12 @@
                                         {
                                           "command": "set",
                                           "target": "$.data.inspect.layoutIntent",
-                                          "value": {
-                                            "type": "#layoutType.value"
-                                          }
+                                          "value": {}
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.layoutIntent.type",
+                                          "from": "#layoutType.value"
                                         }
                                       ]
                                     }
@@ -3268,9 +3271,12 @@
                                     {
                                       "command": "set",
                                       "target": "$.data.inspect.dataIntent",
-                                      "value": {
-                                        "shows": "#dataShows.value"
-                                      }
+                                      "value": {}
+                                    },
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspect.dataIntent.shows",
+                                      "from": "#dataShows.value"
                                     }
                                   ]
                                 }
@@ -3302,9 +3308,12 @@
                                         {
                                           "command": "set",
                                           "target": "$.data.inspect.dataIntent",
-                                          "value": {
-                                            "row": "#dataRowShows.value"
-                                          }
+                                          "value": {}
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.dataIntent.row",
+                                          "from": "#dataRowShows.value"
                                         }
                                       ]
                                     }
@@ -4366,10 +4375,17 @@
                                         {
                                           "command": "set",
                                           "target": "$.data.inspect.eventsIntent",
-                                          "value": {
-                                            "save": "into",
-                                            "value": "#saveInto.value"
-                                          }
+                                          "value": {}
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.eventsIntent.value",
+                                          "from": "#saveInto.value"
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.eventsIntent.save",
+                                          "value": "into"
                                         }
                                       ]
                                     }
@@ -4385,10 +4401,17 @@
                                         {
                                           "command": "set",
                                           "target": "$.data.inspect.eventsIntent",
-                                          "value": {
-                                            "save": "form",
-                                            "value": "#saveForm.checked"
-                                          }
+                                          "value": {}
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.eventsIntent.value",
+                                          "from": "#saveForm.checked"
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.eventsIntent.save",
+                                          "value": "form"
                                         }
                                       ]
                                     }
@@ -4450,10 +4473,17 @@
                                         {
                                           "command": "set",
                                           "target": "$.data.inspect.eventsIntent",
-                                          "value": {
-                                            "save": "clear",
-                                            "value": "#saveClear.checked"
-                                          }
+                                          "value": {}
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.eventsIntent.value",
+                                          "from": "#saveClear.checked"
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.eventsIntent.save",
+                                          "value": "clear"
                                         }
                                       ]
                                     }
@@ -4468,10 +4498,17 @@
                                         {
                                           "command": "set",
                                           "target": "$.data.inspect.eventsIntent",
-                                          "value": {
-                                            "save": "then",
-                                            "value": "#saveThen.value"
-                                          }
+                                          "value": {}
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.eventsIntent.value",
+                                          "from": "#saveThen.value"
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.inspect.eventsIntent.save",
+                                          "value": "then"
                                         }
                                       ]
                                     }
@@ -4559,9 +4596,12 @@
                                     {
                                       "command": "set",
                                       "target": "$.data.inspect.eventsIntent",
-                                      "value": {
-                                        "open": "#eventsMore.value"
-                                      }
+                                      "value": {}
+                                    },
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspect.eventsIntent.open",
+                                      "from": "#eventsMore.value"
                                     }
                                   ]
                                 }
