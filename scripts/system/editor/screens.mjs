@@ -79,14 +79,15 @@ const field = (name, type, value) => ({ op: 'set', field: name, type, default: v
  * focuses its container, `xcrumb`) with its tools, its children in its own flow (a container a dashed card with its
  * children set in under its head, a part a filled row), its + in Layout, and the paths (Data, which ask the agent) or
  * units (Logic, which open the unit) the screen uses as chips. A container's name focuses it, a part's opens it in the
- * inspector, as each pencil does; × deletes a node (Layout); a unit's line opens the unit. The app node lays it out at
- * the board's zoom (`overlayZoom`), so its text keeps its size on screen
+ * inspector, as each pencil does; × deletes a node (Layout); a unit's line opens the unit. It is laid out in the app's
+ * own pixels, so it scales with the board's zoom as the screen does
  */
 function xray(t) {
     const tool = (icon, title, hidden, id) => ({ component: 'button', icon, iconPosition: 'only', variant: 'ghost', size: 'sm', tone: 'neutral', _title: title, ...(hidden !== undefined && { '<-hidden': hidden }), '@id': id });
     const note = (text, hidden) => ({ component: 'text', muted: true, textRole: 'caption', _text: text, '<-hidden': hidden });
     const add = (id) => ({ component: 'button', icon: 'plus', iconPosition: 'only', variant: 'outline', size: 'sm', corners: 'pill', _title: t['views.xrayAdd'], '<-hidden': '$row.hideAdd', '@id': id });
-    const row = (children, more = {}) => ({ component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'center' }, children, ...more });
+    // A row draws no border: the cards' border width would otherwise reach it and its own rows, a pixel above and below each
+    const row = (children, more = {}) => ({ component: 'panel', padding: 'none', theme: { panel: { border: { width: '0px' } } }, layout: { type: 'row', gap: 'sm', align: 'center' }, children, ...more });
     const grow = { component: 'panel', padding: 'none', passThrough: true, placement: { grow: 1 } };
     // The editor's theme draws panels without a border; a card of the x-ray draws its own
     const edge = { panel: { border: { width: '1px' } } };
@@ -132,18 +133,23 @@ function xray(t) {
             lines: lines('xiunit'),
             ...notes,
             children: inset('8px', { component: 'repeat', '<-items': '$row.children', gap: 'none', row: child }, '$row.hideChildren'),
-            add: add('xiadd')
+            // The + keeps a little space from the part above it
+            add: {
+                component: 'panel',
+                padding: 'none',
+                '<-hidden': '$row.hideAdd',
+                layout: { type: 'column', gap: 'none' },
+                children: { space: { component: 'panel', padding: 'none', passThrough: true, placement: { height: '6px' }, children: {} }, add: add('xiadd') }
+            }
         }
     };
     // The focus: the crumbs to it and its tools, its lines, its children in its own flow, its +, and the paths or units as chips
     const focus = {
         component: 'panel',
-        bordered: true,
-        corners: 'square',
-        // A small control is 24px high in here, not 32px, so each line of the x-ray is short
-        theme: { ...edge, size: { control: { sm: '{scale.size.3}' } } },
+        // A small control is 20px high in here, not 32px, and the text leading 1, so the line a button sits in (on the
+        // text's baseline) is no taller than the button and each line of the x-ray is 20px
+        theme: { ...edge, size: { control: { sm: '{scale.size.2}' } }, text: { body: { leading: '1' } } },
         padding: 'md',
-        overflow: 'scroll',
         layout: { type: 'column', gap: 'sm' },
         children: {
             top: row({
@@ -182,9 +188,14 @@ function xray(t) {
         }
     };
     focus.children.items.row = item;
-    // It covers the screen edge to edge: the focus is the screen, so it keeps no margin and no rounded corners
+    // It covers the screen edge to edge, however short the focus is, and scrolls it: the focus is the screen, so it keeps
+    // no margin and no rounded corners
     return {
         component: 'panel',
+        bordered: true,
+        corners: 'square',
+        theme: edge,
+        overflow: 'scroll',
         padding: 'none',
         '<-hidden': '$row.noXray',
         placement: { x: '0px', y: '0px', right: '0px', bottom: '0px' },
@@ -244,7 +255,6 @@ function tile(addFirst, t) {
                         '<-marks': '$row.marks',
                         '<-xray': '$row.xray',
                         '<-focus': '$row.focus',
-                        '<-overlayZoom': '$row.overlayZoom',
                         '<-drop': '$row.drop',
                         '<-dropAt': '$row.dropAt',
                         // The Boxes layer: the live app's real layout drawn over it in its own pixels, each node's content box
@@ -484,8 +494,8 @@ export const SCREENS = pageSpec({
     sample: {
         [S]: {
             tiles: [
-                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
-                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, overlayZoom: 1, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
+                { id: 'home', app: '', title: 'Home', note: '1280 × 800', live: true, active: true, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c0', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' },
+                { id: 'cart', app: '', title: 'Cart', note: '', live: false, active: false, width: 1280, height: 800, measure: [], noBoxes: true, noInspect: true, marks: [], xray: '', focus: '', noXray: true, drop: {}, dropAt: '', viewBox: { x: 0, y: 0, width: 1280, height: 800 }, column: 'c1', row: 0, add: false, noAdd: true, noHead: false, noCode: false, mode: 'preview', noMore: true, noClose: true, moreLabel: '', closeLabel: '' }
             ],
             lanes: { c0: { _title: '' }, c1: { _title: '' } }
         }

@@ -153,7 +153,6 @@
                         "<-marks": "$row.marks",
                         "<-xray": "$row.xray",
                         "<-focus": "$row.focus",
-                        "<-overlayZoom": "$row.overlayZoom",
                         "<-drop": "$row.drop",
                         "<-dropAt": "$row.dropAt",
                         "overlay": {
@@ -406,6 +405,16 @@
                             },
                             "xray": {
                               "component": "panel",
+                              "bordered": true,
+                              "corners": "square",
+                              "theme": {
+                                "panel": {
+                                  "border": {
+                                    "width": "1px"
+                                  }
+                                }
+                              },
+                              "overflow": "scroll",
                               "padding": "none",
                               "<-hidden": "$row.noXray",
                               "placement": {
@@ -428,8 +437,6 @@
                                   },
                                   "row": {
                                     "component": "panel",
-                                    "bordered": true,
-                                    "corners": "square",
                                     "theme": {
                                       "panel": {
                                         "border": {
@@ -438,12 +445,16 @@
                                       },
                                       "size": {
                                         "control": {
-                                          "sm": "{scale.size.3}"
+                                          "sm": "{scale.size.2}"
+                                        }
+                                      },
+                                      "text": {
+                                        "body": {
+                                          "leading": "1"
                                         }
                                       }
                                     },
                                     "padding": "md",
-                                    "overflow": "scroll",
                                     "layout": {
                                       "type": "column",
                                       "gap": "sm"
@@ -452,6 +463,13 @@
                                       "top": {
                                         "component": "panel",
                                         "padding": "none",
+                                        "theme": {
+                                          "panel": {
+                                            "border": {
+                                              "width": "0px"
+                                            }
+                                          }
+                                        },
                                         "layout": {
                                           "type": "row",
                                           "gap": "sm",
@@ -467,6 +485,13 @@
                                             "row": {
                                               "component": "panel",
                                               "padding": "none",
+                                              "theme": {
+                                                "panel": {
+                                                  "border": {
+                                                    "width": "0px"
+                                                  }
+                                                }
+                                              },
                                               "layout": {
                                                 "type": "row",
                                                 "gap": "sm",
@@ -530,6 +555,13 @@
                                       "lines": {
                                         "component": "panel",
                                         "padding": "none",
+                                        "theme": {
+                                          "panel": {
+                                            "border": {
+                                              "width": "0px"
+                                            }
+                                          }
+                                        },
                                         "layout": {
                                           "type": "row",
                                           "gap": "sm",
@@ -551,6 +583,13 @@
                                             "row": {
                                               "component": "panel",
                                               "padding": "none",
+                                              "theme": {
+                                                "panel": {
+                                                  "border": {
+                                                    "width": "0px"
+                                                  }
+                                                }
+                                              },
                                               "layout": {
                                                 "type": "row",
                                                 "gap": "sm",
@@ -608,6 +647,13 @@
                                             "line": {
                                               "component": "panel",
                                               "padding": "none",
+                                              "theme": {
+                                                "panel": {
+                                                  "border": {
+                                                    "width": "0px"
+                                                  }
+                                                }
+                                              },
                                               "layout": {
                                                 "type": "row",
                                                 "gap": "sm",
@@ -666,6 +712,13 @@
                                             "lines": {
                                               "component": "panel",
                                               "padding": "none",
+                                              "theme": {
+                                                "panel": {
+                                                  "border": {
+                                                    "width": "0px"
+                                                  }
+                                                }
+                                              },
                                               "layout": {
                                                 "type": "row",
                                                 "gap": "sm",
@@ -687,6 +740,13 @@
                                                   "row": {
                                                     "component": "panel",
                                                     "padding": "none",
+                                                    "theme": {
+                                                      "panel": {
+                                                        "border": {
+                                                          "width": "0px"
+                                                        }
+                                                      }
+                                                    },
                                                     "layout": {
                                                       "type": "row",
                                                       "gap": "sm",
@@ -734,6 +794,13 @@
                                             "children": {
                                               "component": "panel",
                                               "padding": "none",
+                                              "theme": {
+                                                "panel": {
+                                                  "border": {
+                                                    "width": "0px"
+                                                  }
+                                                }
+                                              },
                                               "layout": {
                                                 "type": "row",
                                                 "gap": "sm",
@@ -763,6 +830,13 @@
                                                       "line": {
                                                         "component": "panel",
                                                         "padding": "none",
+                                                        "theme": {
+                                                          "panel": {
+                                                            "border": {
+                                                              "width": "0px"
+                                                            }
+                                                          }
+                                                        },
                                                         "layout": {
                                                           "type": "row",
                                                           "gap": "sm",
@@ -821,6 +895,13 @@
                                                       "lines": {
                                                         "component": "panel",
                                                         "padding": "none",
+                                                        "theme": {
+                                                          "panel": {
+                                                            "border": {
+                                                              "width": "0px"
+                                                            }
+                                                          }
+                                                        },
                                                         "layout": {
                                                           "type": "row",
                                                           "gap": "sm",
@@ -842,6 +923,13 @@
                                                             "row": {
                                                               "component": "panel",
                                                               "padding": "none",
+                                                              "theme": {
+                                                                "panel": {
+                                                                  "border": {
+                                                                    "width": "0px"
+                                                                  }
+                                                                }
+                                                              },
                                                               "layout": {
                                                                 "type": "row",
                                                                 "gap": "sm",
@@ -896,15 +984,35 @@
                                               "<-hidden": "$row.hideChildren"
                                             },
                                             "add": {
-                                              "component": "button",
-                                              "icon": "plus",
-                                              "iconPosition": "only",
-                                              "variant": "outline",
-                                              "size": "sm",
-                                              "corners": "pill",
-                                              "_title": "Add a part",
+                                              "component": "panel",
+                                              "padding": "none",
                                               "<-hidden": "$row.hideAdd",
-                                              "@id": "xiadd"
+                                              "layout": {
+                                                "type": "column",
+                                                "gap": "none"
+                                              },
+                                              "children": {
+                                                "space": {
+                                                  "component": "panel",
+                                                  "padding": "none",
+                                                  "passThrough": true,
+                                                  "placement": {
+                                                    "height": "6px"
+                                                  },
+                                                  "children": {}
+                                                },
+                                                "add": {
+                                                  "component": "button",
+                                                  "icon": "plus",
+                                                  "iconPosition": "only",
+                                                  "variant": "outline",
+                                                  "size": "sm",
+                                                  "corners": "pill",
+                                                  "_title": "Add a part",
+                                                  "<-hidden": "$row.hideAdd",
+                                                  "@id": "xiadd"
+                                                }
+                                              }
                                             }
                                           }
                                         }
@@ -937,6 +1045,13 @@
                                         "row": {
                                           "component": "panel",
                                           "padding": "none",
+                                          "theme": {
+                                            "panel": {
+                                              "border": {
+                                                "width": "0px"
+                                              }
+                                            }
+                                          },
                                           "layout": {
                                             "type": "row",
                                             "gap": "sm",
@@ -1324,7 +1439,11 @@
                                                 }
                                               },
                                               "add": {
-                                                "_title": "Teil hinzufügen"
+                                                "children": {
+                                                  "add": {
+                                                    "_title": "Teil hinzufügen"
+                                                  }
+                                                }
                                               }
                                             }
                                           }
@@ -1529,7 +1648,11 @@
                                                 }
                                               },
                                               "add": {
-                                                "_title": "Ajouter une partie"
+                                                "children": {
+                                                  "add": {
+                                                    "_title": "Ajouter une partie"
+                                                  }
+                                                }
                                               }
                                             }
                                           }
@@ -1734,7 +1857,11 @@
                                                 }
                                               },
                                               "add": {
-                                                "_title": "Añadir una parte"
+                                                "children": {
+                                                  "add": {
+                                                    "_title": "Añadir una parte"
+                                                  }
+                                                }
                                               }
                                             }
                                           }

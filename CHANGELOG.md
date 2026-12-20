@@ -1,12 +1,16 @@
 # Changelog
 
 ## Unreleased
+- **The x-ray scales with the board's zoom and covers the whole screen; a card's + keeps space from the part above.**
+  It no longer reads `overlayZoom`, so it is laid out in the app's own pixels as the screen is; its outer panel draws
+  the border and scrolls, so a short focus still fills the screen; a 6px space sits above each card's +. Test: `npm test`.
 - **Fix: the inspector's selects that name a field's choice work.** The layout type, the Save a record form's into,
   form, clear and then, the Events tab's more events, and the Data tab's shows and row shows set their intent with a
   `#field.value` written in the set's value, which a set keeps literal, so the section got the reference's text and did
   nothing. Each now writes an empty intent, the choice through `from`, then its literal keys. Test: `npm test`.
-- **The Layout layer's lines are 24px high and the inspector and library reach down to the chat bar.** The x-ray sets
-  its small control height to 24px; the inspector and the library stop as far above the chat bar as they start below
+- **The Layout layer's lines are 20px high and the inspector and library reach down to the chat bar.** The x-ray sets
+  its small control height to 20px and its text leading to 1 (a button sits on the text's baseline, so a taller line
+  grew each row), and its rows draw no border; the inspector and the library stop as far above the chat bar as they start below
   the corners. Test: `npm test`.
 - **The Layout layer is more compact, and its + is round.** A card's head, its parts and its + sit line to line (no
   gap) with a narrower indent; the + is a pill. Test: `npm test`.
