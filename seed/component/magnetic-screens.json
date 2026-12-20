@@ -451,7 +451,14 @@
                                       },
                                       "text": {
                                         "body": {
+                                          "size": "{font.size.4}",
                                           "leading": "1"
+                                        },
+                                        "label": {
+                                          "size": "{font.size.3}"
+                                        },
+                                        "caption": {
+                                          "size": "{font.size.2}"
                                         }
                                       }
                                     },
@@ -461,6 +468,15 @@
                                       "gap": "sm"
                                     },
                                     "children": {
+                                      "lead": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "passThrough": true,
+                                        "placement": {
+                                          "height": "8px"
+                                        },
+                                        "children": {}
+                                      },
                                       "top": {
                                         "component": "panel",
                                         "padding": "none",
@@ -481,7 +497,7 @@
                                             "component": "repeat",
                                             "<-items": "$row.crumbs",
                                             "direction": "row",
-                                            "gap": "none",
+                                            "gap": "sm",
                                             "align": "start",
                                             "row": {
                                               "component": "panel",
@@ -501,7 +517,7 @@
                                               "children": {
                                                 "link": {
                                                   "component": "button",
-                                                  "variant": "ghost",
+                                                  "variant": "link",
                                                   "size": "sm",
                                                   "<-_title": "$row.key",
                                                   "<-hidden": "$row.hideLink",

@@ -148,20 +148,27 @@ function xray(t) {
     const focus = {
         component: 'panel',
         // A small control is 20px high in here, not 32px, and the text leading 1, so the line a button sits in (on the
-        // text's baseline) is no taller than the button and each line of the x-ray is 20px
-        theme: { ...edge, size: { control: { sm: '{scale.size.2}' } }, text: { body: { leading: '1' } } },
+        // text's baseline) is no taller than the button and each line of the x-ray is 20px; its text is a step larger
+        theme: {
+            ...edge,
+            size: { control: { sm: '{scale.size.2}' } },
+            text: { body: { size: '{font.size.4}', leading: '1' }, label: { size: '{font.size.3}' }, caption: { size: '{font.size.2}' } }
+        },
         padding: 'md',
         layout: { type: 'column', gap: 'sm' },
         children: {
+            // A little more room above the crumbs than the padding gives
+            lead: { component: 'panel', padding: 'none', passThrough: true, placement: { height: '8px' }, children: {} },
             top: row({
                 crumbs: {
                     component: 'repeat',
                     '<-items': '$row.crumbs',
                     direction: 'row',
-                    gap: 'none',
+                    // A crumb is a link with no padding, so the same small gap sits on each side of a ›
+                    gap: 'sm',
                     align: 'start',
                     row: row({
-                        link: { component: 'button', variant: 'ghost', size: 'sm', '<-_title': '$row.key', '<-hidden': '$row.hideLink', '@id': 'xcrumb' },
+                        link: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.key', '<-hidden': '$row.hideLink', '@id': 'xcrumb' },
                         next: { component: 'text', muted: true, _text: '›', '<-hidden': '$row.hideLink' },
                         now: { component: 'text', textRole: 'label', '<-_text': '$row.key', '<-hidden': '$row.hideNow' }
                     })

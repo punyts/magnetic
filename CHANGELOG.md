@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **The x-ray's crumbs are evenly spaced.** A crumb is a link with no padding, and the crumbs keep a small gap, so the
+  same space sits on each side of a ›. Test: `npm test`.
+- **The x-ray's text is a step larger and it has more room at the top.** Its body, label and caption text take the next
+  size up, and an 8px space sits above its crumbs. Test: `npm test`.
 - **The x-ray is drawn half as large again.** The app node reads `overlayZoom` from the row again; the x-ray is laid
   out at two thirds of the app's pixels and drawn back up, and still scales with the zoom. Test: `npm test`.
 - **The x-ray scales with the board's zoom and covers the whole screen; a card's + keeps space from the part above.**
