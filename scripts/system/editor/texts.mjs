@@ -1240,7 +1240,7 @@ export const EDITOR_TEXTS = {
         "fr": "Composants",
         "es": "Componentes"
     },
-    "components.layer.mine": {
+    "components.filter.yours": {
         "en": "Yours",
         "de": "Deine",
         "fr": "Les vôtres",
@@ -1300,6 +1300,126 @@ export const EDITOR_TEXTS = {
         "fr": "Graphismes",
         "es": "Gráficos"
     },
+    "components.layer.none": {
+        "en": "Other",
+        "de": "Sonstige",
+        "fr": "Autres",
+        "es": "Otros"
+    },
+    "components.mark.builtin": {
+        "en": "Built in",
+        "de": "Eingebaut",
+        "fr": "Intégré",
+        "es": "Integrado"
+    },
+    "components.mark.library": {
+        "en": "Library",
+        "de": "Bibliothek",
+        "fr": "Bibliothèque",
+        "es": "Biblioteca"
+    },
+    "components.mark.universal": {
+        "en": "Universal",
+        "de": "Universell",
+        "fr": "Universel",
+        "es": "Universal"
+    },
+    "components.mark.org": {
+        "en": "Org",
+        "de": "Organisation",
+        "fr": "Organisation",
+        "es": "Organización"
+    },
+    "components.mark.personal": {
+        "en": "Personal",
+        "de": "Persönlich",
+        "fr": "Personnel",
+        "es": "Personal"
+    },
+    "components.mark.app": {
+        "en": "This app",
+        "de": "Diese App",
+        "fr": "Cette app",
+        "es": "Esta app"
+    },
+    "components.mark.otherApp": {
+        "en": "Only {app}",
+        "de": "Nur {app}",
+        "fr": "Seulement {app}",
+        "es": "Solo {app}"
+    },
+    "components.settings": {
+        "en": "Board settings",
+        "de": "Tafeleinstellungen",
+        "fr": "Réglages du tableau",
+        "es": "Ajustes del tablero"
+    },
+    "components.columns": {
+        "en": "Columns",
+        "de": "Spalten",
+        "fr": "Colonnes",
+        "es": "Columnas"
+    },
+    "components.namesBelow": {
+        "en": "Names only below this zoom",
+        "de": "Nur Namen unterhalb dieses Zooms",
+        "fr": "Noms seuls sous ce zoom",
+        "es": "Solo nombres por debajo de este zoom"
+    },
+    "components.filter": {
+        "en": "Filter",
+        "de": "Filtern",
+        "fr": "Filtrer",
+        "es": "Filtrar"
+    },
+    "components.filterText": {
+        "en": "Name or summary",
+        "de": "Name oder Beschreibung",
+        "fr": "Nom ou résumé",
+        "es": "Nombre o resumen"
+    },
+    "components.filterMark": {
+        "en": "Show",
+        "de": "Zeigen",
+        "fr": "Afficher",
+        "es": "Mostrar"
+    },
+    "components.filter.all": {
+        "en": "All",
+        "de": "Alle",
+        "fr": "Tous",
+        "es": "Todos"
+    },
+    "components.empty": {
+        "en": "No component here matches the filter.",
+        "de": "Keine Komponente hier passt zum Filter.",
+        "fr": "Aucun composant ici ne correspond au filtre.",
+        "es": "Ningún componente de aquí coincide con el filtro."
+    },
+    "components.scope": {
+        "en": "Who may use it",
+        "de": "Wer sie nutzen darf",
+        "fr": "Qui peut l'utiliser",
+        "es": "Quién puede usarlo"
+    },
+    "components.scope.app": {
+        "en": "This app only",
+        "de": "Nur diese App",
+        "fr": "Cette app seulement",
+        "es": "Solo esta app"
+    },
+    "components.scope.owner": {
+        "en": "Every app here",
+        "de": "Jede App hier",
+        "fr": "Toutes les apps ici",
+        "es": "Todas las apps de aquí"
+    },
+    "components.scope.other": {
+        "en": "Another app only",
+        "de": "Nur eine andere App",
+        "fr": "Une autre app seulement",
+        "es": "Solo otra app"
+    },
     "components.byName": {
         "en": "Found by name only",
         "de": "Nur über den Namen zu finden",
@@ -1331,10 +1451,10 @@ export const EDITOR_TEXTS = {
         "es": "Abrir"
     },
     "components.back": {
-        "en": "Your components",
-        "de": "Deine Komponenten",
-        "fr": "Vos composants",
-        "es": "Tus componentes"
+        "en": "Back",
+        "de": "Zurück",
+        "fr": "Retour",
+        "es": "Volver"
     },
     "components.new": {
         "en": "New component",

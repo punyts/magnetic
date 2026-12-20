@@ -42,6 +42,12 @@
             "<-x": "$.data.components.view.x",
             "<-y": "$.data.components.view.y",
             "<-zoom": "$.data.components.view.zoom",
+            "inset": {
+              "top": 96,
+              "right": 24,
+              "bottom": 96,
+              "left": 136
+            },
             "content": {
               "component": "panel",
               "padding": "none",
@@ -51,7 +57,7 @@
                 "gap": "lg"
               },
               "children": {
-                "l_mine": {
+                "l_board": {
                   "component": "panel",
                   "padding": "none",
                   "passThrough": true,
@@ -59,1101 +65,141 @@
                     "type": "column",
                     "gap": "md"
                   },
-                  "hidden": false,
-                  "@id": "ll_mine",
+                  "@id": "ll_board",
                   "children": {
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.mine"
+                      "<-_text": "$.data.components.board.title"
                     },
-                    "make": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "form": {
-                          "component": "panel",
-                          "padding": "none",
-                          "layout": {
-                            "type": "row",
-                            "gap": "sm",
-                            "align": "end"
-                          },
-                          "placement": {
-                            "basis": "480px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "name": {
-                              "component": "textField",
-                              "_label": "New component",
-                              "_placeholder": "price-card",
-                              "placement": {
-                                "grow": 1
-                              },
-                              "<-value": "$.data.components.form.name"
+                    "empty": {
+                      "component": "text",
+                      "muted": true,
+                      "_text": "No component here matches the filter.",
+                      "<-hidden": "$.data.components.board.some"
+                    },
+                    "board": {
+                      "component": "board",
+                      "key": "id",
+                      "columnField": "column",
+                      "orderField": "row",
+                      "labelField": "label",
+                      "bare": true,
+                      "movable": false,
+                      "<-columns": "$.data.components.board.lanes",
+                      "<-records": "$.data.components.board.cards",
+                      "card": {
+                        "component": "panel",
+                        "padding": "none",
+                        "passThrough": true,
+                        "layout": {
+                          "type": "adhoc"
+                        },
+                        "children": {
+                          "card": {
+                            "component": "card",
+                            "padding": "md",
+                            "elevation": "raised",
+                            "placement": {
+                              "x": "0px",
+                              "y": "0px",
+                              "width": "100%",
+                              "height": "176px"
                             },
-                            "go": {
-                              "component": "button",
-                              "variant": "solid",
-                              "icon": "plus",
-                              "_title": "Make",
-                              "on": {
-                                "press": [
-                                  {
-                                    "command": "set",
-                                    "target": "$.data.components.go",
-                                    "value": "create"
-                                  }
-                                ]
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.mine",
-                              "row": {
+                            "layout": {
+                              "type": "column",
+                              "gap": "sm"
+                            },
+                            "children": {
+                              "name": {
+                                "component": "text",
+                                "textRole": "display",
+                                "truncate": 2,
+                                "<-_text": "$row.short",
+                                "<-hidden": "$row.full"
+                              },
+                              "head": {
                                 "component": "panel",
                                 "padding": "none",
-                                "passThrough": true,
                                 "layout": {
-                                  "type": "row"
+                                  "type": "row",
+                                  "gap": "sm",
+                                  "align": "center"
                                 },
+                                "<-hidden": "$row.brief",
                                 "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
+                                  "label": {
+                                    "component": "text",
+                                    "textRole": "label",
+                                    "truncate": 1,
                                     "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "148px"
+                                      "grow": 1
                                     },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          },
-                                          "open": {
-                                            "component": "button",
-                                            "size": "sm",
-                                            "variant": "ghost",
-                                            "tone": "neutral",
-                                            "icon": "arrow-right",
-                                            "_title": "Open",
-                                            "on": {
-                                              "press": [
-                                                {
-                                                  "command": "set",
-                                                  "target": "$.data.components.chosen",
-                                                  "value": "$row.name"
-                                                }
-                                              ]
-                                            }
-                                          }
+                                    "<-_text": "$row.label"
+                                  },
+                                  "mark": {
+                                    "component": "badge",
+                                    "size": "sm",
+                                    "<-_text": "$row.markLabel"
+                                  },
+                                  "open": {
+                                    "component": "button",
+                                    "size": "sm",
+                                    "variant": "ghost",
+                                    "tone": "neutral",
+                                    "iconPosition": "only",
+                                    "icon": "arrow-right",
+                                    "_title": "Open",
+                                    "<-hidden": "$row.noOwn",
+                                    "on": {
+                                      "press": [
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.components.chosen",
+                                          "value": "$row.name"
                                         }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      },
-                                      "size": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.size"
-                                      },
-                                      "used": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.used"
-                                      }
+                                      ]
                                     }
+                                  }
+                                }
+                              },
+                              "details": {
+                                "component": "panel",
+                                "padding": "none",
+                                "layout": {
+                                  "type": "column",
+                                  "gap": "none"
+                                },
+                                "<-hidden": "$row.brief",
+                                "children": {
+                                  "note": {
+                                    "component": "text",
+                                    "textRole": "caption",
+                                    "muted": true,
+                                    "truncate": 2,
+                                    "<-_text": "$row.note"
+                                  },
+                                  "size": {
+                                    "component": "text",
+                                    "textRole": "caption",
+                                    "muted": true,
+                                    "truncate": 2,
+                                    "<-_text": "$row.size"
+                                  },
+                                  "used": {
+                                    "component": "text",
+                                    "textRole": "caption",
+                                    "muted": true,
+                                    "truncate": 2,
+                                    "<-_text": "$row.used"
                                   }
                                 }
                               }
                             }
                           }
                         }
-                      }
-                    }
-                  }
-                },
-                "l_layout": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_layout",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.layout"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
                       },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.layout",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "l_navigation": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_navigation",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.navigation"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.navigation",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "l_forms": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_forms",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.forms"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.forms",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "l_data": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_data",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.data"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.data",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "l_feedback": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_feedback",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.feedback"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.feedback",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "l_overlays": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_overlays",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.overlays"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.overlays",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "l_content": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_content",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.content"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.content",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "l_conversation": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_conversation",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.conversation"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.conversation",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                "l_graphics": {
-                  "component": "panel",
-                  "padding": "none",
-                  "passThrough": true,
-                  "layout": {
-                    "type": "column",
-                    "gap": "md"
-                  },
-                  "hidden": true,
-                  "@id": "ll_graphics",
-                  "children": {
-                    "heading": {
-                      "component": "text",
-                      "textRole": "title",
-                      "<-_text": "$.data.components.layers.titles.graphics"
-                    },
-                    "cards": {
-                      "component": "panel",
-                      "padding": "none",
-                      "passThrough": true,
-                      "layout": {
-                        "type": "row",
-                        "gap": "none"
-                      },
-                      "children": {
-                        "inner": {
-                          "component": "panel",
-                          "padding": "none",
-                          "passThrough": true,
-                          "placement": {
-                            "basis": "1080px",
-                            "shrink": 0
-                          },
-                          "children": {
-                            "grid": {
-                              "component": "repeat",
-                              "direction": "wrap",
-                              "gap": "lg",
-                              "<-items": "$.data.components.layers.graphics",
-                              "row": {
-                                "component": "panel",
-                                "padding": "none",
-                                "passThrough": true,
-                                "layout": {
-                                  "type": "row"
-                                },
-                                "children": {
-                                  "card": {
-                                    "component": "card",
-                                    "padding": "md",
-                                    "elevation": "raised",
-                                    "placement": {
-                                      "basis": "338px",
-                                      "shrink": 0,
-                                      "height": "112px"
-                                    },
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "sm"
-                                    },
-                                    "children": {
-                                      "head": {
-                                        "component": "panel",
-                                        "padding": "none",
-                                        "layout": {
-                                          "type": "row",
-                                          "gap": "sm",
-                                          "align": "center"
-                                        },
-                                        "children": {
-                                          "icon": {
-                                            "component": "icon",
-                                            "decorative": true,
-                                            "<-name": "$row.icon"
-                                          },
-                                          "label": {
-                                            "component": "text",
-                                            "textRole": "label",
-                                            "placement": {
-                                              "grow": 1
-                                            },
-                                            "<-_text": "$row.label"
-                                          }
-                                        }
-                                      },
-                                      "note": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.note"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
+                      "@id": "board"
                     }
                   }
                 },
@@ -1183,13 +229,13 @@
                           "variant": "ghost",
                           "tone": "neutral",
                           "icon": "arrow-left",
-                          "_title": "Your components",
+                          "_title": "Back",
                           "on": {
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.components.layer",
-                                "value": "mine"
+                                "target": "$.data.components.chosen",
+                                "value": ""
                               }
                             ]
                           }
@@ -1334,6 +380,22 @@
                                     }
                                   },
                                   "<-value": "$.data.components.form.category"
+                                },
+                                "scope": {
+                                  "component": "selectField",
+                                  "_label": "Who may use it",
+                                  "options": {
+                                    "app": {
+                                      "_label": "This app only"
+                                    },
+                                    "owner": {
+                                      "_label": "Every app here"
+                                    },
+                                    "other": {
+                                      "_label": "Another app only"
+                                    }
+                                  },
+                                  "<-value": "$.data.components.form.scope"
                                 },
                                 "purposes": {
                                   "component": "codeEditor",
@@ -1508,31 +570,35 @@
               "align": "center"
             },
             "children": {
-              "b_mine": {
+              "t_settings": {
                 "component": "button",
                 "iconPosition": "only",
                 "tone": "neutral",
-                "icon": "user",
-                "variant": "soft",
-                "<-_title": "$.data.components.layers.titles.mine",
+                "icon": "dots",
+                "variant": "ghost",
+                "_title": "Board settings",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
-                      "value": "mine"
+                      "target": "$.data.components.press",
+                      "value": "settings"
                     }
                   ]
                 },
-                "@id": "lb_mine"
+                "@id": "tb_settings"
+              },
+              "top": {
+                "component": "divider",
+                "orientation": "horizontal"
               },
               "b_layout": {
                 "component": "button",
                 "iconPosition": "only",
                 "tone": "neutral",
                 "icon": "layout",
-                "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.layout",
+                "variant": "soft",
+                "<-_title": "$.data.components.board.titles.layout",
                 "on": {
                   "press": [
                     {
@@ -1550,7 +616,7 @@
                 "tone": "neutral",
                 "icon": "compass",
                 "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.navigation",
+                "<-_title": "$.data.components.board.titles.navigation",
                 "on": {
                   "press": [
                     {
@@ -1568,7 +634,7 @@
                 "tone": "neutral",
                 "icon": "forms",
                 "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.forms",
+                "<-_title": "$.data.components.board.titles.forms",
                 "on": {
                   "press": [
                     {
@@ -1586,7 +652,7 @@
                 "tone": "neutral",
                 "icon": "table",
                 "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.data",
+                "<-_title": "$.data.components.board.titles.data",
                 "on": {
                   "press": [
                     {
@@ -1604,7 +670,7 @@
                 "tone": "neutral",
                 "icon": "bell",
                 "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.feedback",
+                "<-_title": "$.data.components.board.titles.feedback",
                 "on": {
                   "press": [
                     {
@@ -1622,7 +688,7 @@
                 "tone": "neutral",
                 "icon": "stack-2",
                 "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.overlays",
+                "<-_title": "$.data.components.board.titles.overlays",
                 "on": {
                   "press": [
                     {
@@ -1640,7 +706,7 @@
                 "tone": "neutral",
                 "icon": "article",
                 "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.content",
+                "<-_title": "$.data.components.board.titles.content",
                 "on": {
                   "press": [
                     {
@@ -1658,7 +724,7 @@
                 "tone": "neutral",
                 "icon": "message",
                 "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.conversation",
+                "<-_title": "$.data.components.board.titles.conversation",
                 "on": {
                   "press": [
                     {
@@ -1676,7 +742,7 @@
                 "tone": "neutral",
                 "icon": "shape",
                 "variant": "ghost",
-                "<-_title": "$.data.components.layers.titles.graphics",
+                "<-_title": "$.data.components.board.titles.graphics",
                 "on": {
                   "press": [
                     {
@@ -1687,6 +753,230 @@
                   ]
                 },
                 "@id": "lb_graphics"
+              },
+              "b_none": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "puzzle",
+                "variant": "ghost",
+                "<-_title": "$.data.components.board.titles.none",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.layer",
+                      "value": "none"
+                    }
+                  ]
+                },
+                "@id": "lb_none"
+              },
+              "line": {
+                "component": "divider",
+                "orientation": "horizontal"
+              },
+              "t_filter": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "filter",
+                "variant": "ghost",
+                "_title": "Filter",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.press",
+                      "value": "filter"
+                    }
+                  ]
+                },
+                "@id": "tb_filter"
+              },
+              "t_add": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "plus",
+                "variant": "ghost",
+                "_title": "New component",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.components.press",
+                      "value": "add"
+                    }
+                  ]
+                },
+                "@id": "tb_add"
+              }
+            }
+          },
+          "settingsCard": {
+            "component": "card",
+            "padding": "md",
+            "elevation": "raised",
+            "hidden": true,
+            "placement": {
+              "x": "96px",
+              "y": "96px",
+              "width": "400px",
+              "z": 3
+            },
+            "layout": {
+              "type": "column",
+              "gap": "md"
+            },
+            "@id": "tc_settings",
+            "children": {
+              "heading": {
+                "component": "text",
+                "textRole": "label",
+                "_text": "Board settings"
+              },
+              "lanes": {
+                "component": "sliderField",
+                "_label": "Columns",
+                "min": 1,
+                "max": 8,
+                "step": 1,
+                "showValue": true,
+                "<-value": "$.data.components.settings.lanes"
+              },
+              "names": {
+                "component": "sliderField",
+                "_label": "Names only below this zoom",
+                "min": 0.1,
+                "max": 0.8,
+                "step": 0.05,
+                "format": "percent",
+                "showValue": true,
+                "<-value": "$.data.components.settings.namesBelow"
+              }
+            }
+          },
+          "filterCard": {
+            "component": "card",
+            "padding": "md",
+            "elevation": "raised",
+            "hidden": true,
+            "placement": {
+              "x": "96px",
+              "y": "96px",
+              "width": "400px",
+              "z": 3
+            },
+            "layout": {
+              "type": "column",
+              "gap": "md"
+            },
+            "@id": "tc_filter",
+            "children": {
+              "heading": {
+                "component": "text",
+                "textRole": "label",
+                "_text": "Filter"
+              },
+              "text": {
+                "component": "textField",
+                "_label": "Name or summary",
+                "<-value": "$.data.components.filter.text"
+              },
+              "mark": {
+                "component": "selectField",
+                "_label": "Show",
+                "options": {
+                  "all": {
+                    "_label": "All"
+                  },
+                  "builtin": {
+                    "_label": "Built in"
+                  },
+                  "library": {
+                    "_label": "Library"
+                  },
+                  "universal": {
+                    "_label": "Universal"
+                  },
+                  "yours": {
+                    "_label": "Yours"
+                  },
+                  "app": {
+                    "_label": "This app"
+                  }
+                },
+                "<-value": "$.data.components.filter.mark"
+              }
+            }
+          },
+          "addCard": {
+            "component": "card",
+            "padding": "md",
+            "elevation": "raised",
+            "hidden": true,
+            "placement": {
+              "x": "96px",
+              "y": "96px",
+              "width": "400px",
+              "z": 3
+            },
+            "layout": {
+              "type": "column",
+              "gap": "md"
+            },
+            "@id": "tc_add",
+            "children": {
+              "heading": {
+                "component": "text",
+                "textRole": "label",
+                "<-_text": "$.data.components.board.title"
+              },
+              "name": {
+                "component": "textField",
+                "_label": "New component",
+                "_placeholder": "price-card",
+                "<-value": "$.data.components.form.name"
+              },
+              "scope": {
+                "component": "segmented",
+                "_label": "Who may use it",
+                "options": {
+                  "app": {
+                    "_label": "This app only"
+                  },
+                  "owner": {
+                    "_label": "Every app here"
+                  }
+                },
+                "<-value": "$.data.components.form.scope"
+              },
+              "make": {
+                "component": "panel",
+                "padding": "none",
+                "layout": {
+                  "type": "row",
+                  "gap": "sm",
+                  "justify": "end"
+                },
+                "children": {
+                  "go": {
+                    "component": "button",
+                    "variant": "solid",
+                    "icon": "plus",
+                    "_title": "Make",
+                    "on": {
+                      "press": [
+                        {
+                          "command": "set",
+                          "target": "$.data.components.go",
+                          "value": "create"
+                        }
+                      ]
+                    }
+                  }
+                }
               }
             }
           },
@@ -1695,11 +985,6 @@
             "padding": "none",
             "hidden": true,
             "children": {
-              "title_mine": {
-                "component": "text",
-                "_text": "Yours",
-                "@id": "cpW_title_mine"
-              },
               "title_layout": {
                 "component": "text",
                 "_text": "Layout",
@@ -1745,6 +1030,46 @@
                 "_text": "Graphics",
                 "@id": "cpW_title_graphics"
               },
+              "title_none": {
+                "component": "text",
+                "_text": "Other",
+                "@id": "cpW_title_none"
+              },
+              "mark_builtin": {
+                "component": "text",
+                "_text": "Built in",
+                "@id": "cpW_mark_builtin"
+              },
+              "mark_library": {
+                "component": "text",
+                "_text": "Library",
+                "@id": "cpW_mark_library"
+              },
+              "mark_universal": {
+                "component": "text",
+                "_text": "Universal",
+                "@id": "cpW_mark_universal"
+              },
+              "mark_org": {
+                "component": "text",
+                "_text": "Org",
+                "@id": "cpW_mark_org"
+              },
+              "mark_personal": {
+                "component": "text",
+                "_text": "Personal",
+                "@id": "cpW_mark_personal"
+              },
+              "mark_app": {
+                "component": "text",
+                "_text": "This app",
+                "@id": "cpW_mark_app"
+              },
+              "mark_otherApp": {
+                "component": "text",
+                "_text": "Only {app}",
+                "@id": "cpW_mark_otherApp"
+              },
               "byName": {
                 "component": "text",
                 "_text": "Found by name only",
@@ -1776,40 +1101,20 @@
               "_label": "Komponenten",
               "content": {
                 "children": {
-                  "l_mine": {
+                  "l_board": {
                     "children": {
-                      "make": {
-                        "children": {
-                          "form": {
-                            "children": {
-                              "name": {
-                                "_label": "Neue Komponente",
-                                "_placeholder": "preis-karte"
-                              },
-                              "go": {
-                                "_title": "Erstellen"
-                              }
-                            }
-                          }
-                        }
+                      "empty": {
+                        "_text": "Keine Komponente hier passt zum Filter."
                       },
-                      "cards": {
-                        "children": {
-                          "inner": {
-                            "children": {
-                              "grid": {
-                                "row": {
+                      "board": {
+                        "card": {
+                          "children": {
+                            "card": {
+                              "children": {
+                                "head": {
                                   "children": {
-                                    "card": {
-                                      "children": {
-                                        "head": {
-                                          "children": {
-                                            "open": {
-                                              "_title": "Öffnen"
-                                            }
-                                          }
-                                        }
-                                      }
+                                    "open": {
+                                      "_title": "Öffnen"
                                     }
                                   }
                                 }
@@ -1825,7 +1130,7 @@
                       "head": {
                         "children": {
                           "back": {
-                            "_title": "Deine Komponenten"
+                            "_title": "Zurück"
                           }
                         }
                       },
@@ -1890,6 +1195,20 @@
                                       }
                                     }
                                   },
+                                  "scope": {
+                                    "_label": "Wer sie nutzen darf",
+                                    "options": {
+                                      "app": {
+                                        "_label": "Nur diese App"
+                                      },
+                                      "owner": {
+                                        "_label": "Jede App hier"
+                                      },
+                                      "other": {
+                                        "_label": "Nur eine andere App"
+                                      }
+                                    }
+                                  },
                                   "purposes": {
                                     "_label": "Zwecke, einer pro Zeile"
                                   },
@@ -1935,11 +1254,93 @@
                 }
               }
             },
+            "layers": {
+              "children": {
+                "t_settings": {
+                  "_title": "Tafeleinstellungen"
+                },
+                "t_filter": {
+                  "_title": "Filtern"
+                },
+                "t_add": {
+                  "_title": "Neue Komponente"
+                }
+              }
+            },
+            "settingsCard": {
+              "children": {
+                "heading": {
+                  "_text": "Tafeleinstellungen"
+                },
+                "lanes": {
+                  "_label": "Spalten"
+                },
+                "names": {
+                  "_label": "Nur Namen unterhalb dieses Zooms"
+                }
+              }
+            },
+            "filterCard": {
+              "children": {
+                "heading": {
+                  "_text": "Filtern"
+                },
+                "text": {
+                  "_label": "Name oder Beschreibung"
+                },
+                "mark": {
+                  "_label": "Zeigen",
+                  "options": {
+                    "all": {
+                      "_label": "Alle"
+                    },
+                    "builtin": {
+                      "_label": "Eingebaut"
+                    },
+                    "library": {
+                      "_label": "Bibliothek"
+                    },
+                    "universal": {
+                      "_label": "Universell"
+                    },
+                    "yours": {
+                      "_label": "Deine"
+                    },
+                    "app": {
+                      "_label": "Diese App"
+                    }
+                  }
+                }
+              }
+            },
+            "addCard": {
+              "children": {
+                "name": {
+                  "_label": "Neue Komponente",
+                  "_placeholder": "preis-karte"
+                },
+                "scope": {
+                  "_label": "Wer sie nutzen darf",
+                  "options": {
+                    "app": {
+                      "_label": "Nur diese App"
+                    },
+                    "owner": {
+                      "_label": "Jede App hier"
+                    }
+                  }
+                },
+                "make": {
+                  "children": {
+                    "go": {
+                      "_title": "Erstellen"
+                    }
+                  }
+                }
+              }
+            },
             "words": {
               "children": {
-                "title_mine": {
-                  "_text": "Deine"
-                },
                 "title_layout": {
                   "_text": "Layout"
                 },
@@ -1967,6 +1368,30 @@
                 "title_graphics": {
                   "_text": "Grafik"
                 },
+                "title_none": {
+                  "_text": "Sonstige"
+                },
+                "mark_builtin": {
+                  "_text": "Eingebaut"
+                },
+                "mark_library": {
+                  "_text": "Bibliothek"
+                },
+                "mark_universal": {
+                  "_text": "Universell"
+                },
+                "mark_org": {
+                  "_text": "Organisation"
+                },
+                "mark_personal": {
+                  "_text": "Persönlich"
+                },
+                "mark_app": {
+                  "_text": "Diese App"
+                },
+                "mark_otherApp": {
+                  "_text": "Nur {app}"
+                },
                 "byName": {
                   "_text": "Nur über den Namen zu finden"
                 },
@@ -1989,40 +1414,20 @@
               "_label": "Composants",
               "content": {
                 "children": {
-                  "l_mine": {
+                  "l_board": {
                     "children": {
-                      "make": {
-                        "children": {
-                          "form": {
-                            "children": {
-                              "name": {
-                                "_label": "Nouveau composant",
-                                "_placeholder": "carte-prix"
-                              },
-                              "go": {
-                                "_title": "Créer"
-                              }
-                            }
-                          }
-                        }
+                      "empty": {
+                        "_text": "Aucun composant ici ne correspond au filtre."
                       },
-                      "cards": {
-                        "children": {
-                          "inner": {
-                            "children": {
-                              "grid": {
-                                "row": {
+                      "board": {
+                        "card": {
+                          "children": {
+                            "card": {
+                              "children": {
+                                "head": {
                                   "children": {
-                                    "card": {
-                                      "children": {
-                                        "head": {
-                                          "children": {
-                                            "open": {
-                                              "_title": "Ouvrir"
-                                            }
-                                          }
-                                        }
-                                      }
+                                    "open": {
+                                      "_title": "Ouvrir"
                                     }
                                   }
                                 }
@@ -2038,7 +1443,7 @@
                       "head": {
                         "children": {
                           "back": {
-                            "_title": "Vos composants"
+                            "_title": "Retour"
                           }
                         }
                       },
@@ -2103,6 +1508,20 @@
                                       }
                                     }
                                   },
+                                  "scope": {
+                                    "_label": "Qui peut l'utiliser",
+                                    "options": {
+                                      "app": {
+                                        "_label": "Cette app seulement"
+                                      },
+                                      "owner": {
+                                        "_label": "Toutes les apps ici"
+                                      },
+                                      "other": {
+                                        "_label": "Une autre app seulement"
+                                      }
+                                    }
+                                  },
                                   "purposes": {
                                     "_label": "Usages, un par ligne"
                                   },
@@ -2148,11 +1567,93 @@
                 }
               }
             },
+            "layers": {
+              "children": {
+                "t_settings": {
+                  "_title": "Réglages du tableau"
+                },
+                "t_filter": {
+                  "_title": "Filtrer"
+                },
+                "t_add": {
+                  "_title": "Nouveau composant"
+                }
+              }
+            },
+            "settingsCard": {
+              "children": {
+                "heading": {
+                  "_text": "Réglages du tableau"
+                },
+                "lanes": {
+                  "_label": "Colonnes"
+                },
+                "names": {
+                  "_label": "Noms seuls sous ce zoom"
+                }
+              }
+            },
+            "filterCard": {
+              "children": {
+                "heading": {
+                  "_text": "Filtrer"
+                },
+                "text": {
+                  "_label": "Nom ou résumé"
+                },
+                "mark": {
+                  "_label": "Afficher",
+                  "options": {
+                    "all": {
+                      "_label": "Tous"
+                    },
+                    "builtin": {
+                      "_label": "Intégré"
+                    },
+                    "library": {
+                      "_label": "Bibliothèque"
+                    },
+                    "universal": {
+                      "_label": "Universel"
+                    },
+                    "yours": {
+                      "_label": "Les vôtres"
+                    },
+                    "app": {
+                      "_label": "Cette app"
+                    }
+                  }
+                }
+              }
+            },
+            "addCard": {
+              "children": {
+                "name": {
+                  "_label": "Nouveau composant",
+                  "_placeholder": "carte-prix"
+                },
+                "scope": {
+                  "_label": "Qui peut l'utiliser",
+                  "options": {
+                    "app": {
+                      "_label": "Cette app seulement"
+                    },
+                    "owner": {
+                      "_label": "Toutes les apps ici"
+                    }
+                  }
+                },
+                "make": {
+                  "children": {
+                    "go": {
+                      "_title": "Créer"
+                    }
+                  }
+                }
+              }
+            },
             "words": {
               "children": {
-                "title_mine": {
-                  "_text": "Les vôtres"
-                },
                 "title_layout": {
                   "_text": "Mise en page"
                 },
@@ -2180,6 +1681,30 @@
                 "title_graphics": {
                   "_text": "Graphismes"
                 },
+                "title_none": {
+                  "_text": "Autres"
+                },
+                "mark_builtin": {
+                  "_text": "Intégré"
+                },
+                "mark_library": {
+                  "_text": "Bibliothèque"
+                },
+                "mark_universal": {
+                  "_text": "Universel"
+                },
+                "mark_org": {
+                  "_text": "Organisation"
+                },
+                "mark_personal": {
+                  "_text": "Personnel"
+                },
+                "mark_app": {
+                  "_text": "Cette app"
+                },
+                "mark_otherApp": {
+                  "_text": "Seulement {app}"
+                },
                 "byName": {
                   "_text": "Trouvé par son nom seulement"
                 },
@@ -2202,40 +1727,20 @@
               "_label": "Componentes",
               "content": {
                 "children": {
-                  "l_mine": {
+                  "l_board": {
                     "children": {
-                      "make": {
-                        "children": {
-                          "form": {
-                            "children": {
-                              "name": {
-                                "_label": "Nuevo componente",
-                                "_placeholder": "tarjeta-precio"
-                              },
-                              "go": {
-                                "_title": "Crear"
-                              }
-                            }
-                          }
-                        }
+                      "empty": {
+                        "_text": "Ningún componente de aquí coincide con el filtro."
                       },
-                      "cards": {
-                        "children": {
-                          "inner": {
-                            "children": {
-                              "grid": {
-                                "row": {
+                      "board": {
+                        "card": {
+                          "children": {
+                            "card": {
+                              "children": {
+                                "head": {
                                   "children": {
-                                    "card": {
-                                      "children": {
-                                        "head": {
-                                          "children": {
-                                            "open": {
-                                              "_title": "Abrir"
-                                            }
-                                          }
-                                        }
-                                      }
+                                    "open": {
+                                      "_title": "Abrir"
                                     }
                                   }
                                 }
@@ -2251,7 +1756,7 @@
                       "head": {
                         "children": {
                           "back": {
-                            "_title": "Tus componentes"
+                            "_title": "Volver"
                           }
                         }
                       },
@@ -2316,6 +1821,20 @@
                                       }
                                     }
                                   },
+                                  "scope": {
+                                    "_label": "Quién puede usarlo",
+                                    "options": {
+                                      "app": {
+                                        "_label": "Solo esta app"
+                                      },
+                                      "owner": {
+                                        "_label": "Todas las apps de aquí"
+                                      },
+                                      "other": {
+                                        "_label": "Solo otra app"
+                                      }
+                                    }
+                                  },
                                   "purposes": {
                                     "_label": "Usos, uno por línea"
                                   },
@@ -2361,11 +1880,93 @@
                 }
               }
             },
+            "layers": {
+              "children": {
+                "t_settings": {
+                  "_title": "Ajustes del tablero"
+                },
+                "t_filter": {
+                  "_title": "Filtrar"
+                },
+                "t_add": {
+                  "_title": "Nuevo componente"
+                }
+              }
+            },
+            "settingsCard": {
+              "children": {
+                "heading": {
+                  "_text": "Ajustes del tablero"
+                },
+                "lanes": {
+                  "_label": "Columnas"
+                },
+                "names": {
+                  "_label": "Solo nombres por debajo de este zoom"
+                }
+              }
+            },
+            "filterCard": {
+              "children": {
+                "heading": {
+                  "_text": "Filtrar"
+                },
+                "text": {
+                  "_label": "Nombre o resumen"
+                },
+                "mark": {
+                  "_label": "Mostrar",
+                  "options": {
+                    "all": {
+                      "_label": "Todos"
+                    },
+                    "builtin": {
+                      "_label": "Integrado"
+                    },
+                    "library": {
+                      "_label": "Biblioteca"
+                    },
+                    "universal": {
+                      "_label": "Universal"
+                    },
+                    "yours": {
+                      "_label": "Los tuyos"
+                    },
+                    "app": {
+                      "_label": "Esta app"
+                    }
+                  }
+                }
+              }
+            },
+            "addCard": {
+              "children": {
+                "name": {
+                  "_label": "Nuevo componente",
+                  "_placeholder": "tarjeta-precio"
+                },
+                "scope": {
+                  "_label": "Quién puede usarlo",
+                  "options": {
+                    "app": {
+                      "_label": "Solo esta app"
+                    },
+                    "owner": {
+                      "_label": "Todas las apps de aquí"
+                    }
+                  }
+                },
+                "make": {
+                  "children": {
+                    "go": {
+                      "_title": "Crear"
+                    }
+                  }
+                }
+              }
+            },
             "words": {
               "children": {
-                "title_mine": {
-                  "_text": "Los tuyos"
-                },
                 "title_layout": {
                   "_text": "Diseño"
                 },
@@ -2392,6 +1993,30 @@
                 },
                 "title_graphics": {
                   "_text": "Gráficos"
+                },
+                "title_none": {
+                  "_text": "Otros"
+                },
+                "mark_builtin": {
+                  "_text": "Integrado"
+                },
+                "mark_library": {
+                  "_text": "Biblioteca"
+                },
+                "mark_universal": {
+                  "_text": "Universal"
+                },
+                "mark_org": {
+                  "_text": "Organización"
+                },
+                "mark_personal": {
+                  "_text": "Personal"
+                },
+                "mark_app": {
+                  "_text": "Esta app"
+                },
+                "mark_otherApp": {
+                  "_text": "Solo {app}"
                 },
                 "byName": {
                   "_text": "Solo se encuentra por su nombre"
@@ -2435,11 +2060,14 @@
         },
         "runs": "browser"
       },
-      "componentLayers": {
+      "componentCards": {
         "inputs": {
           "read": "$.data.components.read.value",
           "library": "$.data.components.library.value",
-          "title_mine": "#cpW_title_mine._text",
+          "layer": "$.data.components.home",
+          "filter": "$.data.components.filter",
+          "names": "$.data.components.names",
+          "lanes": "$.data.components.settings.lanes",
           "title_layout": "#cpW_title_layout._text",
           "title_navigation": "#cpW_title_navigation._text",
           "title_forms": "#cpW_title_forms._text",
@@ -2449,24 +2077,28 @@
           "title_content": "#cpW_title_content._text",
           "title_conversation": "#cpW_title_conversation._text",
           "title_graphics": "#cpW_title_graphics._text",
+          "title_none": "#cpW_title_none._text",
+          "mark_builtin": "#cpW_mark_builtin._text",
+          "mark_library": "#cpW_mark_library._text",
+          "mark_universal": "#cpW_mark_universal._text",
+          "mark_org": "#cpW_mark_org._text",
+          "mark_personal": "#cpW_mark_personal._text",
+          "mark_app": "#cpW_mark_app._text",
+          "mark_otherApp": "#cpW_mark_otherApp._text",
           "byName": "#cpW_byName._text",
           "size": "#cpW_size._text",
           "usedBy": "#cpW_usedBy._text",
           "unused": "#cpW_unused._text"
         },
-        "run": "$.components.embeddedApp.functions.componentLayers",
+        "run": "$.components.embeddedApp.functions.componentCards",
         "outputs": {
-          "mine": "$.data.components.layers.mine",
-          "layout": "$.data.components.layers.layout",
-          "navigation": "$.data.components.layers.navigation",
-          "forms": "$.data.components.layers.forms",
-          "data": "$.data.components.layers.data",
-          "feedback": "$.data.components.layers.feedback",
-          "overlays": "$.data.components.layers.overlays",
-          "content": "$.data.components.layers.content",
-          "conversation": "$.data.components.layers.conversation",
-          "graphics": "$.data.components.layers.graphics",
-          "titles": "$.data.components.layers.titles"
+          "cards": "$.data.components.board.cards",
+          "titles": "$.data.components.board.titles",
+          "title": "$.data.components.board.title",
+          "empty": "$.data.components.board.empty",
+          "some": "$.data.components.board.some",
+          "columns": "$.data.components.board.lanes",
+          "theme": "#board.theme"
         },
         "runs": "browser"
       },
@@ -2474,7 +2106,6 @@
         "inputs": {
           "read": "$.data.components.read.value",
           "chosen": "$.data.components.chosen",
-          "title_mine": "#cpW_title_mine._text",
           "title_layout": "#cpW_title_layout._text",
           "title_navigation": "#cpW_title_navigation._text",
           "title_forms": "#cpW_title_forms._text",
@@ -2484,6 +2115,14 @@
           "title_content": "#cpW_title_content._text",
           "title_conversation": "#cpW_title_conversation._text",
           "title_graphics": "#cpW_title_graphics._text",
+          "title_none": "#cpW_title_none._text",
+          "mark_builtin": "#cpW_mark_builtin._text",
+          "mark_library": "#cpW_mark_library._text",
+          "mark_universal": "#cpW_mark_universal._text",
+          "mark_org": "#cpW_mark_org._text",
+          "mark_personal": "#cpW_mark_personal._text",
+          "mark_app": "#cpW_mark_app._text",
+          "mark_otherApp": "#cpW_mark_otherApp._text",
           "byName": "#cpW_byName._text",
           "size": "#cpW_size._text",
           "usedBy": "#cpW_usedBy._text",
@@ -2499,6 +2138,7 @@
           "summary": "$.data.components.form.summary",
           "category": "$.data.components.form.category",
           "purposes": "$.data.components.form.purposes",
+          "scope": "$.data.components.form.scope",
           "noDelete": "#delete.hidden"
         },
         "runs": "browser"
@@ -2509,7 +2149,8 @@
           "read": "$.data.components.read.value",
           "chosen": "$.data.components.chosen",
           "go": "$.data.components.go",
-          "form": "$.data.components.form"
+          "form": "$.data.components.form",
+          "layer": "$.data.components.home"
         },
         "run": "$.components.embeddedApp.functions.componentWrite",
         "outputs": {
@@ -2545,6 +2186,43 @@
       }
     },
     "rules": {
+      "names": {
+        "when": {
+          "path": "$.data.components.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components.names",
+            "value": "{{ $.data.components.view.zoom < $.data.components.settings.namesBelow }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_board.theme",
+            "value": {
+              "text": {
+                "display": {
+                  "size": "{{ $.data.components.view.zoom < 0.35 ? 40 : round(14 / $.data.components.view.zoom) }}px"
+                }
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "namesAt": {
+        "when": {
+          "path": "$.data.components.settings.namesBelow"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components.names",
+            "value": "{{ $.data.components.view.zoom < $.data.components.settings.namesBelow }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "pick": {
         "when": {
           "path": "$.data.components.layer"
@@ -2552,23 +2230,8 @@
         "do": [
           {
             "command": "set",
-            "target": "#lb_mine.variant",
-            "value": "{{ $.data.components.layer == 'mine' ? 'soft' : 'ghost' }}"
-          },
-          {
-            "command": "set",
-            "target": "#ll_mine.hidden",
-            "value": "{{ $.data.components.layer != 'mine' }}"
-          },
-          {
-            "command": "set",
             "target": "#lb_layout.variant",
             "value": "{{ $.data.components.layer == 'layout' ? 'soft' : 'ghost' }}"
-          },
-          {
-            "command": "set",
-            "target": "#ll_layout.hidden",
-            "value": "{{ $.data.components.layer != 'layout' }}"
           },
           {
             "command": "set",
@@ -2577,18 +2240,8 @@
           },
           {
             "command": "set",
-            "target": "#ll_navigation.hidden",
-            "value": "{{ $.data.components.layer != 'navigation' }}"
-          },
-          {
-            "command": "set",
             "target": "#lb_forms.variant",
             "value": "{{ $.data.components.layer == 'forms' ? 'soft' : 'ghost' }}"
-          },
-          {
-            "command": "set",
-            "target": "#ll_forms.hidden",
-            "value": "{{ $.data.components.layer != 'forms' }}"
           },
           {
             "command": "set",
@@ -2597,18 +2250,8 @@
           },
           {
             "command": "set",
-            "target": "#ll_data.hidden",
-            "value": "{{ $.data.components.layer != 'data' }}"
-          },
-          {
-            "command": "set",
             "target": "#lb_feedback.variant",
             "value": "{{ $.data.components.layer == 'feedback' ? 'soft' : 'ghost' }}"
-          },
-          {
-            "command": "set",
-            "target": "#ll_feedback.hidden",
-            "value": "{{ $.data.components.layer != 'feedback' }}"
           },
           {
             "command": "set",
@@ -2617,18 +2260,8 @@
           },
           {
             "command": "set",
-            "target": "#ll_overlays.hidden",
-            "value": "{{ $.data.components.layer != 'overlays' }}"
-          },
-          {
-            "command": "set",
             "target": "#lb_content.variant",
             "value": "{{ $.data.components.layer == 'content' ? 'soft' : 'ghost' }}"
-          },
-          {
-            "command": "set",
-            "target": "#ll_content.hidden",
-            "value": "{{ $.data.components.layer != 'content' }}"
           },
           {
             "command": "set",
@@ -2637,18 +2270,18 @@
           },
           {
             "command": "set",
-            "target": "#ll_conversation.hidden",
-            "value": "{{ $.data.components.layer != 'conversation' }}"
-          },
-          {
-            "command": "set",
             "target": "#lb_graphics.variant",
             "value": "{{ $.data.components.layer == 'graphics' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
-            "target": "#ll_graphics.hidden",
-            "value": "{{ $.data.components.layer != 'graphics' }}"
+            "target": "#lb_none.variant",
+            "value": "{{ $.data.components.layer == 'none' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_board.hidden",
+            "value": "{{ $.data.components.layer == 'drill' }}"
           },
           {
             "command": "set",
@@ -2657,8 +2290,18 @@
           },
           {
             "command": "set",
+            "target": "$.data.components.home",
+            "value": "{{ $.data.components.layer == 'drill' ? $.data.components.home : $.data.components.layer }}"
+          },
+          {
+            "command": "set",
             "target": "$.data.components.chosen",
             "value": "{{ $.data.components.layer == 'drill' ? $.data.components.chosen : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.tool",
+            "value": "{{ $.data.components.layer == 'drill' ? '' : $.data.components.tool }}"
           },
           {
             "command": "set",
@@ -2672,6 +2315,67 @@
         ],
         "runs": "browser"
       },
+      "tool": {
+        "when": {
+          "path": "$.data.components.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components.tool",
+            "value": "{{ $.data.components.press == '' ? $.data.components.tool : ($.data.components.tool == $.data.components.press ? '' : $.data.components.press) }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.form.scope",
+            "value": "{{ $.data.components.press == 'add' ? 'app' : $.data.components.form.scope }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.components.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "tools": {
+        "when": {
+          "path": "$.data.components.tool"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#tb_settings.variant",
+            "value": "{{ $.data.components.tool == 'settings' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#tc_settings.hidden",
+            "value": "{{ $.data.components.tool != 'settings' }}"
+          },
+          {
+            "command": "set",
+            "target": "#tb_filter.variant",
+            "value": "{{ $.data.components.tool == 'filter' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#tc_filter.hidden",
+            "value": "{{ $.data.components.tool != 'filter' }}"
+          },
+          {
+            "command": "set",
+            "target": "#tb_add.variant",
+            "value": "{{ $.data.components.tool == 'add' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#tc_add.hidden",
+            "value": "{{ $.data.components.tool != 'add' }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "drill": {
         "when": {
           "path": "$.data.components.chosen"
@@ -2680,7 +2384,7 @@
           {
             "command": "set",
             "target": "$.data.components.layer",
-            "value": "{{ $.data.components.chosen == '' ? ($.data.components.layer == 'drill' ? 'mine' : $.data.components.layer) : 'drill' }}"
+            "value": "{{ $.data.components.chosen == '' ? ($.data.components.layer == 'drill' ? $.data.components.home : $.data.components.layer) : 'drill' }}"
           }
         ],
         "runs": "browser"

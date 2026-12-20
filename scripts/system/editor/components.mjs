@@ -10,11 +10,10 @@ const field = (name, type, value) => ({ op: 'set', field: name, type, default: v
 const fn = (name) => `$.components.embeddedApp.functions.${name}`;
 
 /**
- * The layers, in the rail's order (stateui-components' `COMPONENT_VIEW_LAYERS`): the owner's components, then each
- * category of the library's, each with its icon
+ * The layers, in the rail's order (stateui-components' `COMPONENT_VIEW_LAYERS`): each category, with its icon, then the
+ * components with none
  */
 const LAYERS = [
-    { name: 'mine', icon: 'user' },
     { name: 'layout', icon: 'layout' },
     { name: 'navigation', icon: 'compass' },
     { name: 'forms', icon: 'forms' },
@@ -23,64 +22,119 @@ const LAYERS = [
     { name: 'overlays', icon: 'stack-2' },
     { name: 'content', icon: 'article' },
     { name: 'conversation', icon: 'message' },
-    { name: 'graphics', icon: 'shape' }
+    { name: 'graphics', icon: 'shape' },
+    { name: 'none', icon: 'puzzle' }
 ];
+/** Where a card comes from (stateui-components' `COMPONENT_VIEW_MARKS`) */
+const MARKS = ['builtin', 'library', 'universal', 'org', 'personal', 'app', 'otherApp'];
 /** Where the view opens: the cards at full size, right of the rail */
 const HOME_VIEW = { x: 112, y: 96, zoom: 1 };
+/** Below this zoom the cards say their names alone, as the screens board's do (statenet's `NAMES_BELOW_ZOOM`), until the person sets another */
+const NAMES_BELOW_ZOOM = 0.4;
+/** A name's size on the screen while the cards say names, and the most a card holds, in the board's pixels */
+const NAME_PX = 14;
+const NAME_MOST_PX = 40;
 /** The rail: a thin column of icon buttons in the page's corner, like the Theme view's */
 const LAYERS_PLACEMENT = { x: '24px', y: '96px', width: '56px', z: 2 };
+/** The rail's tools, Filter and New component, open beside it */
+const TOOL_PLACEMENT = { x: '96px', y: '96px', width: '400px', z: 3 };
 /** Where a refusal shows: over the board, right of the rail */
 const REFUSED_PLACEMENT = { x: '112px', y: '24px', width: '520px', z: 3 };
-/** The width the layers lay their cards out in, three to a row */
-const ROW_WIDTH = 1080;
-const CARD = { basis: `${Math.floor((ROW_WIDTH - 2 * 32) / 3)}px`, shrink: 0 };
+/** The board's settings until the person changes them: three lanes, and names alone below 40% */
+const SETTINGS = { lanes: 3, namesBelow: NAMES_BELOW_ZOOM };
+/** A card's height: the board's row less its gap (stateui-components' `CARD_HEIGHT`) */
+const CARD_HEIGHT = '176px';
 
 /** The words the computes read, each a hidden text of the page (`cpW_<word>`), so the page's locale translates them */
 const WORDS = {
     ...Object.fromEntries(LAYERS.map((layer) => [`title_${layer.name}`, `components.layer.${layer.name}`])),
+    ...Object.fromEntries(MARKS.map((mark) => [`mark_${mark}`, `components.mark.${mark}`])),
     byName: 'components.byName',
     size: 'components.size',
     usedBy: 'components.usedBy',
     unused: 'components.unused'
 };
 const wordInputs = Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#cpW_${word}._text`]));
+/** The rail's tools, each a button that opens its card and closes the others: the board's settings at the top, Filter and New component at the foot */
+const TOOLS = [
+    { name: 'settings', icon: 'dots', title: 'components.settings' },
+    { name: 'filter', icon: 'filter', title: 'components.filter' },
+    { name: 'add', icon: 'plus', title: 'components.new' }
+];
 
 /**
- * The Components view's logic (docs/design/components-view.md): the page reads the owner's components
- * (`componentsRead`, from the app and a stamp) and the library's (`libraryRead`), and makes each layer's cards from them
- * in the browser (`componentLayers`). A layer chosen shows its cards alone and marks its button. A component opened
- * shows the drill (`componentDrill`), which fills its forms; a press of Make, a Save or Delete sets `go`, and the write
- * it asks for (`componentWrite`) is posted at the component's revision. The view is read again once a write lands
+ * The Components view's logic (docs/design/components-view.md): the page reads the workspace's components with the
+ * universal org's (`componentsRead`, from the app and a stamp) and the library's (`libraryRead`), and makes the chosen
+ * category's cards from them in the browser (`componentCards`), each marked with where it comes from, the filter
+ * applied, laid in the board's three lanes; zoomed out, each card says its name alone. A layer chosen marks its button.
+ * A tool of the rail pressed opens its card (Filter, New component) and closes the other. A component opened shows the
+ * drill (`componentDrill`), which fills its forms; a press of Make, a Save or Delete sets `go`, and the write it asks for
+ * (`componentWrite`) is posted at the component's revision. The view is read again once a write lands
  */
 const COMPONENTS_LOGIC = {
     'computes.componentsRead': { inputs: { app: `${C}.app`, stale: `${C}.stale` }, run: fn('viewRead'), outputs: { request: `${C}.read.request` }, runs: 'browser' },
     'effects.componentsRead': { request: `${C}.read.request`, method: 'GET', route: '/edit/{app}/views/components', status: `${C}.read.status`, value: `${C}.read.value`, error: `${C}.read.error` },
     'computes.libraryRead': { inputs: { app: `${C}.app` }, run: fn('viewRead'), outputs: { request: `${C}.library.request` }, runs: 'browser' },
     'effects.libraryRead': { request: `${C}.library.request`, method: 'GET', route: '/edit/{app}/components', status: `${C}.library.status`, value: `${C}.library.value`, error: `${C}.library.error` },
-    'computes.componentLayers': {
-        inputs: { read: `${C}.read.value`, library: `${C}.library.value`, ...wordInputs },
-        run: fn('componentLayers'),
-        outputs: { ...Object.fromEntries(LAYERS.map((layer) => [layer.name, `${C}.layers.${layer.name}`])), titles: `${C}.layers.titles` },
+    'computes.componentCards': {
+        inputs: { read: `${C}.read.value`, library: `${C}.library.value`, layer: `${C}.home`, filter: `${C}.filter`, names: `${C}.names`, lanes: `${C}.settings.lanes`, ...wordInputs },
+        run: fn('componentCards'),
+        outputs: { cards: `${C}.board.cards`, titles: `${C}.board.titles`, title: `${C}.board.title`, empty: `${C}.board.empty`, some: `${C}.board.some`, columns: `${C}.board.lanes`, theme: '#board.theme' },
+        runs: 'browser'
+    },
+    // The board zoomed out past the line says names alone, in type that grows as it zooms out (as far as a card holds
+    // it), so a name keeps its size on the screen; zoomed back in, the cards again
+    'rules.names': {
+        when: { path: `${C}.view` },
+        do: [
+            { command: 'set', target: `${C}.names`, value: `{{ ${C}.view.zoom < ${C}.settings.namesBelow }}` },
+            { command: 'set', target: '#ll_board.theme', value: { text: { display: { size: `{{ ${C}.view.zoom < ${NAME_PX / NAME_MOST_PX} ? ${NAME_MOST_PX} : round(${NAME_PX} / ${C}.view.zoom) }}px` } } } }
+        ],
+        runs: 'browser'
+    },
+    // The line moved in the board's settings
+    'rules.namesAt': {
+        when: { path: `${C}.settings.namesBelow` },
+        do: [{ command: 'set', target: `${C}.names`, value: `{{ ${C}.view.zoom < ${C}.settings.namesBelow }}` }],
         runs: 'browser'
     },
     'rules.pick': {
         when: { path: `${C}.layer` },
         do: [
-            ...LAYERS.flatMap((layer) => [
-                { command: 'set', target: `#lb_${layer.name}.variant`, value: `{{ ${C}.layer == '${layer.name}' ? 'soft' : 'ghost' }}` },
-                { command: 'set', target: `#ll_${layer.name}.hidden`, value: `{{ ${C}.layer != '${layer.name}' }}` }
-            ]),
+            ...LAYERS.map((layer) => ({ command: 'set', target: `#lb_${layer.name}.variant`, value: `{{ ${C}.layer == '${layer.name}' ? 'soft' : 'ghost' }}` })),
+            { command: 'set', target: '#ll_board.hidden', value: `{{ ${C}.layer == 'drill' }}` },
             { command: 'set', target: '#ll_drill.hidden', value: `{{ ${C}.layer != 'drill' }}` },
-            // a layer chosen lets go of the component open
+            // the category the board shows, kept while a component is open so Back returns to it
+            { command: 'set', target: `${C}.home`, value: `{{ ${C}.layer == 'drill' ? ${C}.home : ${C}.layer }}` },
+            // a layer chosen lets go of the component open, and puts the tools away while one is open
             { command: 'set', target: `${C}.chosen`, value: `{{ ${C}.layer == 'drill' ? ${C}.chosen : '' }}` },
+            { command: 'set', target: `${C}.tool`, value: `{{ ${C}.layer == 'drill' ? '' : ${C}.tool }}` },
             { command: 'set', target: `${C}.view`, value: HOME_VIEW }
         ],
         runs: 'browser'
     },
-    // A component opened shows the drill; none goes back to the owner's components
+    // A tool pressed opens its card, or closes it when it is open; the press is spent
+    'rules.tool': {
+        when: { path: `${C}.press` },
+        do: [
+            { command: 'set', target: `${C}.tool`, value: `{{ ${C}.press == '' ? ${C}.tool : (${C}.tool == ${C}.press ? '' : ${C}.press) }}` },
+            { command: 'set', target: `${C}.form.scope`, value: `{{ ${C}.press == 'add' ? 'app' : ${C}.form.scope }}` },
+            { command: 'set', target: `${C}.press`, value: '' }
+        ],
+        runs: 'browser'
+    },
+    'rules.tools': {
+        when: { path: `${C}.tool` },
+        do: TOOLS.flatMap((tool) => [
+            { command: 'set', target: `#tb_${tool.name}.variant`, value: `{{ ${C}.tool == '${tool.name}' ? 'soft' : 'ghost' }}` },
+            { command: 'set', target: `#tc_${tool.name}.hidden`, value: `{{ ${C}.tool != '${tool.name}' }}` }
+        ]),
+        runs: 'browser'
+    },
+    // A component opened shows the drill; none goes back to the category it was opened from
     'rules.drill': {
         when: { path: `${C}.chosen` },
-        do: [{ command: 'set', target: `${C}.layer`, value: `{{ ${C}.chosen == '' ? (${C}.layer == 'drill' ? 'mine' : ${C}.layer) : 'drill' }}` }],
+        do: [{ command: 'set', target: `${C}.layer`, value: `{{ ${C}.chosen == '' ? (${C}.layer == 'drill' ? ${C}.home : ${C}.layer) : 'drill' }}` }],
         runs: 'browser'
     },
     'computes.componentDrill': {
@@ -95,19 +149,20 @@ const COMPONENTS_LOGIC = {
             summary: `${C}.form.summary`,
             category: `${C}.form.category`,
             purposes: `${C}.form.purposes`,
+            scope: `${C}.form.scope`,
             noDelete: '#delete.hidden'
         },
         runs: 'browser'
     },
     'computes.componentWrite': {
-        inputs: { app: `${C}.app`, read: `${C}.read.value`, chosen: `${C}.chosen`, go: `${C}.go`, form: `${C}.form` },
+        inputs: { app: `${C}.app`, read: `${C}.read.value`, chosen: `${C}.chosen`, go: `${C}.go`, form: `${C}.form`, layer: `${C}.home` },
         run: fn('componentWrite'),
         outputs: { request: `${C}.write.request` },
         runs: 'browser'
     },
     'effects.componentWrite': { request: `${C}.write.request`, method: 'POST', route: '/edit/{app}/views/components', status: `${C}.write.status`, value: `${C}.write.value`, error: `${C}.write.error` },
-    // A write answered: a refusal says why; a write that landed reads the view again, opens a component made and leaves
-    // one deleted; either way the press is spent
+    // A write answered: a refusal says why; a write that landed reads the view again, opens a component made (and puts
+    // New component away) and leaves one deleted; either way the press is spent
     'rules.written': {
         when: { path: `${C}.write.status.state` },
         do: [
@@ -138,70 +193,40 @@ const go = (action) => ({ command: 'set', target: `${C}.go`, value: action });
 const caption = (link) => ({ component: 'text', textRole: 'caption', muted: true, truncate: 2, '<-_text': link });
 
 /**
- * One card of a layer: its name with Open (the owner's components) and its summary; the owner's also say their size and
- * what uses them, the library's show their icon
+ * One card of the board: its name and mark (where it comes from), its summary, and for the workspace's own its
+ * size, what uses it and Open. Zoomed out (`brief`) it says its name alone, large
  */
-function card(own, t) {
-    return {
-        component: 'panel',
-        padding: 'none',
-        passThrough: true,
-        layout: { type: 'row' },
+function card(t) {
+    const inner = {
+        component: 'card',
+        padding: 'md',
+        elevation: 'raised',
+        // a card is placed in its row, the board's row less its gap, as the screens board's tiles are
+        placement: { x: '0px', y: '0px', width: '100%', height: CARD_HEIGHT },
+        layout: { type: 'column', gap: 'sm' },
         children: {
-            card: {
-                component: 'card',
-                padding: 'md',
-                elevation: 'raised',
-                placement: { ...CARD, height: own ? '148px' : '112px' },
-                layout: { type: 'column', gap: 'sm' },
-                children: {
-                    head: {
-                        component: 'panel',
-                        padding: 'none',
-                        layout: { type: 'row', gap: 'sm', align: 'center' },
-                        children: {
-                            ...(!own && { icon: { component: 'icon', decorative: true, '<-name': '$row.icon' } }),
-                            label: { component: 'text', textRole: 'label', placement: { grow: 1 }, '<-_text': '$row.label' },
-                            ...(own && { open: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', icon: 'arrow-right', _title: t['components.open'], on: { press: [{ command: 'set', target: `${C}.chosen`, value: '$row.name' }] } } })
-                        }
-                    },
-                    note: caption('$row.note'),
-                    ...(own && { size: caption('$row.size'), used: caption('$row.used') })
-                }
-            }
-        }
-    };
-}
-
-/** A layer's panel: its title (with its count), what it adds over the cards, and its cards */
-function layerPanel(layer, index, t, above = {}) {
-    return {
-        component: 'panel',
-        padding: 'none',
-        passThrough: true,
-        layout: { type: 'column', gap: 'md' },
-        hidden: index !== 0,
-        '@id': `ll_${layer.name}`,
-        children: {
-            heading: { component: 'text', textRole: 'title', '<-_text': `${C}.layers.titles.${layer.name}` },
-            ...above,
-            cards: {
+            name: { component: 'text', textRole: 'display', truncate: 2, '<-_text': '$row.short', '<-hidden': '$row.full' },
+            head: {
                 component: 'panel',
                 padding: 'none',
-                passThrough: true,
-                layout: { type: 'row', gap: 'none' },
+                layout: { type: 'row', gap: 'sm', align: 'center' },
+                '<-hidden': '$row.brief',
                 children: {
-                    inner: {
-                        component: 'panel',
-                        padding: 'none',
-                        passThrough: true,
-                        placement: { basis: `${ROW_WIDTH}px`, shrink: 0 },
-                        children: { grid: { component: 'repeat', direction: 'wrap', gap: 'lg', '<-items': `${C}.layers.${layer.name}`, row: card(layer.name === 'mine', t) } }
-                    }
+                    label: { component: 'text', textRole: 'label', truncate: 1, placement: { grow: 1 }, '<-_text': '$row.label' },
+                    mark: { component: 'badge', size: 'sm', '<-_text': '$row.markLabel' },
+                    open: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', iconPosition: 'only', icon: 'arrow-right', _title: t['components.open'], '<-hidden': '$row.noOwn', on: { press: [{ command: 'set', target: `${C}.chosen`, value: '$row.name' }] } }
                 }
+            },
+            details: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'column', gap: 'none' },
+                '<-hidden': '$row.brief',
+                children: { note: caption('$row.note'), size: caption('$row.size'), used: caption('$row.used') }
             }
         }
     };
+    return { component: 'panel', padding: 'none', passThrough: true, layout: { type: 'adhoc' }, children: { card: inner } };
 }
 
 /** A card of the drill: its heading and what it holds */
@@ -211,15 +236,18 @@ function section(title, children, placement) {
 const actions = (children) => ({ component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', justify: 'end' }, children });
 
 /**
- * The Components view as a page of Magnetic's (docs/design/components-view.md), a board like the Theme view: a canvas
- * that pans and zooms, holding one layer's cards at a time, and the rail over it, which chooses the layer. The layers are
- * the owner's components, which New component adds to and Open opens, and the library's nine categories, read only. A
- * component opened shows its tree to edit as JSON, its details (summary, category, purposes), its exposed paths, what
- * uses it, and Delete while nothing does.
+ * The Components view as a page of Magnetic's (docs/design/components-view.md), a board like the screens board: a canvas
+ * that pans and zooms, holding one category's components as cards in three lanes, and the rail over it, which chooses
+ * the category and holds two tools, Filter (a text and where the components come from) and New component (a name and
+ * who may use it, made in the category shown). Every component the app may use is there: built in, the library org's,
+ * the universal org's and the workspace's, each card marked with which; zoomed out, the cards say their names alone. A
+ * component of the workspace's opened shows its tree to edit as JSON, its details (summary, category, purposes, who may
+ * use it), its exposed paths, what uses it, and Delete while nothing does.
  *
  * The page reads and writes through its own logic (`COMPONENTS_LOGIC`); the edge writes only `app` and `stale`. Its data
- * holds `layer`, `chosen`, `view` (linked to the canvas), `stale`, the reads' holders `read` and `library`, `layers`,
- * `drill`, `form` (what the forms hold), `go` (the write asked for), `write` and `failed` (the refusal shown).
+ * holds `layer` (a category or `drill`), `home` (the category shown), `chosen`, `view` (linked to the canvas), `names`,
+ * `tool` and `press` (the rail's tools), `filter`, `stale`, the reads' holders `read` and `library`, `board`, `drill`,
+ * `form` (what the forms hold), `go` (the write asked for), `write` and `failed` (the refusal shown).
  */
 export const COMPONENTS = pageSpec({
     records: [{ path: C, model: COMPONENTS_APP }],
@@ -227,12 +255,21 @@ export const COMPONENTS = pageSpec({
     title: 'Components',
     themed: true,
     required: hearingIds(COMPONENTS_HEARING),
+    // the editor's zoom runs the commands of the canvas (statenet's ComponentsPage.ts)
+    keys: ['canvas'],
     logic: COMPONENTS_LOGIC,
     sample: {
         [C]: {
-            layers: {
-                mine: { c_price_card: { id: 'c_price_card', name: 'price-card', label: 'price-card', note: 'A price with a buy button', size: '3 parts · 1 exposed', used: 'Used by shop' } },
-                titles: { mine: 'Yours · 1' }
+            board: {
+                cards: {
+                    c_price_card: { id: 'c_price_card', name: 'price-card', label: 'price-card', short: 'price-card', note: 'A price with a buy button', mark: 'app', markLabel: 'This app', size: '3 parts · 1 exposed', used: 'Used by shop', noOwn: false, brief: false, full: true, column: 'l0', row: 0 },
+                    c_panel: { id: 'c_panel', name: 'panel', label: 'panel', short: 'panel', note: 'A box', mark: 'builtin', markLabel: 'Built in', size: '', used: '', noOwn: true, brief: false, full: true, column: 'l1', row: 0 }
+                },
+                titles: { layout: 'Layout · 2' },
+                title: 'Layout · 2',
+                lanes: { l0: { _title: '' }, l1: { _title: '' } },
+                empty: false,
+                some: true
             }
         }
     },
@@ -241,14 +278,20 @@ export const COMPONENTS = pageSpec({
             field('app', 'string', ''),
             field('stale', 'number', 0),
             field('chosen', 'string', ''),
-            field('layer', 'string', 'mine'),
+            field('layer', 'string', 'layout'),
+            field('home', 'string', 'layout'),
             field('view', 'object', HOME_VIEW),
+            field('names', 'boolean', false),
+            field('tool', 'string', ''),
+            field('press', 'string', ''),
+            field('filter', 'object', { text: '', mark: 'all' }),
+            field('settings', 'object', SETTINGS),
             field('read', 'object', {}),
             field('library', 'object', {}),
-            // every layer's key is there from the start: the grids and the buttons link them
-            field('layers', 'object', { ...Object.fromEntries(LAYERS.map((layer) => [layer.name, {}])), titles: Object.fromEntries(LAYERS.map((layer) => [layer.name, ''])) }),
+            // every layer's title is there from the start: the rail's buttons link them
+            field('board', 'object', { cards: {}, lanes: { l0: { _title: '' }, l1: { _title: '' }, l2: { _title: '' } }, titles: Object.fromEntries(LAYERS.map((layer) => [layer.name, ''])), title: '', empty: true, some: false }),
             field('drill', 'object', { title: '', note: '', exposes: {}, used: '' }),
-            field('form', 'object', { name: '', tree: '', summary: '', category: '', purposes: '' }),
+            field('form', 'object', { name: '', scope: 'app', tree: '', summary: '', category: '', purposes: '' }),
             field('go', 'string', ''),
             field('failed', 'string', ''),
             field('write', 'object', { error: { reason: '' } })
@@ -257,25 +300,37 @@ export const COMPONENTS = pageSpec({
     definition: () => {
         const t = textsOf('en');
         const categories = Object.fromEntries(CATEGORIES.map((category) => [category, { _label: t[`components.layer.${category}`] }]));
-        const make = {
-            make: {
-                component: 'panel',
-                padding: 'none',
-                passThrough: true,
-                layout: { type: 'row', gap: 'none' },
-                children: {
-                    form: {
-                        component: 'panel',
-                        padding: 'none',
-                        layout: { type: 'row', gap: 'sm', align: 'end' },
-                        placement: { basis: '480px', shrink: 0 },
-                        children: {
-                            name: { component: 'textField', _label: t['components.new'], _placeholder: t['components.namePlaceholder'], placement: { grow: 1 }, '<-value': `${C}.form.name` },
-                            go: { component: 'button', variant: 'solid', icon: 'plus', _title: t['components.make'], on: { press: [go('create')] } }
-                        }
-                    }
-                }
-            }
+        const scopes = { app: { _label: t['components.scope.app'] }, owner: { _label: t['components.scope.owner'] } };
+        const marks = { all: { _label: t['components.filter.all'] }, builtin: { _label: t['components.mark.builtin'] }, library: { _label: t['components.mark.library'] }, universal: { _label: t['components.mark.universal'] }, yours: { _label: t['components.filter.yours'] }, app: { _label: t['components.mark.app'] } };
+        const toolCard = (name, children) => ({ component: 'card', padding: 'md', elevation: 'raised', hidden: true, placement: TOOL_PLACEMENT, layout: { type: 'column', gap: 'md' }, '@id': `tc_${name}`, children });
+        /** The rail's tool buttons: each opens its card */
+        const toolButtons = (list) => Object.fromEntries(list.map((tool) => [`t_${tool.name}`, {
+            component: 'button',
+            iconPosition: 'only',
+            tone: 'neutral',
+            icon: tool.icon,
+            variant: 'ghost',
+            _title: t[tool.title],
+            on: { press: [{ command: 'set', target: `${C}.press`, value: tool.name }] },
+            '@id': `tb_${tool.name}`
+        }]));
+        const tools = {
+            settingsCard: toolCard('settings', {
+                heading: { component: 'text', textRole: 'label', _text: t['components.settings'] },
+                lanes: { component: 'sliderField', _label: t['components.columns'], min: 1, max: 8, step: 1, showValue: true, '<-value': `${C}.settings.lanes` },
+                names: { component: 'sliderField', _label: t['components.namesBelow'], min: 0.1, max: 0.8, step: 0.05, format: 'percent', showValue: true, '<-value': `${C}.settings.namesBelow` }
+            }),
+            filterCard: toolCard('filter', {
+                heading: { component: 'text', textRole: 'label', _text: t['components.filter'] },
+                text: { component: 'textField', _label: t['components.filterText'], '<-value': `${C}.filter.text` },
+                mark: { component: 'selectField', _label: t['components.filterMark'], options: marks, '<-value': `${C}.filter.mark` }
+            }),
+            addCard: toolCard('add', {
+                heading: { component: 'text', textRole: 'label', '<-_text': `${C}.board.title` },
+                name: { component: 'textField', _label: t['components.new'], _placeholder: t['components.namePlaceholder'], '<-value': `${C}.form.name` },
+                scope: { component: 'segmented', _label: t['components.scope'], options: scopes, '<-value': `${C}.form.scope` },
+                make: actions({ go: { component: 'button', variant: 'solid', icon: 'plus', _title: t['components.make'], on: { press: [go('create')] } } })
+            })
         };
         return {
             data: { components: { model: COMPONENTS_APP, scope: 'person' } },
@@ -293,13 +348,39 @@ export const COMPONENTS = pageSpec({
                         '<-x': `${C}.view.x`,
                         '<-y': `${C}.view.y`,
                         '<-zoom': `${C}.view.zoom`,
+                        // Fit and the zoom work in what the editor's corners, the rail, the zoom and the chat bar leave free
+                        inset: { top: 96, right: 24, bottom: 96, left: 136 },
                         content: {
                             component: 'panel',
                             padding: 'none',
                             passThrough: true,
                             layout: { type: 'column', gap: 'lg' },
                             children: {
-                                ...Object.fromEntries(LAYERS.map((layer, index) => [`l_${layer.name}`, layerPanel(layer, index, t, layer.name === 'mine' ? make : {})])),
+                                // The chosen category's cards, each an item of the board
+                                l_board: {
+                                    component: 'panel',
+                                    padding: 'none',
+                                    passThrough: true,
+                                    layout: { type: 'column', gap: 'md' },
+                                    '@id': 'll_board',
+                                    children: {
+                                        heading: { component: 'text', textRole: 'title', '<-_text': `${C}.board.title` },
+                                        empty: { component: 'text', muted: true, _text: t['components.empty'], '<-hidden': `${C}.board.some` },
+                                        board: {
+                                            component: 'board',
+                                            key: 'id',
+                                            columnField: 'column',
+                                            orderField: 'row',
+                                            labelField: 'label',
+                                            bare: true,
+                                            movable: false,
+                                            '<-columns': `${C}.board.lanes`,
+                                            '<-records': `${C}.board.cards`,
+                                            card: card(t),
+                                            '@id': 'board'
+                                        }
+                                    }
+                                },
                                 // One component of the owner's opened
                                 l_drill: {
                                     component: 'panel',
@@ -315,7 +396,7 @@ export const COMPONENTS = pageSpec({
                                             passThrough: true,
                                             layout: { type: 'row', gap: 'md', align: 'center' },
                                             children: {
-                                                back: { component: 'button', variant: 'ghost', tone: 'neutral', icon: 'arrow-left', _title: t['components.back'], on: { press: [{ command: 'set', target: `${C}.layer`, value: 'mine' }] } },
+                                                back: { component: 'button', variant: 'ghost', tone: 'neutral', icon: 'arrow-left', _title: t['components.back'], on: { press: [{ command: 'set', target: `${C}.chosen`, value: '' }] } },
                                                 title: { component: 'text', textRole: 'title', '<-_text': `${C}.drill.title` },
                                                 note: { component: 'text', muted: true, '<-_text': `${C}.drill.note` }
                                             }
@@ -340,6 +421,7 @@ export const COMPONENTS = pageSpec({
                                                         details: section(t['components.details'], {
                                                             summary: { component: 'textField', _label: t['components.summary'], '<-value': `${C}.form.summary` },
                                                             category: { component: 'selectField', _label: t['components.category'], options: categories, '<-value': `${C}.form.category` },
+                                                            scope: { component: 'selectField', _label: t['components.scope'], options: { ...scopes, other: { _label: t['components.scope.other'] } }, '<-value': `${C}.form.scope` },
                                                             purposes: { component: 'codeEditor', language: 'text', rows: 5, lineNumbers: false, _label: t['components.purposes'], '<-value': `${C}.form.purposes` },
                                                             save: actions({ save: { component: 'button', variant: 'soft', icon: 'device-floppy', _title: t['components.saveDetails'], on: { press: [go('details')] } } })
                                                         }),
@@ -373,17 +455,24 @@ export const COMPONENTS = pageSpec({
                         elevation: 'raised',
                         placement: LAYERS_PLACEMENT,
                         layout: { type: 'column', gap: 'sm', align: 'center' },
-                        children: Object.fromEntries(LAYERS.map((layer, index) => [`b_${layer.name}`, {
-                            component: 'button',
-                            iconPosition: 'only',
-                            tone: 'neutral',
-                            icon: layer.icon,
-                            variant: index === 0 ? 'soft' : 'ghost',
-                            '<-_title': `${C}.layers.titles.${layer.name}`,
-                            on: { press: [{ command: 'set', target: `${C}.layer`, value: layer.name }] },
-                            '@id': `lb_${layer.name}`
-                        }]))
+                        children: {
+                            ...toolButtons(TOOLS.slice(0, 1)),
+                            top: { component: 'divider', orientation: 'horizontal' },
+                            ...Object.fromEntries(LAYERS.map((layer, index) => [`b_${layer.name}`, {
+                                component: 'button',
+                                iconPosition: 'only',
+                                tone: 'neutral',
+                                icon: layer.icon,
+                                variant: index === 0 ? 'soft' : 'ghost',
+                                '<-_title': `${C}.board.titles.${layer.name}`,
+                                on: { press: [{ command: 'set', target: `${C}.layer`, value: layer.name }] },
+                                '@id': `lb_${layer.name}`
+                            }])),
+                            line: { component: 'divider', orientation: 'horizontal' },
+                            ...toolButtons(TOOLS.slice(1))
+                        }
                     },
+                    ...tools,
                     words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `cpW_${word}` }])) }
                 }
             }

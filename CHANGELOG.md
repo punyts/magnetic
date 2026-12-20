@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **The Components view as a board.** Its cards are the board's items, all one size, marked by kind, in the chosen
+  category; below a zoom they show the name alone, large. The rail has ⋯ (board settings: columns and the zoom where
+  names take over), the nine categories and Other, Filter (a text and a mark) and New component (this app's or the
+  owner's). A component opened can change its scope. The editor's zoom drives the board, and Fit clears the rail.
+  Texts in en, de, fr and es. Test: `npm test`.
 - **The Components view.** The page `magnetic-components`: a board with a rail of the owner's components and the
   library's nine categories; New component; a component opened shows its tree to edit as JSON, its details (summary,
   category, purposes), exposed paths, users and Delete while unused, with a refusal said over the board. The editor's

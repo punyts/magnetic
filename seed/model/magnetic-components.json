@@ -19,7 +19,11 @@
     },
     "layer": {
       "type": "string",
-      "default": "mine"
+      "default": "layout"
+    },
+    "home": {
+      "type": "string",
+      "default": "layout"
     },
     "view": {
       "type": "object",
@@ -27,6 +31,32 @@
         "x": 112,
         "y": 96,
         "zoom": 1
+      }
+    },
+    "names": {
+      "type": "boolean",
+      "default": false
+    },
+    "tool": {
+      "type": "string",
+      "default": ""
+    },
+    "press": {
+      "type": "string",
+      "default": ""
+    },
+    "filter": {
+      "type": "object",
+      "default": {
+        "text": "",
+        "mark": "all"
+      }
+    },
+    "settings": {
+      "type": "object",
+      "default": {
+        "lanes": 3,
+        "namesBelow": 0.4
       }
     },
     "read": {
@@ -37,21 +67,22 @@
       "type": "object",
       "default": {}
     },
-    "layers": {
+    "board": {
       "type": "object",
       "default": {
-        "mine": {},
-        "layout": {},
-        "navigation": {},
-        "forms": {},
-        "data": {},
-        "feedback": {},
-        "overlays": {},
-        "content": {},
-        "conversation": {},
-        "graphics": {},
+        "cards": {},
+        "lanes": {
+          "l0": {
+            "_title": ""
+          },
+          "l1": {
+            "_title": ""
+          },
+          "l2": {
+            "_title": ""
+          }
+        },
         "titles": {
-          "mine": "",
           "layout": "",
           "navigation": "",
           "forms": "",
@@ -60,8 +91,12 @@
           "overlays": "",
           "content": "",
           "conversation": "",
-          "graphics": ""
-        }
+          "graphics": "",
+          "none": ""
+        },
+        "title": "",
+        "empty": true,
+        "some": false
       }
     },
     "drill": {
@@ -77,6 +112,7 @@
       "type": "object",
       "default": {
         "name": "",
+        "scope": "app",
         "tree": "",
         "summary": "",
         "category": "",
