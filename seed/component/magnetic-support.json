@@ -134,12 +134,16 @@
               "instance": {
                 "component": "panel",
                 "bordered": true,
-                "_title": "Their place in the app",
                 "layout": {
                   "type": "column",
                   "gap": "md"
                 },
                 "children": {
+                  "heading": {
+                    "component": "text",
+                    "textRole": "heading",
+                    "_text": "Their place in the app"
+                  },
                   "json": {
                     "component": "textareaField",
                     "readonly": true,
@@ -151,12 +155,16 @@
               "data": {
                 "component": "panel",
                 "bordered": true,
-                "_title": "Their own records",
                 "layout": {
                   "type": "column",
                   "gap": "md"
                 },
                 "children": {
+                  "heading": {
+                    "component": "text",
+                    "textRole": "heading",
+                    "_text": "Their own records"
+                  },
                   "none": {
                     "component": "text",
                     "textRole": "caption",
@@ -192,11 +200,17 @@
                   }
                 },
                 "instance": {
-                  "_title": "Wo die Person in der App ist"
+                  "children": {
+                    "heading": {
+                      "_text": "Wo die Person in der App ist"
+                    }
+                  }
                 },
                 "data": {
-                  "_title": "Eigene Einträge",
                   "children": {
+                    "heading": {
+                      "_text": "Eigene Einträge"
+                    },
                     "none": {
                       "_text": "Keine eigenen Einträge."
                     }
@@ -222,11 +236,17 @@
                   }
                 },
                 "instance": {
-                  "_title": "Où en est la personne dans l’application"
+                  "children": {
+                    "heading": {
+                      "_text": "Où en est la personne dans l’application"
+                    }
+                  }
                 },
                 "data": {
-                  "_title": "Ses propres enregistrements",
                   "children": {
+                    "heading": {
+                      "_text": "Ses propres enregistrements"
+                    },
                     "none": {
                       "_text": "Aucun enregistrement personnel."
                     }
@@ -252,11 +272,17 @@
                   }
                 },
                 "instance": {
-                  "_title": "Dónde está en la aplicación"
+                  "children": {
+                    "heading": {
+                      "_text": "Dónde está en la aplicación"
+                    }
+                  }
                 },
                 "data": {
-                  "_title": "Sus propios registros",
                   "children": {
+                    "heading": {
+                      "_text": "Sus propios registros"
+                    },
                     "none": {
                       "_text": "Ningún registro propio."
                     }

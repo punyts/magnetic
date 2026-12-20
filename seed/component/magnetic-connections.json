@@ -466,12 +466,16 @@
                         "component": "panel",
                         "bordered": true,
                         "hidden": true,
-                        "_title": "For a key",
                         "layout": {
                           "type": "column",
                           "gap": "sm"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "For a key"
+                          },
                           "in": {
                             "component": "selectField",
                             "_label": "Sent in",
@@ -505,12 +509,16 @@
                         "component": "panel",
                         "bordered": true,
                         "hidden": true,
-                        "_title": "For OAuth 2",
                         "layout": {
                           "type": "column",
                           "gap": "sm"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "For OAuth 2"
+                          },
                           "clientId": {
                             "component": "textField",
                             "_label": "Client id",
@@ -572,12 +580,16 @@
               "make": {
                 "component": "panel",
                 "bordered": true,
-                "_title": "Make a connection",
                 "layout": {
                   "type": "column",
                   "gap": "sm"
                 },
                 "children": {
+                  "heading": {
+                    "component": "text",
+                    "textRole": "heading",
+                    "_text": "Make a connection"
+                  },
                   "name": {
                     "component": "textField",
                     "required": true,
@@ -619,12 +631,16 @@
                     "component": "panel",
                     "bordered": true,
                     "hidden": true,
-                    "_title": "For a key",
                     "layout": {
                       "type": "column",
                       "gap": "sm"
                     },
                     "children": {
+                      "heading": {
+                        "component": "text",
+                        "textRole": "heading",
+                        "_text": "For a key"
+                      },
                       "in": {
                         "component": "selectField",
                         "_label": "Sent in",
@@ -658,12 +674,16 @@
                     "component": "panel",
                     "bordered": true,
                     "hidden": true,
-                    "_title": "For OAuth 2",
                     "layout": {
                       "type": "column",
                       "gap": "sm"
                     },
                     "children": {
+                      "heading": {
+                        "component": "text",
+                        "textRole": "heading",
+                        "_text": "For OAuth 2"
+                      },
                       "clientId": {
                         "component": "textField",
                         "_label": "Client id",
@@ -887,8 +907,10 @@
                           }
                         },
                         "key": {
-                          "_title": "Für einen Schlüssel",
                           "children": {
+                            "heading": {
+                              "_text": "Für einen Schlüssel"
+                            },
                             "in": {
                               "_label": "Gesendet in",
                               "options": {
@@ -911,8 +933,10 @@
                           }
                         },
                         "oauth": {
-                          "_title": "Für OAuth 2",
                           "children": {
+                            "heading": {
+                              "_text": "Für OAuth 2"
+                            },
                             "clientId": {
                               "_label": "Client-ID"
                             },
@@ -943,8 +967,10 @@
                   }
                 },
                 "make": {
-                  "_title": "Eine Verbindung anlegen",
                   "children": {
+                    "heading": {
+                      "_text": "Eine Verbindung anlegen"
+                    },
                     "name": {
                       "_label": "Name",
                       "_placeholder": "weather"
@@ -971,8 +997,10 @@
                       }
                     },
                     "key": {
-                      "_title": "Für einen Schlüssel",
                       "children": {
+                        "heading": {
+                          "_text": "Für einen Schlüssel"
+                        },
                         "in": {
                           "_label": "Gesendet in",
                           "options": {
@@ -995,8 +1023,10 @@
                       }
                     },
                     "oauth": {
-                      "_title": "Für OAuth 2",
                       "children": {
+                        "heading": {
+                          "_text": "Für OAuth 2"
+                        },
                         "clientId": {
                           "_label": "Client-ID"
                         },
@@ -1193,8 +1223,10 @@
                           }
                         },
                         "key": {
-                          "_title": "Pour une clé",
                           "children": {
+                            "heading": {
+                              "_text": "Pour une clé"
+                            },
                             "in": {
                               "_label": "Envoyée dans",
                               "options": {
@@ -1217,8 +1249,10 @@
                           }
                         },
                         "oauth": {
-                          "_title": "Pour OAuth 2",
                           "children": {
+                            "heading": {
+                              "_text": "Pour OAuth 2"
+                            },
                             "clientId": {
                               "_label": "Identifiant client"
                             },
@@ -1249,8 +1283,10 @@
                   }
                 },
                 "make": {
-                  "_title": "Créer une connexion",
                   "children": {
+                    "heading": {
+                      "_text": "Créer une connexion"
+                    },
                     "name": {
                       "_label": "Nom",
                       "_placeholder": "weather"
@@ -1277,8 +1313,10 @@
                       }
                     },
                     "key": {
-                      "_title": "Pour une clé",
                       "children": {
+                        "heading": {
+                          "_text": "Pour une clé"
+                        },
                         "in": {
                           "_label": "Envoyée dans",
                           "options": {
@@ -1301,8 +1339,10 @@
                       }
                     },
                     "oauth": {
-                      "_title": "Pour OAuth 2",
                       "children": {
+                        "heading": {
+                          "_text": "Pour OAuth 2"
+                        },
                         "clientId": {
                           "_label": "Identifiant client"
                         },
@@ -1499,8 +1539,10 @@
                           }
                         },
                         "key": {
-                          "_title": "Para una clave",
                           "children": {
+                            "heading": {
+                              "_text": "Para una clave"
+                            },
                             "in": {
                               "_label": "Enviada en",
                               "options": {
@@ -1523,8 +1565,10 @@
                           }
                         },
                         "oauth": {
-                          "_title": "Para OAuth 2",
                           "children": {
+                            "heading": {
+                              "_text": "Para OAuth 2"
+                            },
                             "clientId": {
                               "_label": "ID de cliente"
                             },
@@ -1555,8 +1599,10 @@
                   }
                 },
                 "make": {
-                  "_title": "Crear una conexión",
                   "children": {
+                    "heading": {
+                      "_text": "Crear una conexión"
+                    },
                     "name": {
                       "_label": "Nombre",
                       "_placeholder": "weather"
@@ -1583,8 +1629,10 @@
                       }
                     },
                     "key": {
-                      "_title": "Para una clave",
                       "children": {
+                        "heading": {
+                          "_text": "Para una clave"
+                        },
                         "in": {
                           "_label": "Enviada en",
                           "options": {
@@ -1607,8 +1655,10 @@
                       }
                     },
                     "oauth": {
-                      "_title": "Para OAuth 2",
                       "children": {
+                        "heading": {
+                          "_text": "Para OAuth 2"
+                        },
                         "clientId": {
                           "_label": "ID de cliente"
                         },

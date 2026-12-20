@@ -64,10 +64,8 @@ function screen() {
             component: 'panel',
             bordered: true,
             hidden: true,
-            _title: t('add'),
-            _description: t('addHint'),
             layout: { type: 'column', gap: 'sm' },
-            children: {
+            children: { heading: { component: 'text', textRole: 'heading', _text: t('add') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('addHint') },
                 amounts: {
                     component: 'list',
                     '<-items': '$.data.topUps',
@@ -82,10 +80,8 @@ function screen() {
             component: 'panel',
             bordered: true,
             hidden: true,
-            _title: t('packs'),
-            _description: t('packsHint'),
             layout: { type: 'column', gap: 'sm' },
-            children: {
+            children: { heading: { component: 'text', textRole: 'heading', _text: t('packs') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('packsHint') },
                 offered: {
                     component: 'table',
                     stackBelow: 'sm',

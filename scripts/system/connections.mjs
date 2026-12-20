@@ -84,9 +84,8 @@ function authFields(prefix) {
             component: 'panel',
             bordered: true,
             hidden: true,
-            _title: t('forKey'),
             layout: { type: 'column', gap: 'sm' },
-            children: {
+            children: { heading: { component: 'text', textRole: 'heading', _text: t('forKey') },
                 in: { component: 'selectField', _label: t('sentIn'), '<-value': at('KeyIn'), options: { header: { _label: t('in.header') }, query: { _label: t('in.query') } } },
                 name: input('KeyName', t('keyName'), { maxLength: 64, _placeholder: 'Authorization' }),
                 prefix: input('KeyPrefix', t('keyPrefix'), { maxLength: 40, _placeholder: 'Bearer ' })
@@ -96,9 +95,8 @@ function authFields(prefix) {
             component: 'panel',
             bordered: true,
             hidden: true,
-            _title: t('forOauth'),
             layout: { type: 'column', gap: 'sm' },
-            children: {
+            children: { heading: { component: 'text', textRole: 'heading', _text: t('forOauth') },
                 clientId: input('ClientId', t('clientId'), { maxLength: 300 }),
                 tokenUrl: input('TokenUrl', t('tokenUrl'), { inputType: 'url', maxLength: 500 }),
                 authorizeUrl: input('AuthorizeUrl', t('authorizeUrl'), { inputType: 'url', maxLength: 500 }),
@@ -241,9 +239,8 @@ function screen() {
         make: {
             component: 'panel',
             bordered: true,
-            _title: t('makeTitle'),
             layout: { type: 'column', gap: 'sm' },
-            children: {
+            children: { heading: { component: 'text', textRole: 'heading', _text: t('makeTitle') },
                 name: { component: 'textField', required: true, maxLength: 40, pattern: '^[a-z][a-z0-9-]*$', _label: t('name'), _placeholder: 'weather', '<-value': `${C}.newName` },
                 baseUrl: { component: 'textField', inputType: 'url', required: true, maxLength: 500, _label: t('baseUrl'), _placeholder: 'https://api.example.com/v1', '<-value': `${C}.newBaseUrl` },
                 ...authFields('new'),

@@ -254,13 +254,22 @@
                 "component": "panel",
                 "bordered": true,
                 "hidden": true,
-                "_title": "Add agent use",
-                "_description": "You pay on Stripe's page: Magnetic never sees your card. Each dollar adds a dollar of agent use, spent at the prices of the models.",
                 "layout": {
                   "type": "column",
                   "gap": "sm"
                 },
                 "children": {
+                  "heading": {
+                    "component": "text",
+                    "textRole": "heading",
+                    "_text": "Add agent use"
+                  },
+                  "description": {
+                    "component": "text",
+                    "textRole": "caption",
+                    "muted": true,
+                    "_text": "You pay on Stripe's page: Magnetic never sees your card. Each dollar adds a dollar of agent use, spent at the prices of the models."
+                  },
                   "amounts": {
                     "component": "list",
                     "<-items": "$.data.topUps",
@@ -291,13 +300,22 @@
                 "component": "panel",
                 "bordered": true,
                 "hidden": true,
-                "_title": "Packs",
-                "_description": "Packs from the library that are sold or leased. A pack bought is yours for good; a leased pack is yours while the lease runs. Once it is yours, ask the agent to take it into your workspace.",
                 "layout": {
                   "type": "column",
                   "gap": "sm"
                 },
                 "children": {
+                  "heading": {
+                    "component": "text",
+                    "textRole": "heading",
+                    "_text": "Packs"
+                  },
+                  "description": {
+                    "component": "text",
+                    "textRole": "caption",
+                    "muted": true,
+                    "_text": "Packs from the library that are sold or leased. A pack bought is yours for good; a leased pack is yours while the lease runs. Once it is yours, ask the agent to take it into your workspace."
+                  },
                   "offered": {
                     "component": "table",
                     "stackBelow": "sm",
@@ -433,16 +451,26 @@
                   }
                 },
                 "add": {
-                  "_title": "Agentennutzung hinzufügen",
-                  "_description": "Du bezahlst auf der Seite von Stripe: Magnetic sieht deine Karte nie. Jeder Dollar fügt einen Dollar Agentennutzung hinzu, verbraucht zu den Preisen der Modelle."
+                  "children": {
+                    "heading": {
+                      "_text": "Agentennutzung hinzufügen"
+                    },
+                    "description": {
+                      "_text": "Du bezahlst auf der Seite von Stripe: Magnetic sieht deine Karte nie. Jeder Dollar fügt einen Dollar Agentennutzung hinzu, verbraucht zu den Preisen der Modelle."
+                    }
+                  }
                 },
                 "unavailable": {
                   "_text": "Auf diesem Server kann keine Agentennutzung hinzugefügt werden."
                 },
                 "packs": {
-                  "_title": "Pakete",
-                  "_description": "Pakete aus der Bibliothek, die verkauft oder vermietet werden. Ein gekauftes Paket gehört dir für immer, ein gemietetes, solange die Miete läuft. Sobald es dir gehört, bitte den Agenten, es in deinen Arbeitsbereich zu übernehmen.",
                   "children": {
+                    "heading": {
+                      "_text": "Pakete"
+                    },
+                    "description": {
+                      "_text": "Pakete aus der Bibliothek, die verkauft oder vermietet werden. Ein gekauftes Paket gehört dir für immer, ein gemietetes, solange die Miete läuft. Sobald es dir gehört, bitte den Agenten, es in deinen Arbeitsbereich zu übernehmen."
+                    },
                     "offered": {
                       "columns": {
                         "title": {
@@ -542,16 +570,26 @@
                   }
                 },
                 "add": {
-                  "_title": "Ajouter de l’utilisation de l’agent",
-                  "_description": "Vous payez sur la page de Stripe : Magnetic ne voit jamais votre carte. Chaque dollar ajoute un dollar d’utilisation de l’agent, dépensé aux prix des modèles."
+                  "children": {
+                    "heading": {
+                      "_text": "Ajouter de l’utilisation de l’agent"
+                    },
+                    "description": {
+                      "_text": "Vous payez sur la page de Stripe : Magnetic ne voit jamais votre carte. Chaque dollar ajoute un dollar d’utilisation de l’agent, dépensé aux prix des modèles."
+                    }
+                  }
                 },
                 "unavailable": {
                   "_text": "Ce serveur ne permet pas d’ajouter de l’utilisation de l’agent."
                 },
                 "packs": {
-                  "_title": "Packs",
-                  "_description": "Les packs de la bibliothèque vendus ou loués. Un pack acheté est à vous pour de bon ; un pack loué l’est tant que la location court. Une fois qu’il est à vous, demandez à l’agent de le prendre dans votre espace de travail.",
                   "children": {
+                    "heading": {
+                      "_text": "Packs"
+                    },
+                    "description": {
+                      "_text": "Les packs de la bibliothèque vendus ou loués. Un pack acheté est à vous pour de bon ; un pack loué l’est tant que la location court. Une fois qu’il est à vous, demandez à l’agent de le prendre dans votre espace de travail."
+                    },
                     "offered": {
                       "columns": {
                         "title": {
@@ -651,16 +689,26 @@
                   }
                 },
                 "add": {
-                  "_title": "Añadir uso del agente",
-                  "_description": "Pagas en la página de Stripe: Magnetic nunca ve tu tarjeta. Cada dólar añade un dólar de uso del agente, gastado a los precios de los modelos."
+                  "children": {
+                    "heading": {
+                      "_text": "Añadir uso del agente"
+                    },
+                    "description": {
+                      "_text": "Pagas en la página de Stripe: Magnetic nunca ve tu tarjeta. Cada dólar añade un dólar de uso del agente, gastado a los precios de los modelos."
+                    }
+                  }
                 },
                 "unavailable": {
                   "_text": "En este servidor no se puede añadir uso del agente."
                 },
                 "packs": {
-                  "_title": "Paquetes",
-                  "_description": "Paquetes de la biblioteca que se venden o se alquilan. Un paquete comprado es tuyo para siempre; uno alquilado, mientras dure el alquiler. Cuando sea tuyo, pide al agente que lo lleve a tu espacio de trabajo.",
                   "children": {
+                    "heading": {
+                      "_text": "Paquetes"
+                    },
+                    "description": {
+                      "_text": "Paquetes de la biblioteca que se venden o se alquilan. Un paquete comprado es tuyo para siempre; uno alquilado, mientras dure el alquiler. Cuando sea tuyo, pide al agente que lo lleve a tu espacio de trabajo."
+                    },
                     "offered": {
                       "columns": {
                         "title": {

@@ -203,12 +203,16 @@
               "make": {
                 "component": "panel",
                 "bordered": true,
-                "_title": "Make an org",
                 "layout": {
                   "type": "column",
                   "gap": "md"
                 },
                 "children": {
+                  "heading": {
+                    "component": "text",
+                    "textRole": "heading",
+                    "_text": "Make an org"
+                  },
                   "name": {
                     "component": "textField",
                     "_label": "Name",
@@ -270,8 +274,10 @@
                   }
                 },
                 "make": {
-                  "_title": "Eine Organisation erstellen",
                   "children": {
+                    "heading": {
+                      "_text": "Eine Organisation erstellen"
+                    },
                     "name": {
                       "_label": "Name"
                     },
@@ -320,8 +326,10 @@
                   }
                 },
                 "make": {
-                  "_title": "Créer une organisation",
                   "children": {
+                    "heading": {
+                      "_text": "Créer une organisation"
+                    },
                     "name": {
                       "_label": "Nom"
                     },
@@ -370,8 +378,10 @@
                   }
                 },
                 "make": {
-                  "_title": "Crear una organización",
                   "children": {
+                    "heading": {
+                      "_text": "Crear una organización"
+                    },
                     "name": {
                       "_label": "Nombre"
                     },

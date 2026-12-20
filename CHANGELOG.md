@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- **Magnetic's pages title their boxes with heading children.** The org, admin, billing, connections and home boxes hold
+  a heading text and a caption before their content, since a panel draws no header. Test: `npm test` (the seed is the
+  build of its sources).
+- **The Properties tab has no Undo and Redo buttons.** Breaking. Ctrl+Z and Ctrl+Shift+Z still take a write back and
+  make it again; the `historyView` compute and the `history.undo` and `history.redo` texts are gone. Test: `npm test`.
+- **The Data tab shows only the selected part's data.** Breaking. Under Show data, a list of the part's links to
+  `$.data`: each property with its path, the path's value, the logic that reads it and what writes it. The tree of the
+  whole state, the path detail with Ask the agent, and the Changes feed are gone, with the `inspector-path` and
+  `inspector-change` models (`inspector-link` and the `partData` list replace them). Test: `npm test`.
+- **A divider separates the Properties tab's crumbs from the name.** It hides with the crumbs while nothing is selected
+  (`crumbLine`). Test: `npm test`.
+- **The Properties tab drops its summary line and its Add to chat, Move and Delete buttons, and its name is smaller.**
+  Breaking. The name is a heading, not a title; the "Press S" hint shows only while nothing is selected (`hasSelection`,
+  which replaces `cannotRemove`); the Delete key still deletes. Test: `npm test`.
 - **The x-ray's crumbs are evenly spaced.** A crumb is a link with no padding, and the crumbs keep a small gap, so the
   same space sits on each side of a ›. Test: `npm test`.
 - **The x-ray's text is a step larger and it has more room at the top.** Its body, label and caption text take the next

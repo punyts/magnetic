@@ -167,12 +167,16 @@
                         "component": "panel",
                         "bordered": true,
                         "hidden": true,
-                        "_title": "Beta",
                         "layout": {
                           "type": "column",
                           "gap": "sm"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Beta"
+                          },
                           "line": {
                             "component": "text",
                             "<-_text": "$.data.admin.betaLine"
@@ -350,43 +354,62 @@
                       "give": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Give agent use",
-                        "_description": "Giving adds agent use to what they have, as a payment would.",
                         "layout": {
-                          "type": "row",
-                          "gap": "sm",
-                          "align": "end",
-                          "wrap": true
+                          "type": "column",
+                          "gap": "md"
                         },
                         "children": {
-                          "to": {
-                            "component": "selectField",
-                            "_label": "Person",
-                            "<-options": "$.data.people",
-                            "optionValue": "id",
-                            "optionLabel": "name",
-                            "<-value": "$.data.admin.giveTo",
-                            "placement": {
-                              "grow": 1
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Give agent use"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Giving adds agent use to what they have, as a payment would."
+                          },
+                          "body": {
+                            "component": "panel",
+                            "padding": "none",
+                            "layout": {
+                              "type": "row",
+                              "gap": "sm",
+                              "align": "end",
+                              "wrap": true
+                            },
+                            "children": {
+                              "to": {
+                                "component": "selectField",
+                                "_label": "Person",
+                                "<-options": "$.data.people",
+                                "optionValue": "id",
+                                "optionLabel": "name",
+                                "<-value": "$.data.admin.giveTo",
+                                "placement": {
+                                  "grow": 1
+                                }
+                              },
+                              "dollars": {
+                                "component": "textField",
+                                "_label": "Dollars",
+                                "_placeholder": "$",
+                                "<-value": "$.data.admin.dollars"
+                              },
+                              "note": {
+                                "component": "textField",
+                                "_label": "Why",
+                                "<-value": "$.data.admin.note",
+                                "placement": {
+                                  "grow": 1
+                                }
+                              },
+                              "go": {
+                                "component": "button",
+                                "_title": "Give"
+                              }
                             }
-                          },
-                          "dollars": {
-                            "component": "textField",
-                            "_label": "Dollars",
-                            "_placeholder": "$",
-                            "<-value": "$.data.admin.dollars"
-                          },
-                          "note": {
-                            "component": "textField",
-                            "_label": "Why",
-                            "<-value": "$.data.admin.note",
-                            "placement": {
-                              "grow": 1
-                            }
-                          },
-                          "go": {
-                            "component": "button",
-                            "_title": "Give"
                           }
                         }
                       },

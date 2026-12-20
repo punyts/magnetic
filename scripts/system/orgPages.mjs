@@ -29,10 +29,13 @@ const column = (children, extra = {}) => ({ component: 'panel', padding: 'none',
 const box = (title, description, children, extra = {}) => ({
     component: 'panel',
     bordered: true,
-    _title: title,
-    ...(description !== undefined && { _description: description }),
     layout: { type: 'column', gap: 'md' },
-    children,
+    // The heading and its description are the box's first children: a panel draws no header of its own
+    children: {
+        heading: { component: 'text', textRole: 'heading', _text: title },
+        ...(description !== undefined && { description: { component: 'text', textRole: 'caption', muted: true, _text: description } }),
+        ...children
+    },
     ...extra
 });
 const caption = (linked) => ({ component: 'text', textRole: 'caption', '<-_text': linked });

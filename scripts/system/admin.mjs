@@ -127,9 +127,8 @@ function screen() {
                                     component: 'panel',
                                     bordered: true,
                                     hidden: true,
-                                    _title: 'Beta',
                                     layout: { type: 'column', gap: 'sm' },
-                                    children: {
+                                    children: { heading: { component: 'text', textRole: 'heading', _text: 'Beta' },
                                         line: { component: 'text', '<-_text': `${A}.betaLine` },
                                         link: { component: 'textField', readonly: true, _label: 'Beta link', '<-value': `${A}.betaLink` }
                                     }
@@ -180,15 +179,13 @@ function screen() {
                                 give: {
                                     component: 'panel',
                                     bordered: true,
-                                    _title: 'Give agent use',
-                                    _description: 'Giving adds agent use to what they have, as a payment would.',
-                                    layout: { type: 'row', gap: 'sm', align: 'end', wrap: true },
-                                    children: {
+                                    layout: { type: 'column', gap: 'md' },
+                                    children: { heading: { component: 'text', textRole: 'heading', _text: 'Give agent use' }, description: { component: 'text', textRole: 'caption', muted: true, _text: 'Giving adds agent use to what they have, as a payment would.' }, body: { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'end', wrap: true }, children: {
                                         to: { component: 'selectField', _label: 'Person', '<-options': '$.data.people', optionValue: 'id', optionLabel: 'name', '<-value': `${A}.giveTo`, placement: { grow: 1 } },
                                         dollars: { component: 'textField', _label: 'Dollars', _placeholder: '$', '<-value': `${A}.dollars` },
                                         note: { component: 'textField', _label: 'Why', '<-value': `${A}.note`, placement: { grow: 1 } },
                                         go: { component: 'button', _title: 'Give' }
-                                    }
+                                    } } }
                                 },
                                 table: {
                                     component: 'table',

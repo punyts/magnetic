@@ -251,13 +251,22 @@
                       "members": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Members",
-                        "_description": "Owners do everything. Admins manage people, groups, invites and every app. Builders make apps. Members use the apps they are given.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Members"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Owners do everything. Admins manage people, groups, invites and every app. Builders make apps. Members use the apps they are given."
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.members",
@@ -349,13 +358,22 @@
                       "groups": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Groups",
-                        "_description": "Give an app to a group, and it follows people as they join and leave the group.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Groups"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Give an app to a group, and it follows people as they join and leave the group."
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.groups",
@@ -581,12 +599,16 @@
                       "users": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Who uses it",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Who uses it"
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.appUsers",
@@ -801,9 +823,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Mitglieder",
-                          "_description": "Inhaber dürfen alles. Admins verwalten Personen, Gruppen, Einladungen und jede App. Builder erstellen Apps. Mitglieder benutzen die Apps, die sie bekommen.",
                           "children": {
+                            "heading": {
+                              "_text": "Mitglieder"
+                            },
+                            "description": {
+                              "_text": "Inhaber dürfen alles. Admins verwalten Personen, Gruppen, Einladungen und jede App. Builder erstellen Apps. Mitglieder benutzen die Apps, die sie bekommen."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -823,9 +849,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Gruppen",
-                          "_description": "Gib einer Gruppe eine App, und der Zugriff folgt den Personen, wenn sie der Gruppe beitreten oder sie verlassen.",
                           "children": {
+                            "heading": {
+                              "_text": "Gruppen"
+                            },
+                            "description": {
+                              "_text": "Gib einer Gruppe eine App, und der Zugriff folgt den Personen, wenn sie der Gruppe beitreten oder sie verlassen."
+                            },
                             "list": {
                               "_empty": "Noch keine Gruppen."
                             }
@@ -872,8 +902,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Wer sie benutzt",
                           "children": {
+                            "heading": {
+                              "_text": "Wer sie benutzt"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -968,9 +1000,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Membres",
-                          "_description": "Les propriétaires peuvent tout faire. Les administrateurs gèrent les personnes, les groupes, les invitations et chaque application. Les créateurs créent des applications. Les membres utilisent les applications qu’on leur donne.",
                           "children": {
+                            "heading": {
+                              "_text": "Membres"
+                            },
+                            "description": {
+                              "_text": "Les propriétaires peuvent tout faire. Les administrateurs gèrent les personnes, les groupes, les invitations et chaque application. Les créateurs créent des applications. Les membres utilisent les applications qu’on leur donne."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -990,9 +1026,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Groupes",
-                          "_description": "Donnez une application à un groupe : l’accès suit les personnes quand elles rejoignent ou quittent le groupe.",
                           "children": {
+                            "heading": {
+                              "_text": "Groupes"
+                            },
+                            "description": {
+                              "_text": "Donnez une application à un groupe : l’accès suit les personnes quand elles rejoignent ou quittent le groupe."
+                            },
                             "list": {
                               "_empty": "Aucun groupe pour l’instant."
                             }
@@ -1039,8 +1079,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Qui l’utilise",
                           "children": {
+                            "heading": {
+                              "_text": "Qui l’utilise"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -1135,9 +1177,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Miembros",
-                          "_description": "Los propietarios lo pueden todo. Los administradores gestionan personas, grupos, invitaciones y todas las aplicaciones. Los creadores crean aplicaciones. Los miembros usan las aplicaciones que se les dan.",
                           "children": {
+                            "heading": {
+                              "_text": "Miembros"
+                            },
+                            "description": {
+                              "_text": "Los propietarios lo pueden todo. Los administradores gestionan personas, grupos, invitaciones y todas las aplicaciones. Los creadores crean aplicaciones. Los miembros usan las aplicaciones que se les dan."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -1157,9 +1203,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Grupos",
-                          "_description": "Da una aplicación a un grupo y el acceso sigue a las personas cuando entran en el grupo o salen de él.",
                           "children": {
+                            "heading": {
+                              "_text": "Grupos"
+                            },
+                            "description": {
+                              "_text": "Da una aplicación a un grupo y el acceso sigue a las personas cuando entran en el grupo o salen de él."
+                            },
                             "list": {
                               "_empty": "Todavía no hay grupos."
                             }
@@ -1206,8 +1256,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Quién la usa",
                           "children": {
+                            "heading": {
+                              "_text": "Quién la usa"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -1421,13 +1473,22 @@
                       "members": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Members",
-                        "_description": "Owners do everything. Admins manage people, groups, invites and every app. Builders make apps. Members use the apps they are given.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Members"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Owners do everything. Admins manage people, groups, invites and every app. Builders make apps. Members use the apps they are given."
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.members",
@@ -1563,13 +1624,22 @@
                       "groups": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Groups",
-                        "_description": "Give an app to a group, and it follows people as they join and leave the group.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Groups"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Give an app to a group, and it follows people as they join and leave the group."
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.groups",
@@ -1721,13 +1791,22 @@
                       "invite": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Invite someone",
-                        "_description": "The link works once, within 7 days. Whoever opens it joins as this email address, so send it only to that address.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Invite someone"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "The link works once, within 7 days. Whoever opens it joins as this email address, so send it only to that address."
+                          },
                           "invited": {
                             "component": "panel",
                             "bordered": true,
@@ -1954,12 +2033,16 @@
                       "users": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Who uses it",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Who uses it"
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.appUsers",
@@ -2143,12 +2226,16 @@
                       "sharing": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Workspaces and sharing",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Workspaces and sharing"
+                          },
                           "personal": {
                             "component": "switchField",
                             "_label": "Members may keep apps in their own workspace",
@@ -2174,12 +2261,16 @@
                       "joining": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Joining and sign-in",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Joining and sign-in"
+                          },
                           "autoJoin": {
                             "component": "switchField",
                             "_label": "People at the org's verified domains join it when they sign in",
@@ -2202,12 +2293,16 @@
                       "agent": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "The agent",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "The agent"
+                          },
                           "models": {
                             "component": "multiSelectField",
                             "_label": "Models the agent may use in the org's apps (none ticked: all)",
@@ -2238,12 +2333,16 @@
                       "data": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Data",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Data"
+                          },
                           "retention": {
                             "component": "textField",
                             "_label": "Days to keep chats, and the state of people who left (empty: keep)",
@@ -2278,13 +2377,22 @@
                       "domains": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Domains",
-                        "_description": "Claim the company's email domains. Publish the TXT record, then verify: only a verified domain routes sign-in to the org or lets people join by it.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Domains"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Claim the company's email domains. Publish the TXT record, then verify: only a verified domain routes sign-in to the org or lets people join by it."
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.domains",
@@ -2356,13 +2464,22 @@
                       "sso": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Sign-in",
-                        "_description": "An org signs in with one kind of provider at a time: switching one on switches the other off.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Sign-in"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "An org signs in with one kind of provider at a time: switching one on switches the other off."
+                          },
                           "unavailable": {
                             "component": "text",
                             "textRole": "caption",
@@ -2401,13 +2518,22 @@
                       "saml": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "SAML sign-in",
-                        "_description": "Or the company's SAML 2.0 identity provider. Register this address with it as Magnetic's entity id and assertion consumer URL:",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "SAML sign-in"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Or the company's SAML 2.0 identity provider. Register this address with it as Magnetic's entity id and assertion consumer URL:"
+                          },
                           "entity": {
                             "component": "textField",
                             "readonly": true,
@@ -2576,9 +2702,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Mitglieder",
-                          "_description": "Inhaber dürfen alles. Admins verwalten Personen, Gruppen, Einladungen und jede App. Builder erstellen Apps. Mitglieder benutzen die Apps, die sie bekommen.",
                           "children": {
+                            "heading": {
+                              "_text": "Mitglieder"
+                            },
+                            "description": {
+                              "_text": "Inhaber dürfen alles. Admins verwalten Personen, Gruppen, Einladungen und jede App. Builder erstellen Apps. Mitglieder benutzen die Apps, die sie bekommen."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -2611,9 +2741,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Gruppen",
-                          "_description": "Gib einer Gruppe eine App, und der Zugriff folgt den Personen, wenn sie der Gruppe beitreten oder sie verlassen.",
                           "children": {
+                            "heading": {
+                              "_text": "Gruppen"
+                            },
+                            "description": {
+                              "_text": "Gib einer Gruppe eine App, und der Zugriff folgt den Personen, wenn sie der Gruppe beitreten oder sie verlassen."
+                            },
                             "list": {
                               "_empty": "Noch keine Gruppen."
                             },
@@ -2646,9 +2780,13 @@
                           }
                         },
                         "invite": {
-                          "_title": "Jemanden einladen",
-                          "_description": "Der Link funktioniert einmal, innerhalb von 7 Tagen. Wer ihn öffnet, tritt mit dieser E-Mail-Adresse bei; schick ihn also nur an diese Adresse.",
                           "children": {
+                            "heading": {
+                              "_text": "Jemanden einladen"
+                            },
+                            "description": {
+                              "_text": "Der Link funktioniert einmal, innerhalb von 7 Tagen. Wer ihn öffnet, tritt mit dieser E-Mail-Adresse bei; schick ihn also nur an diese Adresse."
+                            },
                             "invited": {
                               "children": {
                                 "link": {
@@ -2714,8 +2852,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Wer sie benutzt",
                           "children": {
+                            "heading": {
+                              "_text": "Wer sie benutzt"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -2771,8 +2911,10 @@
                       },
                       "children": {
                         "sharing": {
-                          "_title": "Arbeitsbereiche und Teilen",
                           "children": {
+                            "heading": {
+                              "_text": "Arbeitsbereiche und Teilen"
+                            },
                             "personal": {
                               "_label": "Mitglieder dürfen Apps in ihrem eigenen Bereich haben"
                             },
@@ -2788,8 +2930,10 @@
                           }
                         },
                         "joining": {
-                          "_title": "Beitritt und Anmeldung",
                           "children": {
+                            "heading": {
+                              "_text": "Beitritt und Anmeldung"
+                            },
                             "autoJoin": {
                               "_label": "Personen mit bestätigten Domains der Organisation treten ihr bei der Anmeldung bei"
                             },
@@ -2802,8 +2946,10 @@
                           }
                         },
                         "agent": {
-                          "_title": "Der Agent",
                           "children": {
+                            "heading": {
+                              "_text": "Der Agent"
+                            },
                             "models": {
                               "_label": "Modelle, die der Agent in den Apps der Organisation benutzen darf (keines angehakt: alle)"
                             },
@@ -2820,8 +2966,10 @@
                           }
                         },
                         "data": {
-                          "_title": "Daten",
                           "children": {
+                            "heading": {
+                              "_text": "Daten"
+                            },
                             "retention": {
                               "_label": "Tage, die Chats und der Stand ausgetretener Personen bleiben (leer: behalten)"
                             }
@@ -2838,9 +2986,13 @@
                       },
                       "children": {
                         "domains": {
-                          "_title": "Domains",
-                          "_description": "Beanspruche die E-Mail-Domains der Firma. Veröffentliche den TXT-Eintrag und bestätige dann: Nur eine bestätigte Domain leitet die Anmeldung zur Organisation oder lässt Personen über sie beitreten.",
                           "children": {
+                            "heading": {
+                              "_text": "Domains"
+                            },
+                            "description": {
+                              "_text": "Beanspruche die E-Mail-Domains der Firma. Veröffentliche den TXT-Eintrag und bestätige dann: Nur eine bestätigte Domain leitet die Anmeldung zur Organisation oder lässt Personen über sie beitreten."
+                            },
                             "list": {
                               "_empty": "Noch keine Domains.",
                               "row": {
@@ -2854,9 +3006,13 @@
                           }
                         },
                         "sso": {
-                          "_title": "Anmeldung",
-                          "_description": "Eine Organisation meldet sich mit einer Art Anbieter zugleich an: Wer eine einschaltet, schaltet die andere aus.",
                           "children": {
+                            "heading": {
+                              "_text": "Anmeldung"
+                            },
+                            "description": {
+                              "_text": "Eine Organisation meldet sich mit einer Art Anbieter zugleich an: Wer eine einschaltet, schaltet die andere aus."
+                            },
                             "unavailable": {
                               "_text": "Dieser Server hat keinen geheimen Schlüssel, daher können Organisationen hier keine eigene Anmeldung einrichten."
                             },
@@ -2873,9 +3029,13 @@
                           }
                         },
                         "saml": {
-                          "_title": "SAML-Anmeldung",
-                          "_description": "Oder der SAML-2.0-Identitätsanbieter der Firma. Trag dort diese Adresse als Entity-ID und Assertion-Consumer-URL von Magnetic ein:",
                           "children": {
+                            "heading": {
+                              "_text": "SAML-Anmeldung"
+                            },
+                            "description": {
+                              "_text": "Oder der SAML-2.0-Identitätsanbieter der Firma. Trag dort diese Adresse als Entity-ID und Assertion-Consumer-URL von Magnetic ein:"
+                            },
                             "entity": {
                               "_label": "SAML-Anmeldung"
                             }
@@ -2980,9 +3140,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Membres",
-                          "_description": "Les propriétaires peuvent tout faire. Les administrateurs gèrent les personnes, les groupes, les invitations et chaque application. Les créateurs créent des applications. Les membres utilisent les applications qu’on leur donne.",
                           "children": {
+                            "heading": {
+                              "_text": "Membres"
+                            },
+                            "description": {
+                              "_text": "Les propriétaires peuvent tout faire. Les administrateurs gèrent les personnes, les groupes, les invitations et chaque application. Les créateurs créent des applications. Les membres utilisent les applications qu’on leur donne."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -3015,9 +3179,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Groupes",
-                          "_description": "Donnez une application à un groupe : l’accès suit les personnes quand elles rejoignent ou quittent le groupe.",
                           "children": {
+                            "heading": {
+                              "_text": "Groupes"
+                            },
+                            "description": {
+                              "_text": "Donnez une application à un groupe : l’accès suit les personnes quand elles rejoignent ou quittent le groupe."
+                            },
                             "list": {
                               "_empty": "Aucun groupe pour l’instant."
                             },
@@ -3050,9 +3218,13 @@
                           }
                         },
                         "invite": {
-                          "_title": "Inviter quelqu’un",
-                          "_description": "Le lien fonctionne une fois, dans les 7 jours. Qui l’ouvre rejoint avec cette adresse e-mail : envoyez-le seulement à cette adresse.",
                           "children": {
+                            "heading": {
+                              "_text": "Inviter quelqu’un"
+                            },
+                            "description": {
+                              "_text": "Le lien fonctionne une fois, dans les 7 jours. Qui l’ouvre rejoint avec cette adresse e-mail : envoyez-le seulement à cette adresse."
+                            },
                             "invited": {
                               "children": {
                                 "link": {
@@ -3118,8 +3290,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Qui l’utilise",
                           "children": {
+                            "heading": {
+                              "_text": "Qui l’utilise"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -3175,8 +3349,10 @@
                       },
                       "children": {
                         "sharing": {
-                          "_title": "Espaces de travail et partage",
                           "children": {
+                            "heading": {
+                              "_text": "Espaces de travail et partage"
+                            },
                             "personal": {
                               "_label": "Les membres peuvent garder des applications dans leur propre espace"
                             },
@@ -3192,8 +3368,10 @@
                           }
                         },
                         "joining": {
-                          "_title": "Adhésion et connexion",
                           "children": {
+                            "heading": {
+                              "_text": "Adhésion et connexion"
+                            },
                             "autoJoin": {
                               "_label": "Les personnes des domaines vérifiés de l’organisation la rejoignent à la connexion"
                             },
@@ -3206,8 +3384,10 @@
                           }
                         },
                         "agent": {
-                          "_title": "L’agent",
                           "children": {
+                            "heading": {
+                              "_text": "L’agent"
+                            },
                             "models": {
                               "_label": "Modèles que l’agent peut utiliser dans les applications de l’organisation (aucun coché : tous)"
                             },
@@ -3224,8 +3404,10 @@
                           }
                         },
                         "data": {
-                          "_title": "Données",
                           "children": {
+                            "heading": {
+                              "_text": "Données"
+                            },
                             "retention": {
                               "_label": "Jours de conservation des conversations et de l’état des personnes parties (vide : garder)"
                             }
@@ -3242,9 +3424,13 @@
                       },
                       "children": {
                         "domains": {
-                          "_title": "Domaines",
-                          "_description": "Revendiquez les domaines e-mail de l’entreprise. Publiez l’enregistrement TXT, puis vérifiez : seul un domaine vérifié dirige la connexion vers l’organisation ou permet d’y entrer.",
                           "children": {
+                            "heading": {
+                              "_text": "Domaines"
+                            },
+                            "description": {
+                              "_text": "Revendiquez les domaines e-mail de l’entreprise. Publiez l’enregistrement TXT, puis vérifiez : seul un domaine vérifié dirige la connexion vers l’organisation ou permet d’y entrer."
+                            },
                             "list": {
                               "_empty": "Aucun domaine pour l’instant.",
                               "row": {
@@ -3258,9 +3444,13 @@
                           }
                         },
                         "sso": {
-                          "_title": "Connexion",
-                          "_description": "Une organisation se connecte avec un seul type de fournisseur à la fois : en activer un désactive l'autre.",
                           "children": {
+                            "heading": {
+                              "_text": "Connexion"
+                            },
+                            "description": {
+                              "_text": "Une organisation se connecte avec un seul type de fournisseur à la fois : en activer un désactive l'autre."
+                            },
                             "unavailable": {
                               "_text": "Ce serveur n’a pas de clé secrète : les organisations ne peuvent pas y configurer leur propre connexion."
                             },
@@ -3277,9 +3467,13 @@
                           }
                         },
                         "saml": {
-                          "_title": "Connexion SAML",
-                          "_description": "Ou le fournisseur d'identité SAML 2.0 de l'entreprise. Enregistrez-y cette adresse comme entity ID et URL d'assertion consumer de Magnetic :",
                           "children": {
+                            "heading": {
+                              "_text": "Connexion SAML"
+                            },
+                            "description": {
+                              "_text": "Ou le fournisseur d'identité SAML 2.0 de l'entreprise. Enregistrez-y cette adresse comme entity ID et URL d'assertion consumer de Magnetic :"
+                            },
                             "entity": {
                               "_label": "Connexion SAML"
                             }
@@ -3384,9 +3578,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Miembros",
-                          "_description": "Los propietarios lo pueden todo. Los administradores gestionan personas, grupos, invitaciones y todas las aplicaciones. Los creadores crean aplicaciones. Los miembros usan las aplicaciones que se les dan.",
                           "children": {
+                            "heading": {
+                              "_text": "Miembros"
+                            },
+                            "description": {
+                              "_text": "Los propietarios lo pueden todo. Los administradores gestionan personas, grupos, invitaciones y todas las aplicaciones. Los creadores crean aplicaciones. Los miembros usan las aplicaciones que se les dan."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -3419,9 +3617,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Grupos",
-                          "_description": "Da una aplicación a un grupo y el acceso sigue a las personas cuando entran en el grupo o salen de él.",
                           "children": {
+                            "heading": {
+                              "_text": "Grupos"
+                            },
+                            "description": {
+                              "_text": "Da una aplicación a un grupo y el acceso sigue a las personas cuando entran en el grupo o salen de él."
+                            },
                             "list": {
                               "_empty": "Todavía no hay grupos."
                             },
@@ -3454,9 +3656,13 @@
                           }
                         },
                         "invite": {
-                          "_title": "Invitar a alguien",
-                          "_description": "El enlace funciona una vez, durante 7 días. Quien lo abra se une con este correo, así que envíalo solo a esa dirección.",
                           "children": {
+                            "heading": {
+                              "_text": "Invitar a alguien"
+                            },
+                            "description": {
+                              "_text": "El enlace funciona una vez, durante 7 días. Quien lo abra se une con este correo, así que envíalo solo a esa dirección."
+                            },
                             "invited": {
                               "children": {
                                 "link": {
@@ -3522,8 +3728,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Quién la usa",
                           "children": {
+                            "heading": {
+                              "_text": "Quién la usa"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -3579,8 +3787,10 @@
                       },
                       "children": {
                         "sharing": {
-                          "_title": "Espacios de trabajo y compartir",
                           "children": {
+                            "heading": {
+                              "_text": "Espacios de trabajo y compartir"
+                            },
                             "personal": {
                               "_label": "Los miembros pueden tener aplicaciones en su propio espacio"
                             },
@@ -3596,8 +3806,10 @@
                           }
                         },
                         "joining": {
-                          "_title": "Unirse e iniciar sesión",
                           "children": {
+                            "heading": {
+                              "_text": "Unirse e iniciar sesión"
+                            },
                             "autoJoin": {
                               "_label": "Las personas de los dominios verificados de la organización se unen al iniciar sesión"
                             },
@@ -3610,8 +3822,10 @@
                           }
                         },
                         "agent": {
-                          "_title": "El agente",
                           "children": {
+                            "heading": {
+                              "_text": "El agente"
+                            },
                             "models": {
                               "_label": "Modelos que el agente puede usar en las aplicaciones de la organización (ninguno marcado: todos)"
                             },
@@ -3628,8 +3842,10 @@
                           }
                         },
                         "data": {
-                          "_title": "Datos",
                           "children": {
+                            "heading": {
+                              "_text": "Datos"
+                            },
                             "retention": {
                               "_label": "Días que se guardan los chats y el estado de quienes se fueron (vacío: guardar)"
                             }
@@ -3646,9 +3862,13 @@
                       },
                       "children": {
                         "domains": {
-                          "_title": "Dominios",
-                          "_description": "Reclama los dominios de correo de la empresa. Publica el registro TXT y luego verifica: solo un dominio verificado dirige el inicio de sesión a la organización o permite unirse por él.",
                           "children": {
+                            "heading": {
+                              "_text": "Dominios"
+                            },
+                            "description": {
+                              "_text": "Reclama los dominios de correo de la empresa. Publica el registro TXT y luego verifica: solo un dominio verificado dirige el inicio de sesión a la organización o permite unirse por él."
+                            },
                             "list": {
                               "_empty": "Todavía no hay dominios.",
                               "row": {
@@ -3662,9 +3882,13 @@
                           }
                         },
                         "sso": {
-                          "_title": "Inicio de sesión",
-                          "_description": "Una organización inicia sesión con un solo tipo de proveedor a la vez: activar uno desactiva el otro.",
                           "children": {
+                            "heading": {
+                              "_text": "Inicio de sesión"
+                            },
+                            "description": {
+                              "_text": "Una organización inicia sesión con un solo tipo de proveedor a la vez: activar uno desactiva el otro."
+                            },
                             "unavailable": {
                               "_text": "Este servidor no tiene clave secreta, así que las organizaciones no pueden configurar aquí su propio inicio de sesión."
                             },
@@ -3681,9 +3905,13 @@
                           }
                         },
                         "saml": {
-                          "_title": "Inicio de sesión SAML",
-                          "_description": "O el proveedor de identidad SAML 2.0 de la empresa. Registra en él esta dirección como entity ID y URL de assertion consumer de Magnetic:",
                           "children": {
+                            "heading": {
+                              "_text": "Inicio de sesión SAML"
+                            },
+                            "description": {
+                              "_text": "O el proveedor de identidad SAML 2.0 de la empresa. Registra en él esta dirección como entity ID y URL de assertion consumer de Magnetic:"
+                            },
                             "entity": {
                               "_label": "Inicio de sesión SAML"
                             }
@@ -3907,13 +4135,22 @@
                       "members": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Members",
-                        "_description": "Owners do everything. Admins manage people, groups, invites and every app. Builders make apps. Members use the apps they are given.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Members"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Owners do everything. Admins manage people, groups, invites and every app. Builders make apps. Members use the apps they are given."
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.members",
@@ -4049,13 +4286,22 @@
                       "groups": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Groups",
-                        "_description": "Give an app to a group, and it follows people as they join and leave the group.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Groups"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Give an app to a group, and it follows people as they join and leave the group."
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.groups",
@@ -4207,13 +4453,22 @@
                       "invite": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Invite someone",
-                        "_description": "The link works once, within 7 days. Whoever opens it joins as this email address, so send it only to that address.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Invite someone"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "The link works once, within 7 days. Whoever opens it joins as this email address, so send it only to that address."
+                          },
                           "invited": {
                             "component": "panel",
                             "bordered": true,
@@ -4440,12 +4695,16 @@
                       "users": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Who uses it",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Who uses it"
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.appUsers",
@@ -4629,12 +4888,16 @@
                       "sharing": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Workspaces and sharing",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Workspaces and sharing"
+                          },
                           "personal": {
                             "component": "switchField",
                             "_label": "Members may keep apps in their own workspace",
@@ -4660,12 +4923,16 @@
                       "joining": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Joining and sign-in",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Joining and sign-in"
+                          },
                           "autoJoin": {
                             "component": "switchField",
                             "_label": "People at the org's verified domains join it when they sign in",
@@ -4687,12 +4954,16 @@
                       "agent": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "The agent",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "The agent"
+                          },
                           "models": {
                             "component": "multiSelectField",
                             "_label": "Models the agent may use in the org's apps (none ticked: all)",
@@ -4723,12 +4994,16 @@
                       "data": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Data",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Data"
+                          },
                           "retention": {
                             "component": "textField",
                             "_label": "Days to keep chats, and the state of people who left (empty: keep)",
@@ -4763,13 +5038,22 @@
                       "domains": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Domains",
-                        "_description": "Claim the company's email domains. Publish the TXT record, then verify: only a verified domain routes sign-in to the org or lets people join by it.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Domains"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Claim the company's email domains. Publish the TXT record, then verify: only a verified domain routes sign-in to the org or lets people join by it."
+                          },
                           "list": {
                             "component": "list",
                             "<-items": "$.data.domains",
@@ -4900,13 +5184,22 @@
                       "sso": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Sign-in",
-                        "_description": "An org signs in with one kind of provider at a time: switching one on switches the other off.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Sign-in"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "An org signs in with one kind of provider at a time: switching one on switches the other off."
+                          },
                           "unavailable": {
                             "component": "text",
                             "textRole": "caption",
@@ -4978,13 +5271,22 @@
                       "saml": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "SAML sign-in",
-                        "_description": "Or the company's SAML 2.0 identity provider. Register this address with it as Magnetic's entity id and assertion consumer URL:",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "SAML sign-in"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Or the company's SAML 2.0 identity provider. Register this address with it as Magnetic's entity id and assertion consumer URL:"
+                          },
                           "entity": {
                             "component": "textField",
                             "readonly": true,
@@ -5052,13 +5354,22 @@
                       "scim": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Provisioning (SCIM)",
-                        "_description": "The company's identity provider can push its people and groups to Magnetic by SCIM 2.0. People it pushes join when they first sign in, and leave when it removes them.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Provisioning (SCIM)"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "The company's identity provider can push its people and groups to Magnetic by SCIM 2.0. People it pushes join when they first sign in, and leave when it removes them."
+                          },
                           "now": {
                             "component": "text",
                             "<-_text": "$.data.org.scimLine"
@@ -5341,9 +5652,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Mitglieder",
-                          "_description": "Inhaber dürfen alles. Admins verwalten Personen, Gruppen, Einladungen und jede App. Builder erstellen Apps. Mitglieder benutzen die Apps, die sie bekommen.",
                           "children": {
+                            "heading": {
+                              "_text": "Mitglieder"
+                            },
+                            "description": {
+                              "_text": "Inhaber dürfen alles. Admins verwalten Personen, Gruppen, Einladungen und jede App. Builder erstellen Apps. Mitglieder benutzen die Apps, die sie bekommen."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -5376,9 +5691,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Gruppen",
-                          "_description": "Gib einer Gruppe eine App, und der Zugriff folgt den Personen, wenn sie der Gruppe beitreten oder sie verlassen.",
                           "children": {
+                            "heading": {
+                              "_text": "Gruppen"
+                            },
+                            "description": {
+                              "_text": "Gib einer Gruppe eine App, und der Zugriff folgt den Personen, wenn sie der Gruppe beitreten oder sie verlassen."
+                            },
                             "list": {
                               "_empty": "Noch keine Gruppen."
                             },
@@ -5411,9 +5730,13 @@
                           }
                         },
                         "invite": {
-                          "_title": "Jemanden einladen",
-                          "_description": "Der Link funktioniert einmal, innerhalb von 7 Tagen. Wer ihn öffnet, tritt mit dieser E-Mail-Adresse bei; schick ihn also nur an diese Adresse.",
                           "children": {
+                            "heading": {
+                              "_text": "Jemanden einladen"
+                            },
+                            "description": {
+                              "_text": "Der Link funktioniert einmal, innerhalb von 7 Tagen. Wer ihn öffnet, tritt mit dieser E-Mail-Adresse bei; schick ihn also nur an diese Adresse."
+                            },
                             "invited": {
                               "children": {
                                 "link": {
@@ -5479,8 +5802,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Wer sie benutzt",
                           "children": {
+                            "heading": {
+                              "_text": "Wer sie benutzt"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -5536,8 +5861,10 @@
                       },
                       "children": {
                         "sharing": {
-                          "_title": "Arbeitsbereiche und Teilen",
                           "children": {
+                            "heading": {
+                              "_text": "Arbeitsbereiche und Teilen"
+                            },
                             "personal": {
                               "_label": "Mitglieder dürfen Apps in ihrem eigenen Bereich haben"
                             },
@@ -5553,8 +5880,10 @@
                           }
                         },
                         "joining": {
-                          "_title": "Beitritt und Anmeldung",
                           "children": {
+                            "heading": {
+                              "_text": "Beitritt und Anmeldung"
+                            },
                             "autoJoin": {
                               "_label": "Personen mit bestätigten Domains der Organisation treten ihr bei der Anmeldung bei"
                             },
@@ -5567,8 +5896,10 @@
                           }
                         },
                         "agent": {
-                          "_title": "Der Agent",
                           "children": {
+                            "heading": {
+                              "_text": "Der Agent"
+                            },
                             "models": {
                               "_label": "Modelle, die der Agent in den Apps der Organisation benutzen darf (keines angehakt: alle)"
                             },
@@ -5585,8 +5916,10 @@
                           }
                         },
                         "data": {
-                          "_title": "Daten",
                           "children": {
+                            "heading": {
+                              "_text": "Daten"
+                            },
                             "retention": {
                               "_label": "Tage, die Chats und der Stand ausgetretener Personen bleiben (leer: behalten)"
                             }
@@ -5603,9 +5936,13 @@
                       },
                       "children": {
                         "domains": {
-                          "_title": "Domains",
-                          "_description": "Beanspruche die E-Mail-Domains der Firma. Veröffentliche den TXT-Eintrag und bestätige dann: Nur eine bestätigte Domain leitet die Anmeldung zur Organisation oder lässt Personen über sie beitreten.",
                           "children": {
+                            "heading": {
+                              "_text": "Domains"
+                            },
+                            "description": {
+                              "_text": "Beanspruche die E-Mail-Domains der Firma. Veröffentliche den TXT-Eintrag und bestätige dann: Nur eine bestätigte Domain leitet die Anmeldung zur Organisation oder lässt Personen über sie beitreten."
+                            },
                             "list": {
                               "_empty": "Noch keine Domains.",
                               "row": {
@@ -5640,9 +5977,13 @@
                           }
                         },
                         "sso": {
-                          "_title": "Anmeldung",
-                          "_description": "Eine Organisation meldet sich mit einer Art Anbieter zugleich an: Wer eine einschaltet, schaltet die andere aus.",
                           "children": {
+                            "heading": {
+                              "_text": "Anmeldung"
+                            },
+                            "description": {
+                              "_text": "Eine Organisation meldet sich mit einer Art Anbieter zugleich an: Wer eine einschaltet, schaltet die andere aus."
+                            },
                             "unavailable": {
                               "_text": "Dieser Server hat keinen geheimen Schlüssel, daher können Organisationen hier keine eigene Anmeldung einrichten."
                             },
@@ -5675,9 +6016,13 @@
                           }
                         },
                         "saml": {
-                          "_title": "SAML-Anmeldung",
-                          "_description": "Oder der SAML-2.0-Identitätsanbieter der Firma. Trag dort diese Adresse als Entity-ID und Assertion-Consumer-URL von Magnetic ein:",
                           "children": {
+                            "heading": {
+                              "_text": "SAML-Anmeldung"
+                            },
+                            "description": {
+                              "_text": "Oder der SAML-2.0-Identitätsanbieter der Firma. Trag dort diese Adresse als Entity-ID und Assertion-Consumer-URL von Magnetic ein:"
+                            },
                             "entity": {
                               "_label": "SAML-Anmeldung"
                             },
@@ -5703,9 +6048,13 @@
                           }
                         },
                         "scim": {
-                          "_title": "Bereitstellung (SCIM)",
-                          "_description": "Der Identitätsanbieter der Firma kann ihre Personen und Gruppen per SCIM 2.0 an Magnetic übertragen. Übertragene Personen treten bei ihrer ersten Anmeldung bei und verlassen die Organisation, wenn der Anbieter sie entfernt.",
                           "children": {
+                            "heading": {
+                              "_text": "Bereitstellung (SCIM)"
+                            },
+                            "description": {
+                              "_text": "Der Identitätsanbieter der Firma kann ihre Personen und Gruppen per SCIM 2.0 an Magnetic übertragen. Übertragene Personen treten bei ihrer ersten Anmeldung bei und verlassen die Organisation, wenn der Anbieter sie entfernt."
+                            },
                             "enable": {
                               "_title": "SCIM einschalten"
                             }
@@ -5833,9 +6182,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Membres",
-                          "_description": "Les propriétaires peuvent tout faire. Les administrateurs gèrent les personnes, les groupes, les invitations et chaque application. Les créateurs créent des applications. Les membres utilisent les applications qu’on leur donne.",
                           "children": {
+                            "heading": {
+                              "_text": "Membres"
+                            },
+                            "description": {
+                              "_text": "Les propriétaires peuvent tout faire. Les administrateurs gèrent les personnes, les groupes, les invitations et chaque application. Les créateurs créent des applications. Les membres utilisent les applications qu’on leur donne."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -5868,9 +6221,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Groupes",
-                          "_description": "Donnez une application à un groupe : l’accès suit les personnes quand elles rejoignent ou quittent le groupe.",
                           "children": {
+                            "heading": {
+                              "_text": "Groupes"
+                            },
+                            "description": {
+                              "_text": "Donnez une application à un groupe : l’accès suit les personnes quand elles rejoignent ou quittent le groupe."
+                            },
                             "list": {
                               "_empty": "Aucun groupe pour l’instant."
                             },
@@ -5903,9 +6260,13 @@
                           }
                         },
                         "invite": {
-                          "_title": "Inviter quelqu’un",
-                          "_description": "Le lien fonctionne une fois, dans les 7 jours. Qui l’ouvre rejoint avec cette adresse e-mail : envoyez-le seulement à cette adresse.",
                           "children": {
+                            "heading": {
+                              "_text": "Inviter quelqu’un"
+                            },
+                            "description": {
+                              "_text": "Le lien fonctionne une fois, dans les 7 jours. Qui l’ouvre rejoint avec cette adresse e-mail : envoyez-le seulement à cette adresse."
+                            },
                             "invited": {
                               "children": {
                                 "link": {
@@ -5971,8 +6332,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Qui l’utilise",
                           "children": {
+                            "heading": {
+                              "_text": "Qui l’utilise"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -6028,8 +6391,10 @@
                       },
                       "children": {
                         "sharing": {
-                          "_title": "Espaces de travail et partage",
                           "children": {
+                            "heading": {
+                              "_text": "Espaces de travail et partage"
+                            },
                             "personal": {
                               "_label": "Les membres peuvent garder des applications dans leur propre espace"
                             },
@@ -6045,8 +6410,10 @@
                           }
                         },
                         "joining": {
-                          "_title": "Adhésion et connexion",
                           "children": {
+                            "heading": {
+                              "_text": "Adhésion et connexion"
+                            },
                             "autoJoin": {
                               "_label": "Les personnes des domaines vérifiés de l’organisation la rejoignent à la connexion"
                             },
@@ -6059,8 +6426,10 @@
                           }
                         },
                         "agent": {
-                          "_title": "L’agent",
                           "children": {
+                            "heading": {
+                              "_text": "L’agent"
+                            },
                             "models": {
                               "_label": "Modèles que l’agent peut utiliser dans les applications de l’organisation (aucun coché : tous)"
                             },
@@ -6077,8 +6446,10 @@
                           }
                         },
                         "data": {
-                          "_title": "Données",
                           "children": {
+                            "heading": {
+                              "_text": "Données"
+                            },
                             "retention": {
                               "_label": "Jours de conservation des conversations et de l’état des personnes parties (vide : garder)"
                             }
@@ -6095,9 +6466,13 @@
                       },
                       "children": {
                         "domains": {
-                          "_title": "Domaines",
-                          "_description": "Revendiquez les domaines e-mail de l’entreprise. Publiez l’enregistrement TXT, puis vérifiez : seul un domaine vérifié dirige la connexion vers l’organisation ou permet d’y entrer.",
                           "children": {
+                            "heading": {
+                              "_text": "Domaines"
+                            },
+                            "description": {
+                              "_text": "Revendiquez les domaines e-mail de l’entreprise. Publiez l’enregistrement TXT, puis vérifiez : seul un domaine vérifié dirige la connexion vers l’organisation ou permet d’y entrer."
+                            },
                             "list": {
                               "_empty": "Aucun domaine pour l’instant.",
                               "row": {
@@ -6132,9 +6507,13 @@
                           }
                         },
                         "sso": {
-                          "_title": "Connexion",
-                          "_description": "Une organisation se connecte avec un seul type de fournisseur à la fois : en activer un désactive l'autre.",
                           "children": {
+                            "heading": {
+                              "_text": "Connexion"
+                            },
+                            "description": {
+                              "_text": "Une organisation se connecte avec un seul type de fournisseur à la fois : en activer un désactive l'autre."
+                            },
                             "unavailable": {
                               "_text": "Ce serveur n’a pas de clé secrète : les organisations ne peuvent pas y configurer leur propre connexion."
                             },
@@ -6167,9 +6546,13 @@
                           }
                         },
                         "saml": {
-                          "_title": "Connexion SAML",
-                          "_description": "Ou le fournisseur d'identité SAML 2.0 de l'entreprise. Enregistrez-y cette adresse comme entity ID et URL d'assertion consumer de Magnetic :",
                           "children": {
+                            "heading": {
+                              "_text": "Connexion SAML"
+                            },
+                            "description": {
+                              "_text": "Ou le fournisseur d'identité SAML 2.0 de l'entreprise. Enregistrez-y cette adresse comme entity ID et URL d'assertion consumer de Magnetic :"
+                            },
                             "entity": {
                               "_label": "Connexion SAML"
                             },
@@ -6195,9 +6578,13 @@
                           }
                         },
                         "scim": {
-                          "_title": "Provisionnement (SCIM)",
-                          "_description": "Le fournisseur d'identité de l'entreprise peut envoyer ses personnes et ses groupes à Magnetic par SCIM 2.0. Les personnes envoyées rejoignent l'organisation à leur première connexion et la quittent quand il les retire.",
                           "children": {
+                            "heading": {
+                              "_text": "Provisionnement (SCIM)"
+                            },
+                            "description": {
+                              "_text": "Le fournisseur d'identité de l'entreprise peut envoyer ses personnes et ses groupes à Magnetic par SCIM 2.0. Les personnes envoyées rejoignent l'organisation à leur première connexion et la quittent quand il les retire."
+                            },
                             "enable": {
                               "_title": "Activer SCIM"
                             }
@@ -6325,9 +6712,13 @@
                       },
                       "children": {
                         "members": {
-                          "_title": "Miembros",
-                          "_description": "Los propietarios lo pueden todo. Los administradores gestionan personas, grupos, invitaciones y todas las aplicaciones. Los creadores crean aplicaciones. Los miembros usan las aplicaciones que se les dan.",
                           "children": {
+                            "heading": {
+                              "_text": "Miembros"
+                            },
+                            "description": {
+                              "_text": "Los propietarios lo pueden todo. Los administradores gestionan personas, grupos, invitaciones y todas las aplicaciones. Los creadores crean aplicaciones. Los miembros usan las aplicaciones que se les dan."
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -6360,9 +6751,13 @@
                           }
                         },
                         "groups": {
-                          "_title": "Grupos",
-                          "_description": "Da una aplicación a un grupo y el acceso sigue a las personas cuando entran en el grupo o salen de él.",
                           "children": {
+                            "heading": {
+                              "_text": "Grupos"
+                            },
+                            "description": {
+                              "_text": "Da una aplicación a un grupo y el acceso sigue a las personas cuando entran en el grupo o salen de él."
+                            },
                             "list": {
                               "_empty": "Todavía no hay grupos."
                             },
@@ -6395,9 +6790,13 @@
                           }
                         },
                         "invite": {
-                          "_title": "Invitar a alguien",
-                          "_description": "El enlace funciona una vez, durante 7 días. Quien lo abra se une con este correo, así que envíalo solo a esa dirección.",
                           "children": {
+                            "heading": {
+                              "_text": "Invitar a alguien"
+                            },
+                            "description": {
+                              "_text": "El enlace funciona una vez, durante 7 días. Quien lo abra se une con este correo, así que envíalo solo a esa dirección."
+                            },
                             "invited": {
                               "children": {
                                 "link": {
@@ -6463,8 +6862,10 @@
                           }
                         },
                         "users": {
-                          "_title": "Quién la usa",
                           "children": {
+                            "heading": {
+                              "_text": "Quién la usa"
+                            },
                             "list": {
                               "row": {
                                 "children": {
@@ -6520,8 +6921,10 @@
                       },
                       "children": {
                         "sharing": {
-                          "_title": "Espacios de trabajo y compartir",
                           "children": {
+                            "heading": {
+                              "_text": "Espacios de trabajo y compartir"
+                            },
                             "personal": {
                               "_label": "Los miembros pueden tener aplicaciones en su propio espacio"
                             },
@@ -6537,8 +6940,10 @@
                           }
                         },
                         "joining": {
-                          "_title": "Unirse e iniciar sesión",
                           "children": {
+                            "heading": {
+                              "_text": "Unirse e iniciar sesión"
+                            },
                             "autoJoin": {
                               "_label": "Las personas de los dominios verificados de la organización se unen al iniciar sesión"
                             },
@@ -6551,8 +6956,10 @@
                           }
                         },
                         "agent": {
-                          "_title": "El agente",
                           "children": {
+                            "heading": {
+                              "_text": "El agente"
+                            },
                             "models": {
                               "_label": "Modelos que el agente puede usar en las aplicaciones de la organización (ninguno marcado: todos)"
                             },
@@ -6569,8 +6976,10 @@
                           }
                         },
                         "data": {
-                          "_title": "Datos",
                           "children": {
+                            "heading": {
+                              "_text": "Datos"
+                            },
                             "retention": {
                               "_label": "Días que se guardan los chats y el estado de quienes se fueron (vacío: guardar)"
                             }
@@ -6587,9 +6996,13 @@
                       },
                       "children": {
                         "domains": {
-                          "_title": "Dominios",
-                          "_description": "Reclama los dominios de correo de la empresa. Publica el registro TXT y luego verifica: solo un dominio verificado dirige el inicio de sesión a la organización o permite unirse por él.",
                           "children": {
+                            "heading": {
+                              "_text": "Dominios"
+                            },
+                            "description": {
+                              "_text": "Reclama los dominios de correo de la empresa. Publica el registro TXT y luego verifica: solo un dominio verificado dirige el inicio de sesión a la organización o permite unirse por él."
+                            },
                             "list": {
                               "_empty": "Todavía no hay dominios.",
                               "row": {
@@ -6624,9 +7037,13 @@
                           }
                         },
                         "sso": {
-                          "_title": "Inicio de sesión",
-                          "_description": "Una organización inicia sesión con un solo tipo de proveedor a la vez: activar uno desactiva el otro.",
                           "children": {
+                            "heading": {
+                              "_text": "Inicio de sesión"
+                            },
+                            "description": {
+                              "_text": "Una organización inicia sesión con un solo tipo de proveedor a la vez: activar uno desactiva el otro."
+                            },
                             "unavailable": {
                               "_text": "Este servidor no tiene clave secreta, así que las organizaciones no pueden configurar aquí su propio inicio de sesión."
                             },
@@ -6659,9 +7076,13 @@
                           }
                         },
                         "saml": {
-                          "_title": "Inicio de sesión SAML",
-                          "_description": "O el proveedor de identidad SAML 2.0 de la empresa. Registra en él esta dirección como entity ID y URL de assertion consumer de Magnetic:",
                           "children": {
+                            "heading": {
+                              "_text": "Inicio de sesión SAML"
+                            },
+                            "description": {
+                              "_text": "O el proveedor de identidad SAML 2.0 de la empresa. Registra en él esta dirección como entity ID y URL de assertion consumer de Magnetic:"
+                            },
                             "entity": {
                               "_label": "Inicio de sesión SAML"
                             },
@@ -6687,9 +7108,13 @@
                           }
                         },
                         "scim": {
-                          "_title": "Aprovisionamiento (SCIM)",
-                          "_description": "El proveedor de identidad de la empresa puede enviar sus personas y grupos a Magnetic por SCIM 2.0. Las personas que envía se unen al iniciar sesión por primera vez y salen cuando las quita.",
                           "children": {
+                            "heading": {
+                              "_text": "Aprovisionamiento (SCIM)"
+                            },
+                            "description": {
+                              "_text": "El proveedor de identidad de la empresa puede enviar sus personas y grupos a Magnetic por SCIM 2.0. Las personas que envía se unen al iniciar sesión por primera vez y salen cuando las quita."
+                            },
                             "enable": {
                               "_title": "Activar SCIM"
                             }

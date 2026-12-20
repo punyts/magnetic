@@ -146,13 +146,22 @@
                       "new": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Make an app",
-                        "_description": "Name it, and the editor opens on a blank app: tell the agent what to build.",
                         "layout": {
                           "type": "column",
                           "gap": "sm"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Make an app"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Name it, and the editor opens on a blank app: tell the agent what to build."
+                          },
                           "row": {
                             "component": "panel",
                             "padding": "none",
@@ -328,13 +337,22 @@
                         "component": "panel",
                         "bordered": true,
                         "hidden": true,
-                        "_title": "Invitations",
-                        "_description": "Orgs that invited you. Joining one shares its apps with you, as far as your role allows.",
                         "layout": {
                           "type": "column",
                           "gap": "sm"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Invitations"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Orgs that invited you. Joining one shares its apps with you, as far as your role allows."
+                          },
                           "invites": {
                             "component": "recordGrid",
                             "theme": {
@@ -460,51 +478,70 @@
                       "spent": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Agent use",
-                        "_description": "What the agent has cost you so far. Building by hand costs nothing.",
                         "layout": {
-                          "type": "row",
-                          "gap": "lg",
-                          "align": "center",
-                          "wrap": true
+                          "type": "column",
+                          "gap": "md"
                         },
                         "children": {
-                          "ring": {
-                            "component": "progress",
-                            "shape": "ring",
-                            "size": "lg",
-                            "_label": "Agent use",
-                            "<-value": "$.data.home.usedCents",
-                            "<-max": "$.data.home.totalCents"
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Agent use"
                           },
-                          "words": {
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "What the agent has cost you so far. Building by hand costs nothing."
+                          },
+                          "body": {
                             "component": "panel",
                             "padding": "none",
-                            "placement": {
-                              "grow": 1
-                            },
                             "layout": {
-                              "type": "column",
-                              "gap": "sm"
+                              "type": "row",
+                              "gap": "lg",
+                              "align": "center",
+                              "wrap": true
                             },
                             "children": {
-                              "line": {
-                                "component": "text",
-                                "textRole": "heading",
-                                "<-_text": "$.data.home.usageLine"
+                              "ring": {
+                                "component": "progress",
+                                "shape": "ring",
+                                "size": "lg",
+                                "_label": "Agent use",
+                                "<-value": "$.data.home.usedCents",
+                                "<-max": "$.data.home.totalCents"
                               },
-                              "today": {
-                                "component": "text",
-                                "textRole": "caption",
-                                "<-_text": "$.data.home.usageToday"
+                              "words": {
+                                "component": "panel",
+                                "padding": "none",
+                                "placement": {
+                                  "grow": 1
+                                },
+                                "layout": {
+                                  "type": "column",
+                                  "gap": "sm"
+                                },
+                                "children": {
+                                  "line": {
+                                    "component": "text",
+                                    "textRole": "heading",
+                                    "<-_text": "$.data.home.usageLine"
+                                  },
+                                  "today": {
+                                    "component": "text",
+                                    "textRole": "caption",
+                                    "<-_text": "$.data.home.usageToday"
+                                  }
+                                }
+                              },
+                              "billing": {
+                                "component": "button",
+                                "variant": "soft",
+                                "size": "sm",
+                                "_title": "Agent use"
                               }
                             }
-                          },
-                          "billing": {
-                            "component": "button",
-                            "variant": "soft",
-                            "size": "sm",
-                            "_title": "Agent use"
                           }
                         }
                       }
@@ -525,13 +562,22 @@
                       "who": {
                         "component": "panel",
                         "bordered": true,
-                        "<-_title": "$.data.home.name",
-                        "<-_description": "$.data.home.email",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "<-_text": "$.data.home.name"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "<-_text": "$.data.home.email"
+                          },
                           "about": {
                             "component": "text",
                             "textRole": "caption",
@@ -665,13 +711,22 @@
                       "personas": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Personas",
-                        "_description": "A persona is a named set of these settings, such as work or home. Each device uses one persona, or the base settings.",
                         "layout": {
                           "type": "column",
                           "gap": "md"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Personas"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "A persona is a named set of these settings, such as work or home. Each device uses one persona, or the base settings."
+                          },
                           "head": {
                             "component": "panel",
                             "padding": "none",
@@ -735,13 +790,22 @@
                       "editor": {
                         "component": "panel",
                         "bordered": true,
-                        "_title": "Your pages",
-                        "_description": "This page and Magnetic's editor are apps of yours too: change them like any other, by hand or with the agent. Reset one to start again from Magnetic's.",
                         "layout": {
                           "type": "column",
                           "gap": "sm"
                         },
                         "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "Your pages"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "This page and Magnetic's editor are apps of yours too: change them like any other, by hand or with the agent. Reset one to start again from Magnetic's."
+                          },
                           "buttons": {
                             "component": "panel",
                             "padding": "none",
@@ -1034,9 +1098,13 @@
                           }
                         },
                         "new": {
-                          "_title": "Eine App erstellen",
-                          "_description": "Gib ihr einen Namen, und der Editor öffnet sich mit einer leeren App: Sag dem Agenten, was er bauen soll.",
                           "children": {
+                            "heading": {
+                              "_text": "Eine App erstellen"
+                            },
+                            "description": {
+                              "_text": "Gib ihr einen Namen, und der Editor öffnet sich mit einer leeren App: Sag dem Agenten, was er bauen soll."
+                            },
                             "row": {
                               "children": {
                                 "make": {
@@ -1087,9 +1155,13 @@
                       },
                       "children": {
                         "invitesBox": {
-                          "_title": "Einladungen",
-                          "_description": "Organisationen, die dich eingeladen haben. Wenn du beitrittst, teilt sie ihre Apps mit dir, so weit deine Rolle es erlaubt.",
                           "children": {
+                            "heading": {
+                              "_text": "Einladungen"
+                            },
+                            "description": {
+                              "_text": "Organisationen, die dich eingeladen haben. Wenn du beitrittst, teilt sie ihre Apps mit dir, so weit deine Rolle es erlaubt."
+                            },
                             "invites": {
                               "row": {
                                 "children": {
@@ -1129,14 +1201,22 @@
                       },
                       "children": {
                         "spent": {
-                          "_title": "Agentennutzung",
-                          "_description": "Was der Agent dich bisher gekostet hat. Von Hand bauen kostet nichts.",
                           "children": {
-                            "ring": {
-                              "_label": "Agentennutzung"
+                            "heading": {
+                              "_text": "Agentennutzung"
                             },
-                            "billing": {
-                              "_title": "Agentennutzung"
+                            "description": {
+                              "_text": "Was der Agent dich bisher gekostet hat. Von Hand bauen kostet nichts."
+                            },
+                            "body": {
+                              "children": {
+                                "ring": {
+                                  "_label": "Agentennutzung"
+                                },
+                                "billing": {
+                                  "_title": "Agentennutzung"
+                                }
+                              }
                             }
                           }
                         }
@@ -1229,9 +1309,13 @@
                           }
                         },
                         "personas": {
-                          "_title": "Personas",
-                          "_description": "Eine Persona ist ein benannter Satz dieser Einstellungen, etwa Arbeit oder Zuhause. Jedes Gerät nutzt eine Persona oder die Grundeinstellungen.",
                           "children": {
+                            "heading": {
+                              "_text": "Personas"
+                            },
+                            "description": {
+                              "_text": "Eine Persona ist ein benannter Satz dieser Einstellungen, etwa Arbeit oder Zuhause. Jedes Gerät nutzt eine Persona oder die Grundeinstellungen."
+                            },
                             "head": {
                               "children": {
                                 "device": {
@@ -1248,9 +1332,13 @@
                           }
                         },
                         "editor": {
-                          "_title": "Deine Seiten",
-                          "_description": "Diese Seite und der Editor von Magnetic sind auch Apps von dir: Ändere sie wie jede andere, von Hand oder mit dem Agenten. Setz eine zurück, um wieder mit der von Magnetic anzufangen.",
                           "children": {
+                            "heading": {
+                              "_text": "Deine Seiten"
+                            },
+                            "description": {
+                              "_text": "Diese Seite und der Editor von Magnetic sind auch Apps von dir: Ändere sie wie jede andere, von Hand oder mit dem Agenten. Setz eine zurück, um wieder mit der von Magnetic anzufangen."
+                            },
                             "buttons": {
                               "children": {
                                 "editHome": {
@@ -1432,9 +1520,13 @@
                           }
                         },
                         "new": {
-                          "_title": "Créer une application",
-                          "_description": "Donnez-lui un nom, et l’éditeur s’ouvre sur une application vide : dites à l’agent quoi construire.",
                           "children": {
+                            "heading": {
+                              "_text": "Créer une application"
+                            },
+                            "description": {
+                              "_text": "Donnez-lui un nom, et l’éditeur s’ouvre sur une application vide : dites à l’agent quoi construire."
+                            },
                             "row": {
                               "children": {
                                 "make": {
@@ -1485,9 +1577,13 @@
                       },
                       "children": {
                         "invitesBox": {
-                          "_title": "Invitations",
-                          "_description": "Les organisations qui vous ont invité. En rejoindre une partage ses applications avec vous, dans la mesure de votre rôle.",
                           "children": {
+                            "heading": {
+                              "_text": "Invitations"
+                            },
+                            "description": {
+                              "_text": "Les organisations qui vous ont invité. En rejoindre une partage ses applications avec vous, dans la mesure de votre rôle."
+                            },
                             "invites": {
                               "row": {
                                 "children": {
@@ -1527,14 +1623,22 @@
                       },
                       "children": {
                         "spent": {
-                          "_title": "Utilisation de l’agent",
-                          "_description": "Ce que l’agent vous a coûté jusqu’ici. Construire à la main ne coûte rien.",
                           "children": {
-                            "ring": {
-                              "_label": "Utilisation de l’agent"
+                            "heading": {
+                              "_text": "Utilisation de l’agent"
                             },
-                            "billing": {
-                              "_title": "Utilisation de l’agent"
+                            "description": {
+                              "_text": "Ce que l’agent vous a coûté jusqu’ici. Construire à la main ne coûte rien."
+                            },
+                            "body": {
+                              "children": {
+                                "ring": {
+                                  "_label": "Utilisation de l’agent"
+                                },
+                                "billing": {
+                                  "_title": "Utilisation de l’agent"
+                                }
+                              }
                             }
                           }
                         }
@@ -1627,9 +1731,13 @@
                           }
                         },
                         "personas": {
-                          "_title": "Personas",
-                          "_description": "Une persona est un ensemble nommé de ces réglages, comme travail ou maison. Chaque appareil utilise une persona, ou les réglages de base.",
                           "children": {
+                            "heading": {
+                              "_text": "Personas"
+                            },
+                            "description": {
+                              "_text": "Une persona est un ensemble nommé de ces réglages, comme travail ou maison. Chaque appareil utilise une persona, ou les réglages de base."
+                            },
                             "head": {
                               "children": {
                                 "device": {
@@ -1646,9 +1754,13 @@
                           }
                         },
                         "editor": {
-                          "_title": "Vos pages",
-                          "_description": "Cette page et l’éditeur de Magnetic sont aussi des applications à vous : modifiez-les comme les autres, à la main ou avec l’agent. Réinitialisez-en une pour repartir de celle de Magnetic.",
                           "children": {
+                            "heading": {
+                              "_text": "Vos pages"
+                            },
+                            "description": {
+                              "_text": "Cette page et l’éditeur de Magnetic sont aussi des applications à vous : modifiez-les comme les autres, à la main ou avec l’agent. Réinitialisez-en une pour repartir de celle de Magnetic."
+                            },
                             "buttons": {
                               "children": {
                                 "editHome": {
@@ -1830,9 +1942,13 @@
                           }
                         },
                         "new": {
-                          "_title": "Crear una aplicación",
-                          "_description": "Ponle un nombre y el editor se abre con una aplicación vacía: dile al agente qué construir.",
                           "children": {
+                            "heading": {
+                              "_text": "Crear una aplicación"
+                            },
+                            "description": {
+                              "_text": "Ponle un nombre y el editor se abre con una aplicación vacía: dile al agente qué construir."
+                            },
                             "row": {
                               "children": {
                                 "make": {
@@ -1883,9 +1999,13 @@
                       },
                       "children": {
                         "invitesBox": {
-                          "_title": "Invitaciones",
-                          "_description": "Organizaciones que te invitaron. Unirte a una comparte sus aplicaciones contigo, en la medida de tu rol.",
                           "children": {
+                            "heading": {
+                              "_text": "Invitaciones"
+                            },
+                            "description": {
+                              "_text": "Organizaciones que te invitaron. Unirte a una comparte sus aplicaciones contigo, en la medida de tu rol."
+                            },
                             "invites": {
                               "row": {
                                 "children": {
@@ -1925,14 +2045,22 @@
                       },
                       "children": {
                         "spent": {
-                          "_title": "Uso del agente",
-                          "_description": "Lo que te ha costado el agente hasta ahora. Construir a mano no cuesta nada.",
                           "children": {
-                            "ring": {
-                              "_label": "Uso del agente"
+                            "heading": {
+                              "_text": "Uso del agente"
                             },
-                            "billing": {
-                              "_title": "Uso del agente"
+                            "description": {
+                              "_text": "Lo que te ha costado el agente hasta ahora. Construir a mano no cuesta nada."
+                            },
+                            "body": {
+                              "children": {
+                                "ring": {
+                                  "_label": "Uso del agente"
+                                },
+                                "billing": {
+                                  "_title": "Uso del agente"
+                                }
+                              }
                             }
                           }
                         }
@@ -2025,9 +2153,13 @@
                           }
                         },
                         "personas": {
-                          "_title": "Personas",
-                          "_description": "Una persona es un conjunto con nombre de estos ajustes, como trabajo o casa. Cada dispositivo usa una persona o los ajustes básicos.",
                           "children": {
+                            "heading": {
+                              "_text": "Personas"
+                            },
+                            "description": {
+                              "_text": "Una persona es un conjunto con nombre de estos ajustes, como trabajo o casa. Cada dispositivo usa una persona o los ajustes básicos."
+                            },
                             "head": {
                               "children": {
                                 "device": {
@@ -2044,9 +2176,13 @@
                           }
                         },
                         "editor": {
-                          "_title": "Tus páginas",
-                          "_description": "Esta página y el editor de Magnetic también son aplicaciones tuyas: cámbialas como cualquier otra, a mano o con el agente. Restablece una para volver a empezar desde la de Magnetic.",
                           "children": {
+                            "heading": {
+                              "_text": "Tus páginas"
+                            },
+                            "description": {
+                              "_text": "Esta página y el editor de Magnetic también son aplicaciones tuyas: cámbialas como cualquier otra, a mano o con el agente. Restablece una para volver a empezar desde la de Magnetic."
+                            },
                             "buttons": {
                               "children": {
                                 "editHome": {
