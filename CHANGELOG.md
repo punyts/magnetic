@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **Previews and a trial in the Components view.** Each card on screen shows its component scaled down in a box below
+  its summary; every card opens. The drill's Try it shows the component live on the left and its settings on the right,
+  and a change redraws it. The filter's marks are checkboxes in a wrapping row, and a press on the empty board closes
+  the open tool card. Test: `test/systemSeed.test.ts`.
 - **The Components view as a board.** Its cards are the board's items, all one size, marked by kind, in the chosen
   category; below a zoom they show the name alone, large. The rail has ⋯ (board settings: columns and the zoom where
   names take over), the nine categories and Other, Filter (a text and a mark) and New component (this app's or the

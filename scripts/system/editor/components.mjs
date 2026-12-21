@@ -43,7 +43,7 @@ const REFUSED_PLACEMENT = { x: '112px', y: '24px', width: '520px', z: 3 };
 /** The board's settings until the person changes them: three lanes, and names alone below 40% */
 const SETTINGS = { lanes: 3, namesBelow: NAMES_BELOW_ZOOM };
 /** A card's height: the board's row less its gap (stateui-components' `CARD_HEIGHT`) */
-const CARD_HEIGHT = '176px';
+const CARD_HEIGHT = '300px';
 
 /** The words the computes read, each a hidden text of the page (`cpW_<word>`), so the page's locale translates them */
 const WORDS = {
@@ -77,7 +77,7 @@ const COMPONENTS_LOGIC = {
     'computes.libraryRead': { inputs: { app: `${C}.app` }, run: fn('viewRead'), outputs: { request: `${C}.library.request` }, runs: 'browser' },
     'effects.libraryRead': { request: `${C}.library.request`, method: 'GET', route: '/edit/{app}/components', status: `${C}.library.status`, value: `${C}.library.value`, error: `${C}.library.error` },
     'computes.componentCards': {
-        inputs: { read: `${C}.read.value`, library: `${C}.library.value`, layer: `${C}.home`, filter: `${C}.filter`, names: `${C}.names`, lanes: `${C}.settings.lanes`, ...wordInputs },
+        inputs: { read: `${C}.read.value`, library: `${C}.library.value`, layer: `${C}.home`, filter: `${C}.filter`, names: `${C}.names`, lanes: `${C}.settings.lanes`, previews: `${C}.previews.value`, ...wordInputs },
         run: fn('componentCards'),
         outputs: { cards: `${C}.board.cards`, titles: `${C}.board.titles`, title: `${C}.board.title`, empty: `${C}.board.empty`, some: `${C}.board.some`, columns: `${C}.board.lanes`, theme: '#board.theme' },
         runs: 'browser'
@@ -137,8 +137,20 @@ const COMPONENTS_LOGIC = {
         do: [{ command: 'set', target: `${C}.layer`, value: `{{ ${C}.chosen == '' ? (${C}.layer == 'drill' ? ${C}.home : ${C}.layer) : 'drill' }}` }],
         runs: 'browser'
     },
+    // The previews of the cards on screen, asked again as the board pans and zooms
+    'computes.previewAsk': { inputs: { app: `${C}.app`, cards: `${C}.board.cards`, view: `${C}.view`, names: `${C}.names` }, run: fn('componentPreviewAsk'), outputs: { request: `${C}.previews.request` }, runs: 'browser' },
+    'effects.previews': { request: `${C}.previews.request`, method: 'GET', route: '/edit/{app}/views/previews', status: `${C}.previews.status`, value: `${C}.previews.value`, error: `${C}.previews.error` },
+    // The component opened, drawn large with its settings; a setting changed redraws it
+    'computes.focusAsk': { inputs: { app: `${C}.app`, name: `${C}.chosen` }, run: fn('viewRead'), outputs: { request: `${C}.focus.request` }, runs: 'browser' },
+    'effects.focus': { request: `${C}.focus.request`, method: 'GET', route: '/edit/{app}/views/previews', status: `${C}.focus.status`, value: `${C}.focus.value`, error: `${C}.focus.error` },
+    'rules.trySettings': {
+        when: { path: `${C}.focus.value` },
+        do: [{ command: 'set', target: `${C}.trial.settings`, value: `{{ ${C}.focus.value.settings }}` }],
+        runs: 'browser'
+    },
+    'computes.componentTrial': { inputs: { focus: `${C}.focus.value`, settings: `${C}.trial.settings` }, run: fn('componentTrial'), outputs: { node: `${C}.trial.node`, none: `${C}.trial.none`, noSettings: `${C}.trial.noSettings` }, runs: 'browser' },
     'computes.componentDrill': {
-        inputs: { read: `${C}.read.value`, chosen: `${C}.chosen`, ...wordInputs },
+        inputs: { read: `${C}.read.value`, chosen: `${C}.chosen`, library: `${C}.library.value`, ...wordInputs },
         run: fn('componentDrill'),
         outputs: {
             title: `${C}.drill.title`,
@@ -150,7 +162,8 @@ const COMPONENTS_LOGIC = {
             category: `${C}.form.category`,
             purposes: `${C}.form.purposes`,
             scope: `${C}.form.scope`,
-            noDelete: '#delete.hidden'
+            noDelete: '#delete.hidden',
+            notOwn: '#cd_own.hidden'
         },
         runs: 'browser'
     },
@@ -214,7 +227,7 @@ function card(t) {
                 children: {
                     label: { component: 'text', textRole: 'label', truncate: 1, placement: { grow: 1 }, '<-_text': '$row.label' },
                     mark: { component: 'badge', size: 'sm', '<-_text': '$row.markLabel' },
-                    open: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', iconPosition: 'only', icon: 'arrow-right', _title: t['components.open'], '<-hidden': '$row.noOwn', on: { press: [{ command: 'set', target: `${C}.chosen`, value: '$row.name' }] } }
+                    open: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', iconPosition: 'only', icon: 'arrow-right', _title: t['components.open'], on: { press: [{ command: 'set', target: `${C}.chosen`, value: '$row.name' }] } }
                 }
             },
             details: {
@@ -223,6 +236,17 @@ function card(t) {
                 layout: { type: 'column', gap: 'none' },
                 '<-hidden': '$row.brief',
                 children: { note: caption('$row.note'), size: caption('$row.size'), used: caption('$row.used') }
+            },
+            // the component drawn small in its own box, inert: its events and links are taken out, and the board's
+            // name size is not its own
+            preview: {
+                component: 'nodePreview',
+                scale: 0.45,
+                _label: t['components.preview'],
+                placement: { height: '136px', shrink: 0 },
+                theme: { text: { display: { size: '{font.size.8}' } } },
+                '<-hidden': '$row.noPreview',
+                '<-content': '$row.preview'
             }
         }
     };
@@ -262,8 +286,8 @@ export const COMPONENTS = pageSpec({
         [C]: {
             board: {
                 cards: {
-                    c_price_card: { id: 'c_price_card', name: 'price-card', label: 'price-card', short: 'price-card', note: 'A price with a buy button', mark: 'app', markLabel: 'This app', size: '3 parts · 1 exposed', used: 'Used by shop', noOwn: false, brief: false, full: true, column: 'l0', row: 0 },
-                    c_panel: { id: 'c_panel', name: 'panel', label: 'panel', short: 'panel', note: 'A box', mark: 'builtin', markLabel: 'Built in', size: '', used: '', noOwn: true, brief: false, full: true, column: 'l1', row: 0 }
+                    c_price_card: { id: 'c_price_card', name: 'price-card', label: 'price-card', short: 'price-card', note: 'A price with a buy button', mark: 'app', markLabel: 'This app', size: '3 parts · 1 exposed', used: 'Used by shop', noOwn: false, preview: null, noPreview: true, brief: false, full: true, column: 'l0', row: 0 },
+                    c_panel: { id: 'c_panel', name: 'panel', label: 'panel', short: 'panel', note: 'A box', mark: 'builtin', markLabel: 'Built in', size: '', used: '', noOwn: true, preview: null, noPreview: true, brief: false, full: true, column: 'l1', row: 0 }
                 },
                 titles: { layout: 'Layout · 2' },
                 title: 'Layout · 2',
@@ -284,7 +308,7 @@ export const COMPONENTS = pageSpec({
             field('names', 'boolean', false),
             field('tool', 'string', ''),
             field('press', 'string', ''),
-            field('filter', 'object', { text: '', mark: 'all' }),
+            field('filter', 'object', { text: '', show: { builtin: true, library: true, universal: true, yours: true, app: true } }),
             field('settings', 'object', SETTINGS),
             field('read', 'object', {}),
             field('library', 'object', {}),
@@ -292,6 +316,9 @@ export const COMPONENTS = pageSpec({
             field('board', 'object', { cards: {}, lanes: { l0: { _title: '' }, l1: { _title: '' }, l2: { _title: '' } }, titles: Object.fromEntries(LAYERS.map((layer) => [layer.name, ''])), title: '', empty: true, some: false }),
             field('drill', 'object', { title: '', note: '', exposes: {}, used: '' }),
             field('form', 'object', { name: '', scope: 'app', tree: '', summary: '', category: '', purposes: '' }),
+            field('previews', 'object', {}),
+            field('focus', 'object', {}),
+            field('trial', 'object', { node: null, none: true, noSettings: true, settings: {} }),
             field('go', 'string', ''),
             field('failed', 'string', ''),
             field('write', 'object', { error: { reason: '' } })
@@ -301,7 +328,8 @@ export const COMPONENTS = pageSpec({
         const t = textsOf('en');
         const categories = Object.fromEntries(CATEGORIES.map((category) => [category, { _label: t[`components.layer.${category}`] }]));
         const scopes = { app: { _label: t['components.scope.app'] }, owner: { _label: t['components.scope.owner'] } };
-        const marks = { all: { _label: t['components.filter.all'] }, builtin: { _label: t['components.mark.builtin'] }, library: { _label: t['components.mark.library'] }, universal: { _label: t['components.mark.universal'] }, yours: { _label: t['components.filter.yours'] }, app: { _label: t['components.mark.app'] } };
+        /** The filter's checkboxes, one per group of marks (stateui-components' `COMPONENT_VIEW_FILTERS`) */
+        const groups = { builtin: t['components.mark.builtin'], library: t['components.mark.library'], universal: t['components.mark.universal'], yours: t['components.filter.yours'], app: t['components.mark.app'] };
         const toolCard = (name, children) => ({ component: 'card', padding: 'md', elevation: 'raised', hidden: true, placement: TOOL_PLACEMENT, layout: { type: 'column', gap: 'md' }, '@id': `tc_${name}`, children });
         /** The rail's tool buttons: each opens its card */
         const toolButtons = (list) => Object.fromEntries(list.map((tool) => [`t_${tool.name}`, {
@@ -323,7 +351,20 @@ export const COMPONENTS = pageSpec({
             filterCard: toolCard('filter', {
                 heading: { component: 'text', textRole: 'label', _text: t['components.filter'] },
                 text: { component: 'textField', _label: t['components.filterText'], '<-value': `${C}.filter.text` },
-                mark: { component: 'selectField', _label: t['components.filterMark'], options: marks, '<-value': `${C}.filter.mark` }
+                show: {
+                    component: 'panel',
+                    padding: 'none',
+                    layout: { type: 'column', gap: 'sm' },
+                    children: {
+                        heading: { component: 'text', textRole: 'label', _text: t['components.filterMark'] },
+                        boxes: {
+                            component: 'panel',
+                            padding: 'none',
+                            layout: { type: 'row', gap: 'md', wrap: true },
+                            children: Object.fromEntries(Object.entries(groups).map(([group, label]) => [group, { component: 'checkField', _label: label, '<-checked': `${C}.filter.show.${group}` }]))
+                        }
+                    }
+                }
             }),
             addCard: toolCard('add', {
                 heading: { component: 'text', textRole: 'label', '<-_text': `${C}.board.title` },
@@ -348,6 +389,8 @@ export const COMPONENTS = pageSpec({
                         '<-x': `${C}.view.x`,
                         '<-y': `${C}.view.y`,
                         '<-zoom': `${C}.view.zoom`,
+                        // a press on the empty board closes the open tool card
+                        on: { press: [{ command: 'set', target: `${C}.tool`, value: '' }] },
                         // Fit and the zoom work in what the editor's corners, the rail, the zoom and the chat bar leave free
                         inset: { top: 96, right: 24, bottom: 96, left: 136 },
                         content: {
@@ -405,8 +448,53 @@ export const COMPONENTS = pageSpec({
                                             component: 'panel',
                                             padding: 'none',
                                             passThrough: true,
-                                            layout: { type: 'row', gap: 'lg', align: 'start' },
+                                            layout: { type: 'row', gap: 'lg', align: 'start', wrap: true },
                                             children: {
+                                                // the component on the left, drawn live; its settings on the right
+                                                trial: section(t['components.try'], {
+                                                    split: {
+                                                        component: 'panel',
+                                                        padding: 'none',
+                                                        layout: { type: 'row', gap: 'lg', align: 'start' },
+                                                        children: {
+                                                            stage: { component: 'nodePreview', live: true, scale: 1, _label: t['components.preview'], placement: { grow: 1, basis: '0px', height: '320px' }, theme: { text: { display: { size: '{font.size.8}' } } }, '<-content': `${C}.trial.node` },
+                                                            settings: {
+                                                                component: 'panel',
+                                                                padding: 'none',
+                                                                placement: { basis: '280px', shrink: 0 },
+                                                                layout: { type: 'column', gap: 'sm' },
+                                                                '<-hidden': `${C}.trial.noSettings`,
+                                                                children: {
+                                                                    note: { component: 'text', textRole: 'caption', muted: true, _text: t['components.trySettings'] },
+                                                                    list: {
+                                                                        component: 'repeat',
+                                                                        direction: 'column',
+                                                                        gap: 'sm',
+                                                                        '<-items': `${C}.trial.settings`,
+                                                                        row: {
+                                                                            component: 'panel',
+                                                                            padding: 'none',
+                                                                            layout: { type: 'column', gap: 'none' },
+                                                                            children: {
+                                                                                check: { component: 'checkField', '<-_label': '$row.label', '<-checked': '$row.value', '<-hidden': '$row.notBoolean' },
+                                                                                number: { component: 'numberField', '<-_label': '$row.label', '<-value': '$row.value', '<-hidden': '$row.notNumber' },
+                                                                                choice: { component: 'selectField', '<-_label': '$row.label', '<-options': '$row.options', '<-value': '$row.value', '<-hidden': '$row.notChoice' },
+                                                                                text: { component: 'textField', '<-_label': '$row.label', '<-value': '$row.value', '<-hidden': '$row.notText' }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }, { basis: '900px', shrink: 1 }),
+                                                own: {
+                                                    component: 'panel',
+                                                    padding: 'none',
+                                                    passThrough: true,
+                                                    layout: { type: 'row', gap: 'lg', align: 'start', wrap: true },
+                                                    '@id': 'cd_own',
+                                                    children: {
                                                 tree: section(t['components.tree'], {
                                                     editor: { component: 'codeEditor', language: 'json', rows: 28, _label: t['components.tree'], '<-value': `${C}.form.tree` },
                                                     save: actions({ save: { component: 'button', variant: 'solid', icon: 'device-floppy', _title: t['components.saveTree'], on: { press: [go('tree')] } } })
@@ -439,6 +527,8 @@ export const COMPONENTS = pageSpec({
                                                             note: { component: 'text', textRole: 'caption', muted: true, _text: t['components.deleteNote'] },
                                                             remove: actions({ delete: { component: 'button', variant: 'soft', tone: 'danger', icon: 'trash', _title: t['components.delete'], hidden: true, '@id': 'delete', on: { press: [go('delete')] } } })
                                                         })
+                                                    }
+                                                }
                                                     }
                                                 }
                                             }

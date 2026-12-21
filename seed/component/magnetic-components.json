@@ -42,6 +42,15 @@
             "<-x": "$.data.components.view.x",
             "<-y": "$.data.components.view.y",
             "<-zoom": "$.data.components.view.zoom",
+            "on": {
+              "press": [
+                {
+                  "command": "set",
+                  "target": "$.data.components.tool",
+                  "value": ""
+                }
+              ]
+            },
             "inset": {
               "top": 96,
               "right": 24,
@@ -104,7 +113,7 @@
                               "x": "0px",
                               "y": "0px",
                               "width": "100%",
-                              "height": "176px"
+                              "height": "300px"
                             },
                             "layout": {
                               "type": "column",
@@ -150,7 +159,6 @@
                                     "iconPosition": "only",
                                     "icon": "arrow-right",
                                     "_title": "Open",
-                                    "<-hidden": "$row.noOwn",
                                     "on": {
                                       "press": [
                                         {
@@ -194,6 +202,24 @@
                                     "<-_text": "$row.used"
                                   }
                                 }
+                              },
+                              "preview": {
+                                "component": "nodePreview",
+                                "scale": 0.45,
+                                "_label": "Preview",
+                                "placement": {
+                                  "height": "136px",
+                                  "shrink": 0
+                                },
+                                "theme": {
+                                  "text": {
+                                    "display": {
+                                      "size": "{font.size.8}"
+                                    }
+                                  }
+                                },
+                                "<-hidden": "$row.noPreview",
+                                "<-content": "$row.preview"
                               }
                             }
                           }
@@ -259,16 +285,17 @@
                       "layout": {
                         "type": "row",
                         "gap": "lg",
-                        "align": "start"
+                        "align": "start",
+                        "wrap": true
                       },
                       "children": {
-                        "tree": {
+                        "trial": {
                           "component": "card",
                           "padding": "md",
                           "elevation": "raised",
                           "placement": {
-                            "basis": "620px",
-                            "shrink": 0
+                            "basis": "900px",
+                            "shrink": 1
                           },
                           "layout": {
                             "type": "column",
@@ -278,60 +305,122 @@
                             "heading": {
                               "component": "text",
                               "textRole": "label",
-                              "_text": "Tree"
+                              "_text": "Try it"
                             },
-                            "editor": {
-                              "component": "codeEditor",
-                              "language": "json",
-                              "rows": 28,
-                              "_label": "Tree",
-                              "<-value": "$.data.components.form.tree"
-                            },
-                            "save": {
+                            "split": {
                               "component": "panel",
                               "padding": "none",
                               "layout": {
                                 "type": "row",
-                                "gap": "sm",
-                                "justify": "end"
+                                "gap": "lg",
+                                "align": "start"
                               },
                               "children": {
-                                "save": {
-                                  "component": "button",
-                                  "variant": "solid",
-                                  "icon": "device-floppy",
-                                  "_title": "Save tree",
-                                  "on": {
-                                    "press": [
-                                      {
-                                        "command": "set",
-                                        "target": "$.data.components.go",
-                                        "value": "tree"
+                                "stage": {
+                                  "component": "nodePreview",
+                                  "live": true,
+                                  "scale": 1,
+                                  "_label": "Preview",
+                                  "placement": {
+                                    "grow": 1,
+                                    "basis": "0px",
+                                    "height": "320px"
+                                  },
+                                  "theme": {
+                                    "text": {
+                                      "display": {
+                                        "size": "{font.size.8}"
                                       }
-                                    ]
+                                    }
+                                  },
+                                  "<-content": "$.data.components.trial.node"
+                                },
+                                "settings": {
+                                  "component": "panel",
+                                  "padding": "none",
+                                  "placement": {
+                                    "basis": "280px",
+                                    "shrink": 0
+                                  },
+                                  "layout": {
+                                    "type": "column",
+                                    "gap": "sm"
+                                  },
+                                  "<-hidden": "$.data.components.trial.noSettings",
+                                  "children": {
+                                    "note": {
+                                      "component": "text",
+                                      "textRole": "caption",
+                                      "muted": true,
+                                      "_text": "Change a setting to see how the component reacts. Settings linked to data show empty."
+                                    },
+                                    "list": {
+                                      "component": "repeat",
+                                      "direction": "column",
+                                      "gap": "sm",
+                                      "<-items": "$.data.components.trial.settings",
+                                      "row": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "column",
+                                          "gap": "none"
+                                        },
+                                        "children": {
+                                          "check": {
+                                            "component": "checkField",
+                                            "<-_label": "$row.label",
+                                            "<-checked": "$row.value",
+                                            "<-hidden": "$row.notBoolean"
+                                          },
+                                          "number": {
+                                            "component": "numberField",
+                                            "<-_label": "$row.label",
+                                            "<-value": "$row.value",
+                                            "<-hidden": "$row.notNumber"
+                                          },
+                                          "choice": {
+                                            "component": "selectField",
+                                            "<-_label": "$row.label",
+                                            "<-options": "$row.options",
+                                            "<-value": "$row.value",
+                                            "<-hidden": "$row.notChoice"
+                                          },
+                                          "text": {
+                                            "component": "textField",
+                                            "<-_label": "$row.label",
+                                            "<-value": "$row.value",
+                                            "<-hidden": "$row.notText"
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 }
                               }
                             }
                           }
                         },
-                        "side": {
+                        "own": {
                           "component": "panel",
                           "padding": "none",
                           "passThrough": true,
-                          "placement": {
-                            "basis": "420px",
-                            "shrink": 0
-                          },
                           "layout": {
-                            "type": "column",
-                            "gap": "lg"
+                            "type": "row",
+                            "gap": "lg",
+                            "align": "start",
+                            "wrap": true
                           },
+                          "@id": "cd_own",
                           "children": {
-                            "details": {
+                            "tree": {
                               "component": "card",
                               "padding": "md",
                               "elevation": "raised",
+                              "placement": {
+                                "basis": "620px",
+                                "shrink": 0
+                              },
                               "layout": {
                                 "type": "column",
                                 "gap": "md"
@@ -340,70 +429,14 @@
                                 "heading": {
                                   "component": "text",
                                   "textRole": "label",
-                                  "_text": "Details"
+                                  "_text": "Tree"
                                 },
-                                "summary": {
-                                  "component": "textField",
-                                  "_label": "Summary",
-                                  "<-value": "$.data.components.form.summary"
-                                },
-                                "category": {
-                                  "component": "selectField",
-                                  "_label": "Category",
-                                  "options": {
-                                    "layout": {
-                                      "_label": "Layout"
-                                    },
-                                    "navigation": {
-                                      "_label": "Navigation"
-                                    },
-                                    "forms": {
-                                      "_label": "Forms"
-                                    },
-                                    "data": {
-                                      "_label": "Data"
-                                    },
-                                    "feedback": {
-                                      "_label": "Feedback"
-                                    },
-                                    "overlays": {
-                                      "_label": "Overlays"
-                                    },
-                                    "content": {
-                                      "_label": "Content"
-                                    },
-                                    "conversation": {
-                                      "_label": "Conversation"
-                                    },
-                                    "graphics": {
-                                      "_label": "Graphics"
-                                    }
-                                  },
-                                  "<-value": "$.data.components.form.category"
-                                },
-                                "scope": {
-                                  "component": "selectField",
-                                  "_label": "Who may use it",
-                                  "options": {
-                                    "app": {
-                                      "_label": "This app only"
-                                    },
-                                    "owner": {
-                                      "_label": "Every app here"
-                                    },
-                                    "other": {
-                                      "_label": "Another app only"
-                                    }
-                                  },
-                                  "<-value": "$.data.components.form.scope"
-                                },
-                                "purposes": {
+                                "editor": {
                                   "component": "codeEditor",
-                                  "language": "text",
-                                  "rows": 5,
-                                  "lineNumbers": false,
-                                  "_label": "Purposes, one per line",
-                                  "<-value": "$.data.components.form.purposes"
+                                  "language": "json",
+                                  "rows": 28,
+                                  "_label": "Tree",
+                                  "<-value": "$.data.components.form.tree"
                                 },
                                 "save": {
                                   "component": "panel",
@@ -416,15 +449,15 @@
                                   "children": {
                                     "save": {
                                       "component": "button",
-                                      "variant": "soft",
+                                      "variant": "solid",
                                       "icon": "device-floppy",
-                                      "_title": "Save details",
+                                      "_title": "Save tree",
                                       "on": {
                                         "press": [
                                           {
                                             "command": "set",
                                             "target": "$.data.components.go",
-                                            "value": "details"
+                                            "value": "tree"
                                           }
                                         ]
                                       }
@@ -433,99 +466,219 @@
                                 }
                               }
                             },
-                            "exposes": {
-                              "component": "card",
-                              "padding": "md",
-                              "elevation": "raised",
+                            "side": {
+                              "component": "panel",
+                              "padding": "none",
+                              "passThrough": true,
+                              "placement": {
+                                "basis": "420px",
+                                "shrink": 0
+                              },
                               "layout": {
                                 "type": "column",
-                                "gap": "md"
+                                "gap": "lg"
                               },
                               "children": {
-                                "heading": {
-                                  "component": "text",
-                                  "textRole": "label",
-                                  "_text": "Exposed paths"
-                                },
-                                "list": {
-                                  "component": "repeat",
-                                  "direction": "column",
-                                  "gap": "sm",
-                                  "<-items": "$.data.components.drill.exposes",
-                                  "row": {
-                                    "component": "panel",
-                                    "padding": "none",
-                                    "layout": {
-                                      "type": "column",
-                                      "gap": "none"
-                                    },
-                                    "children": {
-                                      "path": {
-                                        "component": "text",
-                                        "textRole": "label",
-                                        "<-_text": "$row.path"
-                                      },
-                                      "description": {
-                                        "component": "text",
-                                        "textRole": "caption",
-                                        "muted": true,
-                                        "truncate": 2,
-                                        "<-_text": "$row.description"
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            },
-                            "used": {
-                              "component": "card",
-                              "padding": "md",
-                              "elevation": "raised",
-                              "layout": {
-                                "type": "column",
-                                "gap": "md"
-                              },
-                              "children": {
-                                "heading": {
-                                  "component": "text",
-                                  "textRole": "label",
-                                  "_text": "Where it is used"
-                                },
-                                "used": {
-                                  "component": "text",
-                                  "<-_text": "$.data.components.drill.used"
-                                },
-                                "note": {
-                                  "component": "text",
-                                  "textRole": "caption",
-                                  "muted": true,
-                                  "_text": "A component is deleted only while nothing uses it."
-                                },
-                                "remove": {
-                                  "component": "panel",
-                                  "padding": "none",
+                                "details": {
+                                  "component": "card",
+                                  "padding": "md",
+                                  "elevation": "raised",
                                   "layout": {
-                                    "type": "row",
-                                    "gap": "sm",
-                                    "justify": "end"
+                                    "type": "column",
+                                    "gap": "md"
                                   },
                                   "children": {
-                                    "delete": {
-                                      "component": "button",
-                                      "variant": "soft",
-                                      "tone": "danger",
-                                      "icon": "trash",
-                                      "_title": "Delete",
-                                      "hidden": true,
-                                      "@id": "delete",
-                                      "on": {
-                                        "press": [
-                                          {
-                                            "command": "set",
-                                            "target": "$.data.components.go",
-                                            "value": "delete"
+                                    "heading": {
+                                      "component": "text",
+                                      "textRole": "label",
+                                      "_text": "Details"
+                                    },
+                                    "summary": {
+                                      "component": "textField",
+                                      "_label": "Summary",
+                                      "<-value": "$.data.components.form.summary"
+                                    },
+                                    "category": {
+                                      "component": "selectField",
+                                      "_label": "Category",
+                                      "options": {
+                                        "layout": {
+                                          "_label": "Layout"
+                                        },
+                                        "navigation": {
+                                          "_label": "Navigation"
+                                        },
+                                        "forms": {
+                                          "_label": "Forms"
+                                        },
+                                        "data": {
+                                          "_label": "Data"
+                                        },
+                                        "feedback": {
+                                          "_label": "Feedback"
+                                        },
+                                        "overlays": {
+                                          "_label": "Overlays"
+                                        },
+                                        "content": {
+                                          "_label": "Content"
+                                        },
+                                        "conversation": {
+                                          "_label": "Conversation"
+                                        },
+                                        "graphics": {
+                                          "_label": "Graphics"
+                                        }
+                                      },
+                                      "<-value": "$.data.components.form.category"
+                                    },
+                                    "scope": {
+                                      "component": "selectField",
+                                      "_label": "Who may use it",
+                                      "options": {
+                                        "app": {
+                                          "_label": "This app only"
+                                        },
+                                        "owner": {
+                                          "_label": "Every app here"
+                                        },
+                                        "other": {
+                                          "_label": "Another app only"
+                                        }
+                                      },
+                                      "<-value": "$.data.components.form.scope"
+                                    },
+                                    "purposes": {
+                                      "component": "codeEditor",
+                                      "language": "text",
+                                      "rows": 5,
+                                      "lineNumbers": false,
+                                      "_label": "Purposes, one per line",
+                                      "<-value": "$.data.components.form.purposes"
+                                    },
+                                    "save": {
+                                      "component": "panel",
+                                      "padding": "none",
+                                      "layout": {
+                                        "type": "row",
+                                        "gap": "sm",
+                                        "justify": "end"
+                                      },
+                                      "children": {
+                                        "save": {
+                                          "component": "button",
+                                          "variant": "soft",
+                                          "icon": "device-floppy",
+                                          "_title": "Save details",
+                                          "on": {
+                                            "press": [
+                                              {
+                                                "command": "set",
+                                                "target": "$.data.components.go",
+                                                "value": "details"
+                                              }
+                                            ]
                                           }
-                                        ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "exposes": {
+                                  "component": "card",
+                                  "padding": "md",
+                                  "elevation": "raised",
+                                  "layout": {
+                                    "type": "column",
+                                    "gap": "md"
+                                  },
+                                  "children": {
+                                    "heading": {
+                                      "component": "text",
+                                      "textRole": "label",
+                                      "_text": "Exposed paths"
+                                    },
+                                    "list": {
+                                      "component": "repeat",
+                                      "direction": "column",
+                                      "gap": "sm",
+                                      "<-items": "$.data.components.drill.exposes",
+                                      "row": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "column",
+                                          "gap": "none"
+                                        },
+                                        "children": {
+                                          "path": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "<-_text": "$row.path"
+                                          },
+                                          "description": {
+                                            "component": "text",
+                                            "textRole": "caption",
+                                            "muted": true,
+                                            "truncate": 2,
+                                            "<-_text": "$row.description"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "used": {
+                                  "component": "card",
+                                  "padding": "md",
+                                  "elevation": "raised",
+                                  "layout": {
+                                    "type": "column",
+                                    "gap": "md"
+                                  },
+                                  "children": {
+                                    "heading": {
+                                      "component": "text",
+                                      "textRole": "label",
+                                      "_text": "Where it is used"
+                                    },
+                                    "used": {
+                                      "component": "text",
+                                      "<-_text": "$.data.components.drill.used"
+                                    },
+                                    "note": {
+                                      "component": "text",
+                                      "textRole": "caption",
+                                      "muted": true,
+                                      "_text": "A component is deleted only while nothing uses it."
+                                    },
+                                    "remove": {
+                                      "component": "panel",
+                                      "padding": "none",
+                                      "layout": {
+                                        "type": "row",
+                                        "gap": "sm",
+                                        "justify": "end"
+                                      },
+                                      "children": {
+                                        "delete": {
+                                          "component": "button",
+                                          "variant": "soft",
+                                          "tone": "danger",
+                                          "icon": "trash",
+                                          "_title": "Delete",
+                                          "hidden": true,
+                                          "@id": "delete",
+                                          "on": {
+                                            "press": [
+                                              {
+                                                "command": "set",
+                                                "target": "$.data.components.go",
+                                                "value": "delete"
+                                              }
+                                            ]
+                                          }
+                                        }
                                       }
                                     }
                                   }
@@ -884,30 +1037,56 @@
                 "_label": "Name or summary",
                 "<-value": "$.data.components.filter.text"
               },
-              "mark": {
-                "component": "selectField",
-                "_label": "Show",
-                "options": {
-                  "all": {
-                    "_label": "All"
-                  },
-                  "builtin": {
-                    "_label": "Built in"
-                  },
-                  "library": {
-                    "_label": "Library"
-                  },
-                  "universal": {
-                    "_label": "Universal"
-                  },
-                  "yours": {
-                    "_label": "Yours"
-                  },
-                  "app": {
-                    "_label": "This app"
-                  }
+              "show": {
+                "component": "panel",
+                "padding": "none",
+                "layout": {
+                  "type": "column",
+                  "gap": "sm"
                 },
-                "<-value": "$.data.components.filter.mark"
+                "children": {
+                  "heading": {
+                    "component": "text",
+                    "textRole": "label",
+                    "_text": "Show"
+                  },
+                  "boxes": {
+                    "component": "panel",
+                    "padding": "none",
+                    "layout": {
+                      "type": "row",
+                      "gap": "md",
+                      "wrap": true
+                    },
+                    "children": {
+                      "builtin": {
+                        "component": "checkField",
+                        "_label": "Built in",
+                        "<-checked": "$.data.components.filter.show.builtin"
+                      },
+                      "library": {
+                        "component": "checkField",
+                        "_label": "Library",
+                        "<-checked": "$.data.components.filter.show.library"
+                      },
+                      "universal": {
+                        "component": "checkField",
+                        "_label": "Universal",
+                        "<-checked": "$.data.components.filter.show.universal"
+                      },
+                      "yours": {
+                        "component": "checkField",
+                        "_label": "Yours",
+                        "<-checked": "$.data.components.filter.show.yours"
+                      },
+                      "app": {
+                        "component": "checkField",
+                        "_label": "This app",
+                        "<-checked": "$.data.components.filter.show.app"
+                      }
+                    }
+                  }
+                }
               }
             }
           },
@@ -1117,6 +1296,9 @@
                                       "_title": "Öffnen"
                                     }
                                   }
+                                },
+                                "preview": {
+                                  "_label": "Vorschau"
                                 }
                               }
                             }
@@ -1136,110 +1318,135 @@
                       },
                       "body": {
                         "children": {
-                          "tree": {
+                          "trial": {
                             "children": {
                               "heading": {
-                                "_text": "Baum"
+                                "_text": "Ausprobieren"
                               },
-                              "editor": {
-                                "_label": "Baum"
-                              },
-                              "save": {
+                              "split": {
                                 "children": {
-                                  "save": {
-                                    "_title": "Baum speichern"
+                                  "stage": {
+                                    "_label": "Vorschau"
+                                  },
+                                  "settings": {
+                                    "children": {
+                                      "note": {
+                                        "_text": "Ändern Sie eine Einstellung, um zu sehen, wie die Komponente reagiert. An Daten gebundene Einstellungen bleiben leer."
+                                      }
+                                    }
                                   }
                                 }
                               }
                             }
                           },
-                          "side": {
+                          "own": {
                             "children": {
-                              "details": {
+                              "tree": {
                                 "children": {
                                   "heading": {
-                                    "_text": "Details"
+                                    "_text": "Baum"
                                   },
-                                  "summary": {
-                                    "_label": "Zusammenfassung"
-                                  },
-                                  "category": {
-                                    "_label": "Kategorie",
-                                    "options": {
-                                      "layout": {
-                                        "_label": "Layout"
-                                      },
-                                      "navigation": {
-                                        "_label": "Navigation"
-                                      },
-                                      "forms": {
-                                        "_label": "Formulare"
-                                      },
-                                      "data": {
-                                        "_label": "Daten"
-                                      },
-                                      "feedback": {
-                                        "_label": "Rückmeldung"
-                                      },
-                                      "overlays": {
-                                        "_label": "Überlagerungen"
-                                      },
-                                      "content": {
-                                        "_label": "Inhalt"
-                                      },
-                                      "conversation": {
-                                        "_label": "Unterhaltung"
-                                      },
-                                      "graphics": {
-                                        "_label": "Grafik"
-                                      }
-                                    }
-                                  },
-                                  "scope": {
-                                    "_label": "Wer sie nutzen darf",
-                                    "options": {
-                                      "app": {
-                                        "_label": "Nur diese App"
-                                      },
-                                      "owner": {
-                                        "_label": "Jede App hier"
-                                      },
-                                      "other": {
-                                        "_label": "Nur eine andere App"
-                                      }
-                                    }
-                                  },
-                                  "purposes": {
-                                    "_label": "Zwecke, einer pro Zeile"
+                                  "editor": {
+                                    "_label": "Baum"
                                   },
                                   "save": {
                                     "children": {
                                       "save": {
-                                        "_title": "Details speichern"
+                                        "_title": "Baum speichern"
                                       }
                                     }
                                   }
                                 }
                               },
-                              "exposes": {
+                              "side": {
                                 "children": {
-                                  "heading": {
-                                    "_text": "Offene Pfade"
-                                  }
-                                }
-                              },
-                              "used": {
-                                "children": {
-                                  "heading": {
-                                    "_text": "Wo sie verwendet wird"
-                                  },
-                                  "note": {
-                                    "_text": "Eine Komponente wird nur gelöscht, solange nichts sie verwendet."
-                                  },
-                                  "remove": {
+                                  "details": {
                                     "children": {
-                                      "delete": {
-                                        "_title": "Löschen"
+                                      "heading": {
+                                        "_text": "Details"
+                                      },
+                                      "summary": {
+                                        "_label": "Zusammenfassung"
+                                      },
+                                      "category": {
+                                        "_label": "Kategorie",
+                                        "options": {
+                                          "layout": {
+                                            "_label": "Layout"
+                                          },
+                                          "navigation": {
+                                            "_label": "Navigation"
+                                          },
+                                          "forms": {
+                                            "_label": "Formulare"
+                                          },
+                                          "data": {
+                                            "_label": "Daten"
+                                          },
+                                          "feedback": {
+                                            "_label": "Rückmeldung"
+                                          },
+                                          "overlays": {
+                                            "_label": "Überlagerungen"
+                                          },
+                                          "content": {
+                                            "_label": "Inhalt"
+                                          },
+                                          "conversation": {
+                                            "_label": "Unterhaltung"
+                                          },
+                                          "graphics": {
+                                            "_label": "Grafik"
+                                          }
+                                        }
+                                      },
+                                      "scope": {
+                                        "_label": "Wer sie nutzen darf",
+                                        "options": {
+                                          "app": {
+                                            "_label": "Nur diese App"
+                                          },
+                                          "owner": {
+                                            "_label": "Jede App hier"
+                                          },
+                                          "other": {
+                                            "_label": "Nur eine andere App"
+                                          }
+                                        }
+                                      },
+                                      "purposes": {
+                                        "_label": "Zwecke, einer pro Zeile"
+                                      },
+                                      "save": {
+                                        "children": {
+                                          "save": {
+                                            "_title": "Details speichern"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "exposes": {
+                                    "children": {
+                                      "heading": {
+                                        "_text": "Offene Pfade"
+                                      }
+                                    }
+                                  },
+                                  "used": {
+                                    "children": {
+                                      "heading": {
+                                        "_text": "Wo sie verwendet wird"
+                                      },
+                                      "note": {
+                                        "_text": "Eine Komponente wird nur gelöscht, solange nichts sie verwendet."
+                                      },
+                                      "remove": {
+                                        "children": {
+                                          "delete": {
+                                            "_title": "Löschen"
+                                          }
+                                        }
                                       }
                                     }
                                   }
@@ -1288,26 +1495,29 @@
                 "text": {
                   "_label": "Name oder Beschreibung"
                 },
-                "mark": {
-                  "_label": "Zeigen",
-                  "options": {
-                    "all": {
-                      "_label": "Alle"
+                "show": {
+                  "children": {
+                    "heading": {
+                      "_text": "Zeigen"
                     },
-                    "builtin": {
-                      "_label": "Eingebaut"
-                    },
-                    "library": {
-                      "_label": "Bibliothek"
-                    },
-                    "universal": {
-                      "_label": "Universell"
-                    },
-                    "yours": {
-                      "_label": "Deine"
-                    },
-                    "app": {
-                      "_label": "Diese App"
+                    "boxes": {
+                      "children": {
+                        "builtin": {
+                          "_label": "Eingebaut"
+                        },
+                        "library": {
+                          "_label": "Bibliothek"
+                        },
+                        "universal": {
+                          "_label": "Universell"
+                        },
+                        "yours": {
+                          "_label": "Deine"
+                        },
+                        "app": {
+                          "_label": "Diese App"
+                        }
+                      }
                     }
                   }
                 }
@@ -1430,6 +1640,9 @@
                                       "_title": "Ouvrir"
                                     }
                                   }
+                                },
+                                "preview": {
+                                  "_label": "Aperçu"
                                 }
                               }
                             }
@@ -1449,110 +1662,135 @@
                       },
                       "body": {
                         "children": {
-                          "tree": {
+                          "trial": {
                             "children": {
                               "heading": {
-                                "_text": "Arbre"
+                                "_text": "Essayer"
                               },
-                              "editor": {
-                                "_label": "Arbre"
-                              },
-                              "save": {
+                              "split": {
                                 "children": {
-                                  "save": {
-                                    "_title": "Enregistrer l'arbre"
+                                  "stage": {
+                                    "_label": "Aperçu"
+                                  },
+                                  "settings": {
+                                    "children": {
+                                      "note": {
+                                        "_text": "Modifiez un réglage pour voir comment le composant réagit. Les réglages liés à des données restent vides."
+                                      }
+                                    }
                                   }
                                 }
                               }
                             }
                           },
-                          "side": {
+                          "own": {
                             "children": {
-                              "details": {
+                              "tree": {
                                 "children": {
                                   "heading": {
-                                    "_text": "Détails"
+                                    "_text": "Arbre"
                                   },
-                                  "summary": {
-                                    "_label": "Résumé"
-                                  },
-                                  "category": {
-                                    "_label": "Catégorie",
-                                    "options": {
-                                      "layout": {
-                                        "_label": "Mise en page"
-                                      },
-                                      "navigation": {
-                                        "_label": "Navigation"
-                                      },
-                                      "forms": {
-                                        "_label": "Formulaires"
-                                      },
-                                      "data": {
-                                        "_label": "Données"
-                                      },
-                                      "feedback": {
-                                        "_label": "Retour"
-                                      },
-                                      "overlays": {
-                                        "_label": "Superpositions"
-                                      },
-                                      "content": {
-                                        "_label": "Contenu"
-                                      },
-                                      "conversation": {
-                                        "_label": "Conversation"
-                                      },
-                                      "graphics": {
-                                        "_label": "Graphismes"
-                                      }
-                                    }
-                                  },
-                                  "scope": {
-                                    "_label": "Qui peut l'utiliser",
-                                    "options": {
-                                      "app": {
-                                        "_label": "Cette app seulement"
-                                      },
-                                      "owner": {
-                                        "_label": "Toutes les apps ici"
-                                      },
-                                      "other": {
-                                        "_label": "Une autre app seulement"
-                                      }
-                                    }
-                                  },
-                                  "purposes": {
-                                    "_label": "Usages, un par ligne"
+                                  "editor": {
+                                    "_label": "Arbre"
                                   },
                                   "save": {
                                     "children": {
                                       "save": {
-                                        "_title": "Enregistrer les détails"
+                                        "_title": "Enregistrer l'arbre"
                                       }
                                     }
                                   }
                                 }
                               },
-                              "exposes": {
+                              "side": {
                                 "children": {
-                                  "heading": {
-                                    "_text": "Chemins exposés"
-                                  }
-                                }
-                              },
-                              "used": {
-                                "children": {
-                                  "heading": {
-                                    "_text": "Où il est utilisé"
-                                  },
-                                  "note": {
-                                    "_text": "Un composant n'est supprimé que tant que rien ne l'utilise."
-                                  },
-                                  "remove": {
+                                  "details": {
                                     "children": {
-                                      "delete": {
-                                        "_title": "Supprimer"
+                                      "heading": {
+                                        "_text": "Détails"
+                                      },
+                                      "summary": {
+                                        "_label": "Résumé"
+                                      },
+                                      "category": {
+                                        "_label": "Catégorie",
+                                        "options": {
+                                          "layout": {
+                                            "_label": "Mise en page"
+                                          },
+                                          "navigation": {
+                                            "_label": "Navigation"
+                                          },
+                                          "forms": {
+                                            "_label": "Formulaires"
+                                          },
+                                          "data": {
+                                            "_label": "Données"
+                                          },
+                                          "feedback": {
+                                            "_label": "Retour"
+                                          },
+                                          "overlays": {
+                                            "_label": "Superpositions"
+                                          },
+                                          "content": {
+                                            "_label": "Contenu"
+                                          },
+                                          "conversation": {
+                                            "_label": "Conversation"
+                                          },
+                                          "graphics": {
+                                            "_label": "Graphismes"
+                                          }
+                                        }
+                                      },
+                                      "scope": {
+                                        "_label": "Qui peut l'utiliser",
+                                        "options": {
+                                          "app": {
+                                            "_label": "Cette app seulement"
+                                          },
+                                          "owner": {
+                                            "_label": "Toutes les apps ici"
+                                          },
+                                          "other": {
+                                            "_label": "Une autre app seulement"
+                                          }
+                                        }
+                                      },
+                                      "purposes": {
+                                        "_label": "Usages, un par ligne"
+                                      },
+                                      "save": {
+                                        "children": {
+                                          "save": {
+                                            "_title": "Enregistrer les détails"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "exposes": {
+                                    "children": {
+                                      "heading": {
+                                        "_text": "Chemins exposés"
+                                      }
+                                    }
+                                  },
+                                  "used": {
+                                    "children": {
+                                      "heading": {
+                                        "_text": "Où il est utilisé"
+                                      },
+                                      "note": {
+                                        "_text": "Un composant n'est supprimé que tant que rien ne l'utilise."
+                                      },
+                                      "remove": {
+                                        "children": {
+                                          "delete": {
+                                            "_title": "Supprimer"
+                                          }
+                                        }
                                       }
                                     }
                                   }
@@ -1601,26 +1839,29 @@
                 "text": {
                   "_label": "Nom ou résumé"
                 },
-                "mark": {
-                  "_label": "Afficher",
-                  "options": {
-                    "all": {
-                      "_label": "Tous"
+                "show": {
+                  "children": {
+                    "heading": {
+                      "_text": "Afficher"
                     },
-                    "builtin": {
-                      "_label": "Intégré"
-                    },
-                    "library": {
-                      "_label": "Bibliothèque"
-                    },
-                    "universal": {
-                      "_label": "Universel"
-                    },
-                    "yours": {
-                      "_label": "Les vôtres"
-                    },
-                    "app": {
-                      "_label": "Cette app"
+                    "boxes": {
+                      "children": {
+                        "builtin": {
+                          "_label": "Intégré"
+                        },
+                        "library": {
+                          "_label": "Bibliothèque"
+                        },
+                        "universal": {
+                          "_label": "Universel"
+                        },
+                        "yours": {
+                          "_label": "Les vôtres"
+                        },
+                        "app": {
+                          "_label": "Cette app"
+                        }
+                      }
                     }
                   }
                 }
@@ -1743,6 +1984,9 @@
                                       "_title": "Abrir"
                                     }
                                   }
+                                },
+                                "preview": {
+                                  "_label": "Vista previa"
                                 }
                               }
                             }
@@ -1762,110 +2006,135 @@
                       },
                       "body": {
                         "children": {
-                          "tree": {
+                          "trial": {
                             "children": {
                               "heading": {
-                                "_text": "Árbol"
+                                "_text": "Pruébalo"
                               },
-                              "editor": {
-                                "_label": "Árbol"
-                              },
-                              "save": {
+                              "split": {
                                 "children": {
-                                  "save": {
-                                    "_title": "Guardar árbol"
+                                  "stage": {
+                                    "_label": "Vista previa"
+                                  },
+                                  "settings": {
+                                    "children": {
+                                      "note": {
+                                        "_text": "Cambia un ajuste para ver cómo reacciona el componente. Los ajustes vinculados a datos quedan vacíos."
+                                      }
+                                    }
                                   }
                                 }
                               }
                             }
                           },
-                          "side": {
+                          "own": {
                             "children": {
-                              "details": {
+                              "tree": {
                                 "children": {
                                   "heading": {
-                                    "_text": "Detalles"
+                                    "_text": "Árbol"
                                   },
-                                  "summary": {
-                                    "_label": "Resumen"
-                                  },
-                                  "category": {
-                                    "_label": "Categoría",
-                                    "options": {
-                                      "layout": {
-                                        "_label": "Diseño"
-                                      },
-                                      "navigation": {
-                                        "_label": "Navegación"
-                                      },
-                                      "forms": {
-                                        "_label": "Formularios"
-                                      },
-                                      "data": {
-                                        "_label": "Datos"
-                                      },
-                                      "feedback": {
-                                        "_label": "Avisos"
-                                      },
-                                      "overlays": {
-                                        "_label": "Superposiciones"
-                                      },
-                                      "content": {
-                                        "_label": "Contenido"
-                                      },
-                                      "conversation": {
-                                        "_label": "Conversación"
-                                      },
-                                      "graphics": {
-                                        "_label": "Gráficos"
-                                      }
-                                    }
-                                  },
-                                  "scope": {
-                                    "_label": "Quién puede usarlo",
-                                    "options": {
-                                      "app": {
-                                        "_label": "Solo esta app"
-                                      },
-                                      "owner": {
-                                        "_label": "Todas las apps de aquí"
-                                      },
-                                      "other": {
-                                        "_label": "Solo otra app"
-                                      }
-                                    }
-                                  },
-                                  "purposes": {
-                                    "_label": "Usos, uno por línea"
+                                  "editor": {
+                                    "_label": "Árbol"
                                   },
                                   "save": {
                                     "children": {
                                       "save": {
-                                        "_title": "Guardar detalles"
+                                        "_title": "Guardar árbol"
                                       }
                                     }
                                   }
                                 }
                               },
-                              "exposes": {
+                              "side": {
                                 "children": {
-                                  "heading": {
-                                    "_text": "Rutas expuestas"
-                                  }
-                                }
-                              },
-                              "used": {
-                                "children": {
-                                  "heading": {
-                                    "_text": "Dónde se usa"
-                                  },
-                                  "note": {
-                                    "_text": "Un componente solo se elimina mientras nada lo usa."
-                                  },
-                                  "remove": {
+                                  "details": {
                                     "children": {
-                                      "delete": {
-                                        "_title": "Eliminar"
+                                      "heading": {
+                                        "_text": "Detalles"
+                                      },
+                                      "summary": {
+                                        "_label": "Resumen"
+                                      },
+                                      "category": {
+                                        "_label": "Categoría",
+                                        "options": {
+                                          "layout": {
+                                            "_label": "Diseño"
+                                          },
+                                          "navigation": {
+                                            "_label": "Navegación"
+                                          },
+                                          "forms": {
+                                            "_label": "Formularios"
+                                          },
+                                          "data": {
+                                            "_label": "Datos"
+                                          },
+                                          "feedback": {
+                                            "_label": "Avisos"
+                                          },
+                                          "overlays": {
+                                            "_label": "Superposiciones"
+                                          },
+                                          "content": {
+                                            "_label": "Contenido"
+                                          },
+                                          "conversation": {
+                                            "_label": "Conversación"
+                                          },
+                                          "graphics": {
+                                            "_label": "Gráficos"
+                                          }
+                                        }
+                                      },
+                                      "scope": {
+                                        "_label": "Quién puede usarlo",
+                                        "options": {
+                                          "app": {
+                                            "_label": "Solo esta app"
+                                          },
+                                          "owner": {
+                                            "_label": "Todas las apps de aquí"
+                                          },
+                                          "other": {
+                                            "_label": "Solo otra app"
+                                          }
+                                        }
+                                      },
+                                      "purposes": {
+                                        "_label": "Usos, uno por línea"
+                                      },
+                                      "save": {
+                                        "children": {
+                                          "save": {
+                                            "_title": "Guardar detalles"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "exposes": {
+                                    "children": {
+                                      "heading": {
+                                        "_text": "Rutas expuestas"
+                                      }
+                                    }
+                                  },
+                                  "used": {
+                                    "children": {
+                                      "heading": {
+                                        "_text": "Dónde se usa"
+                                      },
+                                      "note": {
+                                        "_text": "Un componente solo se elimina mientras nada lo usa."
+                                      },
+                                      "remove": {
+                                        "children": {
+                                          "delete": {
+                                            "_title": "Eliminar"
+                                          }
+                                        }
                                       }
                                     }
                                   }
@@ -1914,26 +2183,29 @@
                 "text": {
                   "_label": "Nombre o resumen"
                 },
-                "mark": {
-                  "_label": "Mostrar",
-                  "options": {
-                    "all": {
-                      "_label": "Todos"
+                "show": {
+                  "children": {
+                    "heading": {
+                      "_text": "Mostrar"
                     },
-                    "builtin": {
-                      "_label": "Integrado"
-                    },
-                    "library": {
-                      "_label": "Biblioteca"
-                    },
-                    "universal": {
-                      "_label": "Universal"
-                    },
-                    "yours": {
-                      "_label": "Los tuyos"
-                    },
-                    "app": {
-                      "_label": "Esta app"
+                    "boxes": {
+                      "children": {
+                        "builtin": {
+                          "_label": "Integrado"
+                        },
+                        "library": {
+                          "_label": "Biblioteca"
+                        },
+                        "universal": {
+                          "_label": "Universal"
+                        },
+                        "yours": {
+                          "_label": "Los tuyos"
+                        },
+                        "app": {
+                          "_label": "Esta app"
+                        }
+                      }
                     }
                   }
                 }
@@ -2068,6 +2340,7 @@
           "filter": "$.data.components.filter",
           "names": "$.data.components.names",
           "lanes": "$.data.components.settings.lanes",
+          "previews": "$.data.components.previews.value",
           "title_layout": "#cpW_title_layout._text",
           "title_navigation": "#cpW_title_navigation._text",
           "title_forms": "#cpW_title_forms._text",
@@ -2102,10 +2375,48 @@
         },
         "runs": "browser"
       },
+      "previewAsk": {
+        "inputs": {
+          "app": "$.data.components.app",
+          "cards": "$.data.components.board.cards",
+          "view": "$.data.components.view",
+          "names": "$.data.components.names"
+        },
+        "run": "$.components.embeddedApp.functions.componentPreviewAsk",
+        "outputs": {
+          "request": "$.data.components.previews.request"
+        },
+        "runs": "browser"
+      },
+      "focusAsk": {
+        "inputs": {
+          "app": "$.data.components.app",
+          "name": "$.data.components.chosen"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.components.focus.request"
+        },
+        "runs": "browser"
+      },
+      "componentTrial": {
+        "inputs": {
+          "focus": "$.data.components.focus.value",
+          "settings": "$.data.components.trial.settings"
+        },
+        "run": "$.components.embeddedApp.functions.componentTrial",
+        "outputs": {
+          "node": "$.data.components.trial.node",
+          "none": "$.data.components.trial.none",
+          "noSettings": "$.data.components.trial.noSettings"
+        },
+        "runs": "browser"
+      },
       "componentDrill": {
         "inputs": {
           "read": "$.data.components.read.value",
           "chosen": "$.data.components.chosen",
+          "library": "$.data.components.library.value",
           "title_layout": "#cpW_title_layout._text",
           "title_navigation": "#cpW_title_navigation._text",
           "title_forms": "#cpW_title_forms._text",
@@ -2139,7 +2450,8 @@
           "category": "$.data.components.form.category",
           "purposes": "$.data.components.form.purposes",
           "scope": "$.data.components.form.scope",
-          "noDelete": "#delete.hidden"
+          "noDelete": "#delete.hidden",
+          "notOwn": "#cd_own.hidden"
         },
         "runs": "browser"
       },
@@ -2175,6 +2487,22 @@
         "status": "$.data.components.library.status",
         "value": "$.data.components.library.value",
         "error": "$.data.components.library.error"
+      },
+      "previews": {
+        "request": "$.data.components.previews.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/previews",
+        "status": "$.data.components.previews.status",
+        "value": "$.data.components.previews.value",
+        "error": "$.data.components.previews.error"
+      },
+      "focus": {
+        "request": "$.data.components.focus.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/previews",
+        "status": "$.data.components.focus.status",
+        "value": "$.data.components.focus.value",
+        "error": "$.data.components.focus.error"
       },
       "componentWrite": {
         "request": "$.data.components.write.request",
@@ -2385,6 +2713,19 @@
             "command": "set",
             "target": "$.data.components.layer",
             "value": "{{ $.data.components.chosen == '' ? ($.data.components.layer == 'drill' ? $.data.components.home : $.data.components.layer) : 'drill' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "trySettings": {
+        "when": {
+          "path": "$.data.components.focus.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components.trial.settings",
+            "value": "{{ $.data.components.focus.value.settings }}"
           }
         ],
         "runs": "browser"

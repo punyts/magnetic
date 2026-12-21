@@ -1360,6 +1360,24 @@ export const EDITOR_TEXTS = {
         "fr": "Colonnes",
         "es": "Columnas"
     },
+    "components.preview": {
+        "en": "Preview",
+        "de": "Vorschau",
+        "fr": "Aperçu",
+        "es": "Vista previa"
+    },
+    "components.try": {
+        "en": "Try it",
+        "de": "Ausprobieren",
+        "fr": "Essayer",
+        "es": "Pruébalo"
+    },
+    "components.trySettings": {
+        "en": "Change a setting to see how the component reacts. Settings linked to data show empty.",
+        "de": "Ändern Sie eine Einstellung, um zu sehen, wie die Komponente reagiert. An Daten gebundene Einstellungen bleiben leer.",
+        "fr": "Modifiez un réglage pour voir comment le composant réagit. Les réglages liés à des données restent vides.",
+        "es": "Cambia un ajuste para ver cómo reacciona el componente. Los ajustes vinculados a datos quedan vacíos."
+    },
     "components.namesBelow": {
         "en": "Names only below this zoom",
         "de": "Nur Namen unterhalb dieses Zooms",
@@ -1383,12 +1401,6 @@ export const EDITOR_TEXTS = {
         "de": "Zeigen",
         "fr": "Afficher",
         "es": "Mostrar"
-    },
-    "components.filter.all": {
-        "en": "All",
-        "de": "Alle",
-        "fr": "Tous",
-        "es": "Todos"
     },
     "components.empty": {
         "en": "No component here matches the filter.",
