@@ -23,9 +23,7 @@ const text = (name) => field(name, 'string', '');
 /** The Settings tab's fields: the admin data's field, its label and its hint */
 const SITE_FIELDS = [
     ['siteName', 'Name', "The service's name in its texts, and who an invite from the server comes from."],
-    ['sitePlaces', 'Beta places', 'Only the first this many people get the free agent use; 0 for everyone.'],
     ['siteTopUps', 'Agent use to buy', 'The dollar amounts people may buy, comma-separated, such as 10, 25, 50.'],
-    ['siteBetaOrg', 'Beta org name', 'The name the beta org is made with.'],
     ['siteCompanyOrg', 'Company org name', "The name the company's own org is made with; empty for its slug."],
     ['siteOperator', 'Operator', 'Who runs this server, on the privacy page.'],
     ['siteContact', 'Privacy contact', 'Where privacy requests and feedback go. With the operator, the privacy page shows.']
@@ -47,9 +45,6 @@ const MODEL = {
         text('agentThisMonth'),
         text('paid'),
         text('given'),
-        text('freeLine'),
-        text('betaLine'),
-        text('betaLink'),
         field('status', 'string', 'open'),
         text('statusNow'),
         field('kind', 'string', 'all'),
@@ -68,7 +63,7 @@ const MODEL = {
         ...SITE_FIELDS.map(([name]) => text(name))
     ],
     'magnetic-feedback': ['id', 'title', 'note', 'text', 'open', 'closed', 'handled'].map((name) => ({ op: 'set', field: name, type: name === 'open' || name === 'closed' ? 'boolean' : 'string' })),
-    'magnetic-person': ['id', 'place', 'name', 'email', 'joined', 'free', 'paid', 'given', 'used', 'left'].map((name) => ({ op: 'set', field: name, type: 'string' })),
+    'magnetic-person': ['id', 'place', 'name', 'email', 'joined', 'paid', 'given', 'used', 'left'].map((name) => ({ op: 'set', field: name, type: 'string' })),
     'magnetic-page': [
         ...['id', 'title', 'served', 'notes'].map((name) => ({ op: 'set', field: name, type: 'string' })),
         { op: 'set', field: 'noDraft', type: 'boolean' }
@@ -120,17 +115,6 @@ function screen() {
                                         month: stat('Agent use this month', 'agentThisMonth'),
                                         paid: stat('Paid by people', 'paid'),
                                         given: stat('Given by admins', 'given')
-                                    }
-                                },
-                                free: { component: 'text', textRole: 'caption', '<-_text': `${A}.freeLine` },
-                                beta: {
-                                    component: 'panel',
-                                    bordered: true,
-                                    hidden: true,
-                                    layout: { type: 'column', gap: 'sm' },
-                                    children: { heading: { component: 'text', textRole: 'heading', _text: 'Beta' },
-                                        line: { component: 'text', '<-_text': `${A}.betaLine` },
-                                        link: { component: 'textField', readonly: true, _label: 'Beta link', '<-value': `${A}.betaLink` }
                                     }
                                 }
                             }),
@@ -197,7 +181,6 @@ function screen() {
                                         name: { _title: 'Person', field: 'name' },
                                         email: { _title: 'Email', field: 'email', hideBelow: 'md' },
                                         joined: { _title: 'Joined', field: 'joined', hideBelow: 'md' },
-                                        free: { _title: 'Free', field: 'free', align: 'end' },
                                         paid: { _title: 'Paid', field: 'paid', align: 'end', hideBelow: 'md' },
                                         given: { _title: 'Given', field: 'given', align: 'end', hideBelow: 'md' },
                                         used: { _title: 'Used', field: 'used', align: 'end' },
@@ -279,7 +262,6 @@ export function adminApp() {
         logic: {
             ...shownWhile('notice', `${A}.notice`, node('notice')),
             ...shownWhile('error', `${A}.error`, node('error')),
-            ...shownWhile('beta', `${A}.betaLine`, node('tabs', 'overview', 'beta')),
             'rules.home': { when: { path: pressed('head', 'home') }, do: [go('/')] },
             // A filter leaves for the Feedback page with it
             'rules.status': { when: { path: `${A}.status`, if: `!empty(${A}.statusNow) && $trigger != ${A}.statusNow` }, do: [go('/admin/feedback', { status: '{{ $trigger }}', kind: `{{ ${A}.kind }}` })] },
@@ -319,19 +301,14 @@ export function adminApp() {
                 agentThisMonth: '$12.30 of $500.00',
                 paid: '$10.00',
                 given: '$3.00',
-                freeLine: 'Free agent use: $5.00 once, to the first 100 people to join the beta. 88 places are left. The month’s budget counts only free use.',
-                betaLine: '12 of 100 places taken. Hand out this link: people sign in and join the beta org as builders.',
-                betaLink: 'https://magnetic.example/beta/abc',
                 status: 'open',
                 statusNow: 'open',
                 kind: 'all',
                 kindNow: 'all',
                 back: '/admin/feedback?status=open',
-                peopleLine: 'In the order they first signed in. That is the order free agent use goes by.',
+                peopleLine: 'In the order they first signed in. Used is what they spent in their own apps; their orgs pay for the rest.',
                 siteName: 'Magnetic',
-                sitePlaces: '100',
                 siteTopUps: '10, 25, 50',
-                siteBetaOrg: 'Magnetic beta',
                 siteCompanyOrg: '',
                 siteOperator: 'Example Ltd',
                 siteContact: 'privacy@example.com'
@@ -341,8 +318,8 @@ export function adminApp() {
                 'f-two': { id: 'f-two', title: 'Feature request · Nico', note: '2026-11-28 09:15 UTC', text: 'Let me export a dataset as CSV.', open: false, closed: true, handled: 'Done 2026-11-29' }
             },
             '$.data.people': {
-                'p-one': { id: 'p-one', place: '1', name: 'Avery', email: 'avery@example.com', joined: '2026-11-01', free: '$5.00', paid: '$0.00', given: '$0.00', used: '$1.20', left: '$3.80' },
-                'p-two': { id: 'p-two', place: '2', name: 'Hana', email: 'hana@example.com', joined: '2026-11-02', free: '$5.00', paid: '$10.00', given: '$3.00', used: '$2.40', left: '$15.60' }
+                'p-one': { id: 'p-one', place: '1', name: 'Avery', email: 'avery@example.com', joined: '2026-11-01', paid: '$5.00', given: '$0.00', used: '$1.20', left: '$3.80' },
+                'p-two': { id: 'p-two', place: '2', name: 'Hana', email: 'hana@example.com', joined: '2026-11-02', paid: '$10.00', given: '$3.00', used: '$2.40', left: '$10.60' }
             },
             '$.data.pages': {
                 'magnetic-editor': { id: 'magnetic-editor', title: 'The editor', served: "Magnetic's own", notes: 'The draft has changes not published.', noDraft: false }

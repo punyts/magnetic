@@ -33,10 +33,6 @@
       "type": "boolean",
       "default": false
     },
-    "makeOrg": {
-      "type": "boolean",
-      "default": true
-    },
     "name": {
       "type": "string",
       "default": ""

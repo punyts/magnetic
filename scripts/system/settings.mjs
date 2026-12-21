@@ -13,12 +13,9 @@ export const SETTINGS_RECORD = 'site';
 export const SETTINGS_FIELDS = [
     // The service's name: the brand texts, and who an invite from the server comes from
     field('name', 'string', 'Magnetic'),
-    // The beta's places: only the first this many people get the free agent use; 0 for everyone
-    field('places', 'number', 100),
     // The amounts of agent use people may buy, in dollars, comma-separated
     field('topUps', 'string', '10, 25, 50'),
-    // The names of the orgs the server makes: the beta org and the company's own (empty: its slug)
-    field('betaOrgName', 'string', 'Magnetic beta'),
+    // The name of the company's own org, which the server makes (empty: its slug)
     field('companyOrgName', 'string', ''),
     // Who runs the server and where privacy requests and feedback go; both empty: no privacy page
     field('operator', 'string', ''),

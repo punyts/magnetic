@@ -1234,10 +1234,10 @@
                 "_text": "Org",
                 "@id": "cpW_mark_org"
               },
-              "mark_personal": {
+              "mark_own": {
                 "component": "text",
-                "_text": "Personal",
-                "@id": "cpW_mark_personal"
+                "_text": "Your own",
+                "@id": "cpW_mark_own"
               },
               "mark_app": {
                 "component": "text",
@@ -1593,8 +1593,8 @@
                 "mark_org": {
                   "_text": "Organisation"
                 },
-                "mark_personal": {
-                  "_text": "Persönlich"
+                "mark_own": {
+                  "_text": "Eigene"
                 },
                 "mark_app": {
                   "_text": "Diese App"
@@ -1937,8 +1937,8 @@
                 "mark_org": {
                   "_text": "Organisation"
                 },
-                "mark_personal": {
-                  "_text": "Personnel"
+                "mark_own": {
+                  "_text": "À vous"
                 },
                 "mark_app": {
                   "_text": "Cette app"
@@ -2281,8 +2281,8 @@
                 "mark_org": {
                   "_text": "Organización"
                 },
-                "mark_personal": {
-                  "_text": "Personal"
+                "mark_own": {
+                  "_text": "Tuyo"
                 },
                 "mark_app": {
                   "_text": "Esta app"
@@ -2355,7 +2355,7 @@
           "mark_library": "#cpW_mark_library._text",
           "mark_universal": "#cpW_mark_universal._text",
           "mark_org": "#cpW_mark_org._text",
-          "mark_personal": "#cpW_mark_personal._text",
+          "mark_own": "#cpW_mark_own._text",
           "mark_app": "#cpW_mark_app._text",
           "mark_otherApp": "#cpW_mark_otherApp._text",
           "byName": "#cpW_byName._text",
@@ -2431,7 +2431,7 @@
           "mark_library": "#cpW_mark_library._text",
           "mark_universal": "#cpW_mark_universal._text",
           "mark_org": "#cpW_mark_org._text",
-          "mark_personal": "#cpW_mark_personal._text",
+          "mark_own": "#cpW_mark_own._text",
           "mark_app": "#cpW_mark_app._text",
           "mark_otherApp": "#cpW_mark_otherApp._text",
           "byName": "#cpW_byName._text",

@@ -1342,11 +1342,11 @@ export const EDITOR_TEXTS = {
         "fr": "Organisation",
         "es": "Organización"
     },
-    "components.mark.personal": {
-        "en": "Personal",
-        "de": "Persönlich",
-        "fr": "Personnel",
-        "es": "Personal"
+    "components.mark.own": {
+        "en": "Your own",
+        "de": "Eigene",
+        "fr": "À vous",
+        "es": "Tuyo"
     },
     "components.mark.app": {
         "en": "This app",

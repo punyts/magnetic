@@ -45,10 +45,6 @@
       "type": "string",
       "default": ""
     },
-    "noMaking": {
-      "type": "boolean",
-      "default": false
-    },
     "open": {
       "type": "string",
       "default": ""

@@ -120,7 +120,7 @@
               "intro": {
                 "component": "text",
                 "muted": true,
-                "_text": "The agent is the only part of Magnetic that costs money. Everything else stays free: your apps, editing by hand, sharing and data."
+                "_text": "The agent is the only part of Magnetic that costs money. Here you add agent use for your own apps; your orgs pay for the agent in theirs. Everything else stays free: your apps, editing by hand, sharing and data."
               },
               "notice": {
                 "component": "alert",
@@ -141,50 +141,16 @@
                 "hidden": true,
                 "_title": "Check again"
               },
-              "firstOnly": {
-                "component": "alert",
-                "tone": "info",
-                "<-_text": "$.data.billing.firstOnly",
-                "hidden": true
-              },
-              "noLimit": {
-                "component": "text",
-                "muted": true,
-                "hidden": true,
-                "_text": "Agent use has no limit per person on this server."
-              },
               "balance": {
                 "component": "panel",
                 "padding": "none",
-                "hidden": true,
                 "layout": {
                   "type": "grid",
-                  "cols": 4,
+                  "cols": 3,
                   "gap": "md",
                   "collapseBelow": "sm"
                 },
                 "children": {
-                  "included": {
-                    "component": "panel",
-                    "padding": "none",
-                    "layout": {
-                      "type": "column",
-                      "gap": "none"
-                    },
-                    "children": {
-                      "label": {
-                        "component": "text",
-                        "textRole": "caption",
-                        "muted": true,
-                        "_text": "Included with your account"
-                      },
-                      "value": {
-                        "component": "text",
-                        "textRole": "title",
-                        "<-_text": "$.data.billing.included"
-                      }
-                    }
-                  },
                   "added": {
                     "component": "panel",
                     "padding": "none",
@@ -410,23 +376,13 @@
                   "_text": "Agentennutzung"
                 },
                 "intro": {
-                  "_text": "Der Agent ist der einzige Teil von Magnetic, der Geld kostet. Alles andere bleibt kostenlos: deine Apps, Bearbeiten von Hand, Teilen und Daten."
+                  "_text": "Der Agent ist der einzige Teil von Magnetic, der Geld kostet. Hier fügst du Agentennutzung für deine eigenen Apps hinzu; deine Organisationen bezahlen den Agenten in ihren. Alles andere bleibt kostenlos: deine Apps, Bearbeiten von Hand, Teilen und Daten."
                 },
                 "check": {
                   "_title": "Erneut prüfen"
                 },
-                "noLimit": {
-                  "_text": "Auf diesem Server ist die Agentennutzung pro Person nicht begrenzt."
-                },
                 "balance": {
                   "children": {
-                    "included": {
-                      "children": {
-                        "label": {
-                          "_text": "In deinem Konto enthalten"
-                        }
-                      }
-                    },
                     "added": {
                       "children": {
                         "label": {
@@ -529,23 +485,13 @@
                   "_text": "Utilisation de l’agent"
                 },
                 "intro": {
-                  "_text": "L’agent est la seule partie de Magnetic qui coûte de l’argent. Tout le reste reste gratuit : vos applications, la modification à la main, le partage et les données."
+                  "_text": "L’agent est la seule partie de Magnetic qui coûte de l’argent. Ici, vous ajoutez de l’utilisation de l’agent pour vos propres applications ; vos organisations paient l’agent dans les leurs. Tout le reste reste gratuit : vos applications, la modification à la main, le partage et les données."
                 },
                 "check": {
                   "_title": "Vérifier à nouveau"
                 },
-                "noLimit": {
-                  "_text": "L’utilisation de l’agent n’a pas de limite par personne sur ce serveur."
-                },
                 "balance": {
                   "children": {
-                    "included": {
-                      "children": {
-                        "label": {
-                          "_text": "Inclus avec votre compte"
-                        }
-                      }
-                    },
                     "added": {
                       "children": {
                         "label": {
@@ -648,23 +594,13 @@
                   "_text": "Uso del agente"
                 },
                 "intro": {
-                  "_text": "El agente es la única parte de Magnetic que cuesta dinero. Todo lo demás sigue siendo gratis: tus aplicaciones, la edición a mano, compartir y los datos."
+                  "_text": "El agente es la única parte de Magnetic que cuesta dinero. Aquí añades uso del agente para tus propias aplicaciones; tus organizaciones pagan el agente en las suyas. Todo lo demás sigue siendo gratis: tus aplicaciones, la edición a mano, compartir y los datos."
                 },
                 "check": {
                   "_title": "Comprobar de nuevo"
                 },
-                "noLimit": {
-                  "_text": "En este servidor el uso del agente no tiene límite por persona."
-                },
                 "balance": {
                   "children": {
-                    "included": {
-                      "children": {
-                        "label": {
-                          "_text": "Incluido con tu cuenta"
-                        }
-                      }
-                    },
                     "added": {
                       "children": {
                         "label": {
@@ -796,45 +732,6 @@
           {
             "command": "set",
             "target": "$.screens.home.children.page.children.check.hidden",
-            "value": "{{ empty($trigger) || $trigger == false }}"
-          }
-        ]
-      },
-      "show-first-only": {
-        "when": {
-          "path": "$.data.billing.firstOnly"
-        },
-        "onLoad": true,
-        "do": [
-          {
-            "command": "set",
-            "target": "$.screens.home.children.page.children.firstOnly.hidden",
-            "value": "{{ empty($trigger) || $trigger == false }}"
-          }
-        ]
-      },
-      "show-no-limit": {
-        "when": {
-          "path": "$.data.billing.noLimit"
-        },
-        "onLoad": true,
-        "do": [
-          {
-            "command": "set",
-            "target": "$.screens.home.children.page.children.noLimit.hidden",
-            "value": "{{ empty($trigger) || $trigger == false }}"
-          }
-        ]
-      },
-      "show-balance": {
-        "when": {
-          "path": "$.data.billing.limited"
-        },
-        "onLoad": true,
-        "do": [
-          {
-            "command": "set",
-            "target": "$.screens.home.children.page.children.balance.hidden",
             "value": "{{ empty($trigger) || $trigger == false }}"
           }
         ]

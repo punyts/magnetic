@@ -412,12 +412,6 @@ export const ORG_TEXTS = {
         "fr": "Données",
         "es": "Datos"
     },
-    "orgs.policy.personalWorkspaces": {
-        "en": "Members may keep apps in their own workspace",
-        "de": "Mitglieder dürfen Apps in ihrem eigenen Bereich haben",
-        "fr": "Les membres peuvent garder des applications dans leur propre espace",
-        "es": "Los miembros pueden tener aplicaciones en su propio espacio"
-    },
     "orgs.policy.externalLinks": {
         "en": "Share links may reach people outside the org",
         "de": "Freigabelinks dürfen Personen außerhalb der Organisation erreichen",

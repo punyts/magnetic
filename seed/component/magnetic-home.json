@@ -2392,19 +2392,6 @@
           }
         ]
       },
-      "show-make-org": {
-        "when": {
-          "path": "$.data.home.makeOrg"
-        },
-        "onLoad": true,
-        "do": [
-          {
-            "command": "set",
-            "target": "$.screens.home.children.page.children.tabs.children.orgs.children.orgsHead.children.make.hidden",
-            "value": "{{ empty($trigger) || $trigger == false }}"
-          }
-        ]
-      },
       "show-admin": {
         "when": {
           "path": "$.data.home.admin"

@@ -116,7 +116,7 @@ export function orgsApp() {
         name: 'magnetic-orgs',
         texts: ORG_TEXTS,
         models: {
-            'magnetic-orgs': [...PAGE_FIELDS, field('make', 'object', {}), text('name'), text('slug'), flag('noMaking'), text('open'), flag('doHome'), flag('doMake')],
+            'magnetic-orgs': [...PAGE_FIELDS, field('make', 'object', {}), text('name'), text('slug'), text('open'), flag('doHome'), flag('doMake')],
             'magnetic-org-entry': strings('id', 'name', 'role', 'href')
         },
         create: {
@@ -132,7 +132,7 @@ export function orgsApp() {
                         name: textField(o('orgs.name'), `${L}.name`),
                         slug: textField(o('orgs.slug'), `${L}.slug`),
                         go: { component: 'button', _title: o('orgs.make'), on: flips(`${L}.doMake`) }
-                    }, { '<-hidden': `${L}.noMaking` })
+                    })
                 },
                 6
             )
@@ -146,8 +146,8 @@ export function orgsApp() {
             ...refused(L, 'make')
         },
         sample: {
-            [L]: { title: 'Your orgs', under: o('orgs.intro'), noUnder: false, noNotice: true, noError: true, noMaking: false },
-            '$.data.orgList': { acme: { id: 'acme', name: 'Acme', role: 'Owner', href: '/settings/orgs/acme' }, beta: { id: 'beta', name: 'Magnetic beta', role: 'Builder', href: '/settings/orgs/beta' } }
+            [L]: { title: 'Your orgs', under: o('orgs.intro'), noUnder: false, noNotice: true, noError: true },
+            '$.data.orgList': { acme: { id: 'acme', name: 'Acme', role: 'Owner', href: '/settings/orgs/acme' }, studio: { id: 'studio', name: 'Studio', role: 'Builder', href: '/settings/orgs/studio' } }
         }
     };
 }
@@ -167,7 +167,7 @@ const ORG_FIELDS = [
     field('inviteGroups', 'array', []),
     field('agentModels', 'array', []),
     ...['noInvited', 'noScimToken', 'noLeave', 'notBuilder', 'noOwnApps', 'noInviteGroups', 'noAppUsers', 'noScim', 'noSso', 'hasSso', 'noSamlError', 'noSamlStatus', 'noMetadataKeep', 'scimIsOn', 'scimIsOff', 'noRoleForm', 'noGroupForm', 'noManaged'].map((name) => flag(name, true)),
-    ...['personalWorkspaces', 'externalLinks', 'grantsInOrg', 'connections', 'autoJoin', 'requireSso', 'agentWeb', 'ssoEnabled', 'samlEnabled'].map((name) => flag(name)),
+    ...['externalLinks', 'grantsInOrg', 'connections', 'autoJoin', 'requireSso', 'agentWeb', 'ssoEnabled', 'samlEnabled'].map((name) => flag(name)),
     ...['doHome', 'doAll', 'doRole', 'doGroup', 'doUngroup', 'doAccess', 'doLeave', 'doMakeGroup', 'doInvite', 'doMakeApp', 'doMoveIn', 'doPolicy', 'doAddDomain', 'doSso', 'doSaml', 'doScimOn', 'doScimToken', 'doScimOff', 'doExport', 'doDelete'].map((name) => flag(name))
 ];
 
@@ -303,7 +303,6 @@ function appsTab() {
 function policiesTab(role) {
     return tab(o('orgs.policyTitle'), 'shield', {
         sharing: box(o('orgs.policyGroup.sharing'), undefined, {
-            personal: toggle(o('orgs.policy.personalWorkspaces'), `${O}.personalWorkspaces`),
             links: toggle(o('orgs.policy.externalLinks'), `${O}.externalLinks`),
             grants: toggle(o('orgs.policy.grantsInOrg'), `${O}.grantsInOrg`),
             connections: toggle(o('orgs.policy.connections'), `${O}.connections`)
@@ -492,7 +491,7 @@ export function orgApp() {
                 'policy',
                 `${O}.doPolicy`,
                 change('policy', {
-                    ...Object.fromEntries(['personalWorkspaces', 'externalLinks', 'grantsInOrg', 'connections', 'autoJoin', 'requireSso', 'agentWeb'].map((name) => [name, value(name)])),
+                    ...Object.fromEntries(['externalLinks', 'grantsInOrg', 'connections', 'autoJoin', 'requireSso', 'agentWeb'].map((name) => [name, value(name)])),
                     sso: value('ownerSso'),
                     agentModels: `{{ join(${O}.agentModels, ',') }}`,
                     agentWebDomains: value('agentWebDomains'),
@@ -539,7 +538,6 @@ export function orgApp() {
                 roleValue: 'builder',
                 accessApp: 'stock',
                 accessPermission: 'use',
-                personalWorkspaces: true,
                 externalLinks: true,
                 agentModels: ['claude-haiku-5-5'],
                 retentionDays: '90',

@@ -233,8 +233,7 @@
                       }
                     }
                   }
-                },
-                "<-hidden": "$.data.orgs.noMaking"
+                }
               }
             }
           }

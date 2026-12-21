@@ -20,9 +20,6 @@
     "joined": {
       "type": "string"
     },
-    "free": {
-      "type": "string"
-    },
     "paid": {
       "type": "string"
     },

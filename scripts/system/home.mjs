@@ -29,7 +29,6 @@ const MODEL = {
         field('error', 'string', ''),
         field('requestsLine', 'string', ''),
         field('admin', 'boolean', false),
-        field('makeOrg', 'boolean', true),
         field('name', 'string', ''),
         field('email', 'string', ''),
         // The persona this device uses ('-' for the base settings), the person's personas as the menu's options, and
@@ -445,7 +444,6 @@ export function homeApp() {
             ...shownWhile('invites-waiting', '$.data.invites', node('tabs', 'apps', 'invitesWaiting')),
             ...shownWhile('invites-box', '$.data.invites', node('tabs', 'orgs', 'invitesBox')),
             ...shownWhile('requests', `${H}.requestsLine`, node('tabs', 'apps', 'requestsWaiting')),
-            ...shownWhile('make-org', `${H}.makeOrg`, node('tabs', 'orgs', 'orgsHead', 'make')),
             ...shownWhile('admin', `${H}.admin`, node(...PROFILE, 'admin')),
             ...shownWhile('name-first', `${H}.nameMissing`, node('tabs', 'apps', 'new', 'nameFirst')),
             ...shownWhile('editor-reset', `${H}.editorReset.value`, node('tabs', 'profile', 'editor', 'reset')),
@@ -574,7 +572,6 @@ export function homeApp() {
             [H]: {
                 requestsLine: '2 changes people asked for wait for your approval.',
                 admin: true,
-                makeOrg: true,
                 name: 'Someone',
                 email: 'someone@example.com',
                 usageLine: 'You have used $1.20 of $5.00.',

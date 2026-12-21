@@ -9,9 +9,7 @@
     "records": {
       "site": {
         "name": "Magnetic",
-        "places": 100,
         "topUps": "10, 25, 50",
-        "betaOrgName": "Magnetic beta",
         "companyOrgName": "",
         "operator": "",
         "contactEmail": ""

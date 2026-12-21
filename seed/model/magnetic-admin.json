@@ -61,18 +61,6 @@
       "type": "string",
       "default": ""
     },
-    "freeLine": {
-      "type": "string",
-      "default": ""
-    },
-    "betaLine": {
-      "type": "string",
-      "default": ""
-    },
-    "betaLink": {
-      "type": "string",
-      "default": ""
-    },
     "status": {
       "type": "string",
       "default": "open"
@@ -133,15 +121,7 @@
       "type": "string",
       "default": ""
     },
-    "sitePlaces": {
-      "type": "string",
-      "default": ""
-    },
     "siteTopUps": {
-      "type": "string",
-      "default": ""
-    },
-    "siteBetaOrg": {
       "type": "string",
       "default": ""
     },

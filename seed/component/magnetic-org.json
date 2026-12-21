@@ -2236,11 +2236,6 @@
                             "textRole": "heading",
                             "_text": "Workspaces and sharing"
                           },
-                          "personal": {
-                            "component": "switchField",
-                            "_label": "Members may keep apps in their own workspace",
-                            "<-checked": "$.data.org.personalWorkspaces"
-                          },
                           "links": {
                             "component": "switchField",
                             "_label": "Share links may reach people outside the org",
@@ -2915,9 +2910,6 @@
                             "heading": {
                               "_text": "Arbeitsbereiche und Teilen"
                             },
-                            "personal": {
-                              "_label": "Mitglieder dürfen Apps in ihrem eigenen Bereich haben"
-                            },
                             "links": {
                               "_label": "Freigabelinks dürfen Personen außerhalb der Organisation erreichen"
                             },
@@ -3353,9 +3345,6 @@
                             "heading": {
                               "_text": "Espaces de travail et partage"
                             },
-                            "personal": {
-                              "_label": "Les membres peuvent garder des applications dans leur propre espace"
-                            },
                             "links": {
                               "_label": "Les liens de partage peuvent atteindre des personnes extérieures à l’organisation"
                             },
@@ -3790,9 +3779,6 @@
                           "children": {
                             "heading": {
                               "_text": "Espacios de trabajo y compartir"
-                            },
-                            "personal": {
-                              "_label": "Los miembros pueden tener aplicaciones en su propio espacio"
                             },
                             "links": {
                               "_label": "Los enlaces compartidos pueden llegar a personas de fuera de la organización"
@@ -4898,11 +4884,6 @@
                             "textRole": "heading",
                             "_text": "Workspaces and sharing"
                           },
-                          "personal": {
-                            "component": "switchField",
-                            "_label": "Members may keep apps in their own workspace",
-                            "<-checked": "$.data.org.personalWorkspaces"
-                          },
                           "links": {
                             "component": "switchField",
                             "_label": "Share links may reach people outside the org",
@@ -5865,9 +5846,6 @@
                             "heading": {
                               "_text": "Arbeitsbereiche und Teilen"
                             },
-                            "personal": {
-                              "_label": "Mitglieder dürfen Apps in ihrem eigenen Bereich haben"
-                            },
                             "links": {
                               "_label": "Freigabelinks dürfen Personen außerhalb der Organisation erreichen"
                             },
@@ -6395,9 +6373,6 @@
                             "heading": {
                               "_text": "Espaces de travail et partage"
                             },
-                            "personal": {
-                              "_label": "Les membres peuvent garder des applications dans leur propre espace"
-                            },
                             "links": {
                               "_label": "Les liens de partage peuvent atteindre des personnes extérieures à l’organisation"
                             },
@@ -6924,9 +6899,6 @@
                           "children": {
                             "heading": {
                               "_text": "Espacios de trabajo y compartir"
-                            },
-                            "personal": {
-                              "_label": "Los miembros pueden tener aplicaciones en su propio espacio"
                             },
                             "links": {
                               "_label": "Los enlaces compartidos pueden llegar a personas de fuera de la organización"
@@ -7496,7 +7468,6 @@
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "policy",
-                "personalWorkspaces": "{{ $.data.org.personalWorkspaces }}",
                 "externalLinks": "{{ $.data.org.externalLinks }}",
                 "grantsInOrg": "{{ $.data.org.grantsInOrg }}",
                 "connections": "{{ $.data.org.connections }}",

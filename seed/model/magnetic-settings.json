@@ -9,17 +9,9 @@
       "type": "string",
       "default": "Magnetic"
     },
-    "places": {
-      "type": "number",
-      "default": 100
-    },
     "topUps": {
       "type": "string",
       "default": "10, 25, 50"
-    },
-    "betaOrgName": {
-      "type": "string",
-      "default": "Magnetic beta"
     },
     "companyOrgName": {
       "type": "string",

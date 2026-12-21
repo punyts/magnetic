@@ -18,16 +18,10 @@ export const BILLING_TEXTS = {
         "es": "Tus aplicaciones"
     },
     "billing.intro": {
-        "en": "The agent is the only part of Magnetic that costs money. Everything else stays free: your apps, editing by hand, sharing and data.",
-        "de": "Der Agent ist der einzige Teil von Magnetic, der Geld kostet. Alles andere bleibt kostenlos: deine Apps, Bearbeiten von Hand, Teilen und Daten.",
-        "fr": "L’agent est la seule partie de Magnetic qui coûte de l’argent. Tout le reste reste gratuit : vos applications, la modification à la main, le partage et les données.",
-        "es": "El agente es la única parte de Magnetic que cuesta dinero. Todo lo demás sigue siendo gratis: tus aplicaciones, la edición a mano, compartir y los datos."
-    },
-    "billing.included": {
-        "en": "Included with your account",
-        "de": "In deinem Konto enthalten",
-        "fr": "Inclus avec votre compte",
-        "es": "Incluido con tu cuenta"
+        "en": "The agent is the only part of Magnetic that costs money. Here you add agent use for your own apps; your orgs pay for the agent in theirs. Everything else stays free: your apps, editing by hand, sharing and data.",
+        "de": "Der Agent ist der einzige Teil von Magnetic, der Geld kostet. Hier fügst du Agentennutzung für deine eigenen Apps hinzu; deine Organisationen bezahlen den Agenten in ihren. Alles andere bleibt kostenlos: deine Apps, Bearbeiten von Hand, Teilen und Daten.",
+        "fr": "L’agent est la seule partie de Magnetic qui coûte de l’argent. Ici, vous ajoutez de l’utilisation de l’agent pour vos propres applications ; vos organisations paient l’agent dans les leurs. Tout le reste reste gratuit : vos applications, la modification à la main, le partage et les données.",
+        "es": "El agente es la única parte de Magnetic que cuesta dinero. Aquí añades uso del agente para tus propias aplicaciones; tus organizaciones pagan el agente en las suyas. Todo lo demás sigue siendo gratis: tus aplicaciones, la edición a mano, compartir y los datos."
     },
     "billing.added": {
         "en": "Added",
@@ -46,12 +40,6 @@ export const BILLING_TEXTS = {
         "de": "Übrig",
         "fr": "Restant",
         "es": "Disponible"
-    },
-    "billing.noLimit": {
-        "en": "Agent use has no limit per person on this server.",
-        "de": "Auf diesem Server ist die Agentennutzung pro Person nicht begrenzt.",
-        "fr": "L’utilisation de l’agent n’a pas de limite par personne sur ce serveur.",
-        "es": "En este servidor el uso del agente no tiene límite por persona."
     },
     "billing.add": {
         "en": "Add agent use",

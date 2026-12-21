@@ -17,18 +17,6 @@
       "type": "string",
       "default": ""
     },
-    "firstOnly": {
-      "type": "string",
-      "default": ""
-    },
-    "limited": {
-      "type": "boolean",
-      "default": false
-    },
-    "noLimit": {
-      "type": "boolean",
-      "default": false
-    },
     "canAdd": {
       "type": "boolean",
       "default": false
@@ -36,10 +24,6 @@
     "unavailable": {
       "type": "boolean",
       "default": false
-    },
-    "included": {
-      "type": "string",
-      "default": ""
     },
     "added": {
       "type": "string",

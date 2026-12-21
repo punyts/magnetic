@@ -301,10 +301,6 @@
       "type": "boolean",
       "default": true
     },
-    "personalWorkspaces": {
-      "type": "boolean",
-      "default": false
-    },
     "externalLinks": {
       "type": "boolean",
       "default": false

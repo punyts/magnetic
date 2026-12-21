@@ -21,12 +21,6 @@ export const TEXTS = {
         "fr": "Décrivez une application et regardez-la se construire.",
         "es": "Describe una aplicación y mira cómo se construye."
     },
-    "signin.betaFull": {
-        "en": "The beta is full",
-        "de": "Die Beta ist voll",
-        "fr": "La bêta est complète",
-        "es": "La beta está completa"
-    },
     "signin.devTitle": {
         "en": "Development users",
         "de": "Entwicklungskonten",

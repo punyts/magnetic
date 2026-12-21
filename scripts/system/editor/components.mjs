@@ -26,7 +26,7 @@ const LAYERS = [
     { name: 'none', icon: 'puzzle' }
 ];
 /** Where a card comes from (stateui-components' `COMPONENT_VIEW_MARKS`) */
-const MARKS = ['builtin', 'library', 'universal', 'org', 'personal', 'app', 'otherApp'];
+const MARKS = ['builtin', 'library', 'universal', 'org', 'own', 'app', 'otherApp'];
 /** Where the view opens: the cards at full size, right of the rail */
 const HOME_VIEW = { x: 112, y: 96, zoom: 1 };
 /** Below this zoom the cards say their names alone, as the screens board's do (statenet's `NAMES_BELOW_ZOOM`), until the person sets another */

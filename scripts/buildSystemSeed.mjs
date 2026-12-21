@@ -14,7 +14,6 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { adminApp } from './system/admin.mjs';
 import { appsApp } from './system/apps.mjs';
-import { betaApp } from './system/beta.mjs';
 import { billingApp } from './system/billing.mjs';
 import { busyApp } from './system/busy.mjs';
 import { errorApp } from './system/error.mjs';
@@ -41,7 +40,7 @@ export const SYSTEM_SEED_DIR = resolve(import.meta.dirname, '..', 'seed');
 export const BUILT_AT = '2026-11-06T00:00:00.000Z';
 
 /** The pages, in the order the build makes them */
-export const SYSTEM_PAGES = () => [homeApp(), signInApp(), linkApp(), adminApp(), appsApp(), betaApp(), privacyApp(), busyApp(), errorApp(), billingApp(), connectionsApp(), dataApp(), requestsApp(), ...ORG_PAGES(), ...EDITOR_PAGES()];
+export const SYSTEM_PAGES = () => [homeApp(), signInApp(), linkApp(), adminApp(), appsApp(), privacyApp(), busyApp(), errorApp(), billingApp(), connectionsApp(), dataApp(), requestsApp(), ...ORG_PAGES(), ...EDITOR_PAGES()];
 
 /** Where the editor's page script writes each field of a node's own state: statenet's `PAGE_OWN` must match it */
 export const EDITOR_OWN = EDITOR.own;

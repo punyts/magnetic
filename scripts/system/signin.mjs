@@ -1,4 +1,4 @@
-// Magnetic's sign-in page: Magnetic and what it does, why the last sign-in failed, the beta's notice, a button per
+// Magnetic's sign-in page: Magnetic and what it does, why the last sign-in failed, a notice, a button per
 // provider, the work email of an org with its own sign-in and, on a development server, a button per test person. The
 // server writes what it signs in with into $.data.signin (Magnetic's src/server/startMagnetic.ts, `signInPageOf`); the
 // page acts alone: a provider and the work email leave for the server's sign-in pages, a person signs in with a request
@@ -62,8 +62,8 @@ export function signInApp() {
                 brand: brand(),
                 tagline: { component: 'text', _text: t('signin.tagline') },
                 error: { component: 'alert', tone: 'danger', '<-_text': `${S}.error`, hidden: true },
-                // Why someone who signs in now gets no free agent use: the beta is full
-                notice: { component: 'alert', tone: 'info', _title: t('signin.betaFull'), '<-_text': `${S}.notice`, hidden: true },
+                // What the server says before signing in: over the local network, or what a device link does
+                notice: { component: 'alert', tone: 'info', '<-_text': `${S}.notice`, hidden: true },
                 providers: { ...buttons(`${S}.providers`, 'solid', `${S}.provider`), hidden: true },
                 work: {
                     component: 'panel',
@@ -122,7 +122,7 @@ export function signInApp() {
         sample: {
             [S]: {
                 error: 'Why the last sign-in failed shows here',
-                notice: 'The beta notice shows here while the beta is full.',
+                notice: 'A notice from the server shows here.',
                 providers: { p0: { id: 'linkedin', label: 'Sign in with LinkedIn' } },
                 people: { u0: { id: 'alice', label: 'Sign in as Alice' }, u1: { id: 'bob', label: 'Sign in as Bob' } },
                 work: true

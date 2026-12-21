@@ -87,7 +87,6 @@
               "notice": {
                 "component": "alert",
                 "tone": "info",
-                "_title": "The beta is full",
                 "<-_text": "$.data.signin.notice",
                 "hidden": true
               },
@@ -204,9 +203,6 @@
                 "tagline": {
                   "_text": "Beschreib eine App und sieh zu, wie sie entsteht."
                 },
-                "notice": {
-                  "_title": "Die Beta ist voll"
-                },
                 "work": {
                   "children": {
                     "email": {
@@ -249,9 +245,6 @@
                 "tagline": {
                   "_text": "Décrivez une application et regardez-la se construire."
                 },
-                "notice": {
-                  "_title": "La bêta est complète"
-                },
                 "work": {
                   "children": {
                     "email": {
@@ -293,9 +286,6 @@
                 },
                 "tagline": {
                   "_text": "Describe una aplicación y mira cómo se construye."
-                },
-                "notice": {
-                  "_title": "La beta está completa"
                 },
                 "work": {
                   "children": {

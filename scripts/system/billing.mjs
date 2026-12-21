@@ -17,13 +17,9 @@ const MODEL = {
         text('error'),
         // The page that checks a payment again; empty when none waits
         text('pending'),
-        text('firstOnly'),
-        // True when agent use has a limit per person: the balance shows, and the amounts or why there are none
-        field('limited', 'boolean', false),
-        field('noLimit', 'boolean', false),
+        // The amounts to add, or why there are none
         field('canAdd', 'boolean', false),
         field('unavailable', 'boolean', false),
-        text('included'),
         text('added'),
         text('used'),
         text('left'),
@@ -51,14 +47,11 @@ function screen() {
         intro: { component: 'text', muted: true, _text: t('intro') },
         ...saidAlerts(B),
         check: { component: 'button', variant: 'soft', size: 'sm', hidden: true, _title: t('checkAgain') },
-        firstOnly: { component: 'alert', tone: 'info', '<-_text': `${B}.firstOnly`, hidden: true },
-        noLimit: { component: 'text', muted: true, hidden: true, _text: t('noLimit') },
         balance: {
             component: 'panel',
             padding: 'none',
-            hidden: true,
-            layout: { type: 'grid', cols: 4, gap: 'md', collapseBelow: 'sm' },
-            children: { included: amount(t('included'), 'included'), added: amount(t('added'), 'added'), used: amount(t('used'), 'used'), left: amount(t('left'), 'left') }
+            layout: { type: 'grid', cols: 3, gap: 'md', collapseBelow: 'sm' },
+            children: { added: amount(t('added'), 'added'), used: amount(t('used'), 'used'), left: amount(t('left'), 'left') }
         },
         add: {
             component: 'panel',
@@ -136,9 +129,6 @@ export function billingApp() {
         logic: {
             ...pageLogic(B, shownWhile),
             ...shownWhile('check', `${B}.pending`, nodeAt('check')),
-            ...shownWhile('first-only', `${B}.firstOnly`, nodeAt('firstOnly')),
-            ...shownWhile('no-limit', `${B}.noLimit`, nodeAt('noLimit')),
-            ...shownWhile('balance', `${B}.limited`, nodeAt('balance')),
             ...shownWhile('add', `${B}.canAdd`, nodeAt('add')),
             ...shownWhile('unavailable', `${B}.unavailable`, nodeAt('unavailable')),
             ...shownWhile('packs', `${B}.hasPacks`, nodeAt('packs')),
@@ -151,14 +141,10 @@ export function billingApp() {
                 notice: 'Thank you. Your payment is being confirmed: it shows here in a moment.',
                 error: '',
                 pending: '/settings/billing?paid=cs_test_1',
-                firstOnly: 'The free $5.00 of agent use in this beta comes with its invite link.',
-                limited: true,
-                noLimit: false,
                 canAdd: true,
                 unavailable: false,
-                included: '$5.00',
                 added: '$10.00',
-                used: '$5.50',
+                used: '$0.50',
                 left: '$9.50',
                 hasPacks: true
             },

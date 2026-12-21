@@ -157,37 +157,6 @@
                             "<-value": "$.data.admin.given"
                           }
                         }
-                      },
-                      "free": {
-                        "component": "text",
-                        "textRole": "caption",
-                        "<-_text": "$.data.admin.freeLine"
-                      },
-                      "beta": {
-                        "component": "panel",
-                        "bordered": true,
-                        "hidden": true,
-                        "layout": {
-                          "type": "column",
-                          "gap": "sm"
-                        },
-                        "children": {
-                          "heading": {
-                            "component": "text",
-                            "textRole": "heading",
-                            "_text": "Beta"
-                          },
-                          "line": {
-                            "component": "text",
-                            "<-_text": "$.data.admin.betaLine"
-                          },
-                          "link": {
-                            "component": "textField",
-                            "readonly": true,
-                            "_label": "Beta link",
-                            "<-value": "$.data.admin.betaLink"
-                          }
-                        }
                       }
                     }
                   },
@@ -438,11 +407,6 @@
                             "field": "joined",
                             "hideBelow": "md"
                           },
-                          "free": {
-                            "_title": "Free",
-                            "field": "free",
-                            "align": "end"
-                          },
                           "paid": {
                             "_title": "Paid",
                             "field": "paid",
@@ -500,23 +464,11 @@
                             "_help": "The service's name in its texts, and who an invite from the server comes from.",
                             "<-value": "$.data.admin.siteName"
                           },
-                          "sitePlaces": {
-                            "component": "textField",
-                            "_label": "Beta places",
-                            "_help": "Only the first this many people get the free agent use; 0 for everyone.",
-                            "<-value": "$.data.admin.sitePlaces"
-                          },
                           "siteTopUps": {
                             "component": "textField",
                             "_label": "Agent use to buy",
                             "_help": "The dollar amounts people may buy, comma-separated, such as 10, 25, 50.",
                             "<-value": "$.data.admin.siteTopUps"
-                          },
-                          "siteBetaOrg": {
-                            "component": "textField",
-                            "_label": "Beta org name",
-                            "_help": "The name the beta org is made with.",
-                            "<-value": "$.data.admin.siteBetaOrg"
                           },
                           "siteCompanyOrg": {
                             "component": "textField",
@@ -683,19 +635,6 @@
           {
             "command": "set",
             "target": "$.screens.home.children.page.children.error.hidden",
-            "value": "{{ empty($trigger) || $trigger == false }}"
-          }
-        ]
-      },
-      "show-beta": {
-        "when": {
-          "path": "$.data.admin.betaLine"
-        },
-        "onLoad": true,
-        "do": [
-          {
-            "command": "set",
-            "target": "$.screens.home.children.page.children.tabs.children.overview.children.beta.hidden",
             "value": "{{ empty($trigger) || $trigger == false }}"
           }
         ]
@@ -870,9 +809,7 @@
             "value": {
               "request": {
                 "siteName": "{{ $.data.admin.siteName }}",
-                "sitePlaces": "{{ $.data.admin.sitePlaces }}",
                 "siteTopUps": "{{ $.data.admin.siteTopUps }}",
-                "siteBetaOrg": "{{ $.data.admin.siteBetaOrg }}",
                 "siteCompanyOrg": "{{ $.data.admin.siteCompanyOrg }}",
                 "siteOperator": "{{ $.data.admin.siteOperator }}",
                 "siteContact": "{{ $.data.admin.siteContact }}",

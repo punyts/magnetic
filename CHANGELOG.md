@@ -5,6 +5,10 @@
   rail opens Board settings with two sliders, Screens in a row and Names only below this zoom; the Screens panel no longer
   has the row select. The rail scrolls with arrows (`panel` overflow `steps`) in place of a scrollbar, and on a
   short window (`isShort`) its layers fold into a menu behind one button. Test: `test/systemSeed.test.ts`.
+- **Own, not personal; no beta.** The Components view marks a person's components "Your own" (`components.mark.own`).
+  The org settings have no switch for own workspaces, and making an org is always offered. The `magnetic-beta` page,
+  the sign-in's "beta is full" notice, Admin's free and beta lines and its Free column, the settings' beta places and
+  beta org name, and Agent use's "Included" amount are removed. Test: `test/systemSeed.test.ts`.
 - **The inspector's selected part above its tabs, and every Properties block folded.** The breadcrumb to the selected
   part's parent and its editable name sit above the tabs, on every tab. Data and Used in (the places that name the part)
   are folded sections like Settings and Look, and Make component sits at the end of the Properties tab. Test:

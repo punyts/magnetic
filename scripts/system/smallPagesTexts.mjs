@@ -1,42 +1,9 @@
-// The texts of Magnetic's beta, busy and error pages, in English and each other language Magnetic speaks: the English is the
+// The texts of Magnetic's busy and error pages, in English and each other language Magnetic speaks: the English is the
 // pages' own text, and the other languages are written as each screen's locale (scripts/buildSystemSeed.mjs,
 // `app.texts`). The privacy page is English only and has no table.
 
 /** Each text by its key, in en, de, fr and es */
 export const SMALL_PAGES_TEXTS = {
-    'beta.in': { en: 'You are in the beta', de: 'Du bist in der Beta', fr: 'Vous êtes dans la bêta', es: 'Estás en la beta' },
-    'beta.inText': {
-        en: 'You have {amount} of agent use, on us. Make an app on Your apps and ask the agent to build it.',
-        de: 'Du hast {amount} Agentennutzung, auf uns. Lege unter Deine Apps eine App an und lass den Agenten sie bauen.',
-        fr: 'Vous avez {amount} d’utilisation de l’agent, offerts. Créez une app dans Vos apps et demandez à l’agent de la construire.',
-        es: 'Tienes {amount} de uso del agente, por nuestra cuenta. Crea una app en Tus apps y pide al agente que la construya.'
-    },
-    'beta.inTextNoAmount': {
-        en: 'Make an app on Your apps and ask the agent to build it.',
-        de: 'Lege unter Deine Apps eine App an und lass den Agenten sie bauen.',
-        fr: 'Créez une app dans Vos apps et demandez à l’agent de la construire.',
-        es: 'Crea una app en Tus apps y pide al agente que la construya.'
-    },
-    'beta.run': {
-        en: 'You run the beta org. Your own agent use does not come from its places.',
-        de: 'Du betreust die Beta-Organisation. Deine eigene Agentennutzung kommt nicht aus ihren Plätzen.',
-        fr: 'Vous gérez l’organisation de la bêta. Votre propre utilisation de l’agent ne vient pas de ses places.',
-        es: 'Llevas la organización de la beta. Tu propio uso del agente no sale de sus plazas.'
-    },
-    'beta.full': { en: 'The beta is full', de: 'Die Beta ist voll', fr: 'La bêta est complète', es: 'La beta está completa' },
-    'beta.fullText': {
-        en: 'It has reached its {places} people. We’ll contact you when we run the next beta test.',
-        de: 'Sie hat ihre {places} Personen erreicht. Wir melden uns, wenn wir den nächsten Betatest starten.',
-        fr: 'Elle a atteint ses {places} personnes. Nous vous contacterons lors du prochain test bêta.',
-        es: 'Ya tiene sus {places} personas. Te avisaremos cuando hagamos la próxima prueba beta.'
-    },
-    'beta.feedback': {
-        en: 'Tell us what you find with the bug button at the top of the editor.',
-        de: 'Sag uns, was dir auffällt, mit dem Käfer-Knopf oben im Editor.',
-        fr: 'Dites-nous ce que vous trouvez avec le bouton insecte en haut de l’éditeur.',
-        es: 'Cuéntanos lo que encuentres con el botón del insecto arriba en el editor.'
-    },
-    'beta.apps': { en: 'Your apps', de: 'Deine Apps', fr: 'Vos apps', es: 'Tus apps' },
     'busy.title': { en: 'One moment', de: 'Einen Moment', fr: 'Un instant', es: 'Un momento' },
     'busy.text': {
         en: 'Magnetic is starting up. This page will load again in a few seconds.',
