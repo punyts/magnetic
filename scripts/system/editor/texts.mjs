@@ -772,6 +772,18 @@ export const EDITOR_TEXTS = {
         "fr": "Fermer les écrans",
         "es": "Cerrar las pantallas"
     },
+    "screens.settings": {
+        "en": "Board settings",
+        "de": "Tafeleinstellungen",
+        "fr": "Réglages du tableau",
+        "es": "Ajustes del tablero"
+    },
+    "screens.namesBelow": {
+        "en": "Names only below this zoom",
+        "de": "Nur Namen unterhalb dieses Zooms",
+        "fr": "Noms seuls sous ce zoom",
+        "es": "Solo nombres por debajo de este zoom"
+    },
     "screens.columns": {
         "en": "Screens in a row",
         "de": "Seiten pro Reihe",

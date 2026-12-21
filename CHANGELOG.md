@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **The Screens rail: board settings, arrows for scrolling, layers in a menu when short.** A "..." at the top of the
+  rail opens Board settings with two sliders, Screens in a row and Names only below this zoom; the Screens panel no longer
+  has the row select. The rail scrolls with arrows (`panel` overflow `steps`) in place of a scrollbar, and on a
+  short window (`isShort`) its layers fold into a menu behind one button. Test: `test/systemSeed.test.ts`.
 - **The inspector's selected part above its tabs, and every Properties block folded.** The breadcrumb to the selected
   part's parent and its editable name sit above the tabs, on every tab. Data and Used in (the places that name the part)
   are folded sections like Settings and Look, and Make component sits at the end of the Properties tab. Test:

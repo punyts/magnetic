@@ -44,6 +44,7 @@ export const EDITOR_HEARING = {
     'connectionAsk.press': { name: 'connectionAsk', from: 'row.id' },
     'sharedAsk.press': { name: 'sharedAsk', from: 'row.id' },
     'screenColumns.change': { name: 'screenColumns' },
+    'screenNamesBelow.change': { name: 'screenNamesBelow' },
     'screenGo.press': { name: 'screenGo', from: 'row.name' },
     'category.change': { name: 'category' },
     'tab.change': { name: 'tab' },
@@ -100,6 +101,10 @@ export const EDITOR_HEARING = {
     'layerDataTop.press': { name: 'layerData' },
     'layerLogicTop.press': { name: 'layerLogic' },
     'layerBoxesTop.press': { name: 'layerBoxes' },
+    'layerLayoutMenu.press': { name: 'layerLayout' },
+    'layerDataMenu.press': { name: 'layerData' },
+    'layerLogicMenu.press': { name: 'layerLogic' },
+    'layerBoxesMenu.press': { name: 'layerBoxes' },
     'libraryTop.press': { name: 'library' },
     'idea1.press': { name: 'idea1' },
     'idea2.press': { name: 'idea2' },
@@ -145,7 +150,7 @@ export const EDITOR_HEARING = {
 const HIDDEN_AT_FIRST = [
     'noSelection', 'noCrumbs', 'noFocus', 'noDataLine', 'noNotice', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
     'isHome', 'notHome', 'noScreensStatus', 'notInOrg', 'noConnectionsStatus', 'cannotManage', 'noSharedStatus', 'cannotManageData', 'noBudget', 'noShownIn',
-    'noPersonas', 'noPersonaNote', 'noBranchPeople', 'hasBranchPeople', 'noCodeStatus', 'notPlacing'
+    'noPersonas', 'noPersonaNote', 'noBranchPeople', 'hasBranchPeople', 'noCodeStatus', 'notPlacing', 'notShort'
 ];
 /**
  * The editor's panes, each shown and hidden by its own `hidden` (docs/design/state-definitions-and-instances.md, the
@@ -164,8 +169,8 @@ const flags = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'b
  */
 const RECORDS = {
     // The app worked on and the window it is edited in: its name and workspace, a notice over everything, and whether
-    // the window is narrow (below 760px) and the app blank
-    app: [...texts('appName', 'workspaceName', 'notice'), ...flags('noNotice', 'isNarrow', 'blank', 'notBlank')],
+    // the window is narrow (below 760px) or short (the rail folds its layers into a menu) and the app blank
+    app: [...texts('appName', 'workspaceName', 'notice'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank', 'notBlank')],
     // The chat bar and the chat: the status and data lines, what the next request is about, the model, the agent's
     // activity and the person's agent use
     chat: [
@@ -259,7 +264,7 @@ const RECORDS = {
     ],
     // The Screens panel: the screen worked on, the names typed, what the last change said, and how many screens the
     // canvas lays side by side before it starts a new row
-    screensPanel: [...texts('screenName', 'screenRename', 'screenNew', 'screensStatus'), { op: 'set', field: 'screenColumns', type: 'string', default: 'n5' }, ...flags('isHome', 'notHome', 'noScreensStatus')],
+    screensPanel: [...texts('screenName', 'screenRename', 'screenNew', 'screensStatus'), { op: 'set', field: 'screenColumns', type: 'number', default: 5 }, { op: 'set', field: 'screenNamesBelow', type: 'number', default: 0.4 }, ...flags('isHome', 'notHome', 'noScreensStatus')],
     // The Connections panel: what it says of the workspace's connections, and whether the person may manage them
     connectionsPanel: [...texts('connectionsStatus'), ...flags('noConnectionsStatus', 'cannotManage')],
     // The Blocks modal (docs/design/magnetic-editor-blocks.md): whether it is open, the layer shown (components,
@@ -603,6 +608,29 @@ function screenSize(t) {
         }
     };
 }
+/**
+ * The board's settings, under the "..." at the top of the rail as in the Components view: how many screens a row holds,
+ * and the zoom below which every screen shows only its name (the page keeps both in this browser)
+ */
+function boardSettings(t) {
+    return {
+        component: 'popover',
+        anchor: 'end',
+        width: 'sm',
+        _label: t['screens.settings'],
+        trigger: { component: 'button', size: 'sm', icon: 'dots', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['screens.settings'], '@id': 'screenSettings' },
+        body: {
+            component: 'panel',
+            padding: 'none',
+            layout: { type: 'column', gap: 'md', align: 'stretch' },
+            children: {
+                heading: { component: 'text', textRole: 'label', _text: t['screens.settings'] },
+                columns: { component: 'sliderField', _label: t['screens.columns'], min: 1, max: SCREEN_COLUMNS_MOST, step: 1, showValue: true, '<-value': e('screenColumns'), '@id': 'screenColumns' },
+                names: { component: 'sliderField', _label: t['screens.namesBelow'], min: 0.1, max: 0.8, step: 0.05, format: 'percent', showValue: true, '<-value': e('screenNamesBelow'), '@id': 'screenNamesBelow' }
+            }
+        }
+    };
+}
 /** The corner at the top left: Magnetic's logo (back to the apps), the app's name, its workspace and Open, on one line; below 760px only the logo, the name and Open */
 function nameCorner(t) {
     // Up to half the window, or all but the share corner when that is more; below 760px all but the share corner (its
@@ -662,7 +690,7 @@ function codePanel(t) {
 /** The views by name, for the selector */
 const viewOptions = (t) => Object.fromEntries(EDITOR_VIEWS.map((name) => [name, { _label: t[`shell.view.${name}`] }]));
 /**
- * The rail at the left, in the Screens view: the pointer tools and panels, one above the other, a line, then the layers
+ * The rail at the left, in the Screens view: the board's settings ("..."), the pointer tools and panels, one above the other, a line, then the layers
  * the screen tiles show (layout, data, logic, boxes). Each is a button that is solid while on (`toolLook`, `layerLook`); a
  * press is heard as `tool` with the tool's name, or as the layer's `layer…` (ids `toolUse`…, `layerLayout`…, the narrow
  * rail's with `Top` after them, `EDITOR_HEARING`). Below 760px the page shows the same rail along the top
@@ -680,20 +708,25 @@ function rail(t, narrow = false) {
         'own:tone': e(`toolTone.${name}`),
         '@id': `tool${name.charAt(0).toUpperCase()}${name.slice(1)}${top}`
     });
-    const layer = (name, id) => ({
+    const layer = (name, id, end = top) => ({
         component: 'button',
         size: 'sm',
         width: narrow ? 'auto' : 'fill',
         _title: t[`shell.layer.${name}`],
         'own:variant': e(`layerLook.${name}`),
         'own:tone': e(`layerTone.${name}`),
-        '@id': id + top
+        '@id': id + end
     });
+    const layers = (end) => ({ layerLayout: layer('layout', 'layerLayout', end), layerData: layer('data', 'layerData', end), layerLogic: layer('logic', 'layerLogic', end), layerBoxes: layer('boxes', 'layerBoxes', end) });
+    // On a short window the wide rail's layers fold into a menu, whose copies of the buttons end in `Menu`
+    const fold = narrow ? {} : { 'own:hidden': e('isShort') };
     const line = narrow ? 'row' : 'column';
     // Below 760px, the rail's tools are the Screens view's; the view menu shows in every view
     const screensOnly = narrow ? { 'own:hidden': e('notScreensView') } : {};
-    // Centred on a short window, the rail keeps clear of the top corners and the chat bar and scrolls
+    // Centred on a short window, the rail keeps clear of the top corners and the chat bar and scrolls with arrows, as a row of tabs does
     return float(narrow ? { x: '12px', y: '64px', maxWidth: 'calc(100% - 24px)' } : { x: '12px', center: 'y', maxHeight: 'calc(100% - 148px)' }, {
+        // The board's settings at the top, as in the Components view
+        ...(!narrow && { settings: { component: 'panel', padding: 'none', layout: { type: 'column', align: 'center' }, children: { more: boardSettings(t) } }, settingsLine: { component: 'divider', orientation: 'horizontal' } }),
         ...(narrow && {
             viewMenu: { component: 'selectField', size: 'sm', variant: 'soft', width: 'auto', titlePosition: 'hidden', _label: t['shell.view'], options: viewOptions(t), '<-value': e('view'), '@id': 'viewMenu' }
         }),
@@ -717,20 +750,39 @@ function rail(t, narrow = false) {
             }
         },
         line: { component: 'divider', orientation: narrow ? 'vertical' : 'horizontal', ...screensOnly },
-        layersLabel: caption(t['shell.layers'], { caps: true, muted: true, align: 'center', ...screensOnly }),
+        layersLabel: caption(t['shell.layers'], { caps: true, muted: true, align: 'center', ...screensOnly, ...fold }),
         layers: {
             ...screensOnly,
+            ...fold,
             component: 'panel',
             padding: 'none',
             layout: { type: line, gap: 'sm', align: 'stretch' },
-            children: { layerLayout: layer('layout', 'layerLayout'), layerData: layer('data', 'layerData'), layerLogic: layer('logic', 'layerLogic'), layerBoxes: layer('boxes', 'layerBoxes') }
+            children: layers(top)
         },
+        ...(!narrow && {
+            layersMenu: {
+                component: 'panel',
+                padding: 'none',
+                layout: { type: 'column', align: 'center' },
+                'own:hidden': e('notShort'),
+                children: {
+                    menu: {
+                        component: 'popover',
+                        anchor: 'end',
+                        width: 'sm',
+                        _label: t['shell.layers'],
+                        trigger: { component: 'button', size: 'sm', icon: 'stack-2', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['shell.layers'], '@id': 'layersMenu' },
+                        body: { component: 'panel', padding: 'none', layout: { type: 'column', gap: 'sm', align: 'stretch' }, children: { heading: caption(t['shell.layers'], { caps: true, muted: true }), ...layers('Menu') } }
+                    }
+                }
+            }
+        }),
         // The screen's device, its size among the device's common sizes and its turn, in a popover beside the rail
         ...(!narrow && { screenLine: { component: 'divider', orientation: 'horizontal' }, screen: { component: 'panel', padding: 'none', layout: { type: 'column', align: 'center' }, children: { size: screenSize(t) } } }),
         // Below 760px the name corner has no room for the workspace and the frame size
         ...(narrow && { workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1 }), size: frameSize(t, 'sizeTop', screensOnly), frame: frameDimensions(t, 'frameTop', screensOnly) })
         // The divider and the Layers label get the room the buttons' own padding gives their icons, not the tools' tight gap
-    }, narrow ? { hidden: true, '@id': 'narrowPane', layout: { type: 'row', gap: 'sm', align: 'center' } } : { hidden: false, overflow: 'scroll', '@id': 'widePane', layout: { type: 'column', gap: 'md' } });
+    }, narrow ? { hidden: true, '@id': 'narrowPane', layout: { type: 'row', gap: 'sm', align: 'center' } } : { hidden: false, overflow: 'steps', '@id': 'widePane', layout: { type: 'column', gap: 'md' } });
 }
 /** The zoom at the bottom left, above the chat bar when the window is too narrow for both; hidden in the views without the board (Theme, Logic) */
 function zoom(t) {
@@ -1395,8 +1447,8 @@ function library(t) {
         body: libraryBody(t)
     };
 }
-/** The choices of how many screens the canvas lays side by side in a row */
-export const SCREEN_COLUMNS = [1, 2, 3, 4, 5, 6, 8, 10];
+/** The most screens the canvas lays side by side in a row (statenet's `SCREEN_COLUMNS_MOST`) */
+const SCREEN_COLUMNS_MOST = 10;
 /**
  * The Screens panel, in the library's place beside the rail (the two take turns): the app's screens, the one worked
  * on marked, a new one by name, and what can be done to the one worked on. Each screen shows on the canvas as a frame
@@ -1418,15 +1470,6 @@ function screensPanel(t) {
             close: icon(t['screens.close'], 'screensClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
         }),
         hint: caption(t['screens.pick']),
-        columns: {
-            component: 'selectField',
-            size: 'sm',
-            _label: t['screens.columns'],
-            // keyed n1, n2…: a key may not be integer-like
-            options: Object.fromEntries(SCREEN_COLUMNS.map((count) => [`n${count}`, { _label: String(count) }])),
-            '<-value': e('screenColumns'),
-            '@id': 'screenColumns'
-        },
         list: {
             component: 'list',
             '<-items': '$.data.screens',
