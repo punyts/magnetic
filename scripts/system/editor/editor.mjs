@@ -143,7 +143,7 @@ export const EDITOR_HEARING = {
 };
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
 const HIDDEN_AT_FIRST = [
-    'noSelection', 'noFocus', 'noDataLine', 'noNotice', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
+    'noSelection', 'noCrumbs', 'noFocus', 'noDataLine', 'noNotice', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
     'isHome', 'notHome', 'noScreensStatus', 'notInOrg', 'noConnectionsStatus', 'cannotManage', 'noSharedStatus', 'cannotManageData', 'noBudget', 'noShownIn',
     'noPersonas', 'noPersonaNote', 'noBranchPeople', 'hasBranchPeople', 'noCodeStatus', 'notPlacing'
 ];
@@ -187,7 +187,7 @@ const RECORDS = {
         ...texts('inspectorStatus', 'heading', 'crumb'),
         { op: 'set', field: 'crumbs', type: 'object', default: {} },
         { op: 'set', field: 'tab', type: 'string', default: 'properties' },
-        ...flags('noSelection', 'hasSelection')
+        ...flags('noSelection', 'noCrumbs', 'hasSelection')
     ],
     // The Share sheet: what a new link allows, whether the org may open the app, and what the last change said
     sharing: [
@@ -893,7 +893,7 @@ function blankHint(t) {
         idea3: idea(3)
     }, { hidden: true, '@id': 'hintPane', padding: 'md' });
 }
-/** The Properties tab: the breadcrumb, the selected node's name, and a field per property; with nothing selected, how to select */
+/** The Properties tab: a field per property of the selected node, its sections and Make component; with nothing selected, how to select */
 function propertiesTab(t) {
     return {
         component: 'panel',
@@ -901,28 +901,14 @@ function propertiesTab(t) {
         padding: 'sm',
         layout: { type: 'column', gap: 'sm' },
         children: {
-            crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), '<-current': e('crumb'), 'own:hidden': e('noSelection'), '@id': 'crumb' },
-            // A line between where the part is and what it is called
-            crumbLine: { component: 'divider', orientation: 'horizontal', 'own:hidden': e('noSelection'), '@id': 'crumbLine' },
-            // The selected part's name, edited in place: a press turns it into a field, Enter or leaving it saves (the name
-            // section's intent, which its compute makes the node write of), Escape keeps the name; empty for a part with no name
-            title: {
-                component: 'editableText',
-                level: 'heading',
-                _label: t['inspector.rename'],
-                _placeholder: t['inspector.nameIt'],
-                '<-value': e('nameValues.name'),
-                'own:hidden': e('noSelection'),
-                '@id': 'nameInline',
-                on: { change: [setFrom('nameIntent', '#nameInline.value')] }
-            },
-            make: makeSection(t),
             // How to select, while nothing is: a selected node shows its name and fields instead
             hint: bound(e('heading'), { textRole: 'label', 'own:hidden': e('hasSelection'), '@id': 'selectHint' }),
             [EDITOR_KEYS.propertyFields]: propertiesSection(t),
             layout: layoutSection(t),
             data: dataSection(t),
-            name: nameSection(t)
+            name: nameSection(t),
+            // Making a component of the part is an action on it, after what it is
+            make: makeSection(t)
         }
     };
 }
@@ -938,6 +924,7 @@ function makeSection(t) {
         layout: { type: 'column', gap: 'sm' },
         '@id': 'makePart',
         children: {
+            line: { component: 'divider', orientation: 'horizontal' },
             open: { component: 'button', size: 'sm', variant: 'soft', _title: t['inspector.makeComponent'], '@id': 'makeOpenButton', on: { press: [setTo('makeOpen', true)] } },
             form: {
                 component: 'panel',
@@ -1044,16 +1031,25 @@ function nameSection(t) {
         layout: { type: 'column', gap: 'sm' },
         'own:hidden': e('noSelection'),
         children: {
-            used: { component: 'text', muted: true, _text: t['inspector.namedBy'], hidden: true, '<-values': e('nameValues'), '@id': 'nameUsed' },
-            places: {
-                component: 'repeat',
-                '@id': 'namePlaces',
-                direction: 'column',
-                gap: 'sm',
-                row: row({
-                    part: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.unit', on: { press: [{ command: 'set', target: e('goTo'), value: '$row.path' }] } },
-                    unit: { component: 'text', muted: true, '<-_text': '$row.label', '<-hidden': '$row.part' }
-                })
+            // The places that name the part, folded away like the sections above it
+            used: {
+                component: 'disclosure',
+                _title: t['inspector.usedIn'],
+                hidden: true,
+                '@id': 'nameUsed',
+                layout: { type: 'column', gap: 'sm' },
+                children: {
+                    places: {
+                        component: 'repeat',
+                        '@id': 'namePlaces',
+                        direction: 'column',
+                        gap: 'sm',
+                        row: row({
+                            part: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.unit', on: { press: [{ command: 'set', target: e('goTo'), value: '$row.path' }] } },
+                            unit: { component: 'text', muted: true, '<-_text': '$row.label', '<-hidden': '$row.part' }
+                        })
+                    }
+                }
             },
             fixed: { component: 'text', muted: true, _text: t['inspector.nameFixed'], hidden: true, '@id': 'nameFixedNote' }
         }
@@ -1254,13 +1250,12 @@ function dataSection(t) {
     };
     const columns = (id) => ({ component: 'repeat', '@id': id, direction: 'column', gap: 'sm', row: column });
     return {
-        component: 'panel',
-        padding: 'none',
+        component: 'disclosure',
+        _title: t['inspector.data'],
         layout: { type: 'column', gap: 'sm' },
         hidden: true,
         '@id': 'dataPart',
         children: {
-            title: { component: 'text', textRole: 'label', _text: t['inspector.data'] },
             // The word of the choice of Nothing, which the compute puts among the datasets
             nothing: { component: 'text', hidden: true, _text: t['inspector.showsNothing'], '@id': 'dataNothing' },
             none: {
@@ -1576,7 +1571,7 @@ function dataTab(t) {
         }
     };
 }
-/** The inspector, a side panel beside the rail: its title and close button, what it is doing, and its tabs, Properties, Style, Events and Data (the library is a panel of its own) */
+/** The inspector, a side panel beside the rail: its title and close button, what it is doing, the selected part's breadcrumb and name, and its tabs, Properties, Style, Events and Data (the library is a panel of its own) */
 function inspector(t) {
     return float(INSPECTOR, {
         head: row({
@@ -1584,6 +1579,29 @@ function inspector(t) {
             status: bound(e('inspectorStatus'), { textRole: 'caption', truncate: 1, placement: { grow: 1 } }),
             close: icon(t['shell.closeInspector'], 'inspectorClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
         }),
+        // The selected part, whichever tab is open: the breadcrumb to its parent and its name
+        part: {
+            component: 'panel',
+            padding: 'none',
+            layout: { type: 'column', gap: 'sm' },
+            children: {
+                crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), '<-current': e('crumb'), 'own:hidden': e('noCrumbs'), '@id': 'crumb' },
+                // A line between where the part is and what it is called; neither shows for a screen or the app, which have no parent
+                crumbLine: { component: 'divider', orientation: 'horizontal', 'own:hidden': e('noCrumbs'), '@id': 'crumbLine' },
+                // The selected part's name, edited in place: a press turns it into a field, Enter or leaving it saves (the name
+                // section's intent, which its compute makes the node write of), Escape keeps the name; empty for a part with no name
+                title: {
+                    component: 'editableText',
+                    level: 'heading',
+                    _label: t['inspector.rename'],
+                    _placeholder: t['inspector.nameIt'],
+                    '<-value': e('nameValues.name'),
+                    'own:hidden': e('noSelection'),
+                    '@id': 'nameInline',
+                    on: { change: [setFrom('nameIntent', '#nameInline.value')] }
+                }
+            }
+        },
         // The tabs take the inspector's height below its head, and the open tab scrolls
         tabs: { component: 'tabs', placement: { grow: 1 }, '<-active': e('tab'), '@id': 'tab', children: { properties: propertiesTab(t), style: styleTab(t), events: eventsTab(t), data: dataTab(t) } }
     }, { hidden: true, '@id': 'inspectorPane' });

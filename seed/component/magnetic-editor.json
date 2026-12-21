@@ -2555,6 +2555,47 @@
                       }
                     }
                   },
+                  "part": {
+                    "component": "panel",
+                    "padding": "none",
+                    "layout": {
+                      "type": "column",
+                      "gap": "sm"
+                    },
+                    "children": {
+                      "crumbs": {
+                        "component": "breadcrumb",
+                        "<-items": "$.data.inspector.crumbs",
+                        "<-current": "$.data.inspector.crumb",
+                        "hidden": true,
+                        "@id": "crumb"
+                      },
+                      "crumbLine": {
+                        "component": "divider",
+                        "orientation": "horizontal",
+                        "hidden": true,
+                        "@id": "crumbLine"
+                      },
+                      "title": {
+                        "component": "editableText",
+                        "level": "heading",
+                        "_label": "Rename",
+                        "_placeholder": "Name it",
+                        "<-value": "$.data.inspect.nameValues.name",
+                        "hidden": true,
+                        "@id": "nameInline",
+                        "on": {
+                          "change": [
+                            {
+                              "command": "set",
+                              "target": "$.data.inspect.nameIntent",
+                              "from": "#nameInline.value"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
                   "tabs": {
                     "component": "tabs",
                     "placement": {
@@ -2574,128 +2615,6 @@
                           "gap": "sm"
                         },
                         "children": {
-                          "crumbs": {
-                            "component": "breadcrumb",
-                            "<-items": "$.data.inspector.crumbs",
-                            "<-current": "$.data.inspector.crumb",
-                            "hidden": true,
-                            "@id": "crumb"
-                          },
-                          "crumbLine": {
-                            "component": "divider",
-                            "orientation": "horizontal",
-                            "hidden": true,
-                            "@id": "crumbLine"
-                          },
-                          "title": {
-                            "component": "editableText",
-                            "level": "heading",
-                            "_label": "Rename",
-                            "_placeholder": "Name it",
-                            "<-value": "$.data.inspect.nameValues.name",
-                            "hidden": true,
-                            "@id": "nameInline",
-                            "on": {
-                              "change": [
-                                {
-                                  "command": "set",
-                                  "target": "$.data.inspect.nameIntent",
-                                  "from": "#nameInline.value"
-                                }
-                              ]
-                            }
-                          },
-                          "make": {
-                            "component": "panel",
-                            "padding": "none",
-                            "hidden": true,
-                            "layout": {
-                              "type": "column",
-                              "gap": "sm"
-                            },
-                            "@id": "makePart",
-                            "children": {
-                              "open": {
-                                "component": "button",
-                                "size": "sm",
-                                "variant": "soft",
-                                "_title": "Make component",
-                                "@id": "makeOpenButton",
-                                "on": {
-                                  "press": [
-                                    {
-                                      "command": "set",
-                                      "target": "$.data.inspect.makeOpen",
-                                      "value": true
-                                    }
-                                  ]
-                                }
-                              },
-                              "form": {
-                                "component": "panel",
-                                "padding": "none",
-                                "hidden": true,
-                                "layout": {
-                                  "type": "column",
-                                  "gap": "sm"
-                                },
-                                "@id": "makeForm",
-                                "children": {
-                                  "name": {
-                                    "component": "textField",
-                                    "size": "sm",
-                                    "_label": "Component name",
-                                    "_placeholder": "such as price-card",
-                                    "@id": "makeName"
-                                  },
-                                  "actions": {
-                                    "component": "toolbar",
-                                    "children": {
-                                      "go": {
-                                        "component": "button",
-                                        "size": "sm",
-                                        "variant": "solid",
-                                        "_title": "Make",
-                                        "@id": "makeGoButton",
-                                        "on": {
-                                          "press": [
-                                            {
-                                              "command": "set",
-                                              "target": "$.data.inspect.makeGo",
-                                              "from": "#makeName.value"
-                                            }
-                                          ]
-                                        }
-                                      },
-                                      "cancel": {
-                                        "component": "button",
-                                        "size": "sm",
-                                        "variant": "ghost",
-                                        "_title": "Cancel",
-                                        "@id": "makeCancel",
-                                        "on": {
-                                          "press": [
-                                            {
-                                              "command": "set",
-                                              "target": "$.data.inspect.makeOpen",
-                                              "value": false
-                                            }
-                                          ]
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              },
-                              "refused": {
-                                "component": "alert",
-                                "tone": "danger",
-                                "hidden": true,
-                                "<-_text": "$.data.inspect.makeWrite.error.reason",
-                                "@id": "makeRefused"
-                              }
-                            }
-                          },
                           "hint": {
                             "component": "text",
                             "<-_text": "$.data.inspector.heading",
@@ -3236,8 +3155,8 @@
                             "@id": "layoutPart"
                           },
                           "data": {
-                            "component": "panel",
-                            "padding": "none",
+                            "component": "disclosure",
+                            "_title": "Data",
                             "layout": {
                               "type": "column",
                               "gap": "sm"
@@ -3245,11 +3164,6 @@
                             "hidden": true,
                             "@id": "dataPart",
                             "children": {
-                              "title": {
-                                "component": "text",
-                                "textRole": "label",
-                                "_text": "Data"
-                              },
                               "nothing": {
                                 "component": "text",
                                 "hidden": true,
@@ -3529,51 +3443,52 @@
                             "hidden": true,
                             "children": {
                               "used": {
-                                "component": "text",
-                                "muted": true,
-                                "_text": {
-                                  "one": "used in {count} place",
-                                  "other": "used in {count} places"
-                                },
+                                "component": "disclosure",
+                                "_title": "Used in",
                                 "hidden": true,
-                                "<-values": "$.data.inspect.nameValues",
-                                "@id": "nameUsed"
-                              },
-                              "places": {
-                                "component": "repeat",
-                                "@id": "namePlaces",
-                                "direction": "column",
-                                "gap": "sm",
-                                "row": {
-                                  "component": "panel",
-                                  "padding": "none",
-                                  "layout": {
-                                    "type": "row",
+                                "@id": "nameUsed",
+                                "layout": {
+                                  "type": "column",
+                                  "gap": "sm"
+                                },
+                                "children": {
+                                  "places": {
+                                    "component": "repeat",
+                                    "@id": "namePlaces",
+                                    "direction": "column",
                                     "gap": "sm",
-                                    "align": "center"
-                                  },
-                                  "children": {
-                                    "part": {
-                                      "component": "button",
-                                      "variant": "link",
-                                      "size": "sm",
-                                      "<-_title": "$row.label",
-                                      "<-hidden": "$row.unit",
-                                      "on": {
-                                        "press": [
-                                          {
-                                            "command": "set",
-                                            "target": "$.data.inspect.goTo",
-                                            "value": "$row.path"
+                                    "row": {
+                                      "component": "panel",
+                                      "padding": "none",
+                                      "layout": {
+                                        "type": "row",
+                                        "gap": "sm",
+                                        "align": "center"
+                                      },
+                                      "children": {
+                                        "part": {
+                                          "component": "button",
+                                          "variant": "link",
+                                          "size": "sm",
+                                          "<-_title": "$row.label",
+                                          "<-hidden": "$row.unit",
+                                          "on": {
+                                            "press": [
+                                              {
+                                                "command": "set",
+                                                "target": "$.data.inspect.goTo",
+                                                "value": "$row.path"
+                                              }
+                                            ]
                                           }
-                                        ]
+                                        },
+                                        "unit": {
+                                          "component": "text",
+                                          "muted": true,
+                                          "<-_text": "$row.label",
+                                          "<-hidden": "$row.part"
+                                        }
                                       }
-                                    },
-                                    "unit": {
-                                      "component": "text",
-                                      "muted": true,
-                                      "<-_text": "$row.label",
-                                      "<-hidden": "$row.part"
                                     }
                                   }
                                 }
@@ -3587,6 +3502,101 @@
                               }
                             },
                             "@id": "namePart"
+                          },
+                          "make": {
+                            "component": "panel",
+                            "padding": "none",
+                            "hidden": true,
+                            "layout": {
+                              "type": "column",
+                              "gap": "sm"
+                            },
+                            "@id": "makePart",
+                            "children": {
+                              "line": {
+                                "component": "divider",
+                                "orientation": "horizontal"
+                              },
+                              "open": {
+                                "component": "button",
+                                "size": "sm",
+                                "variant": "soft",
+                                "_title": "Make component",
+                                "@id": "makeOpenButton",
+                                "on": {
+                                  "press": [
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspect.makeOpen",
+                                      "value": true
+                                    }
+                                  ]
+                                }
+                              },
+                              "form": {
+                                "component": "panel",
+                                "padding": "none",
+                                "hidden": true,
+                                "layout": {
+                                  "type": "column",
+                                  "gap": "sm"
+                                },
+                                "@id": "makeForm",
+                                "children": {
+                                  "name": {
+                                    "component": "textField",
+                                    "size": "sm",
+                                    "_label": "Component name",
+                                    "_placeholder": "such as price-card",
+                                    "@id": "makeName"
+                                  },
+                                  "actions": {
+                                    "component": "toolbar",
+                                    "children": {
+                                      "go": {
+                                        "component": "button",
+                                        "size": "sm",
+                                        "variant": "solid",
+                                        "_title": "Make",
+                                        "@id": "makeGoButton",
+                                        "on": {
+                                          "press": [
+                                            {
+                                              "command": "set",
+                                              "target": "$.data.inspect.makeGo",
+                                              "from": "#makeName.value"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "cancel": {
+                                        "component": "button",
+                                        "size": "sm",
+                                        "variant": "ghost",
+                                        "_title": "Cancel",
+                                        "@id": "makeCancel",
+                                        "on": {
+                                          "press": [
+                                            {
+                                              "command": "set",
+                                              "target": "$.data.inspect.makeOpen",
+                                              "value": false
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "refused": {
+                                "component": "alert",
+                                "tone": "danger",
+                                "hidden": true,
+                                "<-_text": "$.data.inspect.makeWrite.error.reason",
+                                "@id": "makeRefused"
+                              }
+                            }
                           }
                         }
                       },
@@ -6419,6 +6429,14 @@
                         }
                       }
                     },
+                    "part": {
+                      "children": {
+                        "title": {
+                          "_label": "Umbenennen",
+                          "_placeholder": "Benennen"
+                        }
+                      }
+                    },
                     "tabs": {
                       "children": {
                         "properties": {
@@ -6426,35 +6444,6 @@
                             "_tab": "Eigenschaften"
                           },
                           "children": {
-                            "title": {
-                              "_label": "Umbenennen",
-                              "_placeholder": "Benennen"
-                            },
-                            "make": {
-                              "children": {
-                                "open": {
-                                  "_title": "Komponente erstellen"
-                                },
-                                "form": {
-                                  "children": {
-                                    "name": {
-                                      "_label": "Name der Komponente",
-                                      "_placeholder": "etwa price-card"
-                                    },
-                                    "actions": {
-                                      "children": {
-                                        "go": {
-                                          "_title": "Erstellen"
-                                        },
-                                        "cancel": {
-                                          "_title": "Abbrechen"
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            },
                             "propertyFields": {
                               "children": {
                                 "words": {
@@ -6638,10 +6627,8 @@
                               }
                             },
                             "data": {
+                              "_title": "Daten",
                               "children": {
-                                "title": {
-                                  "_text": "Daten"
-                                },
                                 "nothing": {
                                   "_text": "Nichts"
                                 },
@@ -6712,13 +6699,35 @@
                             "name": {
                               "children": {
                                 "used": {
-                                  "_text": {
-                                    "one": "an {count} Stelle verwendet",
-                                    "other": "an {count} Stellen verwendet"
-                                  }
+                                  "_title": "Verwendet in"
                                 },
                                 "fixed": {
                                   "_text": "Eine Regel nennt dieses Teil"
+                                }
+                              }
+                            },
+                            "make": {
+                              "children": {
+                                "open": {
+                                  "_title": "Komponente erstellen"
+                                },
+                                "form": {
+                                  "children": {
+                                    "name": {
+                                      "_label": "Name der Komponente",
+                                      "_placeholder": "etwa price-card"
+                                    },
+                                    "actions": {
+                                      "children": {
+                                        "go": {
+                                          "_title": "Erstellen"
+                                        },
+                                        "cancel": {
+                                          "_title": "Abbrechen"
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             }
@@ -8020,6 +8029,14 @@
                         }
                       }
                     },
+                    "part": {
+                      "children": {
+                        "title": {
+                          "_label": "Renommer",
+                          "_placeholder": "Nommer"
+                        }
+                      }
+                    },
                     "tabs": {
                       "children": {
                         "properties": {
@@ -8027,35 +8044,6 @@
                             "_tab": "Propriétés"
                           },
                           "children": {
-                            "title": {
-                              "_label": "Renommer",
-                              "_placeholder": "Nommer"
-                            },
-                            "make": {
-                              "children": {
-                                "open": {
-                                  "_title": "Créer un composant"
-                                },
-                                "form": {
-                                  "children": {
-                                    "name": {
-                                      "_label": "Nom du composant",
-                                      "_placeholder": "par exemple price-card"
-                                    },
-                                    "actions": {
-                                      "children": {
-                                        "go": {
-                                          "_title": "Créer"
-                                        },
-                                        "cancel": {
-                                          "_title": "Annuler"
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            },
                             "propertyFields": {
                               "children": {
                                 "words": {
@@ -8239,10 +8227,8 @@
                               }
                             },
                             "data": {
+                              "_title": "Données",
                               "children": {
-                                "title": {
-                                  "_text": "Données"
-                                },
                                 "nothing": {
                                   "_text": "Rien"
                                 },
@@ -8313,14 +8299,35 @@
                             "name": {
                               "children": {
                                 "used": {
-                                  "_text": {
-                                    "one": "utilisé à {count} endroit",
-                                    "many": "utilisé à {count} endroits",
-                                    "other": "utilisé à {count} endroits"
-                                  }
+                                  "_title": "Utilisé dans"
                                 },
                                 "fixed": {
                                   "_text": "Une règle nomme cet élément"
+                                }
+                              }
+                            },
+                            "make": {
+                              "children": {
+                                "open": {
+                                  "_title": "Créer un composant"
+                                },
+                                "form": {
+                                  "children": {
+                                    "name": {
+                                      "_label": "Nom du composant",
+                                      "_placeholder": "par exemple price-card"
+                                    },
+                                    "actions": {
+                                      "children": {
+                                        "go": {
+                                          "_title": "Créer"
+                                        },
+                                        "cancel": {
+                                          "_title": "Annuler"
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             }
@@ -9622,6 +9629,14 @@
                         }
                       }
                     },
+                    "part": {
+                      "children": {
+                        "title": {
+                          "_label": "Renombrar",
+                          "_placeholder": "Nombrar"
+                        }
+                      }
+                    },
                     "tabs": {
                       "children": {
                         "properties": {
@@ -9629,35 +9644,6 @@
                             "_tab": "Propiedades"
                           },
                           "children": {
-                            "title": {
-                              "_label": "Renombrar",
-                              "_placeholder": "Nombrar"
-                            },
-                            "make": {
-                              "children": {
-                                "open": {
-                                  "_title": "Crear componente"
-                                },
-                                "form": {
-                                  "children": {
-                                    "name": {
-                                      "_label": "Nombre del componente",
-                                      "_placeholder": "por ejemplo price-card"
-                                    },
-                                    "actions": {
-                                      "children": {
-                                        "go": {
-                                          "_title": "Crear"
-                                        },
-                                        "cancel": {
-                                          "_title": "Cancelar"
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            },
                             "propertyFields": {
                               "children": {
                                 "words": {
@@ -9841,10 +9827,8 @@
                               }
                             },
                             "data": {
+                              "_title": "Datos",
                               "children": {
-                                "title": {
-                                  "_text": "Datos"
-                                },
                                 "nothing": {
                                   "_text": "Nada"
                                 },
@@ -9915,14 +9899,35 @@
                             "name": {
                               "children": {
                                 "used": {
-                                  "_text": {
-                                    "one": "usado en {count} lugar",
-                                    "many": "usado en {count} lugares",
-                                    "other": "usado en {count} lugares"
-                                  }
+                                  "_title": "Usado en"
                                 },
                                 "fixed": {
                                   "_text": "Una regla nombra esta parte"
+                                }
+                              }
+                            },
+                            "make": {
+                              "children": {
+                                "open": {
+                                  "_title": "Crear componente"
+                                },
+                                "form": {
+                                  "children": {
+                                    "name": {
+                                      "_label": "Nombre del componente",
+                                      "_placeholder": "por ejemplo price-card"
+                                    },
+                                    "actions": {
+                                      "children": {
+                                        "go": {
+                                          "_title": "Crear"
+                                        },
+                                        "cancel": {
+                                          "_title": "Cancelar"
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               }
                             }

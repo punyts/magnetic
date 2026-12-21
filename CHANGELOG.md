@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **The inspector's selected part above its tabs, and every Properties block folded.** The breadcrumb to the selected
+  part's parent and its editable name sit above the tabs, on every tab. Data and Used in (the places that name the part)
+  are folded sections like Settings and Look, and Make component sits at the end of the Properties tab. Test:
+  `test/systemSeed.test.ts`.
 - **Previews and a trial in the Components view.** Each card on screen shows its component scaled down in a box below
   its summary; every card opens. The drill's Try it shows the component live on the left and its settings on the right,
   and a change redraws it. The filter's marks are checkboxes in a wrapping row, and a press on the empty board closes

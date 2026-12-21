@@ -2128,11 +2128,11 @@ export const EDITOR_TEXTS = {
         "fr": "Couleurs des formes",
         "es": "Colores de las formas"
     },
-    "inspector.namedBy": {
-        "en": { "one": "used in {count} place", "other": "used in {count} places" },
-        "de": { "one": "an {count} Stelle verwendet", "other": "an {count} Stellen verwendet" },
-        "fr": { "one": "utilisé à {count} endroit", "many": "utilisé à {count} endroits", "other": "utilisé à {count} endroits" },
-        "es": { "one": "usado en {count} lugar", "many": "usado en {count} lugares", "other": "usado en {count} lugares" }
+    "inspector.usedIn": {
+        "en": "Used in",
+        "de": "Verwendet in",
+        "fr": "Utilisé dans",
+        "es": "Usado en"
     },
     "inspector.rename": {
         "en": "Rename",
