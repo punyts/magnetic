@@ -2439,7 +2439,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.screens.home.children.page.children.tabs.children.usage.children.spent.children.ring.tone",
+            "target": "$.screens.home.children.page.children.tabs.children.usage.children.spent.children.body.children.ring.tone",
             "value": "{{ $trigger }}"
           }
         ]
@@ -2498,7 +2498,7 @@
       },
       "billing": {
         "when": {
-          "path": "$.raised.screens.home.children.page.children.tabs.children.usage.children.spent.children.billing.press"
+          "path": "$.raised.screens.home.children.page.children.tabs.children.usage.children.spent.children.body.children.billing.press"
         },
         "do": [
           {

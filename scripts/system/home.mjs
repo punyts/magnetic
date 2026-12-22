@@ -447,13 +447,13 @@ export function homeApp() {
             ...shownWhile('admin', `${H}.admin`, node(...PROFILE, 'admin')),
             ...shownWhile('name-first', `${H}.nameMissing`, node('tabs', 'apps', 'new', 'nameFirst')),
             ...shownWhile('editor-reset', `${H}.editorReset.value`, node('tabs', 'profile', 'editor', 'reset')),
-            'rules.ring-tone': { when: { path: `${H}.usageTone` }, onLoad: true, do: [set(`${node('tabs', 'usage', 'spent', 'ring')}.tone`, '{{ $trigger }}')] },
+            'rules.ring-tone': { when: { path: `${H}.usageTone` }, onLoad: true, do: [set(`${node('tabs', 'usage', 'spent', 'body', 'ring')}.tone`, '{{ $trigger }}')] },
             // A card opens its app or its org; the buttons of the page leave for theirs
             ...whenThere('open', `${H}.open`, go('/apps/{id}', { id: '{{ $trigger }}' })),
             ...whenThere('open-org', `${H}.openOrg`, go('/settings/orgs/{id}', { id: '{{ $trigger }}' })),
             ...onPress('review', ['tabs', 'apps', 'requestsWaiting', 'review'], go('/requests')),
             ...onPress('make-org', ['tabs', 'orgs', 'orgsHead', 'make'], go('/settings/orgs')),
-            ...onPress('billing', ['tabs', 'usage', 'spent', 'billing'], go('/settings/billing')),
+            ...onPress('billing', ['tabs', 'usage', 'spent', 'body', 'billing'], go('/settings/billing')),
             ...Object.assign({}, ...Object.entries(SETTINGS).map(([key, page]) => onPress(key, [...PROFILE, key], go(page)))),
             // Make: a name first, then the server makes the app and the editor opens on it
             'rules.create-unnamed': { when: { path: pressed('tabs', 'apps', 'new', 'row', 'create'), if: `empty(${H}.make)` }, do: [set(`${H}.nameMissing`, true)] },

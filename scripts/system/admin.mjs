@@ -271,7 +271,7 @@ export function adminApp() {
             ...whenThere('reopen', `${A}.reopen`, set(`${A}.feedback.request`, { id: '{{ $trigger }}', status: 'open', back: `{{ ${A}.back }}`, at: AT })),
             ...posted('feedback', A, '/admin/feedback/{id}'),
             // Give
-            'rules.give': { when: { path: pressed('tabs', 'people', 'give', 'go') }, do: [set(`${A}.give.request`, { id: `{{ ${A}.giveTo }}`, dollars: `{{ ${A}.dollars }}`, note: `{{ ${A}.note }}`, at: AT })] },
+            'rules.give': { when: { path: pressed('tabs', 'people', 'give', 'body', 'go') }, do: [set(`${A}.give.request`, { id: `{{ ${A}.giveTo }}`, dollars: `{{ ${A}.dollars }}`, note: `{{ ${A}.note }}`, at: AT })] },
             ...posted('give', A, '/admin/people/{id}/give'),
             // Magnetic's pages: Edit, Publish, Reset
             ...whenThere('edit', `${A}.editPage`, set(`${A}.page.request`, { name: '{{ $trigger }}', what: 'edit', at: AT })),

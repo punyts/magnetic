@@ -724,7 +724,7 @@
       },
       "give": {
         "when": {
-          "path": "$.raised.screens.home.children.page.children.tabs.children.people.children.give.children.go.press"
+          "path": "$.raised.screens.home.children.page.children.tabs.children.people.children.give.children.body.children.go.press"
         },
         "do": [
           {
