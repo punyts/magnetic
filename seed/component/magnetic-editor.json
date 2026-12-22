@@ -1929,6 +1929,10 @@
                           "_label": "Components",
                           "icon": "components"
                         },
+                        "assets": {
+                          "_label": "Assets",
+                          "icon": "photo"
+                        },
                         "screens": {
                           "_label": "Screens",
                           "icon": "layout-dashboard"
@@ -6387,6 +6391,9 @@
                           "components": {
                             "_label": "Komponenten"
                           },
+                          "assets": {
+                            "_label": "Assets"
+                          },
                           "screens": {
                             "_label": "Seiten"
                           },
@@ -8013,6 +8020,9 @@
                           "components": {
                             "_label": "Composants"
                           },
+                          "assets": {
+                            "_label": "Ressources"
+                          },
                           "screens": {
                             "_label": "Écrans"
                           },
@@ -9638,6 +9648,9 @@
                         "options": {
                           "components": {
                             "_label": "Componentes"
+                          },
+                          "assets": {
+                            "_label": "Recursos"
                           },
                           "screens": {
                             "_label": "Pantallas"

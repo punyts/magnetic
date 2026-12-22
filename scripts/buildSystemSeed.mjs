@@ -133,7 +133,7 @@ export async function buildSystem(tools, shots, only) {
     await step('ui_model_write', { model: PERSON_SETTINGS_MODEL, operations: PERSON_SETTINGS_FIELDS });
 
     // The editor's own icons, as icon parts of Magnetic's owner, which every page of it may name
-    await step('ui_icons_write', { operations: Object.entries(EDITOR_ICONS).map(([name, icon]) => ({ op: 'set', name, ...icon })) });
+    await step('ui_assets_write', { operations: Object.entries(EDITOR_ICONS).map(([name, icon]) => ({ op: 'set', name, asset: { type: 'icon', taxonomy: 'ui.system', ...icon } })) });
 
     for (const app of SYSTEM_PAGES().filter((page) => only === undefined || only.includes(page.name))) {
         for (const [model, operations] of Object.entries(app.models)) {

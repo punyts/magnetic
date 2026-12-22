@@ -196,6 +196,12 @@ export const EDITOR_TEXTS = {
         "fr": "Aucune application ici pour l’instant.",
         "es": "Aún no hay aplicaciones aquí."
     },
+    "blocks.assets": {
+        "en": "Assets",
+        "de": "Assets",
+        "fr": "Ressources",
+        "es": "Recursos"
+    },
     "blocks.components": {
         "en": "Components",
         "de": "Komponenten",

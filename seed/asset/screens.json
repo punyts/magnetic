@@ -1,9 +1,11 @@
 {
   "@part": {
-    "id": "a7dda408-f648-5df7-a552-690c5b8f64c5",
-    "kind": "icons",
+    "id": "224f8ecf-da3d-5c1d-9b21-5276b751da43",
+    "kind": "assets",
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
+  "type": "icon",
+  "taxonomy": "ui.system",
   "outline": [
     "M3 6h7v12H3zM14 6h7v12h-7z"
   ]

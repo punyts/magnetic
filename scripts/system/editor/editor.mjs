@@ -424,8 +424,8 @@ const MODELS = {
     ]
 };
 /**
- * The editor's own icons: the glyphs of the old hand-written editor, as 24×24 outline path data, written as icon parts of
- * Magnetic's owner (ui_icons_write), so its buttons draw them rather than the nearest icons of the icons org. An owner's
+ * The editor's own icons: the glyphs of the old hand-written editor, as 24×24 outline path data, written as icon assets of
+ * Magnetic's owner under ui.system (ui_assets_write), so its buttons draw them rather than the nearest icons of the icons org. An owner's
  * icon wins over the org's of the same name, so Magnetic's pages that name `minus` or `plus` draw these (the same
  * strokes). A person's copy of the editor takes them along. The old `prefs` circle is a path here, since an icon is path
  * data only
@@ -1429,7 +1429,7 @@ function themesPanel(t) {
 /** The words the Themes panel's compute reads, each a hidden text of the panel (`thpW_<word>`), so the page's locale translates them */
 const THEMES_WORDS = { isDefault: 'themesPanel.default', include: 'themesPanel.include', takeOut: 'themesPanel.takeOut' };
 /** The layers of blocks the Blocks modal offers, each with its icon (docs/design/magnetic-editor-blocks.md) */
-export const BLOCK_LAYERS = { components: 'components', screens: 'layout-dashboard', themes: 'palette', data: 'database', logic: 'git-branch' };
+export const BLOCK_LAYERS = { components: 'components', assets: 'photo', screens: 'layout-dashboard', themes: 'palette', data: 'database', logic: 'git-branch' };
 /**
  * The Blocks modal, opened by the rail's Blocks button or A: a layer of blocks (the components, or the library's screens,
  * themes, data or logic) chosen at the top, a group of it, and a grid of cards with an icon and a name, narrowed by the

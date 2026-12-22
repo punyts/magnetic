@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The editor's icons are assets, and Blocks has an Assets layer.** `system:build` writes the editor's 15 icons with
+  `ui_assets_write` under `ui.system` (`seed/asset`), and the Blocks modal's layers gain `assets` (`blocks.assets`). Test:
+  `test/systemSeed.test.ts`.
 - **The Events tab's Set to fields keep what is typed.** Their text and number fields set `keepTyped`, so the line drawn again while a write is made does not take the text typed back.
 - **The inspector says under its field that an expression cannot be read.** The properties section's new word
   `expressionUnreadable` (`props.expressionUnreadable`). Test: `test/systemSeed.test.ts`.

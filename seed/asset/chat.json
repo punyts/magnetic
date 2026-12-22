@@ -1,0 +1,12 @@
+{
+  "@part": {
+    "id": "6a93b1f2-cf02-52f0-9680-483a16154c4f",
+    "kind": "assets",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "type": "icon",
+  "taxonomy": "ui.system",
+  "outline": [
+    "M4 5h16v11H9l-5 4z"
+  ]
+}
