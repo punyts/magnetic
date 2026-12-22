@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The Events tab's Set to fields keep what is typed.** Their text and number fields set `keepTyped`, so the line drawn again while a write is made does not take the text typed back.
+- **The inspector says under its field that an expression cannot be read.** The properties section's new word
+  `expressionUnreadable` (`props.expressionUnreadable`). Test: `test/systemSeed.test.ts`.
 - **The Screens rail: board settings, arrows for scrolling, layers in a menu when short.** A "..." at the top of the
   rail opens Board settings with two sliders, Screens in a row and Names only below this zoom; the Screens panel no longer
   has the row select. The rail scrolls with arrows (`panel` overflow `steps`) in place of a scrollbar, and on a

@@ -1006,7 +1006,7 @@ const PROPERTIES_WORDS = [
     'noList', 'linkFrom', 'linkField', 'expressionField', 'expressionHint', 'computedApply', 'cancel', 'fromRow', 'fromSelected',
     'allRecords', 'fromSync', 'syncStatus', 'syncMode', 'syncWaiting', 'fromParts', 'computed', 'countOf', 'sumOf', 'smallestOf',
     'largestOf', 'expressionOf', 'expression', 'setByRule', 'remove', 'openLogic', 'inDefault', 'translationOf',
-    'expressionBraces', 'expressionBrackets', 'expressionFunction', 'expressionData', 'expressionNoField', 'expressionReads',
+    'expressionBraces', 'expressionBrackets', 'expressionUnreadable', 'expressionFunction', 'expressionData', 'expressionNoField', 'expressionReads',
     'ruleRemove', 'keep', 'notSet', 'showTranslations', 'addLanguage', 'noTranslations'
 ];
 /**
@@ -1189,8 +1189,8 @@ function eventsSection(t) {
             a: choice('a', { '<-hidden': '$row.aHidden', '<-disabled': '$row.aDisabled' }),
             bChoice: choice('b', { '<-hidden': '$row.bChoiceHidden' }),
             bSwitch: { component: 'switchField', size: 'sm', '<-_label': '$row.bLabel', '<-checked': '$row.bChecked', '<-hidden': '$row.bSwitchHidden', on: { change: [intent({ pick: 'B', ...at, value: '$row.bChecked' })] } },
-            bNumber: { component: 'numberField', size: 'sm', titlePosition: 'hidden', _placeholder: t['events.setTo'], '<-_label': '$row.bLabel', '<-value': '$row.bNumber', '<-hidden': '$row.bNumberHidden', on: { change: [intent({ pick: 'B', ...at, value: '$row.bNumber' })] } },
-            bText: { component: 'textField', size: 'sm', titlePosition: 'hidden', _placeholder: t['events.setTo'], '<-_label': '$row.bLabel', '<-value': '$row.bText', '<-hidden': '$row.bTextHidden', on: { change: [intent({ pick: 'B', ...at, value: '$row.bText' })] } },
+            bNumber: { component: 'numberField', size: 'sm', titlePosition: 'hidden', keepTyped: true, _placeholder: t['events.setTo'], '<-_label': '$row.bLabel', '<-value': '$row.bNumber', '<-hidden': '$row.bNumberHidden', on: { change: [intent({ pick: 'B', ...at, value: '$row.bNumber' })] } },
+            bText: { component: 'textField', size: 'sm', titlePosition: 'hidden', keepTyped: true, _placeholder: t['events.setTo'], '<-_label': '$row.bLabel', '<-value': '$row.bText', '<-hidden': '$row.bTextHidden', on: { change: [intent({ pick: 'B', ...at, value: '$row.bText' })] } },
             c: choice('c', { '<-hidden': '$row.cHidden' }),
             note: { component: 'text', muted: true, '<-_text': '$row.note', '<-hidden': '$row.noteHidden' },
             saved: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.saveLine', '<-hidden': '$row.saveLineHidden', on: { press: [intent({ editSave: '$row.unit' })] } },

@@ -2976,6 +2976,11 @@
                                     "_text": "The brackets of this expression do not pair up: each ( needs its ) and each [ its ]",
                                     "@id": "prW_expressionBrackets"
                                   },
+                                  "expressionUnreadable": {
+                                    "component": "text",
+                                    "_text": "This expression cannot be read: check its brackets and operators",
+                                    "@id": "prW_expressionUnreadable"
+                                  },
                                   "expressionFunction": {
                                     "component": "text",
                                     "_text": "There is no function named {name}: use one such as size, sum, min, max, round or string",
@@ -4196,6 +4201,7 @@
                                       "component": "numberField",
                                       "size": "sm",
                                       "titlePosition": "hidden",
+                                      "keepTyped": true,
                                       "_placeholder": "Set to",
                                       "<-_label": "$row.bLabel",
                                       "<-value": "$row.bNumber",
@@ -4219,6 +4225,7 @@
                                       "component": "textField",
                                       "size": "sm",
                                       "titlePosition": "hidden",
+                                      "keepTyped": true,
                                       "_placeholder": "Set to",
                                       "<-_label": "$row.bLabel",
                                       "<-value": "$row.bText",
@@ -6717,6 +6724,9 @@
                                     "expressionBrackets": {
                                       "_text": "Die Klammern dieses Ausdrucks passen nicht zusammen: jede ( braucht ihre ) und jede [ ihre ]"
                                     },
+                                    "expressionUnreadable": {
+                                      "_text": "Dieser Ausdruck ist nicht lesbar: prüfen Sie Klammern und Operatoren"
+                                    },
                                     "expressionFunction": {
                                       "_text": "Es gibt keine Funktion namens {name}: nehmen Sie eine wie size, sum, min, max, round oder string"
                                     },
@@ -8339,6 +8349,9 @@
                                     },
                                     "expressionBrackets": {
                                       "_text": "Les parenthèses de cette expression ne vont pas par paires : chaque ( demande sa ) et chaque [ son ]"
+                                    },
+                                    "expressionUnreadable": {
+                                      "_text": "Cette expression est illisible : vérifiez ses parenthèses et ses opérateurs"
                                     },
                                     "expressionFunction": {
                                       "_text": "Aucune fonction ne s’appelle {name} : utilisez-en une comme size, sum, min, max, round ou string"
@@ -9963,6 +9976,9 @@
                                     "expressionBrackets": {
                                       "_text": "Los paréntesis de esta expresión no forman pares: cada ( necesita su ) y cada [ su ]"
                                     },
+                                    "expressionUnreadable": {
+                                      "_text": "Esta expresión no se puede leer: revise sus paréntesis y operadores"
+                                    },
                                     "expressionFunction": {
                                       "_text": "No hay ninguna función llamada {name}: use una como size, sum, min, max, round o string"
                                     },
@@ -11065,6 +11081,7 @@
           "translationOf": "#prW_translationOf._text",
           "expressionBraces": "#prW_expressionBraces._text",
           "expressionBrackets": "#prW_expressionBrackets._text",
+          "expressionUnreadable": "#prW_expressionUnreadable._text",
           "expressionFunction": "#prW_expressionFunction._text",
           "expressionData": "#prW_expressionData._text",
           "expressionNoField": "#prW_expressionNoField._text",

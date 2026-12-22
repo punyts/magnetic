@@ -2980,6 +2980,12 @@ export const EDITOR_TEXTS = {
         "fr": "Saisissez l’expression sans les doubles accolades",
         "es": "Escriba la expresión sin las llaves dobles"
     },
+    "props.expressionUnreadable": {
+        "en": "This expression cannot be read: check its brackets and operators",
+        "de": "Dieser Ausdruck ist nicht lesbar: prüfen Sie Klammern und Operatoren",
+        "fr": "Cette expression est illisible : vérifiez ses parenthèses et ses opérateurs",
+        "es": "Esta expresión no se puede leer: revise sus paréntesis y operadores"
+    },
     "props.expressionBrackets": {
         "en": "The brackets of this expression do not pair up: each ( needs its ) and each [ its ]",
         "de": "Die Klammern dieses Ausdrucks passen nicht zusammen: jede ( braucht ihre ) und jede [ ihre ]",
