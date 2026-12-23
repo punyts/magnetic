@@ -1204,12 +1204,6 @@ export const EDITOR_TEXTS = {
         "fr": "Tourner le cadre : paysage ou portrait",
         "es": "Girar el marco: horizontal o vertical"
     },
-    "shell.inspector": {
-        "en": "Inspector",
-        "de": "Inspektor",
-        "fr": "Inspecteur",
-        "es": "Inspector"
-    },
     "shell.turnShort": {
         "en": "Landscape or portrait",
         "de": "Quer- oder Hochformat",
@@ -2212,12 +2206,6 @@ export const EDITOR_TEXTS = {
         "fr": "Annuler",
         "es": "Cancelar"
     },
-    "inspector.data": {
-        "en": "Data",
-        "de": "Daten",
-        "fr": "Données",
-        "es": "Datos"
-    },
     "inspector.shows": {
         "en": "Shows",
         "de": "Zeigt",
@@ -2283,7 +2271,7 @@ export const EDITOR_TEXTS = {
         "de": "Titel",
         "fr": "Titre",
         "es": "Título"
-    },
+    },
     "inspector.layout": {
         "en": "Layout",
         "de": "Layout",
@@ -3249,5 +3237,191 @@ export const EDITOR_TEXTS = {
         "de": "Gefahr",
         "fr": "Danger",
         "es": "Peligro"
+    },
+    "views.locale.default": {
+        "en": "Default",
+        "de": "Standard",
+        "fr": "Par défaut",
+        "es": "Predeterminado"
+    },
+    "views.locale.translated": {
+        "en": "{count} of {total} translated",
+        "de": "{count} von {total} übersetzt",
+        "fr": "{count} sur {total} traduits",
+        "es": "{count} de {total} traducidos"
+    },
+    "views.locale.unsaved": {
+        "en": "Saved with its first translation",
+        "de": "Wird mit der ersten Übersetzung gespeichert",
+        "fr": "Enregistrée avec sa première traduction",
+        "es": "Se guarda con su primera traducción"
+    },
+    "views.locale.translateInto": {
+        "en": "Translate into {language}",
+        "de": "Übersetzen nach {language}",
+        "fr": "Traduire en {language}",
+        "es": "Traducir a {language}"
+    },
+    "views.locale.removeNamed": {
+        "en": "Remove {language}",
+        "de": "{language} entfernen",
+        "fr": "Retirer la langue {language}",
+        "es": "Quitar el idioma {language}"
+    },
+    "views.locale.notSet": {
+        "en": "{name} (not set)",
+        "de": "{name} (nicht festgelegt)",
+        "fr": "{name} (non défini)",
+        "es": "{name} (sin definir)"
+    },
+    "views.locale.appNode": {
+        "en": "The app itself",
+        "de": "Die App selbst",
+        "fr": "L’app elle-même",
+        "es": "La app en sí"
+    },
+    "views.locale.all": {
+        "en": "All",
+        "de": "Alle",
+        "fr": "Tout",
+        "es": "Todo"
+    },
+    "views.locale.translationOf": {
+        "en": "{part} in {language}",
+        "de": "{part} auf {language}",
+        "fr": "{part} en {language}",
+        "es": "{part} en {language}"
+    },
+    "views.locale.row": {
+        "en": "{where} · {part}",
+        "de": "{where} · {part}",
+        "fr": "{where} · {part}",
+        "es": "{where} · {part}"
+    },
+    "views.locale.libraryOnly": {
+        "en": "{name} (built-in texts only)",
+        "de": "{name} (nur eingebaute Texte)",
+        "fr": "{name} (textes intégrés seulement)",
+        "es": "{name} (solo textos integrados)"
+    },
+    "views.locale.stale": {
+        "en": "Translations of texts that are gone: {count}",
+        "de": "Übersetzungen von Texten, die es nicht mehr gibt: {count}",
+        "fr": "Traductions de textes disparus : {count}",
+        "es": "Traducciones de textos que ya no existen: {count}"
+    },
+    "views.locale.linked": {
+        "en": "Linked texts follow their data and are not translated here: {count}",
+        "de": "Verknüpfte Texte folgen ihren Daten und werden hier nicht übersetzt: {count}",
+        "fr": "Les textes liés suivent leurs données et ne sont pas traduits ici : {count}",
+        "es": "Los textos vinculados siguen sus datos y no se traducen aquí: {count}"
+    },
+    "views.locale.noTexts": {
+        "en": "This app has no texts to translate yet",
+        "de": "Diese App hat noch keine Texte zum Übersetzen",
+        "fr": "Cette app n’a pas encore de textes à traduire",
+        "es": "Esta app aún no tiene textos que traducir"
+    },
+    "views.locale.noLanguages": {
+        "en": "Add a language to translate the app’s texts",
+        "de": "Füge eine Sprache hinzu, um die Texte der App zu übersetzen",
+        "fr": "Ajoutez une langue pour traduire les textes de l’app",
+        "es": "Añade un idioma para traducir los textos de la app"
+    },
+    "views.locale.noTextsHere": {
+        "en": "There are no texts to translate here",
+        "de": "Hier gibt es keine Texte zum Übersetzen",
+        "fr": "Il n’y a aucun texte à traduire ici",
+        "es": "Aquí no hay textos que traducir"
+    },
+    "views.locale.allDone": {
+        "en": "Every text is translated",
+        "de": "Jeder Text ist übersetzt",
+        "fr": "Tous les textes sont traduits",
+        "es": "Todos los textos están traducidos"
+    },
+    "views.locale.allDoneHere": {
+        "en": "Every text here is translated",
+        "de": "Jeder Text hier ist übersetzt",
+        "fr": "Tous les textes ici sont traduits",
+        "es": "Todos los textos de aquí están traducidos"
+    },
+    "views.locale.codeShape": {
+        "en": "A language code has 2 or 3 letters, then parts such as -BR",
+        "de": "Ein Sprachcode hat 2 oder 3 Buchstaben, dann Teile wie -BR",
+        "fr": "Un code de langue a 2 ou 3 lettres, puis des parties comme -BR",
+        "es": "Un código de idioma tiene 2 o 3 letras y luego partes como -BR"
+    },
+    "views.locale.isDefault": {
+        "en": "{name} is the default language",
+        "de": "{name} ist die Standardsprache",
+        "fr": "{name} est la langue par défaut",
+        "es": "{name} es el idioma predeterminado"
+    },
+    "views.locale.removeConfirm": {
+        "en": "Remove {name} and its {count} translations?",
+        "de": "{name} und seine {count} Übersetzungen entfernen?",
+        "fr": "Retirer la langue {name} et ses {count} traductions ?",
+        "es": "¿Quitar el idioma {name} y sus {count} traducciones?"
+    },
+    "views.locale.refused.path": {
+        "en": "A translation names a text that is gone: {path}",
+        "de": "Eine Übersetzung nennt einen Text, den es nicht mehr gibt: {path}",
+        "fr": "Une traduction nomme un texte disparu : {path}",
+        "es": "Una traducción nombra un texto que ya no existe: {path}"
+    },
+    "views.locale.refused.linked": {
+        "en": "A linked text is not translated: {path}",
+        "de": "Ein verknüpfter Text wird nicht übersetzt: {path}",
+        "fr": "Un texte lié n’est pas traduit : {path}",
+        "es": "Un texto vinculado no se traduce: {path}"
+    },
+    "views.locale.refused.default": {
+        "en": "{name} has translations; remove them before making it the default",
+        "de": "{name} hat Übersetzungen; entferne sie, bevor du es zur Standardsprache machst",
+        "fr": "{name} a des traductions ; retirez-les avant d’en faire la langue par défaut",
+        "es": "{name} tiene traducciones; quítalas antes de hacerlo predeterminado"
+    },
+    "views.saving": {
+        "en": "Saving…",
+        "de": "Wird gespeichert…",
+        "fr": "Enregistrement…",
+        "es": "Guardando…"
+    },
+    "views.saved": {
+        "en": "Saved",
+        "de": "Gespeichert",
+        "fr": "Enregistré",
+        "es": "Guardado"
+    },
+    "views.refused": {
+        "en": "The change was refused.",
+        "de": "Die Änderung wurde abgelehnt.",
+        "fr": "La modification a été refusée.",
+        "es": "El cambio fue rechazado."
+    },
+    "views.changedElsewhere": {
+        "en": "This changed somewhere else. It was read again; try once more.",
+        "de": "Das wurde woanders geändert. Es wurde neu gelesen; versuche es noch einmal.",
+        "fr": "Cela a été modifié ailleurs. C’est relu ; réessayez.",
+        "es": "Esto cambió en otro lugar. Se leyó de nuevo; inténtalo otra vez."
+    },
+    "views.locale.lang": {
+        "en": "en",
+        "de": "de",
+        "fr": "fr",
+        "es": "es"
+    },
+    "views.locale.removeTitle": {
+        "en": "Remove a language",
+        "de": "Eine Sprache entfernen",
+        "fr": "Retirer une langue",
+        "es": "Quitar un idioma"
+    },
+    "views.locale.removeYes": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "fr": "Retirer",
+        "es": "Quitar"
     }
 };

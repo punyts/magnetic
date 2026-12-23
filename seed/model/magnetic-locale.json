@@ -5,81 +5,127 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
-    "languages": {
-      "type": "array",
-      "default": []
-    },
-    "addOptions": {
-      "type": "object",
-      "default": {}
-    },
-    "newLanguage": {
+    "app": {
       "type": "string",
       "default": ""
     },
-    "otherLanguage": {
+    "appRevision": {
+      "type": "number",
+      "default": 0
+    },
+    "shown": {
       "type": "string",
       "default": ""
     },
-    "defaultLanguage": {
+    "board": {
       "type": "string",
       "default": ""
-    },
-    "defaultOptions": {
-      "type": "object",
-      "default": {}
     },
     "stale": {
-      "type": "string",
-      "default": ""
+      "type": "number",
+      "default": 0
     },
-    "language": {
-      "type": "string",
-      "default": ""
-    },
-    "languageOptions": {
+    "read": {
       "type": "object",
       "default": {}
     },
-    "where": {
-      "type": "string",
-      "default": "all"
+    "choice": {
+      "type": "object",
+      "default": {
+        "language": "",
+        "where": "all",
+        "onlyMissing": false,
+        "shown": 100,
+        "added": [],
+        "newLanguage": "",
+        "otherLanguage": "",
+        "defaultLanguage": "",
+        "preview": ""
+      }
     },
-    "whereOptions": {
+    "view": {
+      "type": "object",
+      "default": {
+        "languages": [],
+        "addOptions": {},
+        "noOther": true,
+        "defaultOptions": {},
+        "stale": "",
+        "noStale": true,
+        "languageOptions": {},
+        "whereOptions": {},
+        "rows": [],
+        "hasRows": false,
+        "noRows": true,
+        "empty": "",
+        "noMore": true,
+        "linked": "",
+        "noLinked": true,
+        "previewOptions": {},
+        "settled": {}
+      }
+    },
+    "act": {
+      "type": "object",
+      "default": {
+        "held": [],
+        "addCode": null,
+        "addRefusal": "",
+        "addedWith": [],
+        "removeHeld": false,
+        "addedWithout": [],
+        "removeQuestion": "",
+        "removeFor": ""
+      }
+    },
+    "removing": {
+      "type": "string",
+      "default": ""
+    },
+    "go": {
+      "type": "string",
+      "default": ""
+    },
+    "change": {
       "type": "object",
       "default": {}
     },
-    "onlyMissing": {
-      "type": "boolean",
-      "default": false
-    },
-    "rows": {
+    "typed": {
       "type": "array",
       "default": []
     },
-    "empty": {
-      "type": "string",
-      "default": ""
+    "retry": {
+      "type": "number",
+      "default": 0
     },
-    "linked": {
-      "type": "string",
-      "default": ""
-    },
-    "preview": {
-      "type": "string",
-      "default": ""
-    },
-    "previewOptions": {
+    "save": {
       "type": "object",
       "default": {}
     },
-    "status": {
+    "addRefusal": {
       "type": "string",
       "default": ""
     },
-    "refusal": {
-      "type": "string",
-      "default": ""
+    "addAt": {
+      "type": "number",
+      "default": 0
+    },
+    "said": {
+      "type": "object",
+      "default": {
+        "status": "",
+        "refusal": "",
+        "noRefusal": true,
+        "refusalOpen": false
+      }
+    },
+    "ask": {
+      "type": "object",
+      "default": {
+        "go": "",
+        "locale": "",
+        "at": 0
+      }
     }
   }
 }

@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **The Locale page has its own logic.** It reads the app's texts, draws them through stateui-components' locale
+  functions, saves translations once typing pauses, and adds, removes and sets the default language through its
+  rules and effects, with a dialog that confirms removing a language the app holds (`LOCALE_LOGIC`). The editor binds
+  it (`LOCALE_BOUND`): its canvas gains `boardLocale`, `translating`, `languagesHeld` and `localeAsk`. Its words
+  are hidden texts, in `texts.mjs`. Covered by the seed's test and statenet-server's `sitePages.test.ts`.
 - **The Theme view is bound to the editor.** The editor's `app` record holds `appId` and its `canvas` `noBack`,
   `themeOpen` and `themeChosen`; the Theme page's embeddedApp hands it the app, its name, the revision, the view
   shown, the way back and the theme to open (`inputs`) and keeps the theme it shows (`outputs`). The page reads its

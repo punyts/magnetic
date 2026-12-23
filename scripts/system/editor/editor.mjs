@@ -234,9 +234,13 @@ const RECORDS = {
         { op: 'set', field: 'frames', type: 'object', default: {} },
         ...flags('notScreensView', 'noBoard', 'noShownIn'),
         // What the canvas's pages are handed (their embeddedApps' inputs) and keep here (their outputs): whether a page
-        // offers the way back to Statenet, the theme Statenet opens in the Theme view, and the theme it shows
+        // offers the way back to Statenet, the theme Statenet opens in the Theme view, and the theme it shows; the language
+        // the board shows the app in, and the Locale view's language translated into, the languages it holds unsaved and
+        // what it asks (Show on the board, Open the run page)
         { op: 'set', field: 'noBack', type: 'boolean', default: true },
-        ...texts('themeOpen', 'themeChosen')
+        ...texts('themeOpen', 'themeChosen', 'boardLocale', 'translating'),
+        { op: 'set', field: 'languagesHeld', type: 'array', default: [] },
+        { op: 'set', field: 'localeAsk', type: 'object', default: { go: '', locale: '', at: 0 } }
     ],
     // Code mode (docs/design/magnetic-code-mode.md): Preview or Code, the part shown ("<kind>:<name>") among the app's
     // parts, Stored or Expanded, the text, the path at the cursor, the problems of the last refused write, and what the
@@ -520,6 +524,26 @@ const THEME_BOUND = {
     outputs: { '$.data.theme.chosen': '$.data.canvas.themeChosen' }
 };
 /**
+ * What the Locale view's page is handed and what it keeps in the editor: the app and the revision the editor holds,
+ * which its own writes move on; the view shown, whether it offers the way back and the language the board shows the
+ * app in; and back from it, the language translated into, the languages it holds unsaved and what it asks of the editor
+ */
+const LOCALE_BOUND = {
+    inputs: {
+        '$.data.locale.app': '$.data.app.appId',
+        '$.data.locale.appRevision': '$.data.writes.heldRevision',
+        '$.data.locale.shown': '$.data.canvas.view',
+        '$.data.locale.noBack': '$.data.canvas.noBack',
+        '$.data.locale.board': '$.data.canvas.boardLocale'
+    },
+    outputs: {
+        '$.data.locale.appRevision': '$.data.writes.heldRevision',
+        '$.data.locale.choice.language': '$.data.canvas.translating',
+        '$.data.locale.act.held': '$.data.canvas.languagesHeld',
+        '$.data.locale.ask': '$.data.canvas.localeAsk'
+    }
+};
+/**
  * The canvas: Magnetic's pages the view selector shows (`$.data.canvas.view`), each a live embeddedApp the page's app
  * host opens by name, first on the stage so every panel lies over it. The screens board and Statenet take the whole
  * window, Logic and Locale the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
@@ -536,7 +560,7 @@ function canvasPages(t) {
         theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane', THEME_BOUND),
         components: page(COMPONENTS_APP, t['shell.view.components'], WHOLE, 'componentsPane'),
         logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane'),
-        locale: page(LOCALE_APP, t['shell.view.locale'], VIEW_PLACEMENT, 'localePane')
+        locale: page(LOCALE_APP, t['shell.view.locale'], VIEW_PLACEMENT, 'localePane', LOCALE_BOUND)
     };
 }
 /**

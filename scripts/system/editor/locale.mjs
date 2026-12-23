@@ -1,42 +1,133 @@
 import { hearingIds, hiddenBy, pageSpec, textsOf } from './common.mjs';
 /** The app name of the Locale view's page, in every workspace that has it */
 export const LOCALE_APP = 'magnetic-locale';
-/**
- * The languages Add a language offers (Decision 9), by code: any other is typed as Another code. Shown by their names in
- * the editor's language, without the app's default and the languages the app or the page already holds
- */
-export const LOCALE_LANGUAGES = ['ar', 'bn', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hu', 'id', 'it', 'ja', 'ko', 'nb', 'nl', 'pl', 'pt', 'pt-BR', 'ro', 'ru', 'sv', 'th', 'tr', 'uk', 'vi', 'zh', 'zh-TW'];
-/** The most texts the list shows before Show more, and how many more each press shows */
+/** The most texts the list shows before Show more, and how many more each press shows (stateui-components' `LOCALE_PAGE_ROWS`) */
 export const LOCALE_PAGE_ROWS = 100;
 const L = '$.data.locale';
-/**
- * What the page script hears of the Locale view (src/http/raised.ts): a language's Translate picks it to translate
- * into and its Remove removes it, Add a language adds the language chosen (or typed as Another code, which the choice
- * shows), Remove them removes the stale translations, the default language's choice names the language the app's texts
- * are written in, the three choices of the texts list change what it shows, a
- * translation typed comes with its row, Show more shows the next rows, and Show the app in picks the language that
- * Show on the board and Open the run page show the app in
- */
+/** What the page script hears of the Locale view: only Back, to Statenet; everything else is the page's own logic */
 export const LOCALE_HEARING = {
-    'back.press': { name: 'back' },
-    'refused.close': { name: 'dismiss' },
-    'newLanguage.change': { name: 'chooseNew', keep: '$.data.locale.newLanguage' },
-    'otherLanguage.change': { keep: '$.data.locale.otherLanguage' },
-    'addLanguage.press': { name: 'addLanguage' },
-    'languageTranslate.press': { name: 'translate', from: 'row.id' },
-    'languageRemove.press': { name: 'removeLanguage', from: 'row.id' },
-    'removeStale.press': { name: 'removeStale' },
-    'defaultLanguage.change': { name: 'chooseDefault' },
-    'setDefault.press': { name: 'setDefault' },
-    'translationValue.change': { name: 'translation', from: 'row', merge: 'value' },
-    'language.change': { name: 'pickLanguage' },
-    'where.change': { name: 'pickWhere' },
-    'onlyMissing.change': { name: 'pickMissing' },
-    'moreRows.press': { name: 'more' },
-    'previewLanguage.change': { name: 'choosePreview', keep: '$.data.locale.preview' },
-    'previewBoard.press': { name: 'previewBoard' },
-    'previewRun.press': { name: 'previewRun' }
+    'back.press': { name: 'back' }
 };
+/** The page's functions, embeddedApp's (stateui-components `src/functions/embeddedApp.ts`) */
+const fn = (name) => `$.components.embeddedApp.functions.${name}`;
+/** The words the page's computes read (stateui-components' `LOCALE_WORDS`), each a hidden text of the page (`lcW_<word>`), so the page's locale translates them */
+const WORDS = {
+    ...Object.fromEntries(['default', 'translated', 'unsaved', 'translateInto', 'removeNamed', 'other', 'notSet', 'appNode', 'all', 'translationOf', 'row', 'libraryOnly', 'noTexts', 'noLanguages', 'noTextsHere', 'allDone', 'allDoneHere', 'codeShape', 'isDefault', 'removeConfirm', 'lang'].map((word) => [word, `views.locale.${word}`])),
+    staleCount: 'views.locale.stale',
+    linkedCount: 'views.locale.linked',
+    refusedPath: 'views.locale.refused.path',
+    refusedLinked: 'views.locale.refused.linked',
+    refusedDefault: 'views.locale.refused.default',
+    saving: 'views.saving',
+    saved: 'views.saved',
+    refused: 'views.refused',
+    changedElsewhere: 'views.changedElsewhere'
+};
+const words = Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#lcW_${word}._text`]));
+/** A set command */
+const set = (target, value) => ({ command: 'set', target, value });
+/** A choice changed: the list shows its first rows again */
+const firstRows = set(`${L}.choice.shown`, LOCALE_PAGE_ROWS);
+/** What happened last of a request: its state */
+const state = (at) => `${L}.${at}.status.state`;
+
+/**
+ * The Locale view's logic (docs/design/editor-all-stateui.md, 5b). The page reads the app's texts and translations
+ * (`localeRead`, from the app and a stamp) and draws them from what the person chose (`localeView`), whose choices as
+ * they show are kept as the choice (`settled`). A translation typed is saved once typing pauses: the rows as they
+ * are then (`typed`) against the app's (`localeSave`), at the revision the page holds; a save refused for a conflict
+ * goes again once the revision moves on. Add, Remove (confirmed in a dialog for a language the app holds), Make it the
+ * default language and Remove them follow `localeAct` and `localeChange`. The line at the top says what happened last
+ * (`localeSaid`). Show on the board and Open the run page ask the editor (`ask`, kept there as `localeAsk`)
+ */
+const LOCALE_LOGIC = {
+    'computes.localeRead': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.read.request` }, runs: 'browser' },
+    'effects.localeRead': { request: `${L}.read.request`, method: 'GET', route: '/edit/{app}/views/locale', status: `${L}.read.status`, value: `${L}.read.value`, error: `${L}.read.error` },
+    'computes.localeView': {
+        inputs: { read: `${L}.read.value`, pick: `${L}.choice`, board: `${L}.board`, ...words },
+        run: fn('localeView'),
+        outputs: Object.fromEntries(['languages', 'addOptions', 'noOther', 'defaultOptions', 'stale', 'noStale', 'languageOptions', 'whereOptions', 'rows', 'hasRows', 'noRows', 'empty', 'noMore', 'linked', 'noLinked', 'previewOptions', 'settled'].map((name) => [name, `${L}.view.${name}`])),
+        runs: 'browser'
+    },
+    // The choices as they show are the choice: a language no longer held, a place gone or a preview no longer offered fall back
+    'rules.settled': {
+        when: { path: `${L}.view.settled` },
+        do: ['language', 'where', 'preview', 'newLanguage', 'defaultLanguage'].map((name) => set(`${L}.choice.${name}`, `{{ ${L}.view.settled.${name} }}`)),
+        runs: 'browser'
+    },
+    'rules.language': { when: { path: `${L}.choice.language` }, do: [firstRows], runs: 'browser' },
+    'rules.where': { when: { path: `${L}.choice.where` }, do: [firstRows], runs: 'browser' },
+    'rules.missing': { when: { path: `${L}.choice.onlyMissing` }, do: [firstRows], runs: 'browser' },
+    // The view shown again, or the app moved on by any writer, reads the texts again
+    'rules.shown': { when: { path: `${L}.shown`, is: 'locale' }, do: [set(`${L}.stale`, '{{ nowMs() }}')], runs: 'browser' },
+    'rules.revised': { when: { path: `${L}.appRevision`, if: `${L}.shown == 'locale'` }, do: [set(`${L}.stale`, '{{ nowMs() }}')], runs: 'browser' },
+    'computes.localeAct': {
+        inputs: { read: `${L}.read.value`, pick: `${L}.choice`, removing: `${L}.removing`, ...words },
+        run: fn('localeAct'),
+        outputs: Object.fromEntries(['held', 'addCode', 'addRefusal', 'addedWith', 'removeHeld', 'addedWithout', 'removeQuestion', 'removeFor'].map((name) => [name, `${L}.act.${name}`])),
+        runs: 'browser'
+    },
+    // Remove: a language only held goes at once; one the app holds is confirmed in the dialog first
+    'rules.removing': {
+        when: { path: `${L}.act.removeFor`, if: `${L}.act.removeFor != ''` },
+        do: [
+            set(`${L}.choice.added`, `{{ ${L}.act.removeHeld ? ${L}.act.addedWithout : ${L}.choice.added }}`),
+            set('#lcConfirm.open', `{{ !${L}.act.removeHeld }}`),
+            set(`${L}.removing`, `{{ ${L}.act.removeHeld ? '' : ${L}.removing }}`)
+        ],
+        runs: 'browser'
+    },
+    // A refusal said again opens its line, which the person may have closed
+    'rules.refused': { when: { path: `${L}.said.refusalOpen` }, do: [set('#lcRefused.open', `{{ ${L}.said.refusalOpen }}`)], runs: 'browser' },
+    // A translation typed is saved once typing pauses
+    'rules.typed': { when: { path: `${L}.view.rows`, debounce: 600 }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`)], runs: 'browser' },
+    'computes.localeSave': {
+        inputs: { app: `${L}.app`, read: `${L}.read.value`, typed: `${L}.typed`, language: `${L}.choice.language`, retry: `${L}.retry` },
+        run: fn('localeSave'),
+        outputs: { request: `${L}.save.request` },
+        runs: 'browser'
+    },
+    'effects.localeSave': { request: `${L}.save.request`, method: 'POST', route: '/edit/{app}/views/locale', status: `${L}.save.status`, value: `${L}.save.value`, error: `${L}.save.error`, revision: { at: `${L}.appRevision`, from: 'appRevision' } },
+    // A save refused because the app changed elsewhere goes again once the revision moves on
+    'rules.retry': { when: { path: `${L}.appRevision`, if: `${state('save')} == 'error' && ${L}.save.error.status == 409` }, do: [set(`${L}.retry`, '{{ nowMs() }}')], runs: 'browser' },
+    'computes.localeChange': {
+        inputs: { app: `${L}.app`, read: `${L}.read.value`, pick: `${L}.choice`, go: `${L}.go`, removing: `${L}.removing` },
+        run: fn('localeChange'),
+        outputs: { request: `${L}.change.request` },
+        runs: 'browser'
+    },
+    'effects.localeChange': { request: `${L}.change.request`, method: 'POST', route: '/edit/{app}/views/locale', status: `${L}.change.status`, value: `${L}.change.value`, error: `${L}.change.error`, revision: { at: `${L}.appRevision`, from: 'appRevision' } },
+    // A change answered lets go of what was asked, a language removed leaves the languages held, and the texts are read again
+    'rules.changed': {
+        when: { path: state('change'), if: `${state('change')} == 'ready' || ${state('change')} == 'error'` },
+        do: [
+            set(`${L}.choice.added`, `{{ ${L}.go == 'remove' ? ${L}.act.addedWithout : ${L}.choice.added }}`),
+            set(`${L}.go`, ''),
+            set(`${L}.removing`, ''),
+            set(`${L}.stale`, '{{ nowMs() }}')
+        ],
+        runs: 'browser'
+    },
+    'computes.localeSaid': {
+        inputs: { save: `${L}.save.status`, saveError: `${L}.save.error`, change: `${L}.change.status`, changeError: `${L}.change.error`, addRefusal: `${L}.addRefusal`, addAt: `${L}.addAt`, pick: `${L}.choice`, read: `${L}.read.value`, ...words },
+        run: fn('localeSaid'),
+        outputs: { status: `${L}.said.status`, refusal: `${L}.said.refusal`, noRefusal: `${L}.said.noRefusal`, refusalOpen: `${L}.said.refusalOpen` },
+        runs: 'browser'
+    }
+};
+
+/** Add a language: the one chosen or the code typed is held and picked to translate into, saved with its first translation; a refusal is said */
+const ADD = [
+    set(`${L}.addRefusal`, `{{ ${L}.act.addRefusal }}`),
+    set(`${L}.addAt`, '{{ nowMs() }}'),
+    set(`${L}.choice.added`, `{{ ${L}.act.addedWith }}`),
+    set(`${L}.choice.language`, `{{ ${L}.act.addCode != null ? ${L}.act.addCode : ${L}.choice.language }}`),
+    set(`${L}.choice.otherLanguage`, `{{ ${L}.act.addCode != null ? '' : ${L}.choice.otherLanguage }}`),
+    set(`${L}.choice.newLanguage`, `{{ ${L}.act.addCode != null ? '' : ${L}.choice.newLanguage }}`)
+];
+/** Show on the board or Open the run page, in the language chosen: asked of the editor */
+const ask = (go) => [set(`${L}.ask.go`, go), set(`${L}.ask.locale`, `{{ ${L}.choice.preview }}`), set(`${L}.ask.at`, '{{ nowMs() }}')];
+
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });
 /**
  * The page's controls below 760px: 44px tall, a touch target, from the small buttons to the fields; from 760px up the
@@ -73,14 +164,14 @@ function languageRow() {
                 padding: 'none',
                 layout: { type: 'row', gap: 'sm', align: 'center', collapseBelow: 'sm' },
                 children: {
-                    translate: { component: 'button', size: 'sm', variant: 'outline', '<-_title': '$row.translate', ...hiddenBy('$row.isDefault'), '@id': 'languageTranslate' },
-                    remove: { component: 'button', size: 'sm', variant: 'outline', '<-_title': '$row.remove', ...hiddenBy('$row.isDefault'), '@id': 'languageRemove' }
+                    translate: { component: 'button', size: 'sm', variant: 'outline', '<-_title': '$row.translate', '<-hidden': '$row.isDefault', on: { press: [set(`${L}.choice.language`, '$row.code'), firstRows] } },
+                    remove: { component: 'button', size: 'sm', variant: 'outline', '<-_title': '$row.remove', '<-hidden': '$row.isDefault', on: { press: [set(`${L}.removing`, '$row.code')] } }
                 }
             }
         }
     };
 }
-/** One text's row: where it is, the text in the default language (whole, on as many lines as it needs), and its translation in the language picked, saved as it is typed */
+/** One text's row: where it is, the text in the default language (whole, on as many lines as it needs), and its translation in the language picked, saved once typing pauses */
 function textRow() {
     return {
         component: 'panel',
@@ -89,34 +180,21 @@ function textRow() {
         children: {
             shown: { component: 'text', textRole: 'caption', tone: 'accent', truncate: 1, '<-_text': '$row.shown' },
             base: { component: 'text', '<-_text': '$row.base' },
-            value: { component: 'textField', titlePosition: 'hidden', '<-value': '$row.value', '<-_label': '$row.label', '<-_placeholder': '$row.placeholder', '@id': 'translationValue' }
+            value: { component: 'textField', titlePosition: 'hidden', '<-value': '$row.value', '<-_label': '$row.label', '<-_placeholder': '$row.placeholder' }
         }
     };
 }
 /**
  * The Locale view as a page of Magnetic's (docs/design/magnetic-editor-locale.md): the app's languages with how much of
- * each is translated, and its texts, each with its translation in the language picked. The page script (`views.ts`)
- * drives it through `$.data.locale` and hears it through the ids of its nodes only (`LOCALE_HEARING`):
- *
- * - It writes `languages` (one record per language: `id` and `code` its code, `name`, `count` (how many texts it has
- *   translated, Default, or that it is saved with its first translation), `translate` and `remove` (the names of its
- *   buttons), `isDefault`, `notDefault`, `saved` (false for a language the page holds until its first translation)),
- *   `addOptions` (Add a language's choices: never the default or a language held, and Another code) with `newLanguage`,
- *   `otherLanguage` and `noOther`, `defaultLanguage` (the default, or the language chosen and not yet made it) with
- *   `defaultOptions` (the default and the languages added and offered that hold no translations, in an order a new
- *   default does not change), `stale` with `noStale`, `language` with
- *   `languageOptions` (never the default), `where` with `whereOptions` (`all`, `app`, `screen-<name>`), `onlyMissing`,
- *   `rows` (one record per text shown: `id` its tree and path, `where`, `part`, `base`, `value`, `label`,
- *   `placeholder` the component's own translation, `shown` its where and part in a line), `hasRows` with `noRows`,
- *   `empty` (why no row shows), `noMore`, `linked` with `noLinked`, `preview` with `previewOptions` (the default, the
- *   app's languages and the library's, a library language the app lacks named as built-in texts only), `status`,
- *   `refusal` with `noRefusal`, and `noBack`.
- * - It hears `translate` and `removeLanguage` with a language's code, `chooseNew` with Add a language's choice (and
- *   keeps it and the code typed), `addLanguage`, `removeStale`, `chooseDefault` with the language chosen in
- *   "The app's texts are written in", `setDefault` (Make it the default language), `translation` with a text's row and the value typed,
- *   `pickLanguage`, `pickWhere` and `pickMissing` with the choice's value, `more`, `choosePreview` with the language
- *   chosen in Show the app in (and keeps it), `previewBoard` (Show on the board), `previewRun` (Open the run page,
- *   whose address the page script opens: no URL is in the page), and `back` (to Statenet).
+ * each is translated, and its texts, each with its translation in the language picked. The page reads and writes
+ * through its own logic (`LOCALE_LOGIC`). The editor hands it `app`, `appRevision`, the view `shown`, `noBack` and
+ * `board` (the language the board shows the app in) through its embeddedApp's inputs, and keeps the revision, the
+ * language translated into, the languages held and what it asks (`ask`) through its outputs; the page script hears
+ * Back (`LOCALE_HEARING`). Its data holds the person's `choice` (`language`, `where`, `onlyMissing`, `shown`,
+ * `added`, `newLanguage`, `otherLanguage`, `defaultLanguage`, `preview`), the read's holder `read`, what it shows
+ * (`view`: `languages`, the choices' options, `rows` and the lines), what Add and Remove do (`act`), the language
+ * Remove was pressed for (`removing`), which a dialog confirms for a language the app holds, the change asked (`go`) and
+ * its holder `change`, the rows as typing paused (`typed`) and their holder `save`, and the line it says (`said`)
  */
 export const LOCALE = pageSpec({
     records: [{ path: L, model: LOCALE_APP }],
@@ -124,64 +202,57 @@ export const LOCALE = pageSpec({
     title: 'Locale',
     themed: true,
     required: hearingIds(LOCALE_HEARING),
+    logic: LOCALE_LOGIC,
     sample: {
         [L]: {
-            languages: [
-                { id: 'en', code: 'en', name: 'English · en', count: 'Default', translate: '', remove: '', isDefault: true, notDefault: false, saved: true },
-                { id: 'de', code: 'de', name: 'German · de', count: '1 of 2 translated', translate: 'Translate into German', remove: 'Remove German', isDefault: false, notDefault: true, saved: true }
-            ],
-            addOptions: { fr: { _label: 'French' }, other: { _label: 'Another code' } },
-            newLanguage: '',
-            otherLanguage: '',
-            noOther: true,
-            defaultLanguage: 'en',
-            defaultOptions: { en: { _label: 'English (not set)' }, fr: { _label: 'French' } },
-            language: 'de',
-            languageOptions: { de: { _label: 'German' } },
-            where: 'all',
-            whereOptions: { all: { _label: 'All' }, app: { _label: 'The app itself' }, 'screen-home': { _label: 'Home' } },
-            rows: [
-                { id: 'home:root.children.title._text', where: 'Home', part: 'title', base: 'Orders', value: 'Bestellungen', label: 'title in German', placeholder: '', shown: 'Home · title' },
-                { id: 'home:root.children.add._title', where: 'Home', part: 'add', base: 'Add', value: '', label: 'add in German', placeholder: '', shown: 'Home · add' }
-            ],
-            hasRows: true,
-            noRows: false,
-            linked: 'Linked texts follow their data and are not translated here: 2',
-            noLinked: false,
-            preview: 'en',
-            previewOptions: { en: { _label: 'English' }, de: { _label: 'German' }, es: { _label: 'Spanish (built-in texts only)' }, fr: { _label: 'French (built-in texts only)' } }
+            choice: { language: 'de', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', otherLanguage: '', defaultLanguage: 'en', preview: 'en' },
+            view: {
+                languages: [
+                    { id: 'en', code: 'en', name: 'English · en', count: 'Default', translate: '', remove: '', isDefault: true, notDefault: false, saved: true },
+                    { id: 'de', code: 'de', name: 'German · de', count: '1 of 2 translated', translate: 'Translate into German', remove: 'Remove German', isDefault: false, notDefault: true, saved: true }
+                ],
+                addOptions: { fr: { _label: 'French' }, other: { _label: 'Another code' } },
+                noOther: true,
+                defaultOptions: { en: { _label: 'English (not set)' }, fr: { _label: 'French' } },
+                languageOptions: { de: { _label: 'German' } },
+                whereOptions: { all: { _label: 'All' }, app: { _label: 'The app itself' }, 'screen-home': { _label: 'Home' } },
+                rows: [
+                    { id: 'home:root.children.title._text', where: 'Home', part: 'title', base: 'Orders', value: 'Bestellungen', label: 'title in German', placeholder: '', shown: 'Home · title' },
+                    { id: 'home:root.children.add._title', where: 'Home', part: 'add', base: 'Add', value: '', label: 'add in German', placeholder: '', shown: 'Home · add' }
+                ],
+                hasRows: true,
+                noRows: false,
+                noMore: true,
+                noStale: true,
+                linked: 'Linked texts follow their data and are not translated here: 2',
+                noLinked: false,
+                previewOptions: { en: { _label: 'English' }, de: { _label: 'German' }, es: { _label: 'Spanish (built-in texts only)' }, fr: { _label: 'French (built-in texts only)' } }
+            }
         }
     },
     models: {
         [LOCALE_APP]: [
-            field('languages', 'array', []),
-            field('addOptions', 'object', {}),
-            field('newLanguage', 'string', ''),
-            field('otherLanguage', 'string', ''),
-            field('noOther', 'boolean', true),
-            field('defaultLanguage', 'string', ''),
-            field('defaultOptions', 'object', {}),
-            field('stale', 'string', ''),
-            field('noStale', 'boolean', true),
-            field('language', 'string', ''),
-            field('languageOptions', 'object', {}),
-            field('where', 'string', 'all'),
-            field('whereOptions', 'object', {}),
-            field('onlyMissing', 'boolean', false),
-            field('rows', 'array', []),
-            field('hasRows', 'boolean', false),
-            field('noRows', 'boolean', true),
-            field('empty', 'string', ''),
-            field('noMore', 'boolean', true),
-            field('linked', 'string', ''),
-            field('noLinked', 'boolean', true),
-            field('preview', 'string', ''),
-            field('previewOptions', 'object', {}),
-            field('status', 'string', ''),
-            field('refusal', 'string', ''),
-            field('noRefusal', 'boolean', true),
-            field('refusalOpen', 'boolean', true),
-            field('noBack', 'boolean', true)
+            field('app', 'string', ''),
+            field('appRevision', 'number', 0),
+            field('shown', 'string', ''),
+            field('noBack', 'boolean', true),
+            field('board', 'string', ''),
+            field('stale', 'number', 0),
+            field('read', 'object', {}),
+            field('choice', 'object', { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', otherLanguage: '', defaultLanguage: '', preview: '' }),
+            // every line the page links is there from the start
+            field('view', 'object', { languages: [], addOptions: {}, noOther: true, defaultOptions: {}, stale: '', noStale: true, languageOptions: {}, whereOptions: {}, rows: [], hasRows: false, noRows: true, empty: '', noMore: true, linked: '', noLinked: true, previewOptions: {}, settled: {} }),
+            field('act', 'object', { held: [], addCode: null, addRefusal: '', addedWith: [], removeHeld: false, addedWithout: [], removeQuestion: '', removeFor: '' }),
+            field('removing', 'string', ''),
+            field('go', 'string', ''),
+            field('change', 'object', {}),
+            field('typed', 'array', []),
+            field('retry', 'number', 0),
+            field('save', 'object', {}),
+            field('addRefusal', 'string', ''),
+            field('addAt', 'number', 0),
+            field('said', 'object', { status: '', refusal: '', noRefusal: true, refusalOpen: false }),
+            field('ask', 'object', { go: '', locale: '', at: 0 })
         ]
     },
     definition: () => {
@@ -201,28 +272,28 @@ export const LOCALE = pageSpec({
                         padding: 'none',
                         layout: { type: 'row', gap: 'sm', align: 'center', wrap: true },
                         children: {
-                            back: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.backToGraph'], 'own:hidden': `${L}.noBack`, '@id': 'back' },
-                            status: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, align: 'end', '<-_text': `${L}.status` }
+                            back: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.backToGraph'], ...hiddenBy(`${L}.noBack`), '@id': 'back' },
+                            status: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, align: 'end', '<-_text': `${L}.said.status` }
                         }
                     },
-                    refused: { component: 'alert', tone: 'danger', '<-_text': `${L}.refusal`, dismissible: true, 'own:hidden': `${L}.noRefusal`, 'own:open': `${L}.refusalOpen`, '@id': 'refused' },
+                    refused: { component: 'alert', tone: 'danger', '<-_text': `${L}.said.refusal`, dismissible: true, '<-hidden': `${L}.said.noRefusal`, '@id': 'lcRefused' },
                     languagesTitle: { component: 'text', textRole: 'label', _text: t['views.locale.languages'] },
                     // The translations whose texts are gone, above the list, with the way to remove them
                     staleLine: {
                         component: 'panel',
                         padding: 'none',
                         layout: { type: 'row', gap: 'sm', align: 'center', collapseBelow: 'sm' },
-                        'own:hidden': `${L}.noStale`,
+                        '<-hidden': `${L}.view.noStale`,
                         children: {
-                            stale: { component: 'alert', tone: 'warning', placement: { grow: 1 }, '<-_text': `${L}.stale` },
-                            removeStale: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.locale.removeStale'], '@id': 'removeStale' }
+                            stale: { component: 'alert', tone: 'warning', placement: { grow: 1 }, '<-_text': `${L}.view.stale` },
+                            removeStale: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.locale.removeStale'], on: { press: [set(`${L}.go`, 'stale')] } }
                         }
                     },
                     // One column of rows that grow with what they hold: on a phone a row stacks its name and buttons
                     languages: {
                         component: 'recordGrid',
                         theme: { recordgrid: { itemmin: '100%', itemheight: 'calc({size.control.md} * 1.5)' } },
-                        '<-records': `${L}.languages`,
+                        '<-records': `${L}.view.languages`,
                         row: languageRow()
                     },
                     // Add a language: one of the common languages, or another code typed; it is saved with its first translation
@@ -231,9 +302,9 @@ export const LOCALE = pageSpec({
                         padding: 'none',
                         layout: { type: 'row', gap: 'sm', align: 'end', collapseBelow: 'sm' },
                         children: {
-                            newLanguage: { component: 'selectField', _label: t['views.locale.add'], placement: { grow: 1 }, '<-options': `${L}.addOptions`, '<-value': `${L}.newLanguage`, '@id': 'newLanguage' },
-                            otherLanguage: { component: 'textField', _label: t['views.locale.other'], _placeholder: t['views.locale.otherHint'], placement: { grow: 1 }, '<-value': `${L}.otherLanguage`, 'own:hidden': `${L}.noOther`, '@id': 'otherLanguage' },
-                            addLanguage: { component: 'button', variant: 'outline', _title: t['views.locale.addButton'], '@id': 'addLanguage' }
+                            newLanguage: { component: 'selectField', _label: t['views.locale.add'], placement: { grow: 1 }, '<-options': `${L}.view.addOptions`, '<-value': `${L}.choice.newLanguage` },
+                            otherLanguage: { component: 'textField', _label: t['views.locale.other'], _placeholder: t['views.locale.otherHint'], placement: { grow: 1 }, '<-value': `${L}.choice.otherLanguage`, '<-hidden': `${L}.view.noOther` },
+                            addLanguage: { component: 'button', variant: 'outline', _title: t['views.locale.addButton'], on: { press: ADD } }
                         }
                     },
                     // The language the app's texts are written in: chosen, then made the default with the button; naming it moves no text
@@ -242,8 +313,8 @@ export const LOCALE = pageSpec({
                         padding: 'none',
                         layout: { type: 'row', gap: 'sm', align: 'end', collapseBelow: 'sm' },
                         children: {
-                            defaultLanguage: { component: 'selectField', _label: t['views.locale.writtenIn'], placement: { grow: 1 }, '<-options': `${L}.defaultOptions`, '<-value': `${L}.defaultLanguage`, '@id': 'defaultLanguage' },
-                            setDefault: { component: 'button', variant: 'outline', _title: t['views.locale.makeDefault'], '@id': 'setDefault' }
+                            defaultLanguage: { component: 'selectField', _label: t['views.locale.writtenIn'], placement: { grow: 1 }, '<-options': `${L}.view.defaultOptions`, '<-value': `${L}.choice.defaultLanguage` },
+                            setDefault: { component: 'button', variant: 'outline', _title: t['views.locale.makeDefault'], on: { press: [set(`${L}.go`, 'default')] } }
                         }
                     },
                     textsTitle: { component: 'text', textRole: 'label', _text: t['views.locale.texts'] },
@@ -252,33 +323,54 @@ export const LOCALE = pageSpec({
                         padding: 'none',
                         layout: { type: 'row', gap: 'sm', align: 'end', collapseBelow: 'sm' },
                         children: {
-                            language: { component: 'selectField', _label: t['views.locale.into'], placement: { grow: 1 }, '<-options': `${L}.languageOptions`, '<-value': `${L}.language`, '@id': 'language' },
-                            where: { component: 'selectField', _label: t['views.locale.where'], placement: { grow: 1 }, '<-options': `${L}.whereOptions`, '<-value': `${L}.where`, '@id': 'where' },
-                            onlyMissing: { component: 'checkField', _label: t['views.locale.onlyMissing'], placement: { grow: 1 }, '<-checked': `${L}.onlyMissing`, '@id': 'onlyMissing' }
+                            language: { component: 'selectField', _label: t['views.locale.into'], placement: { grow: 1 }, '<-options': `${L}.view.languageOptions`, '<-value': `${L}.choice.language` },
+                            where: { component: 'selectField', _label: t['views.locale.where'], placement: { grow: 1 }, '<-options': `${L}.view.whereOptions`, '<-value': `${L}.choice.where` },
+                            onlyMissing: { component: 'checkField', _label: t['views.locale.onlyMissing'], placement: { grow: 1 }, '<-checked': `${L}.choice.onlyMissing` }
                         }
                     },
-                    empty: { component: 'text', muted: true, '<-_text': `${L}.empty`, 'own:hidden': `${L}.hasRows` },
+                    empty: { component: 'text', muted: true, '<-_text': `${L}.view.empty`, '<-hidden': `${L}.view.hasRows` },
                     // One column of rows that grow with their text: a long text wraps instead of being cut off
                     rows: {
                         component: 'recordGrid',
                         theme: { recordgrid: { itemmin: '100%', itemheight: 'calc({size.control.md} * 3)' } },
-                        'own:hidden': `${L}.noRows`,
-                        '<-records': `${L}.rows`,
+                        '<-hidden': `${L}.view.noRows`,
+                        '<-records': `${L}.view.rows`,
                         row: textRow()
                     },
-                    moreRows: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.locale.more'], 'own:hidden': `${L}.noMore`, '@id': 'moreRows' },
-                    linked: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${L}.linked`, 'own:hidden': `${L}.noLinked` },
+                    moreRows: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.locale.more'], '<-hidden': `${L}.view.noMore`, on: { press: [set(`${L}.choice.shown`, `{{ ${L}.choice.shown + ${LOCALE_PAGE_ROWS} }}`)] } },
+                    linked: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${L}.view.linked`, '<-hidden': `${L}.view.noLinked` },
                     // Show the app in: the language the board or the run page shows the app in, which saves nothing
                     showIn: {
                         component: 'panel',
                         padding: 'none',
                         layout: { type: 'row', gap: 'sm', align: 'end', collapseBelow: 'sm' },
                         children: {
-                            previewLanguage: { component: 'selectField', _label: t['views.locale.showIn'], placement: { grow: 1 }, '<-options': `${L}.previewOptions`, '<-value': `${L}.preview`, '@id': 'previewLanguage' },
-                            previewBoard: { component: 'button', variant: 'outline', _title: t['views.locale.showBoard'], '@id': 'previewBoard' },
-                            previewRun: { component: 'button', variant: 'outline', _title: t['views.locale.openRun'], '@id': 'previewRun' }
+                            previewLanguage: { component: 'selectField', _label: t['views.locale.showIn'], placement: { grow: 1 }, '<-options': `${L}.view.previewOptions`, '<-value': `${L}.choice.preview` },
+                            previewBoard: { component: 'button', variant: 'outline', _title: t['views.locale.showBoard'], on: { press: ask('board') } },
+                            previewRun: { component: 'button', variant: 'outline', _title: t['views.locale.openRun'], on: { press: ask('run') } }
                         }
-                    }
+                    },
+                    // Remove of a language the app holds, confirmed with its name and how many translations go with it
+                    confirm: {
+                        component: 'modal',
+                        width: 'sm',
+                        '@id': 'lcConfirm',
+                        // Closed without Remove, it lets go of the language
+                        on: { close: [set(`${L}.removing`, `{{ ${L}.go == 'remove' ? ${L}.removing : '' }}`)] },
+                        _title: t['views.locale.removeTitle'],
+                        _closeLabel: t['screens.cancel'],
+                        body: { component: 'text', '<-_text': `${L}.act.removeQuestion` },
+                        footer: {
+                            component: 'panel',
+                            padding: 'none',
+                            layout: { type: 'row', gap: 'sm', align: 'center', justify: 'end' },
+                            children: {
+                                cancel: { component: 'button', variant: 'ghost', _title: t['screens.cancel'], on: { press: [set('#lcConfirm.open', false), set(`${L}.removing`, '')] } },
+                                remove: { component: 'button', variant: 'solid', tone: 'danger', _title: t['views.locale.removeYes'], on: { press: [set(`${L}.go`, 'remove'), set('#lcConfirm.open', false)] } }
+                            }
+                        }
+                    },
+                    words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `lcW_${word}` }])) }
                 }
             }
         };

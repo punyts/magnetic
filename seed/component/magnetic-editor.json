@@ -300,7 +300,20 @@
                   }
                 },
                 "hidden": true,
-                "@id": "localePane"
+                "@id": "localePane",
+                "inputs": {
+                  "$.data.locale.app": "$.data.app.appId",
+                  "$.data.locale.appRevision": "$.data.writes.heldRevision",
+                  "$.data.locale.shown": "$.data.canvas.view",
+                  "$.data.locale.noBack": "$.data.canvas.noBack",
+                  "$.data.locale.board": "$.data.canvas.boardLocale"
+                },
+                "outputs": {
+                  "$.data.locale.appRevision": "$.data.writes.heldRevision",
+                  "$.data.locale.choice.language": "$.data.canvas.translating",
+                  "$.data.locale.act.held": "$.data.canvas.languagesHeld",
+                  "$.data.locale.ask": "$.data.canvas.localeAsk"
+                }
               },
               "nameCorner": {
                 "component": "panel",

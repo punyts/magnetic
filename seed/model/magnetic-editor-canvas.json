@@ -44,6 +44,26 @@
     "themeChosen": {
       "type": "string",
       "default": ""
+    },
+    "boardLocale": {
+      "type": "string",
+      "default": ""
+    },
+    "translating": {
+      "type": "string",
+      "default": ""
+    },
+    "languagesHeld": {
+      "type": "array",
+      "default": []
+    },
+    "localeAsk": {
+      "type": "object",
+      "default": {
+        "go": "",
+        "locale": "",
+        "at": 0
+      }
     }
   }
 }
