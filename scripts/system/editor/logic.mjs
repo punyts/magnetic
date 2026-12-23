@@ -1,4 +1,4 @@
-import { hearingIds, hiddenBy, pageSpec, textsOf } from './common.mjs';
+import { hearingIds, pageSpec, textsOf } from './common.mjs';
 /** The app name of the Logic view's page, in every workspace that has it */
 export const LOGIC_APP = 'magnetic-logic';
 /** The groups of a logic module's units and the kind of unit each holds, in the order New offers them */
@@ -8,34 +8,103 @@ export const LOGIC_GROUPS = Object.keys(UNIT_GROUPS);
 /** Where a unit runs: the lanes, in the order they show */
 export const LANES = ['server', 'browser'];
 const L = '$.data.logic';
-/** What the page script hears of the Logic view (src/http/raised.ts): the kind of unit and its name are kept as they change, for New */
+/** What the page script hears of the Logic view: only Back, to Statenet; everything else is the page's own logic */
 export const LOGIC_HEARING = {
-    'unit.press': { name: 'open', from: 'row.id' },
-    'toServer.press': { name: 'move', from: 'row.id' },
-    'toBrowser.press': { name: 'move', from: 'row.id' },
-    'deleteUnit.press': { name: 'delete', from: 'row.id' },
-    'lanes.move': { name: 'move' },
-    'back.press': { name: 'back' },
-    'refused.close': { name: 'dismiss' },
-    'group.change': { keep: '$.data.logic.group' },
-    'unitName.change': { keep: '$.data.logic.unitName' },
-    'create.press': { name: 'create', from: '$.data.logic.group' }
+    'back.press': { name: 'back' }
 };
+/** The page's functions, embeddedApp's (stateui-components `src/functions/embeddedApp.ts`) */
+const fn = (name) => `$.components.embeddedApp.functions.${name}`;
+/** The words the page's computes read (stateui-components' `LOGIC_WORDS`), each a hidden text of the page (`lgW_<word>`), so the page's locale translates them */
+const WORDS = {
+    ...Object.fromEntries(Object.values(UNIT_GROUPS).concat('guard').map((kind) => [kind, `views.unit.${kind}`])),
+    ...Object.fromEntries(['reads', 'writes', 'was', 'after', 'when', 'runsWhenPressed', 'unitFailed', 'fromModule', 'mustServer', 'unitNameNeeded', 'unitTaken', 'saving', 'saved', 'refused', 'changedElsewhere'].map((word) => [word, `views.${word}`])),
+    deleteConfirm: 'views.deleteUnitConfirm'
+};
+const words = Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#lgW_${word}._text`]));
+/** A set command */
+const set = (target, value) => ({ command: 'set', target, value });
+const now = '{{ nowMs() }}';
+const written = `${L}.written.status.state`;
+
+/**
+ * The Logic view's logic (docs/design/editor-all-stateui.md, 5c). The page reads the app's units and the screens'
+ * handlers (`logicRead`, from the app and a stamp) and draws a card per unit in its lane (`logicView`). A card moved
+ * to the other lane, by its button or dragged on the board, and a unit deleted once the dialog confirms it are a write
+ * (`logicWrite`) the editor sends through its own write effect (`logicWrite`), at the revision it holds and as a step
+ * of its Undo history; a move the page refuses (a module's unit, one that must stay on the server) puts the card back.
+ * New names the unit as typed (`logicNew`) and asks the editor to open it at the side, as a card pressed does (`ask`).
+ * The line at the top says what happened last (`logicSaid`), and what the editor said of the unit open at the side
+ */
+const LOGIC_LOGIC = {
+    'computes.logicRead': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.read.request` }, runs: 'browser' },
+    'effects.logicRead': { request: `${L}.read.request`, method: 'GET', route: '/edit/{app}/views/logic', status: `${L}.read.status`, value: `${L}.read.value`, error: `${L}.read.error` },
+    // The view shown again, or the app moved on by any writer, reads the logic again
+    'rules.shown': { when: { path: `${L}.shown`, is: 'logic' }, do: [set(`${L}.stale`, now)], runs: 'browser' },
+    'rules.revised': { when: { path: `${L}.appRevision`, if: `${L}.shown == 'logic'` }, do: [set(`${L}.stale`, now)], runs: 'browser' },
+    'computes.logicView': {
+        inputs: { read: `${L}.read.value`, chosen: `${L}.chosen`, redraw: `${L}.redraw`, ...words },
+        run: fn('logicView'),
+        outputs: Object.fromEntries(['units', 'handlers', 'hasUnits', 'noHandlers'].map((name) => [name, `${L}.view.${name}`])),
+        runs: 'browser'
+    },
+    'computes.logicWrite': {
+        inputs: { app: `${L}.app`, read: `${L}.read.value`, cards: `${L}.view.units`, deleting: `${L}.deleting`, go: `${L}.go`, ...words },
+        run: fn('logicWrite'),
+        outputs: { request: `${L}.write.request`, refusal: `${L}.writing.refusal`, question: `${L}.writing.question` },
+        runs: 'browser'
+    },
+    // A move refused is said, and its card goes back to its lane
+    'rules.moveRefused': {
+        when: { path: `${L}.writing.refusal`, if: `${L}.writing.refusal != ''` },
+        do: [set(`${L}.mine`, `{{ ${L}.writing.refusal }}`), set(`${L}.mineAt`, now), set(`${L}.redraw`, now)],
+        runs: 'browser'
+    },
+    // A write answered lets go of what was asked; one refused puts the cards back and reads the logic again
+    'rules.written': {
+        when: { path: written, if: `${written} == 'ready' || ${written} == 'error'` },
+        do: [
+            set(`${L}.go`, ''),
+            set(`${L}.deleting`, ''),
+            set(`${L}.redraw`, `{{ ${written} == 'error' ? nowMs() : ${L}.redraw }}`),
+            set(`${L}.stale`, `{{ ${written} == 'error' ? nowMs() : ${L}.stale }}`)
+        ],
+        runs: 'browser'
+    },
+    'computes.logicNew': { inputs: { read: `${L}.read.value`, kind: `${L}.group`, typed: `${L}.unitName`, ...words }, run: fn('logicNew'), outputs: { group: `${L}.new.group`, name: `${L}.new.name`, refusal: `${L}.new.refusal` }, runs: 'browser' },
+    'computes.logicSaid': {
+        inputs: { write: `${L}.written.status`, writeError: `${L}.written.error`, mine: `${L}.mine`, mineAt: `${L}.mineAt`, outside: `${L}.outside`, ...words },
+        run: fn('logicSaid'),
+        outputs: Object.fromEntries(['status', 'refusal', 'noRefusal', 'refusalOpen'].map((name) => [name, `${L}.said.${name}`])),
+        runs: 'browser'
+    },
+    // A refusal said again opens its line, which the person may have closed
+    'rules.refused': { when: { path: `${L}.said.refusalOpen` }, do: [set('#lgRefused.open', `{{ ${L}.said.refusalOpen }}`)], runs: 'browser' }
+};
+/** Asks the editor to open a unit at the side: one of the app's (unit), or a new one (group and name) */
+const ask = (go, unit, group, name) => [set(`${L}.ask.go`, go), set(`${L}.ask.unit`, unit), set(`${L}.ask.group`, group), set(`${L}.ask.name`, name), set(`${L}.ask.at`, now)];
+/** New: the name typed opens a new unit at the side, or the line says why it cannot */
+const CREATE = [
+    set(`${L}.mine`, `{{ ${L}.new.refusal }}`),
+    set(`${L}.mineAt`, now),
+    ...ask(`{{ ${L}.new.refusal == '' ? 'new' : '' }}`, '', `{{ ${L}.new.group }}`, `{{ ${L}.new.name }}`),
+    set(`${L}.unitName`, `{{ ${L}.new.refusal == '' ? '' : ${L}.unitName }}`)
+];
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });
-const action = (icon, title, hidden, id, tone) => ({
+const action = (icon, title, hidden, press, tone) => ({
     component: 'button',
     icon,
     iconPosition: 'only',
     size: 'sm',
     variant: 'ghost',
     _title: title,
-    ...hiddenBy(hidden),
+    '<-hidden': hidden,
     ...(tone !== undefined && { tone }),
-    '@id': id
+    on: { press }
 });
 /**
  * One unit's card in its lane, drawn for each record of `units`: its name as the card's title, its kind, what it does in a
- * line and the paths it reads and writes, and why its last run failed when it did. Pressing it opens it; its buttons move it to the other lane and delete it. They
+ * line and the paths it reads and writes, and why its last run failed when it did. Pressing it asks the editor to open it at the side; its buttons move it to the other lane (as a drag on the board
+ * does) and delete it, after the dialog confirms. They
  * sit in the card's row itself, since a panel that does not grow sizes to nothing there. A unit from a logic module the
  * app uses has neither (`fixed`); one that must stay on the server cannot go to the browser
  */
@@ -47,7 +116,7 @@ function unitCard(t) {
         '<-selected': '$row.chosen',
         '<-_title': '$row.title',
         layout: { type: 'row', gap: 'sm', align: 'start' },
-        '@id': 'unit',
+        on: { press: ask('open', '$row.id', '', '') },
         children: {
             body: {
                 component: 'panel',
@@ -61,23 +130,21 @@ function unitCard(t) {
                     failed: { component: 'text', textRole: 'caption', tone: 'danger', truncate: 2, '<-_text': '$row.failure', '<-hidden': '$row.noFailure' }
                 }
             },
-            toServer: action('chevron-left', t['views.moveToServer'], '$row.noServer', 'toServer'),
-            toBrowser: action('chevron-right', t['views.moveToBrowser'], '$row.noBrowser', 'toBrowser'),
-            delete: action('trash', t['views.delete'], '$row.fixed', 'deleteUnit', 'danger')
+            toServer: action('chevron-left', t['views.moveToServer'], '$row.noServer', [set('$row.runs', 'server')]),
+            toBrowser: action('chevron-right', t['views.moveToBrowser'], '$row.noBrowser', [set('$row.runs', 'browser')]),
+            delete: action('trash', t['views.delete'], '$row.fixed', [set(`${L}.deleting`, '$row.id'), set('#lgConfirm.open', true)], 'danger')
         }
     };
 }
 /**
  * The Logic view as a page of Magnetic's (docs/design/magnetic-editor-in-page.md, B4b): the app's units in two lanes,
- * Server and Browser, and the screens' handlers below. The page script (`views.ts`) drives it through `$.data.logic` and
- * hears it through the ids of its nodes only (`LOGIC_HEARING`):
- *
- * - It writes `units` (one record per unit: `id` its group and name, `runs` its lane, `order` its place in the lane,
- *   `kind`, `title`, `does`, `paths`, `chosen`, `fixed`, `noServer`, `noBrowser`, and `failure` with `noFailure`), `handlers` (one record per
- *   handler: `id`, `screen` and `does`), `hasUnits`, `noHandlers`, `status`, `refusal` with `noRefusal`, and `noBack`.
- * - It hears `open` with a unit's id, `move` with a unit's id (its button: to the other lane) or with the board's
- *   `{ key, from, to, index }` (a card dragged to a lane), `delete` with a unit's id, `create` with the group of the new
- *   unit, and `back` (to Statenet).
+ * Server and Browser, and the screens' handlers below. The page reads and writes through its own logic (`LOGIC_LOGIC`).
+ * The editor hands it `app`, `appRevision`, the view `shown`, `noBack`, the unit open at the side (`chosen`),
+ * what it said of that unit (`outside`) and how its write effect stands (`written`) through its embeddedApp's inputs,
+ * and takes the page's write (`write.request`) and what it asks (`ask`) through its outputs; the page script hears
+ * Back (`LOGIC_HEARING`). Its data holds the read's holder `read`, what it shows (`view`), the kind and name of a new
+ * unit (`group`, `unitName`, `new`), the unit Delete was pressed for (`deleting`), the delete confirmed (`go`),
+ * what the write says (`writing`), its own refusal (`mine` at `mineAt`) and the line it says (`said`)
  */
 export const LOGIC = pageSpec({
     records: [{ path: L, model: LOGIC_APP }],
@@ -85,30 +152,44 @@ export const LOGIC = pageSpec({
     title: 'Logic',
     themed: true,
     required: hearingIds(LOGIC_HEARING),
+    logic: LOGIC_LOGIC,
     sample: {
         [L]: {
-            units: [
-                { id: 'machines.checkout', runs: 'server', order: 1, kind: 'Machine', title: 'checkout', does: 'idle → paying when $.data.cart.pay', paths: 'reads $.data.cart', chosen: false, fixed: false, noServer: true, noBrowser: true, failure: '', noFailure: true },
-                { id: 'rules.total', runs: 'browser', order: 1, kind: 'Rule', title: 'total', does: 'when $.data.cart.items → set', paths: 'writes $.data.cart.total', chosen: false, fixed: false, noServer: false, noBrowser: true, failure: 'Failed when it last ran: "increment" needs numbers', noFailure: false }
-            ],
-            handlers: [{ id: 'h1', screen: 'cart', does: '.pay · press → set $.data.cart.paying' }],
-            hasUnits: true,
-            noHandlers: false
+            view: {
+                units: [
+                    { id: 'machines.checkout', runs: 'server', order: 1, kind: 'Machine', title: 'checkout', does: 'idle → paying when $.data.cart.pay', paths: 'reads $.data.cart', chosen: false, fixed: false, noServer: true, noBrowser: true, failure: '', noFailure: true },
+                    { id: 'rules.total', runs: 'browser', order: 1, kind: 'Rule', title: 'total', does: 'when $.data.cart.items → set', paths: 'writes $.data.cart.total', chosen: false, fixed: false, noServer: false, noBrowser: true, failure: 'Failed when it last ran: "increment" needs numbers', noFailure: false }
+                ],
+                handlers: [{ id: 'h1', screen: 'cart', does: '.pay · press → set $.data.cart.paying' }],
+                hasUnits: true,
+                noHandlers: false
+            }
         }
     },
     models: {
         [LOGIC_APP]: [
-            field('units', 'array', []),
-            field('handlers', 'array', []),
+            field('app', 'string', ''),
+            field('appRevision', 'number', 0),
+            field('shown', 'string', ''),
+            field('noBack', 'boolean', true),
+            field('chosen', 'string', ''),
+            field('outside', 'object', {}),
+            field('written', 'object', {}),
+            field('stale', 'number', 0),
+            field('read', 'object', {}),
+            field('redraw', 'number', 0),
+            field('view', 'object', { units: [], handlers: [], hasUnits: true, noHandlers: true }),
             field('group', 'string', 'rules'),
             field('unitName', 'string', ''),
-            field('hasUnits', 'boolean', true),
-            field('noHandlers', 'boolean', true),
-            field('status', 'string', ''),
-            field('refusal', 'string', ''),
-            field('noRefusal', 'boolean', true),
-            field('refusalOpen', 'boolean', true),
-            field('noBack', 'boolean', true)
+            field('new', 'object', { group: 'rules', name: '', refusal: '' }),
+            field('deleting', 'string', ''),
+            field('go', 'string', ''),
+            field('write', 'object', {}),
+            field('writing', 'object', { refusal: '', question: '' }),
+            field('mine', 'string', ''),
+            field('mineAt', 'number', 0),
+            field('said', 'object', { status: '', refusal: '', noRefusal: true, refusalOpen: false }),
+            field('ask', 'object', { go: '', unit: '', group: '', name: '', at: 0 })
         ]
     },
     definition: () => {
@@ -134,16 +215,15 @@ export const LOGIC = pageSpec({
                                 width: '18ch',
                                 size: 'sm',
                                 options: Object.fromEntries(Object.entries(UNIT_GROUPS).map(([group, kind]) => [group, { _label: t[`views.unit.${kind}`] }])),
-                                '<-value': `${L}.group`,
-                                '@id': 'group'
+                                '<-value': `${L}.group`
                             },
-                            unitName: { component: 'textField', _label: t['views.unitName'], width: '18ch', size: 'sm', '<-value': `${L}.unitName`, '@id': 'unitName' },
-                            create: { component: 'button', size: 'sm', icon: 'plus', _title: t['views.newUnit'], '@id': 'create' },
-                            status: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, align: 'end', '<-_text': `${L}.status` }
+                            unitName: { component: 'textField', _label: t['views.unitName'], width: '18ch', size: 'sm', '<-value': `${L}.unitName` },
+                            create: { component: 'button', size: 'sm', icon: 'plus', _title: t['views.newUnit'], on: { press: CREATE } },
+                            status: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, align: 'end', '<-_text': `${L}.said.status` }
                         }
                     },
-                    refused: { component: 'alert', tone: 'danger', '<-_text': `${L}.refusal`, dismissible: true, 'own:hidden': `${L}.noRefusal`, 'own:open': `${L}.refusalOpen`, '@id': 'refused' },
-                    none: { component: 'text', muted: true, _text: t['views.noUnits'], 'own:hidden': `${L}.hasUnits` },
+                    refused: { component: 'alert', tone: 'danger', '<-_text': `${L}.said.refusal`, dismissible: true, '<-hidden': `${L}.said.noRefusal`, '@id': 'lgRefused' },
+                    none: { component: 'text', muted: true, _text: t['views.noUnits'], '<-hidden': `${L}.view.hasUnits` },
                     notes: {
                         component: 'panel',
                         padding: 'none',
@@ -161,18 +241,17 @@ export const LOGIC = pageSpec({
                         cardHeight: 'lg',
                         theme: { board: { column: '440px', height: '420px' } },
                         columns: Object.fromEntries(LANES.map((lane) => [lane, { _title: t[`views.runs.${lane}`] }])),
-                        '<-records': `${L}.units`,
-                        card: unitCard(t),
-                        '@id': 'lanes'
+                        '<-records': `${L}.view.units`,
+                        card: unitCard(t)
                     },
-                    handlersTitle: { component: 'text', textRole: 'label', _text: t['views.handlers'], 'own:hidden': `${L}.noHandlers` },
-                    handlersNote: { component: 'text', textRole: 'caption', muted: true, _text: t['views.handlersNote'], 'own:hidden': `${L}.noHandlers` },
+                    handlersTitle: { component: 'text', textRole: 'label', _text: t['views.handlers'], '<-hidden': `${L}.view.noHandlers` },
+                    handlersNote: { component: 'text', textRole: 'caption', muted: true, _text: t['views.handlersNote'], '<-hidden': `${L}.view.noHandlers` },
                     handlers: {
                         component: 'list',
                         divided: true,
                         placement: { height: '160px' },
-                        'own:hidden': `${L}.noHandlers`,
-                        '<-items': `${L}.handlers`,
+                        '<-hidden': `${L}.view.noHandlers`,
+                        '<-items': `${L}.view.handlers`,
                         row: {
                             component: 'panel',
                             padding: 'none',
@@ -182,7 +261,27 @@ export const LOGIC = pageSpec({
                                 does: { component: 'text', truncate: 1, placement: { grow: 1 }, '<-_text': '$row.does' }
                             }
                         }
-                    }
+                    },
+                    // Delete, confirmed with the unit's name; closed without Delete, it lets go of the unit
+                    confirm: {
+                        component: 'modal',
+                        width: 'sm',
+                        _title: t['views.delete'],
+                        _closeLabel: t['screens.cancel'],
+                        '@id': 'lgConfirm',
+                        on: { close: [set(`${L}.deleting`, `{{ ${L}.go == 'delete' ? ${L}.deleting : '' }}`)] },
+                        body: { component: 'text', '<-_text': `${L}.writing.question` },
+                        footer: {
+                            component: 'panel',
+                            padding: 'none',
+                            layout: { type: 'row', gap: 'sm', align: 'center', justify: 'end' },
+                            children: {
+                                cancel: { component: 'button', variant: 'ghost', _title: t['screens.cancel'], on: { press: [set('#lgConfirm.open', false), set(`${L}.deleting`, '')] } },
+                                remove: { component: 'button', variant: 'solid', tone: 'danger', _title: t['views.delete'], on: { press: [set(`${L}.go`, 'delete'), set('#lgConfirm.open', false)] } }
+                            }
+                        }
+                    },
+                    words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `lgW_${word}` }])) }
                 }
             }
         };

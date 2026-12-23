@@ -3423,5 +3423,83 @@ export const EDITOR_TEXTS = {
         "de": "Entfernen",
         "fr": "Retirer",
         "es": "Quitar"
+    },
+    "views.unit.guard": {
+        "en": "Guard",
+        "de": "Wächter",
+        "fr": "Garde",
+        "es": "Guarda"
+    },
+    "views.reads": {
+        "en": "reads",
+        "de": "liest",
+        "fr": "lit",
+        "es": "lee"
+    },
+    "views.writes": {
+        "en": "writes",
+        "de": "schreibt",
+        "fr": "écrit",
+        "es": "escribe"
+    },
+    "views.was": {
+        "en": "was",
+        "de": "war",
+        "fr": "était",
+        "es": "era"
+    },
+    "views.after": {
+        "en": "after",
+        "de": "nach",
+        "fr": "après",
+        "es": "tras"
+    },
+    "views.when": {
+        "en": "when",
+        "de": "wenn",
+        "fr": "quand",
+        "es": "cuando"
+    },
+    "views.runsWhenPressed": {
+        "en": "Runs when {part} is pressed",
+        "de": "Läuft, wenn {part} gedrückt wird",
+        "fr": "S’exécute à l’appui sur {part}",
+        "es": "Se ejecuta al pulsar {part}"
+    },
+    "views.unitFailed": {
+        "en": "Failed when it last ran: {reason}",
+        "de": "Beim letzten Lauf fehlgeschlagen: {reason}",
+        "fr": "Échec à la dernière exécution : {reason}",
+        "es": "Falló la última vez que se ejecutó: {reason}"
+    },
+    "views.fromModule": {
+        "en": "From the logic module {module}: change it there.",
+        "de": "Aus dem Logikmodul {module}: dort ändern.",
+        "fr": "Du module de logique {module} : modifiez-le là.",
+        "es": "Del módulo de lógica {module}: cámbialo allí."
+    },
+    "views.mustServer": {
+        "en": "This one stays on the server: it guards data, calls out or uses $.server.",
+        "de": "Das bleibt auf dem Server: es schützt Daten, ruft nach außen oder nutzt $.server.",
+        "fr": "Celui-ci reste sur le serveur : il protège des données, appelle l’extérieur ou utilise $.server.",
+        "es": "Esta se queda en el servidor: protege datos, llama fuera o usa $.server."
+    },
+    "views.unitNameNeeded": {
+        "en": "Give it a name first.",
+        "de": "Gib ihr zuerst einen Namen.",
+        "fr": "Donnez-lui d’abord un nom.",
+        "es": "Primero dale un nombre."
+    },
+    "views.unitTaken": {
+        "en": "There is already a unit named {name}. Choose another name.",
+        "de": "Es gibt schon eine Einheit namens {name}. Wähle einen anderen Namen.",
+        "fr": "Une unité nommée {name} existe déjà. Choisissez un autre nom.",
+        "es": "Ya hay una unidad llamada {name}. Elige otro nombre."
+    },
+    "views.deleteUnitConfirm": {
+        "en": "Delete {name}?",
+        "de": "{name} löschen?",
+        "fr": "Supprimer {name} ?",
+        "es": "¿Eliminar {name}?"
     }
 };

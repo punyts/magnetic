@@ -64,6 +64,28 @@
         "locale": "",
         "at": 0
       }
+    },
+    "logicChosen": {
+      "type": "string",
+      "default": ""
+    },
+    "logicSays": {
+      "type": "object",
+      "default": {
+        "status": "",
+        "refusal": "",
+        "at": 0
+      }
+    },
+    "logicAsk": {
+      "type": "object",
+      "default": {
+        "go": "",
+        "unit": "",
+        "group": "",
+        "name": "",
+        "at": 0
+      }
     }
   }
 }

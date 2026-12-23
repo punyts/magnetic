@@ -73,23 +73,64 @@
                     "_label": "Effect"
                   }
                 },
-                "<-value": "$.data.logic.group",
-                "@id": "group"
+                "<-value": "$.data.logic.group"
               },
               "unitName": {
                 "component": "textField",
                 "_label": "Its name",
                 "width": "18ch",
                 "size": "sm",
-                "<-value": "$.data.logic.unitName",
-                "@id": "unitName"
+                "<-value": "$.data.logic.unitName"
               },
               "create": {
                 "component": "button",
                 "size": "sm",
                 "icon": "plus",
                 "_title": "New",
-                "@id": "create"
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.mine",
+                      "value": "{{ $.data.logic.new.refusal }}"
+                    },
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.mineAt",
+                      "value": "{{ nowMs() }}"
+                    },
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.ask.go",
+                      "value": "{{ $.data.logic.new.refusal == '' ? 'new' : '' }}"
+                    },
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.ask.unit",
+                      "value": ""
+                    },
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.ask.group",
+                      "value": "{{ $.data.logic.new.group }}"
+                    },
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.ask.name",
+                      "value": "{{ $.data.logic.new.name }}"
+                    },
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.ask.at",
+                      "value": "{{ nowMs() }}"
+                    },
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.unitName",
+                      "value": "{{ $.data.logic.new.refusal == '' ? '' : $.data.logic.unitName }}"
+                    }
+                  ]
+                }
               },
               "status": {
                 "component": "text",
@@ -99,25 +140,23 @@
                   "grow": 1
                 },
                 "align": "end",
-                "<-_text": "$.data.logic.status"
+                "<-_text": "$.data.logic.said.status"
               }
             }
           },
           "refused": {
             "component": "alert",
             "tone": "danger",
-            "<-_text": "$.data.logic.refusal",
+            "<-_text": "$.data.logic.said.refusal",
             "dismissible": true,
-            "hidden": true,
-            "open": true,
-            "@id": "refused"
+            "<-hidden": "$.data.logic.said.noRefusal",
+            "@id": "lgRefused"
           },
           "none": {
             "component": "text",
             "muted": true,
             "_text": "The app has no logic yet.",
-            "hidden": true,
-            "@id": "nonePart"
+            "<-hidden": "$.data.logic.view.hasUnits"
           },
           "notes": {
             "component": "panel",
@@ -167,7 +206,7 @@
                 "_title": "Browser"
               }
             },
-            "<-records": "$.data.logic.units",
+            "<-records": "$.data.logic.view.units",
             "card": {
               "component": "card",
               "interactive": true,
@@ -179,7 +218,35 @@
                 "gap": "sm",
                 "align": "start"
               },
-              "@id": "unit",
+              "on": {
+                "press": [
+                  {
+                    "command": "set",
+                    "target": "$.data.logic.ask.go",
+                    "value": "open"
+                  },
+                  {
+                    "command": "set",
+                    "target": "$.data.logic.ask.unit",
+                    "value": "$row.id"
+                  },
+                  {
+                    "command": "set",
+                    "target": "$.data.logic.ask.group",
+                    "value": ""
+                  },
+                  {
+                    "command": "set",
+                    "target": "$.data.logic.ask.name",
+                    "value": ""
+                  },
+                  {
+                    "command": "set",
+                    "target": "$.data.logic.ask.at",
+                    "value": "{{ nowMs() }}"
+                  }
+                ]
+              },
               "children": {
                 "body": {
                   "component": "panel",
@@ -230,7 +297,15 @@
                   "variant": "ghost",
                   "_title": "Move to the server",
                   "<-hidden": "$row.noServer",
-                  "@id": "toServer"
+                  "on": {
+                    "press": [
+                      {
+                        "command": "set",
+                        "target": "$row.runs",
+                        "value": "server"
+                      }
+                    ]
+                  }
                 },
                 "toBrowser": {
                   "component": "button",
@@ -240,7 +315,15 @@
                   "variant": "ghost",
                   "_title": "Move to the browser",
                   "<-hidden": "$row.noBrowser",
-                  "@id": "toBrowser"
+                  "on": {
+                    "press": [
+                      {
+                        "command": "set",
+                        "target": "$row.runs",
+                        "value": "browser"
+                      }
+                    ]
+                  }
                 },
                 "delete": {
                   "component": "button",
@@ -251,26 +334,36 @@
                   "_title": "Delete",
                   "<-hidden": "$row.fixed",
                   "tone": "danger",
-                  "@id": "deleteUnit"
+                  "on": {
+                    "press": [
+                      {
+                        "command": "set",
+                        "target": "$.data.logic.deleting",
+                        "value": "$row.id"
+                      },
+                      {
+                        "command": "set",
+                        "target": "#lgConfirm.open",
+                        "value": true
+                      }
+                    ]
+                  }
                 }
               }
-            },
-            "@id": "lanes"
+            }
           },
           "handlersTitle": {
             "component": "text",
             "textRole": "label",
             "_text": "Handlers on the screens",
-            "hidden": true,
-            "@id": "handlersTitlePart"
+            "<-hidden": "$.data.logic.view.noHandlers"
           },
           "handlersNote": {
             "component": "text",
             "textRole": "caption",
             "muted": true,
             "_text": "What a press, a change or a submit does. They run in the browser.",
-            "hidden": true,
-            "@id": "handlersNotePart"
+            "<-hidden": "$.data.logic.view.noHandlers"
           },
           "handlers": {
             "component": "list",
@@ -278,8 +371,8 @@
             "placement": {
               "height": "160px"
             },
-            "hidden": true,
-            "<-items": "$.data.logic.handlers",
+            "<-hidden": "$.data.logic.view.noHandlers",
+            "<-items": "$.data.logic.view.handlers",
             "row": {
               "component": "panel",
               "padding": "none",
@@ -303,8 +396,195 @@
                   "<-_text": "$row.does"
                 }
               }
+            }
+          },
+          "confirm": {
+            "component": "modal",
+            "width": "sm",
+            "_title": "Delete",
+            "_closeLabel": "Cancel",
+            "@id": "lgConfirm",
+            "on": {
+              "close": [
+                {
+                  "command": "set",
+                  "target": "$.data.logic.deleting",
+                  "value": "{{ $.data.logic.go == 'delete' ? $.data.logic.deleting : '' }}"
+                }
+              ]
             },
-            "@id": "handlersPart"
+            "body": {
+              "component": "text",
+              "<-_text": "$.data.logic.writing.question"
+            },
+            "footer": {
+              "component": "panel",
+              "padding": "none",
+              "layout": {
+                "type": "row",
+                "gap": "sm",
+                "align": "center",
+                "justify": "end"
+              },
+              "children": {
+                "cancel": {
+                  "component": "button",
+                  "variant": "ghost",
+                  "_title": "Cancel",
+                  "on": {
+                    "press": [
+                      {
+                        "command": "set",
+                        "target": "#lgConfirm.open",
+                        "value": false
+                      },
+                      {
+                        "command": "set",
+                        "target": "$.data.logic.deleting",
+                        "value": ""
+                      }
+                    ]
+                  }
+                },
+                "remove": {
+                  "component": "button",
+                  "variant": "solid",
+                  "tone": "danger",
+                  "_title": "Delete",
+                  "on": {
+                    "press": [
+                      {
+                        "command": "set",
+                        "target": "$.data.logic.go",
+                        "value": "delete"
+                      },
+                      {
+                        "command": "set",
+                        "target": "#lgConfirm.open",
+                        "value": false
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "words": {
+            "component": "panel",
+            "padding": "none",
+            "hidden": true,
+            "children": {
+              "machine": {
+                "component": "text",
+                "_text": "Machine",
+                "@id": "lgW_machine"
+              },
+              "rule": {
+                "component": "text",
+                "_text": "Rule",
+                "@id": "lgW_rule"
+              },
+              "table": {
+                "component": "text",
+                "_text": "Table",
+                "@id": "lgW_table"
+              },
+              "compute": {
+                "component": "text",
+                "_text": "Compute",
+                "@id": "lgW_compute"
+              },
+              "effect": {
+                "component": "text",
+                "_text": "Effect",
+                "@id": "lgW_effect"
+              },
+              "guard": {
+                "component": "text",
+                "_text": "Guard",
+                "@id": "lgW_guard"
+              },
+              "reads": {
+                "component": "text",
+                "_text": "reads",
+                "@id": "lgW_reads"
+              },
+              "writes": {
+                "component": "text",
+                "_text": "writes",
+                "@id": "lgW_writes"
+              },
+              "was": {
+                "component": "text",
+                "_text": "was",
+                "@id": "lgW_was"
+              },
+              "after": {
+                "component": "text",
+                "_text": "after",
+                "@id": "lgW_after"
+              },
+              "when": {
+                "component": "text",
+                "_text": "when",
+                "@id": "lgW_when"
+              },
+              "runsWhenPressed": {
+                "component": "text",
+                "_text": "Runs when {part} is pressed",
+                "@id": "lgW_runsWhenPressed"
+              },
+              "unitFailed": {
+                "component": "text",
+                "_text": "Failed when it last ran: {reason}",
+                "@id": "lgW_unitFailed"
+              },
+              "fromModule": {
+                "component": "text",
+                "_text": "From the logic module {module}: change it there.",
+                "@id": "lgW_fromModule"
+              },
+              "mustServer": {
+                "component": "text",
+                "_text": "This one stays on the server: it guards data, calls out or uses $.server.",
+                "@id": "lgW_mustServer"
+              },
+              "unitNameNeeded": {
+                "component": "text",
+                "_text": "Give it a name first.",
+                "@id": "lgW_unitNameNeeded"
+              },
+              "unitTaken": {
+                "component": "text",
+                "_text": "There is already a unit named {name}. Choose another name.",
+                "@id": "lgW_unitTaken"
+              },
+              "saving": {
+                "component": "text",
+                "_text": "Saving…",
+                "@id": "lgW_saving"
+              },
+              "saved": {
+                "component": "text",
+                "_text": "Saved",
+                "@id": "lgW_saved"
+              },
+              "refused": {
+                "component": "text",
+                "_text": "The change was refused.",
+                "@id": "lgW_refused"
+              },
+              "changedElsewhere": {
+                "component": "text",
+                "_text": "This changed somewhere else. It was read again; try once more.",
+                "@id": "lgW_changedElsewhere"
+              },
+              "deleteConfirm": {
+                "component": "text",
+                "_text": "Delete {name}?",
+                "@id": "lgW_deleteConfirm"
+              }
+            }
           }
         }
       },
@@ -385,6 +665,90 @@
             },
             "handlersNote": {
               "_text": "Was ein Drücken, eine Änderung oder ein Absenden tut. Sie laufen im Browser."
+            },
+            "confirm": {
+              "_title": "Löschen",
+              "_closeLabel": "Abbrechen",
+              "footer": {
+                "children": {
+                  "cancel": {
+                    "_title": "Abbrechen"
+                  },
+                  "remove": {
+                    "_title": "Löschen"
+                  }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "machine": {
+                  "_text": "Automat"
+                },
+                "rule": {
+                  "_text": "Regel"
+                },
+                "table": {
+                  "_text": "Tabelle"
+                },
+                "compute": {
+                  "_text": "Berechnung"
+                },
+                "effect": {
+                  "_text": "Effekt"
+                },
+                "guard": {
+                  "_text": "Wächter"
+                },
+                "reads": {
+                  "_text": "liest"
+                },
+                "writes": {
+                  "_text": "schreibt"
+                },
+                "was": {
+                  "_text": "war"
+                },
+                "after": {
+                  "_text": "nach"
+                },
+                "when": {
+                  "_text": "wenn"
+                },
+                "runsWhenPressed": {
+                  "_text": "Läuft, wenn {part} gedrückt wird"
+                },
+                "unitFailed": {
+                  "_text": "Beim letzten Lauf fehlgeschlagen: {reason}"
+                },
+                "fromModule": {
+                  "_text": "Aus dem Logikmodul {module}: dort ändern."
+                },
+                "mustServer": {
+                  "_text": "Das bleibt auf dem Server: es schützt Daten, ruft nach außen oder nutzt $.server."
+                },
+                "unitNameNeeded": {
+                  "_text": "Gib ihr zuerst einen Namen."
+                },
+                "unitTaken": {
+                  "_text": "Es gibt schon eine Einheit namens {name}. Wähle einen anderen Namen."
+                },
+                "saving": {
+                  "_text": "Wird gespeichert…"
+                },
+                "saved": {
+                  "_text": "Gespeichert"
+                },
+                "refused": {
+                  "_text": "Die Änderung wurde abgelehnt."
+                },
+                "changedElsewhere": {
+                  "_text": "Das wurde woanders geändert. Es wurde neu gelesen; versuche es noch einmal."
+                },
+                "deleteConfirm": {
+                  "_text": "{name} löschen?"
+                }
+              }
             }
           }
         },
@@ -464,6 +828,90 @@
             },
             "handlersNote": {
               "_text": "Ce que fait un appui, un changement ou un envoi. Ils s’exécutent dans le navigateur."
+            },
+            "confirm": {
+              "_title": "Supprimer",
+              "_closeLabel": "Annuler",
+              "footer": {
+                "children": {
+                  "cancel": {
+                    "_title": "Annuler"
+                  },
+                  "remove": {
+                    "_title": "Supprimer"
+                  }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "machine": {
+                  "_text": "Automate"
+                },
+                "rule": {
+                  "_text": "Règle"
+                },
+                "table": {
+                  "_text": "Table"
+                },
+                "compute": {
+                  "_text": "Calcul"
+                },
+                "effect": {
+                  "_text": "Effet"
+                },
+                "guard": {
+                  "_text": "Garde"
+                },
+                "reads": {
+                  "_text": "lit"
+                },
+                "writes": {
+                  "_text": "écrit"
+                },
+                "was": {
+                  "_text": "était"
+                },
+                "after": {
+                  "_text": "après"
+                },
+                "when": {
+                  "_text": "quand"
+                },
+                "runsWhenPressed": {
+                  "_text": "S’exécute à l’appui sur {part}"
+                },
+                "unitFailed": {
+                  "_text": "Échec à la dernière exécution : {reason}"
+                },
+                "fromModule": {
+                  "_text": "Du module de logique {module} : modifiez-le là."
+                },
+                "mustServer": {
+                  "_text": "Celui-ci reste sur le serveur : il protège des données, appelle l’extérieur ou utilise $.server."
+                },
+                "unitNameNeeded": {
+                  "_text": "Donnez-lui d’abord un nom."
+                },
+                "unitTaken": {
+                  "_text": "Une unité nommée {name} existe déjà. Choisissez un autre nom."
+                },
+                "saving": {
+                  "_text": "Enregistrement…"
+                },
+                "saved": {
+                  "_text": "Enregistré"
+                },
+                "refused": {
+                  "_text": "La modification a été refusée."
+                },
+                "changedElsewhere": {
+                  "_text": "Cela a été modifié ailleurs. C’est relu ; réessayez."
+                },
+                "deleteConfirm": {
+                  "_text": "Supprimer {name} ?"
+                }
+              }
             }
           }
         },
@@ -543,9 +991,364 @@
             },
             "handlersNote": {
               "_text": "Lo que hace una pulsación, un cambio o un envío. Se ejecutan en el navegador."
+            },
+            "confirm": {
+              "_title": "Eliminar",
+              "_closeLabel": "Cancelar",
+              "footer": {
+                "children": {
+                  "cancel": {
+                    "_title": "Cancelar"
+                  },
+                  "remove": {
+                    "_title": "Eliminar"
+                  }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "machine": {
+                  "_text": "Máquina"
+                },
+                "rule": {
+                  "_text": "Regla"
+                },
+                "table": {
+                  "_text": "Tabla"
+                },
+                "compute": {
+                  "_text": "Cálculo"
+                },
+                "effect": {
+                  "_text": "Efecto"
+                },
+                "guard": {
+                  "_text": "Guarda"
+                },
+                "reads": {
+                  "_text": "lee"
+                },
+                "writes": {
+                  "_text": "escribe"
+                },
+                "was": {
+                  "_text": "era"
+                },
+                "after": {
+                  "_text": "tras"
+                },
+                "when": {
+                  "_text": "cuando"
+                },
+                "runsWhenPressed": {
+                  "_text": "Se ejecuta al pulsar {part}"
+                },
+                "unitFailed": {
+                  "_text": "Falló la última vez que se ejecutó: {reason}"
+                },
+                "fromModule": {
+                  "_text": "Del módulo de lógica {module}: cámbialo allí."
+                },
+                "mustServer": {
+                  "_text": "Esta se queda en el servidor: protege datos, llama fuera o usa $.server."
+                },
+                "unitNameNeeded": {
+                  "_text": "Primero dale un nombre."
+                },
+                "unitTaken": {
+                  "_text": "Ya hay una unidad llamada {name}. Elige otro nombre."
+                },
+                "saving": {
+                  "_text": "Guardando…"
+                },
+                "saved": {
+                  "_text": "Guardado"
+                },
+                "refused": {
+                  "_text": "El cambio fue rechazado."
+                },
+                "changedElsewhere": {
+                  "_text": "Esto cambió en otro lugar. Se leyó de nuevo; inténtalo otra vez."
+                },
+                "deleteConfirm": {
+                  "_text": "¿Eliminar {name}?"
+                }
+              }
             }
           }
         }
+      }
+    }
+  },
+  "logic": {
+    "computes": {
+      "logicRead": {
+        "inputs": {
+          "app": "$.data.logic.app",
+          "stale": "$.data.logic.stale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.logic.read.request"
+        },
+        "runs": "browser"
+      },
+      "logicView": {
+        "inputs": {
+          "read": "$.data.logic.read.value",
+          "chosen": "$.data.logic.chosen",
+          "redraw": "$.data.logic.redraw",
+          "machine": "#lgW_machine._text",
+          "rule": "#lgW_rule._text",
+          "table": "#lgW_table._text",
+          "compute": "#lgW_compute._text",
+          "effect": "#lgW_effect._text",
+          "guard": "#lgW_guard._text",
+          "reads": "#lgW_reads._text",
+          "writes": "#lgW_writes._text",
+          "was": "#lgW_was._text",
+          "after": "#lgW_after._text",
+          "when": "#lgW_when._text",
+          "runsWhenPressed": "#lgW_runsWhenPressed._text",
+          "unitFailed": "#lgW_unitFailed._text",
+          "fromModule": "#lgW_fromModule._text",
+          "mustServer": "#lgW_mustServer._text",
+          "unitNameNeeded": "#lgW_unitNameNeeded._text",
+          "unitTaken": "#lgW_unitTaken._text",
+          "saving": "#lgW_saving._text",
+          "saved": "#lgW_saved._text",
+          "refused": "#lgW_refused._text",
+          "changedElsewhere": "#lgW_changedElsewhere._text",
+          "deleteConfirm": "#lgW_deleteConfirm._text"
+        },
+        "run": "$.components.embeddedApp.functions.logicView",
+        "outputs": {
+          "units": "$.data.logic.view.units",
+          "handlers": "$.data.logic.view.handlers",
+          "hasUnits": "$.data.logic.view.hasUnits",
+          "noHandlers": "$.data.logic.view.noHandlers"
+        },
+        "runs": "browser"
+      },
+      "logicWrite": {
+        "inputs": {
+          "app": "$.data.logic.app",
+          "read": "$.data.logic.read.value",
+          "cards": "$.data.logic.view.units",
+          "deleting": "$.data.logic.deleting",
+          "go": "$.data.logic.go",
+          "machine": "#lgW_machine._text",
+          "rule": "#lgW_rule._text",
+          "table": "#lgW_table._text",
+          "compute": "#lgW_compute._text",
+          "effect": "#lgW_effect._text",
+          "guard": "#lgW_guard._text",
+          "reads": "#lgW_reads._text",
+          "writes": "#lgW_writes._text",
+          "was": "#lgW_was._text",
+          "after": "#lgW_after._text",
+          "when": "#lgW_when._text",
+          "runsWhenPressed": "#lgW_runsWhenPressed._text",
+          "unitFailed": "#lgW_unitFailed._text",
+          "fromModule": "#lgW_fromModule._text",
+          "mustServer": "#lgW_mustServer._text",
+          "unitNameNeeded": "#lgW_unitNameNeeded._text",
+          "unitTaken": "#lgW_unitTaken._text",
+          "saving": "#lgW_saving._text",
+          "saved": "#lgW_saved._text",
+          "refused": "#lgW_refused._text",
+          "changedElsewhere": "#lgW_changedElsewhere._text",
+          "deleteConfirm": "#lgW_deleteConfirm._text"
+        },
+        "run": "$.components.embeddedApp.functions.logicWrite",
+        "outputs": {
+          "request": "$.data.logic.write.request",
+          "refusal": "$.data.logic.writing.refusal",
+          "question": "$.data.logic.writing.question"
+        },
+        "runs": "browser"
+      },
+      "logicNew": {
+        "inputs": {
+          "read": "$.data.logic.read.value",
+          "kind": "$.data.logic.group",
+          "typed": "$.data.logic.unitName",
+          "machine": "#lgW_machine._text",
+          "rule": "#lgW_rule._text",
+          "table": "#lgW_table._text",
+          "compute": "#lgW_compute._text",
+          "effect": "#lgW_effect._text",
+          "guard": "#lgW_guard._text",
+          "reads": "#lgW_reads._text",
+          "writes": "#lgW_writes._text",
+          "was": "#lgW_was._text",
+          "after": "#lgW_after._text",
+          "when": "#lgW_when._text",
+          "runsWhenPressed": "#lgW_runsWhenPressed._text",
+          "unitFailed": "#lgW_unitFailed._text",
+          "fromModule": "#lgW_fromModule._text",
+          "mustServer": "#lgW_mustServer._text",
+          "unitNameNeeded": "#lgW_unitNameNeeded._text",
+          "unitTaken": "#lgW_unitTaken._text",
+          "saving": "#lgW_saving._text",
+          "saved": "#lgW_saved._text",
+          "refused": "#lgW_refused._text",
+          "changedElsewhere": "#lgW_changedElsewhere._text",
+          "deleteConfirm": "#lgW_deleteConfirm._text"
+        },
+        "run": "$.components.embeddedApp.functions.logicNew",
+        "outputs": {
+          "group": "$.data.logic.new.group",
+          "name": "$.data.logic.new.name",
+          "refusal": "$.data.logic.new.refusal"
+        },
+        "runs": "browser"
+      },
+      "logicSaid": {
+        "inputs": {
+          "write": "$.data.logic.written.status",
+          "writeError": "$.data.logic.written.error",
+          "mine": "$.data.logic.mine",
+          "mineAt": "$.data.logic.mineAt",
+          "outside": "$.data.logic.outside",
+          "machine": "#lgW_machine._text",
+          "rule": "#lgW_rule._text",
+          "table": "#lgW_table._text",
+          "compute": "#lgW_compute._text",
+          "effect": "#lgW_effect._text",
+          "guard": "#lgW_guard._text",
+          "reads": "#lgW_reads._text",
+          "writes": "#lgW_writes._text",
+          "was": "#lgW_was._text",
+          "after": "#lgW_after._text",
+          "when": "#lgW_when._text",
+          "runsWhenPressed": "#lgW_runsWhenPressed._text",
+          "unitFailed": "#lgW_unitFailed._text",
+          "fromModule": "#lgW_fromModule._text",
+          "mustServer": "#lgW_mustServer._text",
+          "unitNameNeeded": "#lgW_unitNameNeeded._text",
+          "unitTaken": "#lgW_unitTaken._text",
+          "saving": "#lgW_saving._text",
+          "saved": "#lgW_saved._text",
+          "refused": "#lgW_refused._text",
+          "changedElsewhere": "#lgW_changedElsewhere._text",
+          "deleteConfirm": "#lgW_deleteConfirm._text"
+        },
+        "run": "$.components.embeddedApp.functions.logicSaid",
+        "outputs": {
+          "status": "$.data.logic.said.status",
+          "refusal": "$.data.logic.said.refusal",
+          "noRefusal": "$.data.logic.said.noRefusal",
+          "refusalOpen": "$.data.logic.said.refusalOpen"
+        },
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "logicRead": {
+        "request": "$.data.logic.read.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/logic",
+        "status": "$.data.logic.read.status",
+        "value": "$.data.logic.read.value",
+        "error": "$.data.logic.read.error"
+      }
+    },
+    "rules": {
+      "shown": {
+        "when": {
+          "path": "$.data.logic.shown",
+          "is": "logic"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.logic.stale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "revised": {
+        "when": {
+          "path": "$.data.logic.appRevision",
+          "if": "$.data.logic.shown == 'logic'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.logic.stale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "moveRefused": {
+        "when": {
+          "path": "$.data.logic.writing.refusal",
+          "if": "$.data.logic.writing.refusal != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.logic.mine",
+            "value": "{{ $.data.logic.writing.refusal }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.mineAt",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.redraw",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "written": {
+        "when": {
+          "path": "$.data.logic.written.status.state",
+          "if": "$.data.logic.written.status.state == 'ready' || $.data.logic.written.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.logic.go",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.deleting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.redraw",
+            "value": "{{ $.data.logic.written.status.state == 'error' ? nowMs() : $.data.logic.redraw }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.stale",
+            "value": "{{ $.data.logic.written.status.state == 'error' ? nowMs() : $.data.logic.stale }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "refused": {
+        "when": {
+          "path": "$.data.logic.said.refusalOpen"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lgRefused.open",
+            "value": "{{ $.data.logic.said.refusalOpen }}"
+          }
+        ],
+        "runs": "browser"
       }
     }
   }

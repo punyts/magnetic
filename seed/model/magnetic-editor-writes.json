@@ -28,6 +28,10 @@
     "viewsWrite": {
       "type": "object",
       "default": {}
+    },
+    "logicWrite": {
+      "type": "object",
+      "default": {}
     }
   }
 }

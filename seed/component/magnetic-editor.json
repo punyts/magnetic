@@ -277,7 +277,21 @@
                   }
                 },
                 "hidden": true,
-                "@id": "logicPane"
+                "@id": "logicPane",
+                "inputs": {
+                  "$.data.logic.app": "$.data.app.appId",
+                  "$.data.logic.appRevision": "$.data.writes.heldRevision",
+                  "$.data.logic.shown": "$.data.canvas.view",
+                  "$.data.logic.noBack": "$.data.canvas.noBack",
+                  "$.data.logic.chosen": "$.data.canvas.logicChosen",
+                  "$.data.logic.outside": "$.data.canvas.logicSays",
+                  "$.data.logic.written.status": "$.data.writes.logicWrite.status",
+                  "$.data.logic.written.error": "$.data.writes.logicWrite.error"
+                },
+                "outputs": {
+                  "$.data.logic.write.request": "$.data.writes.logicWrite.request",
+                  "$.data.logic.ask": "$.data.canvas.logicAsk"
+                }
               },
               "locale": {
                 "component": "embeddedApp",
@@ -10869,6 +10883,20 @@
         "status": "$.data.writes.viewsWrite.status",
         "value": "$.data.writes.viewsWrite.value",
         "error": "$.data.writes.viewsWrite.error",
+        "revision": {
+          "at": "$.data.writes.heldRevision",
+          "from": "appRevision",
+          "history": "$.data.writes.history",
+          "step": "undo"
+        }
+      },
+      "logicWrite": {
+        "request": "$.data.writes.logicWrite.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/logic",
+        "status": "$.data.writes.logicWrite.status",
+        "value": "$.data.writes.logicWrite.value",
+        "error": "$.data.writes.logicWrite.error",
         "revision": {
           "at": "$.data.writes.heldRevision",
           "from": "appRevision",

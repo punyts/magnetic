@@ -240,7 +240,11 @@ const RECORDS = {
         { op: 'set', field: 'noBack', type: 'boolean', default: true },
         ...texts('themeOpen', 'themeChosen', 'boardLocale', 'translating'),
         { op: 'set', field: 'languagesHeld', type: 'array', default: [] },
-        { op: 'set', field: 'localeAsk', type: 'object', default: { go: '', locale: '', at: 0 } }
+        { op: 'set', field: 'localeAsk', type: 'object', default: { go: '', locale: '', at: 0 } },
+        // The Logic view's unit open at the side, what the editor said of it, and what the view asks (open a unit or a new one)
+        ...texts('logicChosen'),
+        { op: 'set', field: 'logicSays', type: 'object', default: { status: '', refusal: '', at: 0 } },
+        { op: 'set', field: 'logicAsk', type: 'object', default: { go: '', unit: '', group: '', name: '', at: 0 } }
     ],
     // Code mode (docs/design/magnetic-code-mode.md): Preview or Code, the part shown ("<kind>:<name>") among the app's
     // parts, Stored or Expanded, the text, the path at the cursor, the problems of the last refused write, and what the
@@ -296,7 +300,8 @@ const RECORDS = {
         { op: 'set', field: 'history', type: 'object', default: { undo: [], redo: [], replayed: 0 } },
         { op: 'set', field: 'nodesWrite', type: 'object', default: {} },
         { op: 'set', field: 'screensWrite', type: 'object', default: {} },
-        { op: 'set', field: 'viewsWrite', type: 'object', default: {} }
+        { op: 'set', field: 'viewsWrite', type: 'object', default: {} },
+        { op: 'set', field: 'logicWrite', type: 'object', default: {} }
     ],
     // The selected part as its sections read it (docs/design/editor-all-stateui.md, 4c): what nodeInfo and nodeScope
     // read of it, and each section's view, the intent a person's action writes and the write a compute makes of it
@@ -544,6 +549,28 @@ const LOCALE_BOUND = {
     }
 };
 /**
+ * What the Logic view's page is handed and what it keeps in the editor: the app and the revision the editor holds; the
+ * view shown, whether it offers the way back, the unit open at the side and what was said of it; how the editor's
+ * `logicWrite` stands; and back from it, the write it asks for (sent by `logicWrite` as a step of the Undo history)
+ * and what it asks of the editor (open a unit at the side)
+ */
+const LOGIC_BOUND = {
+    inputs: {
+        '$.data.logic.app': '$.data.app.appId',
+        '$.data.logic.appRevision': '$.data.writes.heldRevision',
+        '$.data.logic.shown': '$.data.canvas.view',
+        '$.data.logic.noBack': '$.data.canvas.noBack',
+        '$.data.logic.chosen': '$.data.canvas.logicChosen',
+        '$.data.logic.outside': '$.data.canvas.logicSays',
+        '$.data.logic.written.status': '$.data.writes.logicWrite.status',
+        '$.data.logic.written.error': '$.data.writes.logicWrite.error'
+    },
+    outputs: {
+        '$.data.logic.write.request': '$.data.writes.logicWrite.request',
+        '$.data.logic.ask': '$.data.canvas.logicAsk'
+    }
+};
+/**
  * The canvas: Magnetic's pages the view selector shows (`$.data.canvas.view`), each a live embeddedApp the page's app
  * host opens by name, first on the stage so every panel lies over it. The screens board and Statenet take the whole
  * window, Logic and Locale the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
@@ -559,7 +586,7 @@ function canvasPages(t) {
         statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane'),
         theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane', THEME_BOUND),
         components: page(COMPONENTS_APP, t['shell.view.components'], WHOLE, 'componentsPane'),
-        logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane'),
+        logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane', LOGIC_BOUND),
         locale: page(LOCALE_APP, t['shell.view.locale'], VIEW_PLACEMENT, 'localePane', LOCALE_BOUND)
     };
 }
@@ -1967,11 +1994,12 @@ function definition() {
 }
 /**
  * The app's document writes: request effects sent one at a time at the revision the editor holds, each answer moving it
- * on. Nodes and screens answer `revision`; the views' writes of the app (logic, locale, blocks, add, theme) `appRevision`
+ * on. Nodes and screens answer `revision`; the views' writes of the app (logic, locale, blocks, add, theme) `appRevision`.
+ * `logicWrite` is the Logic view's page's (`LOGIC_BOUND`): a unit moved or deleted there
  */
 /** The history of the editor's document writes: Undo and Redo (docs/design/editor-all-stateui.md, 4d) */
 const HISTORY = '$.data.writes.history';
-const WRITE_ROUTES = { nodesWrite: ['/edit/{app}/nodes', 'revision'], screensWrite: ['/edit/{app}/screens', 'revision'], viewsWrite: ['/edit/{app}/views/{what}', 'appRevision'] };
+const WRITE_ROUTES = { nodesWrite: ['/edit/{app}/nodes', 'revision'], screensWrite: ['/edit/{app}/screens', 'revision'], viewsWrite: ['/edit/{app}/views/{what}', 'appRevision'], logicWrite: ['/edit/{app}/views/logic', 'appRevision'] };
 const WRITES_LOGIC = Object.fromEntries(
     Object.entries(WRITE_ROUTES).map(([name, [route, from]]) => {
         const at = `$.data.writes.${name}`;

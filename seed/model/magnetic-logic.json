@@ -5,13 +5,50 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
-    "units": {
-      "type": "array",
-      "default": []
+    "app": {
+      "type": "string",
+      "default": ""
     },
-    "handlers": {
-      "type": "array",
-      "default": []
+    "appRevision": {
+      "type": "number",
+      "default": 0
+    },
+    "shown": {
+      "type": "string",
+      "default": ""
+    },
+    "chosen": {
+      "type": "string",
+      "default": ""
+    },
+    "outside": {
+      "type": "object",
+      "default": {}
+    },
+    "written": {
+      "type": "object",
+      "default": {}
+    },
+    "stale": {
+      "type": "number",
+      "default": 0
+    },
+    "read": {
+      "type": "object",
+      "default": {}
+    },
+    "redraw": {
+      "type": "number",
+      "default": 0
+    },
+    "view": {
+      "type": "object",
+      "default": {
+        "units": [],
+        "handlers": [],
+        "hasUnits": true,
+        "noHandlers": true
+      }
     },
     "group": {
       "type": "string",
@@ -21,13 +58,59 @@
       "type": "string",
       "default": ""
     },
-    "status": {
+    "new": {
+      "type": "object",
+      "default": {
+        "group": "rules",
+        "name": "",
+        "refusal": ""
+      }
+    },
+    "deleting": {
       "type": "string",
       "default": ""
     },
-    "refusal": {
+    "go": {
       "type": "string",
       "default": ""
+    },
+    "write": {
+      "type": "object",
+      "default": {}
+    },
+    "writing": {
+      "type": "object",
+      "default": {
+        "refusal": "",
+        "question": ""
+      }
+    },
+    "mine": {
+      "type": "string",
+      "default": ""
+    },
+    "mineAt": {
+      "type": "number",
+      "default": 0
+    },
+    "said": {
+      "type": "object",
+      "default": {
+        "status": "",
+        "refusal": "",
+        "noRefusal": true,
+        "refusalOpen": false
+      }
+    },
+    "ask": {
+      "type": "object",
+      "default": {
+        "go": "",
+        "unit": "",
+        "group": "",
+        "name": "",
+        "at": 0
+      }
     }
   }
 }

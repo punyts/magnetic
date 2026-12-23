@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **The Logic page has its own logic.** It reads the app's units, draws them through stateui-components' logic
+  functions, moves a unit to the other lane (button or drag) and deletes one after a dialog confirms, through the
+  editor's new `logicWrite` effect, so each is a step of the editor's Undo history (`LOGIC_LOGIC`). New names the unit
+  and asks the editor to open it at the side. The editor binds it (`LOGIC_BOUND`): its canvas gains `logicChosen`,
+  `logicSays` and `logicAsk`. Covered by the seed's test and statenet-server's `sitePages.test.ts`.
 - **The Locale page has its own logic.** It reads the app's texts, draws them through stateui-components' locale
   functions, saves translations once typing pauses, and adds, removes and sets the default language through its
   rules and effects, with a dialog that confirms removing a language the app holds (`LOCALE_LOGIC`). The editor binds
