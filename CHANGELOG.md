@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+- **Statenet's page has its own logic, bound to the editor.** `STATENET_LOGIC` reads the tree and the place kept, draws it with `statenetView`, keeps the view, fits it once, turns the card chosen into an ask and says the line; `STATENET_BOUND` hands it the app, the revision, the view, the side's card, what was said, the parts made, a stamp and the inset, and takes back its view and its asks. The card words are texts of the seed. Test: `npm test` (the seed is the build of its sources).
 - **Fix: the Locale and Logic pages' presses work.** Their `on` entries held templates, which an entry writes as text:
   Add a language, More, Show on the board, Open the run page, New, a card's press and the dialogs' close now write the
   press's name (`press`), and a rule per press (`rules.press_<name>`, `common.mjs` `pressRulesOf`) computes what it

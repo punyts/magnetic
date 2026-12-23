@@ -86,6 +86,51 @@
         "name": "",
         "at": 0
       }
+    },
+    "statenetSide": {
+      "type": "string",
+      "default": ""
+    },
+    "statenetSays": {
+      "type": "object",
+      "default": {
+        "status": "",
+        "refusal": "",
+        "at": 0
+      }
+    },
+    "statenetMade": {
+      "type": "array",
+      "default": []
+    },
+    "statenetAgain": {
+      "type": "number",
+      "default": 0
+    },
+    "statenetInset": {
+      "type": "object",
+      "default": {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      }
+    },
+    "statenetLook": {
+      "type": "object",
+      "default": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    "statenetAsk": {
+      "type": "object",
+      "default": {
+        "go": "",
+        "id": "",
+        "at": 0
+      }
     }
   }
 }

@@ -46,6 +46,15 @@
             "<-zoom": "$.data.statenet.view.zoom",
             "<-inset": "$.data.statenet.inset",
             "@id": "canvas",
+            "on": {
+              "press": [
+                {
+                  "command": "set",
+                  "target": "$.data.statenet.press",
+                  "value": "none"
+                }
+              ]
+            },
             "content": {
               "component": "treeDiagram",
               "_label": "Statenet",
@@ -121,11 +130,38 @@
                     "tone": "accent",
                     "<-_title": "$row.addLabel",
                     "<-hidden": "$row.noAdd",
-                    "@id": "add"
+                    "on": {
+                      "press": [
+                        {
+                          "command": "set",
+                          "target": "$.data.statenet.adding",
+                          "value": "$row.id"
+                        },
+                        {
+                          "command": "set",
+                          "target": "$.data.statenet.press",
+                          "value": "add"
+                        }
+                      ]
+                    }
                   }
                 }
               },
-              "@id": "tree"
+              "on": {
+                "select": [
+                  {
+                    "command": "lookAt",
+                    "target": "#canvas"
+                  }
+                ],
+                "layout": [
+                  {
+                    "command": "set",
+                    "target": "$.data.statenet.laidOut",
+                    "value": true
+                  }
+                ]
+              }
             }
           },
           "status": {
@@ -138,16 +174,15 @@
               "y": "76px",
               "width": "360px"
             },
-            "hidden": true,
+            "<-hidden": "$.data.statenet.said.noStatus",
             "children": {
               "text": {
                 "component": "text",
                 "textRole": "caption",
                 "muted": true,
-                "<-_text": "$.data.statenet.status"
+                "<-_text": "$.data.statenet.said.status"
               }
-            },
-            "@id": "statusPart"
+            }
           },
           "refused": {
             "component": "alert",
@@ -157,11 +192,327 @@
               "y": "76px",
               "width": "360px"
             },
-            "<-_text": "$.data.statenet.refusal",
+            "<-_text": "$.data.statenet.said.refusal",
             "dismissible": true,
+            "<-hidden": "$.data.statenet.said.noRefusal",
+            "@id": "snRefused"
+          },
+          "words": {
+            "component": "panel",
+            "padding": "none",
             "hidden": true,
-            "open": true,
-            "@id": "refused"
+            "children": {
+              "kind_app": {
+                "component": "text",
+                "_text": "App",
+                "@id": "snW_kind_app"
+              },
+              "kind_state": {
+                "component": "text",
+                "_text": "State",
+                "@id": "snW_kind_state"
+              },
+              "kind_dataset": {
+                "component": "text",
+                "_text": "Dataset",
+                "@id": "snW_kind_dataset"
+              },
+              "kind_personal": {
+                "component": "text",
+                "_text": "Per person",
+                "@id": "snW_kind_personal"
+              },
+              "kind_model": {
+                "component": "text",
+                "_text": "Model",
+                "@id": "snW_kind_model"
+              },
+              "kind_theme": {
+                "component": "text",
+                "_text": "Theme",
+                "@id": "snW_kind_theme"
+              },
+              "kind_module": {
+                "component": "text",
+                "_text": "Logic module",
+                "@id": "snW_kind_module"
+              },
+              "kind_component": {
+                "component": "text",
+                "_text": "Component",
+                "@id": "snW_kind_component"
+              },
+              "kind_connection": {
+                "component": "text",
+                "_text": "Connection",
+                "@id": "snW_kind_connection"
+              },
+              "kind_endpoint": {
+                "component": "text",
+                "_text": "Endpoint",
+                "@id": "snW_kind_endpoint"
+              },
+              "kind_shared": {
+                "component": "text",
+                "_text": "Shared dataset",
+                "@id": "snW_kind_shared"
+              },
+              "kind_otherApp": {
+                "component": "text",
+                "_text": "Another app",
+                "@id": "snW_kind_otherApp"
+              },
+              "kind_screen": {
+                "component": "text",
+                "_text": "Screen",
+                "@id": "snW_kind_screen"
+              },
+              "kind_binding": {
+                "component": "text",
+                "_text": "Binding",
+                "@id": "snW_kind_binding"
+              },
+              "kind_record": {
+                "component": "text",
+                "_text": "Record",
+                "@id": "snW_kind_record"
+              },
+              "kind_field": {
+                "component": "text",
+                "_text": "Field",
+                "@id": "snW_kind_field"
+              },
+              "kind_unit": {
+                "component": "text",
+                "_text": "Unit",
+                "@id": "snW_kind_unit"
+              },
+              "kind_pattern": {
+                "component": "text",
+                "_text": "Pattern",
+                "@id": "snW_kind_pattern"
+              },
+              "kind_person": {
+                "component": "text",
+                "_text": "You",
+                "@id": "snW_kind_person"
+              },
+              "kind_instance": {
+                "component": "text",
+                "_text": "Your state",
+                "@id": "snW_kind_instance"
+              },
+              "kind_node": {
+                "component": "text",
+                "_text": "Component",
+                "@id": "snW_kind_node"
+              },
+              "kind_index": {
+                "component": "text",
+                "_text": "Part index",
+                "@id": "snW_kind_index"
+              },
+              "kind_token": {
+                "component": "text",
+                "_text": "Write token",
+                "@id": "snW_kind_token"
+              },
+              "kind_overlay": {
+                "component": "text",
+                "_text": "Your own state",
+                "@id": "snW_kind_overlay"
+              },
+              "kind_function": {
+                "component": "text",
+                "_text": "Hard IP",
+                "@id": "snW_kind_function"
+              },
+              "kind_library": {
+                "component": "text",
+                "_text": "Library component",
+                "@id": "snW_kind_library"
+              },
+              "note_unused": {
+                "component": "text",
+                "_text": "Not used by this app",
+                "@id": "snW_note_unused"
+              },
+              "note_anotherApp": {
+                "component": "text",
+                "_text": "Another app of yours",
+                "@id": "snW_note_anotherApp"
+              },
+              "note_more": {
+                "component": "text",
+                "_text": "{count} more",
+                "@id": "snW_note_more"
+              },
+              "note_person": {
+                "component": "text",
+                "_text": "Only you see this",
+                "@id": "snW_note_person"
+              },
+              "note_lastUsed": {
+                "component": "text",
+                "_text": "Last used {date}",
+                "@id": "snW_note_lastUsed"
+              },
+              "note_entries": {
+                "component": "text",
+                "_text": "{count} parts",
+                "@id": "snW_note_entries"
+              },
+              "note_token": {
+                "component": "text",
+                "_text": "Held by {subject} until {date}",
+                "@id": "snW_note_token"
+              },
+              "note_fenced": {
+                "component": "text",
+                "_text": "fenced",
+                "@id": "snW_note_fenced"
+              },
+              "note_away": {
+                "component": "text",
+                "_text": "device away",
+                "@id": "snW_note_away"
+              },
+              "note_revision": {
+                "component": "text",
+                "_text": "revision {revision}",
+                "@id": "snW_note_revision"
+              },
+              "note_orderedBy": {
+                "component": "text",
+                "_text": "ordered by {node} (epoch {epoch})",
+                "@id": "snW_note_orderedBy"
+              },
+              "note_held": {
+                "component": "text",
+                "_text": "held by a write token",
+                "@id": "snW_note_held"
+              },
+              "note_overlaid": {
+                "component": "text",
+                "_text": "set by you",
+                "@id": "snW_note_overlaid"
+              },
+              "note_function": {
+                "component": "text",
+                "_text": "{kind} · runs on {runs}",
+                "@id": "snW_note_function"
+              },
+              "note_ofModel": {
+                "component": "text",
+                "_text": "of {model}",
+                "@id": "snW_note_ofModel"
+              },
+              "note_authority": {
+                "component": "text",
+                "_text": "Kept by this server",
+                "@id": "snW_note_authority"
+              },
+              "note_shared": {
+                "component": "text",
+                "_text": "shared through {count} links",
+                "@id": "snW_note_shared"
+              },
+              "note_defaultTheme": {
+                "component": "text",
+                "_text": "The default",
+                "@id": "snW_note_defaultTheme"
+              },
+              "note_personal": {
+                "component": "text",
+                "_text": "Each person’s own {model}",
+                "@id": "snW_note_personal"
+              },
+              "note_sharedBy": {
+                "component": "text",
+                "_text": "Shared by {name}",
+                "@id": "snW_note_sharedBy"
+              },
+              "note_anotherOwner": {
+                "component": "text",
+                "_text": "another owner",
+                "@id": "snW_note_anotherOwner"
+              },
+              "note_otherApp": {
+                "component": "text",
+                "_text": "{path} of your own app",
+                "@id": "snW_note_otherApp"
+              },
+              "note_missing": {
+                "component": "text",
+                "_text": "Missing from {connection}",
+                "@id": "snW_note_missing"
+              },
+              "fn_compute": {
+                "component": "text",
+                "_text": "Compute",
+                "@id": "snW_fn_compute"
+              },
+              "fn_effect": {
+                "component": "text",
+                "_text": "Effect",
+                "@id": "snW_fn_effect"
+              },
+              "fn_expression": {
+                "component": "text",
+                "_text": "Expression",
+                "@id": "snW_fn_expression"
+              },
+              "fn_server": {
+                "component": "text",
+                "_text": "server",
+                "@id": "snW_fn_server"
+              },
+              "fn_browser": {
+                "component": "text",
+                "_text": "browser",
+                "@id": "snW_fn_browser"
+              },
+              "unit_machine": {
+                "component": "text",
+                "_text": "Machine",
+                "@id": "snW_unit_machine"
+              },
+              "unit_rule": {
+                "component": "text",
+                "_text": "Rule",
+                "@id": "snW_unit_rule"
+              },
+              "unit_table": {
+                "component": "text",
+                "_text": "Table",
+                "@id": "snW_unit_table"
+              },
+              "unit_compute": {
+                "component": "text",
+                "_text": "Compute",
+                "@id": "snW_unit_compute"
+              },
+              "unit_effect": {
+                "component": "text",
+                "_text": "Effect",
+                "@id": "snW_unit_effect"
+              },
+              "addTo": {
+                "component": "text",
+                "_text": "Add to {path}",
+                "@id": "snW_addTo"
+              },
+              "showFewer": {
+                "component": "text",
+                "_text": "Show fewer",
+                "@id": "snW_showFewer"
+              },
+              "refused": {
+                "component": "text",
+                "_text": "The change was refused.",
+                "@id": "snW_refused"
+              }
+            }
           }
         }
       },
@@ -173,6 +524,196 @@
               "content": {
                 "_label": "Statenet"
               }
+            },
+            "words": {
+              "children": {
+                "kind_app": {
+                  "_text": "App"
+                },
+                "kind_state": {
+                  "_text": "Zustand"
+                },
+                "kind_dataset": {
+                  "_text": "Datensatz"
+                },
+                "kind_personal": {
+                  "_text": "Pro Person"
+                },
+                "kind_model": {
+                  "_text": "Modell"
+                },
+                "kind_theme": {
+                  "_text": "Design"
+                },
+                "kind_module": {
+                  "_text": "Logikmodul"
+                },
+                "kind_component": {
+                  "_text": "Komponente"
+                },
+                "kind_connection": {
+                  "_text": "Verbindung"
+                },
+                "kind_endpoint": {
+                  "_text": "Endpunkt"
+                },
+                "kind_shared": {
+                  "_text": "Geteilter Datensatz"
+                },
+                "kind_otherApp": {
+                  "_text": "Andere App"
+                },
+                "kind_screen": {
+                  "_text": "Bildschirm"
+                },
+                "kind_binding": {
+                  "_text": "Bindung"
+                },
+                "kind_record": {
+                  "_text": "Eintrag"
+                },
+                "kind_field": {
+                  "_text": "Feld"
+                },
+                "kind_unit": {
+                  "_text": "Einheit"
+                },
+                "kind_pattern": {
+                  "_text": "Muster"
+                },
+                "kind_person": {
+                  "_text": "Du"
+                },
+                "kind_instance": {
+                  "_text": "Dein Stand"
+                },
+                "kind_node": {
+                  "_text": "Komponente"
+                },
+                "kind_index": {
+                  "_text": "Teileverzeichnis"
+                },
+                "kind_token": {
+                  "_text": "Schreibtoken"
+                },
+                "kind_overlay": {
+                  "_text": "Dein eigener Stand"
+                },
+                "kind_function": {
+                  "_text": "Hard IP"
+                },
+                "kind_library": {
+                  "_text": "Bibliothekskomponente"
+                },
+                "note_unused": {
+                  "_text": "Von dieser App nicht genutzt"
+                },
+                "note_anotherApp": {
+                  "_text": "Eine andere App von dir"
+                },
+                "note_more": {
+                  "_text": "{count} weitere"
+                },
+                "note_person": {
+                  "_text": "Nur du siehst das"
+                },
+                "note_lastUsed": {
+                  "_text": "Zuletzt genutzt am {date}"
+                },
+                "note_entries": {
+                  "_text": "{count} Teile"
+                },
+                "note_token": {
+                  "_text": "Gehalten von {subject} bis {date}"
+                },
+                "note_fenced": {
+                  "_text": "gesperrt"
+                },
+                "note_away": {
+                  "_text": "Gerät nicht verbunden"
+                },
+                "note_revision": {
+                  "_text": "Revision {revision}"
+                },
+                "note_orderedBy": {
+                  "_text": "geordnet von {node} (Epoche {epoch})"
+                },
+                "note_held": {
+                  "_text": "von einem Schreibtoken gehalten"
+                },
+                "note_overlaid": {
+                  "_text": "von dir gesetzt"
+                },
+                "note_function": {
+                  "_text": "{kind} · läuft auf {runs}"
+                },
+                "note_ofModel": {
+                  "_text": "aus {model}"
+                },
+                "note_authority": {
+                  "_text": "Von diesem Server verwaltet"
+                },
+                "note_shared": {
+                  "_text": "über {count} Links geteilt"
+                },
+                "note_defaultTheme": {
+                  "_text": "Der Standard"
+                },
+                "note_personal": {
+                  "_text": "Das eigene {model} jeder Person"
+                },
+                "note_sharedBy": {
+                  "_text": "Geteilt von {name}"
+                },
+                "note_anotherOwner": {
+                  "_text": "einem anderen Besitzer"
+                },
+                "note_otherApp": {
+                  "_text": "{path} deiner eigenen App"
+                },
+                "note_missing": {
+                  "_text": "Fehlt in {connection}"
+                },
+                "fn_compute": {
+                  "_text": "Berechnung"
+                },
+                "fn_effect": {
+                  "_text": "Effekt"
+                },
+                "fn_expression": {
+                  "_text": "Ausdruck"
+                },
+                "fn_server": {
+                  "_text": "Server"
+                },
+                "fn_browser": {
+                  "_text": "Browser"
+                },
+                "unit_machine": {
+                  "_text": "Automat"
+                },
+                "unit_rule": {
+                  "_text": "Regel"
+                },
+                "unit_table": {
+                  "_text": "Tabelle"
+                },
+                "unit_compute": {
+                  "_text": "Berechnung"
+                },
+                "unit_effect": {
+                  "_text": "Effekt"
+                },
+                "addTo": {
+                  "_text": "Zu {path} hinzufügen"
+                },
+                "showFewer": {
+                  "_text": "Weniger zeigen"
+                },
+                "refused": {
+                  "_text": "Die Änderung wurde abgelehnt."
+                }
+              }
             }
           }
         },
@@ -182,6 +723,196 @@
               "_label": "Le canevas Statenet",
               "content": {
                 "_label": "Statenet"
+              }
+            },
+            "words": {
+              "children": {
+                "kind_app": {
+                  "_text": "App"
+                },
+                "kind_state": {
+                  "_text": "État"
+                },
+                "kind_dataset": {
+                  "_text": "Jeu de données"
+                },
+                "kind_personal": {
+                  "_text": "Par personne"
+                },
+                "kind_model": {
+                  "_text": "Modèle"
+                },
+                "kind_theme": {
+                  "_text": "Thème"
+                },
+                "kind_module": {
+                  "_text": "Module de logique"
+                },
+                "kind_component": {
+                  "_text": "Composant"
+                },
+                "kind_connection": {
+                  "_text": "Connexion"
+                },
+                "kind_endpoint": {
+                  "_text": "Point d’accès"
+                },
+                "kind_shared": {
+                  "_text": "Données partagées"
+                },
+                "kind_otherApp": {
+                  "_text": "Autre app"
+                },
+                "kind_screen": {
+                  "_text": "Écran"
+                },
+                "kind_binding": {
+                  "_text": "Liaison"
+                },
+                "kind_record": {
+                  "_text": "Enregistrement"
+                },
+                "kind_field": {
+                  "_text": "Champ"
+                },
+                "kind_unit": {
+                  "_text": "Unité"
+                },
+                "kind_pattern": {
+                  "_text": "Modèle de page"
+                },
+                "kind_person": {
+                  "_text": "Toi"
+                },
+                "kind_instance": {
+                  "_text": "Ton état"
+                },
+                "kind_node": {
+                  "_text": "Composant"
+                },
+                "kind_index": {
+                  "_text": "Index des parties"
+                },
+                "kind_token": {
+                  "_text": "Jeton d’écriture"
+                },
+                "kind_overlay": {
+                  "_text": "Ton propre état"
+                },
+                "kind_function": {
+                  "_text": "Hard IP"
+                },
+                "kind_library": {
+                  "_text": "Composant de bibliothèque"
+                },
+                "note_unused": {
+                  "_text": "Pas utilisé par cette app"
+                },
+                "note_anotherApp": {
+                  "_text": "Une autre de tes apps"
+                },
+                "note_more": {
+                  "_text": "{count} de plus"
+                },
+                "note_person": {
+                  "_text": "Toi seul le vois"
+                },
+                "note_lastUsed": {
+                  "_text": "Dernière utilisation le {date}"
+                },
+                "note_entries": {
+                  "_text": "{count} parties"
+                },
+                "note_token": {
+                  "_text": "Détenu par {subject} jusqu’au {date}"
+                },
+                "note_fenced": {
+                  "_text": "bloqué"
+                },
+                "note_away": {
+                  "_text": "appareil déconnecté"
+                },
+                "note_revision": {
+                  "_text": "révision {revision}"
+                },
+                "note_orderedBy": {
+                  "_text": "ordonné par {node} (époque {epoch})"
+                },
+                "note_held": {
+                  "_text": "détenu par un jeton d’écriture"
+                },
+                "note_overlaid": {
+                  "_text": "défini par toi"
+                },
+                "note_function": {
+                  "_text": "{kind} · s’exécute sur {runs}"
+                },
+                "note_ofModel": {
+                  "_text": "de {model}"
+                },
+                "note_authority": {
+                  "_text": "Tenu par ce serveur"
+                },
+                "note_shared": {
+                  "_text": "partagée par {count} liens"
+                },
+                "note_defaultTheme": {
+                  "_text": "Par défaut"
+                },
+                "note_personal": {
+                  "_text": "Le {model} de chaque personne"
+                },
+                "note_sharedBy": {
+                  "_text": "Partagé par {name}"
+                },
+                "note_anotherOwner": {
+                  "_text": "un autre propriétaire"
+                },
+                "note_otherApp": {
+                  "_text": "{path} de votre propre app"
+                },
+                "note_missing": {
+                  "_text": "Absent de {connection}"
+                },
+                "fn_compute": {
+                  "_text": "Calcul"
+                },
+                "fn_effect": {
+                  "_text": "Effet"
+                },
+                "fn_expression": {
+                  "_text": "Expression"
+                },
+                "fn_server": {
+                  "_text": "serveur"
+                },
+                "fn_browser": {
+                  "_text": "navigateur"
+                },
+                "unit_machine": {
+                  "_text": "Automate"
+                },
+                "unit_rule": {
+                  "_text": "Règle"
+                },
+                "unit_table": {
+                  "_text": "Table"
+                },
+                "unit_compute": {
+                  "_text": "Calcul"
+                },
+                "unit_effect": {
+                  "_text": "Effet"
+                },
+                "addTo": {
+                  "_text": "Ajouter à {path}"
+                },
+                "showFewer": {
+                  "_text": "En montrer moins"
+                },
+                "refused": {
+                  "_text": "La modification a été refusée."
+                }
               }
             }
           }
@@ -193,9 +924,665 @@
               "content": {
                 "_label": "Statenet"
               }
+            },
+            "words": {
+              "children": {
+                "kind_app": {
+                  "_text": "App"
+                },
+                "kind_state": {
+                  "_text": "Estado"
+                },
+                "kind_dataset": {
+                  "_text": "Conjunto de datos"
+                },
+                "kind_personal": {
+                  "_text": "Por persona"
+                },
+                "kind_model": {
+                  "_text": "Modelo"
+                },
+                "kind_theme": {
+                  "_text": "Tema"
+                },
+                "kind_module": {
+                  "_text": "Módulo de lógica"
+                },
+                "kind_component": {
+                  "_text": "Componente"
+                },
+                "kind_connection": {
+                  "_text": "Conexión"
+                },
+                "kind_endpoint": {
+                  "_text": "Punto de acceso"
+                },
+                "kind_shared": {
+                  "_text": "Datos compartidos"
+                },
+                "kind_otherApp": {
+                  "_text": "Otra app"
+                },
+                "kind_screen": {
+                  "_text": "Pantalla"
+                },
+                "kind_binding": {
+                  "_text": "Vínculo"
+                },
+                "kind_record": {
+                  "_text": "Registro"
+                },
+                "kind_field": {
+                  "_text": "Campo"
+                },
+                "kind_unit": {
+                  "_text": "Unidad"
+                },
+                "kind_pattern": {
+                  "_text": "Patrón"
+                },
+                "kind_person": {
+                  "_text": "Tú"
+                },
+                "kind_instance": {
+                  "_text": "Tu estado"
+                },
+                "kind_node": {
+                  "_text": "Componente"
+                },
+                "kind_index": {
+                  "_text": "Índice de partes"
+                },
+                "kind_token": {
+                  "_text": "Token de escritura"
+                },
+                "kind_overlay": {
+                  "_text": "Tu propio estado"
+                },
+                "kind_function": {
+                  "_text": "Hard IP"
+                },
+                "kind_library": {
+                  "_text": "Componente de biblioteca"
+                },
+                "note_unused": {
+                  "_text": "Esta app no lo usa"
+                },
+                "note_anotherApp": {
+                  "_text": "Otra app tuya"
+                },
+                "note_more": {
+                  "_text": "{count} más"
+                },
+                "note_person": {
+                  "_text": "Solo tú lo ves"
+                },
+                "note_lastUsed": {
+                  "_text": "Último uso: {date}"
+                },
+                "note_entries": {
+                  "_text": "{count} partes"
+                },
+                "note_token": {
+                  "_text": "En manos de {subject} hasta {date}"
+                },
+                "note_fenced": {
+                  "_text": "bloqueado"
+                },
+                "note_away": {
+                  "_text": "dispositivo desconectado"
+                },
+                "note_revision": {
+                  "_text": "revisión {revision}"
+                },
+                "note_orderedBy": {
+                  "_text": "ordenado por {node} (época {epoch})"
+                },
+                "note_held": {
+                  "_text": "retenido por un token de escritura"
+                },
+                "note_overlaid": {
+                  "_text": "puesto por ti"
+                },
+                "note_function": {
+                  "_text": "{kind} · se ejecuta en {runs}"
+                },
+                "note_ofModel": {
+                  "_text": "de {model}"
+                },
+                "note_authority": {
+                  "_text": "Lo guarda este servidor"
+                },
+                "note_shared": {
+                  "_text": "compartida por {count} enlaces"
+                },
+                "note_defaultTheme": {
+                  "_text": "El predeterminado"
+                },
+                "note_personal": {
+                  "_text": "El {model} de cada persona"
+                },
+                "note_sharedBy": {
+                  "_text": "Compartido por {name}"
+                },
+                "note_anotherOwner": {
+                  "_text": "otro propietario"
+                },
+                "note_otherApp": {
+                  "_text": "{path} de tu propia app"
+                },
+                "note_missing": {
+                  "_text": "Falta en {connection}"
+                },
+                "fn_compute": {
+                  "_text": "Cálculo"
+                },
+                "fn_effect": {
+                  "_text": "Efecto"
+                },
+                "fn_expression": {
+                  "_text": "Expresión"
+                },
+                "fn_server": {
+                  "_text": "servidor"
+                },
+                "fn_browser": {
+                  "_text": "navegador"
+                },
+                "unit_machine": {
+                  "_text": "Máquina"
+                },
+                "unit_rule": {
+                  "_text": "Regla"
+                },
+                "unit_table": {
+                  "_text": "Tabla"
+                },
+                "unit_compute": {
+                  "_text": "Cálculo"
+                },
+                "unit_effect": {
+                  "_text": "Efecto"
+                },
+                "addTo": {
+                  "_text": "Añadir a {path}"
+                },
+                "showFewer": {
+                  "_text": "Mostrar menos"
+                },
+                "refused": {
+                  "_text": "El cambio fue rechazado."
+                }
+              }
             }
           }
         }
+      }
+    }
+  },
+  "logic": {
+    "computes": {
+      "statenetRead": {
+        "inputs": {
+          "app": "$.data.statenet.app",
+          "stale": "$.data.statenet.stale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.statenet.read.request"
+        },
+        "runs": "browser"
+      },
+      "statenetView": {
+        "inputs": {
+          "read": "$.data.statenet.read.value",
+          "opened": "$.data.statenet.opened",
+          "made": "$.data.statenet.made",
+          "kind_app": "#snW_kind_app._text",
+          "kind_state": "#snW_kind_state._text",
+          "kind_dataset": "#snW_kind_dataset._text",
+          "kind_personal": "#snW_kind_personal._text",
+          "kind_model": "#snW_kind_model._text",
+          "kind_theme": "#snW_kind_theme._text",
+          "kind_module": "#snW_kind_module._text",
+          "kind_component": "#snW_kind_component._text",
+          "kind_connection": "#snW_kind_connection._text",
+          "kind_endpoint": "#snW_kind_endpoint._text",
+          "kind_shared": "#snW_kind_shared._text",
+          "kind_otherApp": "#snW_kind_otherApp._text",
+          "kind_screen": "#snW_kind_screen._text",
+          "kind_binding": "#snW_kind_binding._text",
+          "kind_record": "#snW_kind_record._text",
+          "kind_field": "#snW_kind_field._text",
+          "kind_unit": "#snW_kind_unit._text",
+          "kind_pattern": "#snW_kind_pattern._text",
+          "kind_person": "#snW_kind_person._text",
+          "kind_instance": "#snW_kind_instance._text",
+          "kind_node": "#snW_kind_node._text",
+          "kind_index": "#snW_kind_index._text",
+          "kind_token": "#snW_kind_token._text",
+          "kind_overlay": "#snW_kind_overlay._text",
+          "kind_function": "#snW_kind_function._text",
+          "kind_library": "#snW_kind_library._text",
+          "note_unused": "#snW_note_unused._text",
+          "note_anotherApp": "#snW_note_anotherApp._text",
+          "note_more": "#snW_note_more._text",
+          "note_person": "#snW_note_person._text",
+          "note_lastUsed": "#snW_note_lastUsed._text",
+          "note_entries": "#snW_note_entries._text",
+          "note_token": "#snW_note_token._text",
+          "note_fenced": "#snW_note_fenced._text",
+          "note_away": "#snW_note_away._text",
+          "note_revision": "#snW_note_revision._text",
+          "note_orderedBy": "#snW_note_orderedBy._text",
+          "note_held": "#snW_note_held._text",
+          "note_overlaid": "#snW_note_overlaid._text",
+          "note_function": "#snW_note_function._text",
+          "note_ofModel": "#snW_note_ofModel._text",
+          "note_authority": "#snW_note_authority._text",
+          "note_shared": "#snW_note_shared._text",
+          "note_defaultTheme": "#snW_note_defaultTheme._text",
+          "note_personal": "#snW_note_personal._text",
+          "note_sharedBy": "#snW_note_sharedBy._text",
+          "note_anotherOwner": "#snW_note_anotherOwner._text",
+          "note_otherApp": "#snW_note_otherApp._text",
+          "note_missing": "#snW_note_missing._text",
+          "fn_compute": "#snW_fn_compute._text",
+          "fn_effect": "#snW_fn_effect._text",
+          "fn_expression": "#snW_fn_expression._text",
+          "fn_server": "#snW_fn_server._text",
+          "fn_browser": "#snW_fn_browser._text",
+          "unit_machine": "#snW_unit_machine._text",
+          "unit_rule": "#snW_unit_rule._text",
+          "unit_table": "#snW_unit_table._text",
+          "unit_compute": "#snW_unit_compute._text",
+          "unit_effect": "#snW_unit_effect._text",
+          "addTo": "#snW_addTo._text",
+          "showFewer": "#snW_showFewer._text",
+          "refused": "#snW_refused._text"
+        },
+        "run": "$.components.embeddedApp.functions.statenetView",
+        "outputs": {
+          "nodes": "$.data.statenet.nodes",
+          "links": "$.data.statenet.links"
+        },
+        "runs": "browser"
+      },
+      "statenetPick": {
+        "inputs": {
+          "selected": "$.data.statenet.selected",
+          "opened": "$.data.statenet.opened"
+        },
+        "run": "$.components.embeddedApp.functions.statenetPick",
+        "outputs": {
+          "open": "$.data.statenet.pick.open",
+          "toggle": "$.data.statenet.pick.toggle"
+        },
+        "runs": "browser"
+      },
+      "statenetSaid": {
+        "inputs": {
+          "outside": "$.data.statenet.outside",
+          "readStatus": "$.data.statenet.read.status",
+          "readError": "$.data.statenet.read.error",
+          "kind_app": "#snW_kind_app._text",
+          "kind_state": "#snW_kind_state._text",
+          "kind_dataset": "#snW_kind_dataset._text",
+          "kind_personal": "#snW_kind_personal._text",
+          "kind_model": "#snW_kind_model._text",
+          "kind_theme": "#snW_kind_theme._text",
+          "kind_module": "#snW_kind_module._text",
+          "kind_component": "#snW_kind_component._text",
+          "kind_connection": "#snW_kind_connection._text",
+          "kind_endpoint": "#snW_kind_endpoint._text",
+          "kind_shared": "#snW_kind_shared._text",
+          "kind_otherApp": "#snW_kind_otherApp._text",
+          "kind_screen": "#snW_kind_screen._text",
+          "kind_binding": "#snW_kind_binding._text",
+          "kind_record": "#snW_kind_record._text",
+          "kind_field": "#snW_kind_field._text",
+          "kind_unit": "#snW_kind_unit._text",
+          "kind_pattern": "#snW_kind_pattern._text",
+          "kind_person": "#snW_kind_person._text",
+          "kind_instance": "#snW_kind_instance._text",
+          "kind_node": "#snW_kind_node._text",
+          "kind_index": "#snW_kind_index._text",
+          "kind_token": "#snW_kind_token._text",
+          "kind_overlay": "#snW_kind_overlay._text",
+          "kind_function": "#snW_kind_function._text",
+          "kind_library": "#snW_kind_library._text",
+          "note_unused": "#snW_note_unused._text",
+          "note_anotherApp": "#snW_note_anotherApp._text",
+          "note_more": "#snW_note_more._text",
+          "note_person": "#snW_note_person._text",
+          "note_lastUsed": "#snW_note_lastUsed._text",
+          "note_entries": "#snW_note_entries._text",
+          "note_token": "#snW_note_token._text",
+          "note_fenced": "#snW_note_fenced._text",
+          "note_away": "#snW_note_away._text",
+          "note_revision": "#snW_note_revision._text",
+          "note_orderedBy": "#snW_note_orderedBy._text",
+          "note_held": "#snW_note_held._text",
+          "note_overlaid": "#snW_note_overlaid._text",
+          "note_function": "#snW_note_function._text",
+          "note_ofModel": "#snW_note_ofModel._text",
+          "note_authority": "#snW_note_authority._text",
+          "note_shared": "#snW_note_shared._text",
+          "note_defaultTheme": "#snW_note_defaultTheme._text",
+          "note_personal": "#snW_note_personal._text",
+          "note_sharedBy": "#snW_note_sharedBy._text",
+          "note_anotherOwner": "#snW_note_anotherOwner._text",
+          "note_otherApp": "#snW_note_otherApp._text",
+          "note_missing": "#snW_note_missing._text",
+          "fn_compute": "#snW_fn_compute._text",
+          "fn_effect": "#snW_fn_effect._text",
+          "fn_expression": "#snW_fn_expression._text",
+          "fn_server": "#snW_fn_server._text",
+          "fn_browser": "#snW_fn_browser._text",
+          "unit_machine": "#snW_unit_machine._text",
+          "unit_rule": "#snW_unit_rule._text",
+          "unit_table": "#snW_unit_table._text",
+          "unit_compute": "#snW_unit_compute._text",
+          "unit_effect": "#snW_unit_effect._text",
+          "addTo": "#snW_addTo._text",
+          "showFewer": "#snW_showFewer._text",
+          "refused": "#snW_refused._text"
+        },
+        "run": "$.components.embeddedApp.functions.statenetSaid",
+        "outputs": {
+          "status": "$.data.statenet.said.status",
+          "noStatus": "$.data.statenet.said.noStatus",
+          "refusal": "$.data.statenet.said.refusal",
+          "noRefusal": "$.data.statenet.said.noRefusal",
+          "refusalOpen": "$.data.statenet.said.refusalOpen"
+        },
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "statenetRead": {
+        "request": "$.data.statenet.read.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/graph",
+        "status": "$.data.statenet.read.status",
+        "value": "$.data.statenet.read.value",
+        "error": "$.data.statenet.read.error"
+      },
+      "statenetKept": {
+        "request": "$.data.statenet.kept.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/kept",
+        "status": "$.data.statenet.kept.status",
+        "value": "$.data.statenet.kept.value",
+        "error": "$.data.statenet.kept.error"
+      },
+      "statenetKeep": {
+        "request": "$.data.statenet.keep.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/kept",
+        "status": "$.data.statenet.keep.status",
+        "error": "$.data.statenet.keep.error"
+      }
+    },
+    "rules": {
+      "shown": {
+        "when": {
+          "path": "$.data.statenet.shown",
+          "is": "statenet"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.stale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "revised": {
+        "when": {
+          "path": "$.data.statenet.appRevision",
+          "if": "$.data.statenet.shown == 'statenet'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.stale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "again": {
+        "when": {
+          "path": "$.data.statenet.again"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.stale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "place": {
+        "when": {
+          "path": "$.data.statenet.shown",
+          "is": "statenet",
+          "if": "!$.data.statenet.placed"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.kept.request",
+            "value": {
+              "app": "{{ $.data.statenet.app }}",
+              "view": "statenet",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "placed": {
+        "when": {
+          "path": "$.data.statenet.kept.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.fitted",
+            "value": "{{ $.data.statenet.kept.value.place != null }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.statenet.view",
+            "value": "{{ $.data.statenet.kept.value.place != null ? $.data.statenet.kept.value.place : $.data.statenet.view }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.statenet.placed",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "notPlaced": {
+        "when": {
+          "path": "$.data.statenet.kept.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.placed",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "fit": {
+        "when": {
+          "path": "$.data.statenet.laidOut",
+          "if": "$.data.statenet.placed && !$.data.statenet.fitted"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "fit"
+          },
+          {
+            "command": "set",
+            "target": "$.data.statenet.fitted",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "fitPlaced": {
+        "when": {
+          "path": "$.data.statenet.placed",
+          "if": "$.data.statenet.placed && !$.data.statenet.fitted && size($.data.statenet.nodes) > 0"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "fit"
+          },
+          {
+            "command": "set",
+            "target": "$.data.statenet.fitted",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "keep": {
+        "when": {
+          "path": "$.data.statenet.view",
+          "debounce": 500,
+          "if": "$.data.statenet.placed"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.keep.request",
+            "value": {
+              "app": "{{ $.data.statenet.app }}",
+              "view": "statenet",
+              "place": "{{ $.data.statenet.view }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "side": {
+        "when": {
+          "path": "$.data.statenet.side"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.selected",
+            "value": "{{ $.data.statenet.side }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "toggle": {
+        "when": {
+          "path": "$.data.statenet.pick.toggle",
+          "if": "$.data.statenet.pick.toggle != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.opened",
+            "value": "{{ $.data.statenet.pick.toggle }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.statenet.selected",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "pick": {
+        "when": {
+          "path": "$.data.statenet.pick.open",
+          "if": "$.data.statenet.pick.open != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.ask",
+            "value": {
+              "go": "{{ $.data.statenet.pick.open == '' ? 'close' : 'open' }}",
+              "id": "{{ $.data.statenet.pick.open }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "refused": {
+        "when": {
+          "path": "$.data.statenet.said.refusalOpen"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#snRefused.open",
+            "value": "{{ $.data.statenet.said.refusalOpen }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_add": {
+        "when": {
+          "path": "$.data.statenet.press",
+          "is": "add"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.ask",
+            "value": {
+              "go": "add",
+              "id": "{{ $.data.statenet.adding }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.statenet.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_none": {
+        "when": {
+          "path": "$.data.statenet.press",
+          "is": "none"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.statenet.selected",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.statenet.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
       }
     }
   }

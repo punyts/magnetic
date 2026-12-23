@@ -244,7 +244,16 @@ const RECORDS = {
         // The Logic view's unit open at the side, what the editor said of it, and what the view asks (open a unit or a new one)
         ...texts('logicChosen'),
         { op: 'set', field: 'logicSays', type: 'object', default: { status: '', refusal: '', at: 0 } },
-        { op: 'set', field: 'logicAsk', type: 'object', default: { go: '', unit: '', group: '', name: '', at: 0 } }
+        { op: 'set', field: 'logicAsk', type: 'object', default: { go: '', unit: '', group: '', name: '', at: 0 } },
+        // Statenet's page: the card the side shows, what was said of a change there, the parts made this visit, a stamp
+        // to read the tree again and what the panels cover; back from it, where its view is and what it asks
+        ...texts('statenetSide'),
+        { op: 'set', field: 'statenetSays', type: 'object', default: { status: '', refusal: '', at: 0 } },
+        { op: 'set', field: 'statenetMade', type: 'array', default: [] },
+        { op: 'set', field: 'statenetAgain', type: 'number', default: 0 },
+        { op: 'set', field: 'statenetInset', type: 'object', default: { top: 0, right: 0, bottom: 0, left: 0 } },
+        { op: 'set', field: 'statenetLook', type: 'object', default: { x: 0, y: 0, zoom: 1 } },
+        { op: 'set', field: 'statenetAsk', type: 'object', default: { go: '', id: '', at: 0 } }
     ],
     // Code mode (docs/design/magnetic-code-mode.md): Preview or Code, the part shown ("<kind>:<name>") among the app's
     // parts, Stored or Expanded, the text, the path at the cursor, the problems of the last refused write, and what the
@@ -549,6 +558,28 @@ const LOCALE_BOUND = {
     }
 };
 /**
+ * What Statenet's page is handed and what it keeps in the editor: the app and the revision the editor holds, the view
+ * shown, the card the side shows, what the editor said of a change there, the parts made this visit, a stamp to read
+ * the tree again and what the panels cover; and back from it, where its view is (the editor's zoom shows it), what it
+ * asks (open a card at the side, close the side, add under a card)
+ */
+const STATENET_BOUND = {
+    inputs: {
+        '$.data.statenet.app': '$.data.app.appId',
+        '$.data.statenet.appRevision': '$.data.writes.heldRevision',
+        '$.data.statenet.shown': '$.data.canvas.view',
+        '$.data.statenet.side': '$.data.canvas.statenetSide',
+        '$.data.statenet.outside': '$.data.canvas.statenetSays',
+        '$.data.statenet.made': '$.data.canvas.statenetMade',
+        '$.data.statenet.again': '$.data.canvas.statenetAgain',
+        '$.data.statenet.inset': '$.data.canvas.statenetInset'
+    },
+    outputs: {
+        '$.data.statenet.view': '$.data.canvas.statenetLook',
+        '$.data.statenet.ask': '$.data.canvas.statenetAsk'
+    }
+};
+/**
  * What the Logic view's page is handed and what it keeps in the editor: the app and the revision the editor holds; the
  * view shown, whether it offers the way back, the unit open at the side and what was said of it; how the editor's
  * `logicWrite` stands; and back from it, the write it asks for (sent by `logicWrite` as a step of the Undo history)
@@ -583,7 +614,7 @@ function canvasPages(t) {
     });
     return {
         board: page(SCREENS_APP, t['screens.board'], WHOLE, 'boardPane'),
-        statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane'),
+        statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane', STATENET_BOUND),
         theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane', THEME_BOUND),
         components: page(COMPONENTS_APP, t['shell.view.components'], WHOLE, 'componentsPane'),
         logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane', LOGIC_BOUND),

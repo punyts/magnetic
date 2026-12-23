@@ -197,7 +197,21 @@
                   }
                 },
                 "hidden": true,
-                "@id": "statenetPane"
+                "@id": "statenetPane",
+                "inputs": {
+                  "$.data.statenet.app": "$.data.app.appId",
+                  "$.data.statenet.appRevision": "$.data.writes.heldRevision",
+                  "$.data.statenet.shown": "$.data.canvas.view",
+                  "$.data.statenet.side": "$.data.canvas.statenetSide",
+                  "$.data.statenet.outside": "$.data.canvas.statenetSays",
+                  "$.data.statenet.made": "$.data.canvas.statenetMade",
+                  "$.data.statenet.again": "$.data.canvas.statenetAgain",
+                  "$.data.statenet.inset": "$.data.canvas.statenetInset"
+                },
+                "outputs": {
+                  "$.data.statenet.view": "$.data.canvas.statenetLook",
+                  "$.data.statenet.ask": "$.data.canvas.statenetAsk"
+                }
               },
               "theme": {
                 "component": "embeddedApp",

@@ -3501,5 +3501,335 @@ export const EDITOR_TEXTS = {
         "de": "{name} löschen?",
         "fr": "Supprimer {name} ?",
         "es": "¿Eliminar {name}?"
+    },
+    "views.kind.app": {
+        "en": "App",
+        "de": "App",
+        "fr": "App",
+        "es": "App"
+    },
+    "views.kind.state": {
+        "en": "State",
+        "de": "Zustand",
+        "fr": "État",
+        "es": "Estado"
+    },
+    "views.kind.dataset": {
+        "en": "Dataset",
+        "de": "Datensatz",
+        "fr": "Jeu de données",
+        "es": "Conjunto de datos"
+    },
+    "views.kind.personal": {
+        "en": "Per person",
+        "de": "Pro Person",
+        "fr": "Par personne",
+        "es": "Por persona"
+    },
+    "views.kind.model": {
+        "en": "Model",
+        "de": "Modell",
+        "fr": "Modèle",
+        "es": "Modelo"
+    },
+    "views.kind.theme": {
+        "en": "Theme",
+        "de": "Design",
+        "fr": "Thème",
+        "es": "Tema"
+    },
+    "views.kind.module": {
+        "en": "Logic module",
+        "de": "Logikmodul",
+        "fr": "Module de logique",
+        "es": "Módulo de lógica"
+    },
+    "views.kind.component": {
+        "en": "Component",
+        "de": "Komponente",
+        "fr": "Composant",
+        "es": "Componente"
+    },
+    "views.kind.connection": {
+        "en": "Connection",
+        "de": "Verbindung",
+        "fr": "Connexion",
+        "es": "Conexión"
+    },
+    "views.kind.endpoint": {
+        "en": "Endpoint",
+        "de": "Endpunkt",
+        "fr": "Point d’accès",
+        "es": "Punto de acceso"
+    },
+    "views.kind.shared": {
+        "en": "Shared dataset",
+        "de": "Geteilter Datensatz",
+        "fr": "Données partagées",
+        "es": "Datos compartidos"
+    },
+    "views.kind.otherApp": {
+        "en": "Another app",
+        "de": "Andere App",
+        "fr": "Autre app",
+        "es": "Otra app"
+    },
+    "views.kind.screen": {
+        "en": "Screen",
+        "de": "Bildschirm",
+        "fr": "Écran",
+        "es": "Pantalla"
+    },
+    "views.kind.binding": {
+        "en": "Binding",
+        "de": "Bindung",
+        "fr": "Liaison",
+        "es": "Vínculo"
+    },
+    "views.kind.unit": {
+        "en": "Unit",
+        "de": "Einheit",
+        "fr": "Unité",
+        "es": "Unidad"
+    },
+    "views.kind.pattern": {
+        "en": "Pattern",
+        "de": "Muster",
+        "fr": "Modèle de page",
+        "es": "Patrón"
+    },
+    "views.note.unused": {
+        "en": "Not used by this app",
+        "de": "Von dieser App nicht genutzt",
+        "fr": "Pas utilisé par cette app",
+        "es": "Esta app no lo usa"
+    },
+    "views.note.anotherApp": {
+        "en": "Another app of yours",
+        "de": "Eine andere App von dir",
+        "fr": "Une autre de tes apps",
+        "es": "Otra app tuya"
+    },
+    "views.note.more": {
+        "en": "{count} more",
+        "de": "{count} weitere",
+        "fr": "{count} de plus",
+        "es": "{count} más"
+    },
+    "views.kind.person": {
+        "en": "You",
+        "de": "Du",
+        "fr": "Toi",
+        "es": "Tú"
+    },
+    "views.kind.instance": {
+        "en": "Your state",
+        "de": "Dein Stand",
+        "fr": "Ton état",
+        "es": "Tu estado"
+    },
+    "views.kind.node": {
+        "en": "Component",
+        "de": "Komponente",
+        "fr": "Composant",
+        "es": "Componente"
+    },
+    "views.note.person": {
+        "en": "Only you see this",
+        "de": "Nur du siehst das",
+        "fr": "Toi seul le vois",
+        "es": "Solo tú lo ves"
+    },
+    "views.note.lastUsed": {
+        "en": "Last used {date}",
+        "de": "Zuletzt genutzt am {date}",
+        "fr": "Dernière utilisation le {date}",
+        "es": "Último uso: {date}"
+    },
+    "views.kind.index": {
+        "en": "Part index",
+        "de": "Teileverzeichnis",
+        "fr": "Index des parties",
+        "es": "Índice de partes"
+    },
+    "views.kind.token": {
+        "en": "Write token",
+        "de": "Schreibtoken",
+        "fr": "Jeton d’écriture",
+        "es": "Token de escritura"
+    },
+    "views.kind.overlay": {
+        "en": "Your own state",
+        "de": "Dein eigener Stand",
+        "fr": "Ton propre état",
+        "es": "Tu propio estado"
+    },
+    "views.note.entries": {
+        "en": "{count} parts",
+        "de": "{count} Teile",
+        "fr": "{count} parties",
+        "es": "{count} partes"
+    },
+    "views.note.token": {
+        "en": "Held by {subject} until {date}",
+        "de": "Gehalten von {subject} bis {date}",
+        "fr": "Détenu par {subject} jusqu’au {date}",
+        "es": "En manos de {subject} hasta {date}"
+    },
+    "views.note.fenced": {
+        "en": "fenced",
+        "de": "gesperrt",
+        "fr": "bloqué",
+        "es": "bloqueado"
+    },
+    "views.note.away": {
+        "en": "device away",
+        "de": "Gerät nicht verbunden",
+        "fr": "appareil déconnecté",
+        "es": "dispositivo desconectado"
+    },
+    "views.note.revision": {
+        "en": "revision {revision}",
+        "de": "Revision {revision}",
+        "fr": "révision {revision}",
+        "es": "revisión {revision}"
+    },
+    "views.note.orderedBy": {
+        "en": "ordered by {node} (epoch {epoch})",
+        "de": "geordnet von {node} (Epoche {epoch})",
+        "fr": "ordonné par {node} (époque {epoch})",
+        "es": "ordenado por {node} (época {epoch})"
+    },
+    "views.note.held": {
+        "en": "held by a write token",
+        "de": "von einem Schreibtoken gehalten",
+        "fr": "détenu par un jeton d’écriture",
+        "es": "retenido por un token de escritura"
+    },
+    "views.note.overlaid": {
+        "en": "set by you",
+        "de": "von dir gesetzt",
+        "fr": "défini par toi",
+        "es": "puesto por ti"
+    },
+    "views.kind.function": {
+        "en": "Hard IP",
+        "de": "Hard IP",
+        "fr": "Hard IP",
+        "es": "Hard IP"
+    },
+    "views.kind.library": {
+        "en": "Library component",
+        "de": "Bibliothekskomponente",
+        "fr": "Composant de bibliothèque",
+        "es": "Componente de biblioteca"
+    },
+    "views.fn.compute": {
+        "en": "Compute",
+        "de": "Berechnung",
+        "fr": "Calcul",
+        "es": "Cálculo"
+    },
+    "views.fn.effect": {
+        "en": "Effect",
+        "de": "Effekt",
+        "fr": "Effet",
+        "es": "Efecto"
+    },
+    "views.fn.expression": {
+        "en": "Expression",
+        "de": "Ausdruck",
+        "fr": "Expression",
+        "es": "Expresión"
+    },
+    "views.fn.server": {
+        "en": "server",
+        "de": "Server",
+        "fr": "serveur",
+        "es": "servidor"
+    },
+    "views.fn.browser": {
+        "en": "browser",
+        "de": "Browser",
+        "fr": "navigateur",
+        "es": "navegador"
+    },
+    "views.note.function": {
+        "en": "{kind} · runs on {runs}",
+        "de": "{kind} · läuft auf {runs}",
+        "fr": "{kind} · s’exécute sur {runs}",
+        "es": "{kind} · se ejecuta en {runs}"
+    },
+    "views.fn.fixed": {
+        "en": "Part of the {component} component: it goes with the component and cannot be turned off on its own.",
+        "de": "Teil der Komponente {component}: Sie gehört zur Komponente und lässt sich nicht einzeln abschalten.",
+        "fr": "Fait partie du composant {component} : elle va avec le composant et ne se désactive pas seule.",
+        "es": "Parte del componente {component}: va con el componente y no se puede desactivar por separado."
+    },
+    "views.note.ofModel": {
+        "en": "of {model}",
+        "de": "aus {model}",
+        "fr": "de {model}",
+        "es": "de {model}"
+    },
+    "views.note.authority": {
+        "en": "Kept by this server",
+        "de": "Von diesem Server verwaltet",
+        "fr": "Tenu par ce serveur",
+        "es": "Lo guarda este servidor"
+    },
+    "views.note.shared": {
+        "en": "shared through {count} links",
+        "de": "über {count} Links geteilt",
+        "fr": "partagée par {count} liens",
+        "es": "compartida por {count} enlaces"
+    },
+    "views.note.defaultTheme": {
+        "en": "The default",
+        "de": "Der Standard",
+        "fr": "Par défaut",
+        "es": "El predeterminado"
+    },
+    "views.note.personal": {
+        "en": "Each person’s own {model}",
+        "de": "Das eigene {model} jeder Person",
+        "fr": "Le {model} de chaque personne",
+        "es": "El {model} de cada persona"
+    },
+    "views.note.sharedBy": {
+        "en": "Shared by {name}",
+        "de": "Geteilt von {name}",
+        "fr": "Partagé par {name}",
+        "es": "Compartido por {name}"
+    },
+    "views.note.anotherOwner": {
+        "en": "another owner",
+        "de": "einem anderen Besitzer",
+        "fr": "un autre propriétaire",
+        "es": "otro propietario"
+    },
+    "views.note.otherApp": {
+        "en": "{path} of your own app",
+        "de": "{path} deiner eigenen App",
+        "fr": "{path} de votre propre app",
+        "es": "{path} de tu propia app"
+    },
+    "views.note.missing": {
+        "en": "Missing from {connection}",
+        "de": "Fehlt in {connection}",
+        "fr": "Absent de {connection}",
+        "es": "Falta en {connection}"
+    },
+    "views.addTo": {
+        "en": "Add to {path}",
+        "de": "Zu {path} hinzufügen",
+        "fr": "Ajouter à {path}",
+        "es": "Añadir a {path}"
+    },
+    "views.showFewer": {
+        "en": "Show fewer",
+        "de": "Weniger zeigen",
+        "fr": "En montrer moins",
+        "es": "Mostrar menos"
     }
 };

@@ -5,6 +5,66 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
+    "app": {
+      "type": "string",
+      "default": ""
+    },
+    "appRevision": {
+      "type": "number",
+      "default": 0
+    },
+    "shown": {
+      "type": "string",
+      "default": ""
+    },
+    "side": {
+      "type": "string",
+      "default": ""
+    },
+    "outside": {
+      "type": "object",
+      "default": {}
+    },
+    "made": {
+      "type": "array",
+      "default": []
+    },
+    "again": {
+      "type": "number",
+      "default": 0
+    },
+    "stale": {
+      "type": "number",
+      "default": 0
+    },
+    "read": {
+      "type": "object",
+      "default": {}
+    },
+    "kept": {
+      "type": "object",
+      "default": {}
+    },
+    "keep": {
+      "type": "object",
+      "default": {}
+    },
+    "placed": {
+      "type": "boolean",
+      "default": false
+    },
+    "fitted": {
+      "type": "boolean",
+      "default": false
+    },
+    "laidOut": {
+      "type": "boolean",
+      "default": false
+    },
+    "opened": {
+      "type": "string",
+      "default": ""
+    },
     "nodes": {
       "type": "array",
       "default": []
@@ -16,6 +76,39 @@
     "selected": {
       "type": "string",
       "default": ""
+    },
+    "pick": {
+      "type": "object",
+      "default": {
+        "open": null,
+        "toggle": null
+      }
+    },
+    "adding": {
+      "type": "string",
+      "default": ""
+    },
+    "press": {
+      "type": "string",
+      "default": ""
+    },
+    "ask": {
+      "type": "object",
+      "default": {
+        "go": "",
+        "id": "",
+        "at": 0
+      }
+    },
+    "said": {
+      "type": "object",
+      "default": {
+        "status": "",
+        "noStatus": true,
+        "refusal": "",
+        "noRefusal": true,
+        "refusalOpen": false
+      }
     },
     "view": {
       "type": "object",
@@ -33,14 +126,6 @@
         "bottom": 0,
         "left": 0
       }
-    },
-    "status": {
-      "type": "string",
-      "default": ""
-    },
-    "refusal": {
-      "type": "string",
-      "default": ""
     }
   }
 }
