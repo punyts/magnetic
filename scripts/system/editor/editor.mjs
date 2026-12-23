@@ -1628,7 +1628,7 @@ function inspector(t) {
             padding: 'none',
             layout: { type: 'column', gap: 'sm' },
             children: {
-                crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), '<-current': e('crumb'), 'own:hidden': e('noCrumbs'), '@id': 'crumb' },
+                crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), allLinks: true, 'own:hidden': e('noCrumbs'), '@id': 'crumb' },
                 // A line between where the part is and what it is called; neither shows for a screen or the app, which have no parent
                 crumbLine: { component: 'divider', orientation: 'horizontal', 'own:hidden': e('noCrumbs'), '@id': 'crumbLine' },
                 // The selected part's name, edited in place: a press turns it into a field, Enter or leaving it saves (the name

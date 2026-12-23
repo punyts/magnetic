@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **The inspector's breadcrumb leads up with every level pressable.** Fix: since it stops at the selected part's
+  parent, its last level, the parent, was the current one and could not be pressed; it now takes `allLinks`. Test:
+  the workspace's `e2e/editor.spec.ts` (Layout and placement).
 - **The editor's icons are assets, and Blocks has an Assets layer.** `system:build` writes the editor's 15 icons with
   `ui_assets_write` under `ui.system` (`seed/asset`), and the Blocks modal's layers gain `assets` (`blocks.assets`). Test:
   `test/systemSeed.test.ts`.

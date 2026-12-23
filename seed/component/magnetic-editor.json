@@ -2690,7 +2690,7 @@
                       "crumbs": {
                         "component": "breadcrumb",
                         "<-items": "$.data.inspector.crumbs",
-                        "<-current": "$.data.inspector.crumb",
+                        "allLinks": true,
                         "hidden": true,
                         "@id": "crumb"
                       },
