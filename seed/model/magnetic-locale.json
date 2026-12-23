@@ -82,6 +82,10 @@
       "type": "string",
       "default": ""
     },
+    "press": {
+      "type": "string",
+      "default": ""
+    },
     "go": {
       "type": "string",
       "default": ""

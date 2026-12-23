@@ -6,6 +6,20 @@ import { EDITOR_TEXTS } from './texts.mjs';
 
 export { hiddenBy } from './own.mjs';
 
+/**
+ * A press of a page's node: its `on` entry writes the press's name at `<at>.press`, since an `on` entry writes its
+ * values as given and evaluates no template (`SUI-ON-TEMPLATE`)
+ */
+export const pressOf = (at) => (name) => ({ command: 'set', target: `${at}.press`, value: name });
+/**
+ * The rules that do what each press asks: `rules.press_<name>` runs the commands when `<at>.press` is the name, then
+ * sets it back to '', so the same press again is a change
+ */
+export const pressRulesOf = (at) => (presses) => Object.fromEntries(Object.entries(presses).map(([name, commands]) => [
+    `rules.press_${name}`,
+    { when: { path: `${at}.press`, is: name }, do: [...commands(), { command: 'set', target: `${at}.press`, value: '' }], runs: 'browser' }
+]));
+
 /** The keys a page asked for, so the texts file holds only those (`scripts/system/editor/texts.mjs`) */
 export const USED_TEXTS = new Set();
 

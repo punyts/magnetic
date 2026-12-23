@@ -91,43 +91,8 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.logic.mine",
-                      "value": "{{ $.data.logic.new.refusal }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.logic.mineAt",
-                      "value": "{{ nowMs() }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.logic.ask.go",
-                      "value": "{{ $.data.logic.new.refusal == '' ? 'new' : '' }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.logic.ask.unit",
-                      "value": ""
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.logic.ask.group",
-                      "value": "{{ $.data.logic.new.group }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.logic.ask.name",
-                      "value": "{{ $.data.logic.new.name }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.logic.ask.at",
-                      "value": "{{ nowMs() }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.logic.unitName",
-                      "value": "{{ $.data.logic.new.refusal == '' ? '' : $.data.logic.unitName }}"
+                      "target": "$.data.logic.press",
+                      "value": "create"
                     }
                   ]
                 }
@@ -222,28 +187,13 @@
                 "press": [
                   {
                     "command": "set",
-                    "target": "$.data.logic.ask.go",
-                    "value": "open"
-                  },
-                  {
-                    "command": "set",
-                    "target": "$.data.logic.ask.unit",
+                    "target": "$.data.logic.pressed",
                     "value": "$row.id"
                   },
                   {
                     "command": "set",
-                    "target": "$.data.logic.ask.group",
-                    "value": ""
-                  },
-                  {
-                    "command": "set",
-                    "target": "$.data.logic.ask.name",
-                    "value": ""
-                  },
-                  {
-                    "command": "set",
-                    "target": "$.data.logic.ask.at",
-                    "value": "{{ nowMs() }}"
+                    "target": "$.data.logic.press",
+                    "value": "open"
                   }
                 ]
               },
@@ -408,8 +358,8 @@
               "close": [
                 {
                   "command": "set",
-                  "target": "$.data.logic.deleting",
-                  "value": "{{ $.data.logic.go == 'delete' ? $.data.logic.deleting : '' }}"
+                  "target": "$.data.logic.press",
+                  "value": "closed"
                 }
               ]
             },
@@ -1346,6 +1296,118 @@
             "command": "set",
             "target": "#lgRefused.open",
             "value": "{{ $.data.logic.said.refusalOpen }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_create": {
+        "when": {
+          "path": "$.data.logic.press",
+          "is": "create"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.logic.mine",
+            "value": "{{ $.data.logic.new.refusal }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.mineAt",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.go",
+            "value": "{{ $.data.logic.new.refusal == '' ? 'new' : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.unit",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.group",
+            "value": "{{ $.data.logic.new.group }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.name",
+            "value": "{{ $.data.logic.new.name }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.at",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.unitName",
+            "value": "{{ $.data.logic.new.refusal == '' ? '' : $.data.logic.unitName }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_open": {
+        "when": {
+          "path": "$.data.logic.press",
+          "is": "open"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.go",
+            "value": "open"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.unit",
+            "value": "{{ $.data.logic.pressed }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.group",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.name",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.ask.at",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_closed": {
+        "when": {
+          "path": "$.data.logic.press",
+          "is": "closed"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.logic.deleting",
+            "value": "{{ $.data.logic.go == 'delete' ? $.data.logic.deleting : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.press",
+            "value": ""
           }
         ],
         "runs": "browser"

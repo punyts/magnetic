@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- **Fix: the Locale and Logic pages' presses work.** Their `on` entries held templates, which an entry writes as text:
+  Add a language, More, Show on the board, Open the run page, New, a card's press and the dialogs' close now write the
+  press's name (`press`), and a rule per press (`rules.press_<name>`, `common.mjs` `pressRulesOf`) computes what it
+  does. Covered by the seed build, which now refuses a template in an `on` entry.
 - **The Logic page has its own logic.** It reads the app's units, draws them through stateui-components' logic
   functions, moves a unit to the other lane (button or drag) and deletes one after a dialog confirms, through the
   editor's new `logicWrite` effect, so each is a step of the editor's Undo history (`LOGIC_LOGIC`). New names the unit

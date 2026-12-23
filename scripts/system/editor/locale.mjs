@@ -1,9 +1,11 @@
-import { hearingIds, hiddenBy, pageSpec, textsOf } from './common.mjs';
+import { hearingIds, hiddenBy, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
 /** The app name of the Locale view's page, in every workspace that has it */
 export const LOCALE_APP = 'magnetic-locale';
 /** The most texts the list shows before Show more, and how many more each press shows (stateui-components' `LOCALE_PAGE_ROWS`) */
 export const LOCALE_PAGE_ROWS = 100;
 const L = '$.data.locale';
+const press = pressOf(L);
+const pressRules = pressRulesOf(L);
 /** What the page script hears of the Locale view: only Back, to Statenet; everything else is the page's own logic */
 export const LOCALE_HEARING = {
     'back.press': { name: 'back' }
@@ -128,6 +130,15 @@ const ADD = [
 /** Show on the board or Open the run page, in the language chosen: asked of the editor */
 const ask = (go) => [set(`${L}.ask.go`, go), set(`${L}.ask.locale`, `{{ ${L}.choice.preview }}`), set(`${L}.ask.at`, '{{ nowMs() }}')];
 
+// What a press asks (`press`): an `on` entry writes its name, and the rule computes what it does, then lets it go
+Object.assign(LOCALE_LOGIC, pressRules({
+    add: () => ADD,
+    more: () => [set(`${L}.choice.shown`, `{{ ${L}.choice.shown + ${LOCALE_PAGE_ROWS} }}`)],
+    board: () => ask('board'),
+    run: () => ask('run'),
+    closed: () => [set(`${L}.removing`, `{{ ${L}.go == 'remove' ? ${L}.removing : '' }}`)]
+}));
+
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });
 /**
  * The page's controls below 760px: 44px tall, a touch target, from the small buttons to the fields; from 760px up the
@@ -244,6 +255,7 @@ export const LOCALE = pageSpec({
             field('view', 'object', { languages: [], addOptions: {}, noOther: true, defaultOptions: {}, stale: '', noStale: true, languageOptions: {}, whereOptions: {}, rows: [], hasRows: false, noRows: true, empty: '', noMore: true, linked: '', noLinked: true, previewOptions: {}, settled: {} }),
             field('act', 'object', { held: [], addCode: null, addRefusal: '', addedWith: [], removeHeld: false, addedWithout: [], removeQuestion: '', removeFor: '' }),
             field('removing', 'string', ''),
+            field('press', 'string', ''),
             field('go', 'string', ''),
             field('change', 'object', {}),
             field('typed', 'array', []),
@@ -304,7 +316,7 @@ export const LOCALE = pageSpec({
                         children: {
                             newLanguage: { component: 'selectField', _label: t['views.locale.add'], placement: { grow: 1 }, '<-options': `${L}.view.addOptions`, '<-value': `${L}.choice.newLanguage` },
                             otherLanguage: { component: 'textField', _label: t['views.locale.other'], _placeholder: t['views.locale.otherHint'], placement: { grow: 1 }, '<-value': `${L}.choice.otherLanguage`, '<-hidden': `${L}.view.noOther` },
-                            addLanguage: { component: 'button', variant: 'outline', _title: t['views.locale.addButton'], on: { press: ADD } }
+                            addLanguage: { component: 'button', variant: 'outline', _title: t['views.locale.addButton'], on: { press: [press('add')] } }
                         }
                     },
                     // The language the app's texts are written in: chosen, then made the default with the button; naming it moves no text
@@ -337,7 +349,7 @@ export const LOCALE = pageSpec({
                         '<-records': `${L}.view.rows`,
                         row: textRow()
                     },
-                    moreRows: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.locale.more'], '<-hidden': `${L}.view.noMore`, on: { press: [set(`${L}.choice.shown`, `{{ ${L}.choice.shown + ${LOCALE_PAGE_ROWS} }}`)] } },
+                    moreRows: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.locale.more'], '<-hidden': `${L}.view.noMore`, on: { press: [press('more')] } },
                     linked: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${L}.view.linked`, '<-hidden': `${L}.view.noLinked` },
                     // Show the app in: the language the board or the run page shows the app in, which saves nothing
                     showIn: {
@@ -346,8 +358,8 @@ export const LOCALE = pageSpec({
                         layout: { type: 'row', gap: 'sm', align: 'end', collapseBelow: 'sm' },
                         children: {
                             previewLanguage: { component: 'selectField', _label: t['views.locale.showIn'], placement: { grow: 1 }, '<-options': `${L}.view.previewOptions`, '<-value': `${L}.choice.preview` },
-                            previewBoard: { component: 'button', variant: 'outline', _title: t['views.locale.showBoard'], on: { press: ask('board') } },
-                            previewRun: { component: 'button', variant: 'outline', _title: t['views.locale.openRun'], on: { press: ask('run') } }
+                            previewBoard: { component: 'button', variant: 'outline', _title: t['views.locale.showBoard'], on: { press: [press('board')] } },
+                            previewRun: { component: 'button', variant: 'outline', _title: t['views.locale.openRun'], on: { press: [press('run')] } }
                         }
                     },
                     // Remove of a language the app holds, confirmed with its name and how many translations go with it
@@ -356,7 +368,7 @@ export const LOCALE = pageSpec({
                         width: 'sm',
                         '@id': 'lcConfirm',
                         // Closed without Remove, it lets go of the language
-                        on: { close: [set(`${L}.removing`, `{{ ${L}.go == 'remove' ? ${L}.removing : '' }}`)] },
+                        on: { close: [press('closed')] },
                         _title: t['views.locale.removeTitle'],
                         _closeLabel: t['screens.cancel'],
                         body: { component: 'text', '<-_text': `${L}.act.removeQuestion` },

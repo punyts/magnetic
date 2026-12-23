@@ -1,4 +1,4 @@
-import { hearingIds, pageSpec, textsOf } from './common.mjs';
+import { hearingIds, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
 /** The app name of the Logic view's page, in every workspace that has it */
 export const LOGIC_APP = 'magnetic-logic';
 /** The groups of a logic module's units and the kind of unit each holds, in the order New offers them */
@@ -8,6 +8,8 @@ export const LOGIC_GROUPS = Object.keys(UNIT_GROUPS);
 /** Where a unit runs: the lanes, in the order they show */
 export const LANES = ['server', 'browser'];
 const L = '$.data.logic';
+const press = pressOf(L);
+const pressRules = pressRulesOf(L);
 /** What the page script hears of the Logic view: only Back, to Statenet; everything else is the page's own logic */
 export const LOGIC_HEARING = {
     'back.press': { name: 'back' }
@@ -89,6 +91,13 @@ const CREATE = [
     ...ask(`{{ ${L}.new.refusal == '' ? 'new' : '' }}`, '', `{{ ${L}.new.group }}`, `{{ ${L}.new.name }}`),
     set(`${L}.unitName`, `{{ ${L}.new.refusal == '' ? '' : ${L}.unitName }}`)
 ];
+// What a press asks (`press`): an `on` entry writes its name, and the rule computes what it does, then lets it go
+Object.assign(LOGIC_LOGIC, pressRules({
+    create: () => CREATE,
+    open: () => ask('open', `{{ ${L}.pressed }}`, '', ''),
+    closed: () => [set(`${L}.deleting`, `{{ ${L}.go == 'delete' ? ${L}.deleting : '' }}`)]
+}));
+
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });
 const action = (icon, title, hidden, press, tone) => ({
     component: 'button',
@@ -116,7 +125,7 @@ function unitCard(t) {
         '<-selected': '$row.chosen',
         '<-_title': '$row.title',
         layout: { type: 'row', gap: 'sm', align: 'start' },
-        on: { press: ask('open', '$row.id', '', '') },
+        on: { press: [set(`${L}.pressed`, '$row.id'), press('open')] },
         children: {
             body: {
                 component: 'panel',
@@ -189,7 +198,9 @@ export const LOGIC = pageSpec({
             field('mine', 'string', ''),
             field('mineAt', 'number', 0),
             field('said', 'object', { status: '', refusal: '', noRefusal: true, refusalOpen: false }),
-            field('ask', 'object', { go: '', unit: '', group: '', name: '', at: 0 })
+            field('ask', 'object', { go: '', unit: '', group: '', name: '', at: 0 }),
+            field('press', 'string', ''),
+            field('pressed', 'string', '')
         ]
     },
     definition: () => {
@@ -218,7 +229,7 @@ export const LOGIC = pageSpec({
                                 '<-value': `${L}.group`
                             },
                             unitName: { component: 'textField', _label: t['views.unitName'], width: '18ch', size: 'sm', '<-value': `${L}.unitName` },
-                            create: { component: 'button', size: 'sm', icon: 'plus', _title: t['views.newUnit'], on: { press: CREATE } },
+                            create: { component: 'button', size: 'sm', icon: 'plus', _title: t['views.newUnit'], on: { press: [press('create')] } },
                             status: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, align: 'end', '<-_text': `${L}.said.status` }
                         }
                     },
@@ -269,7 +280,7 @@ export const LOGIC = pageSpec({
                         _title: t['views.delete'],
                         _closeLabel: t['screens.cancel'],
                         '@id': 'lgConfirm',
-                        on: { close: [set(`${L}.deleting`, `{{ ${L}.go == 'delete' ? ${L}.deleting : '' }}`)] },
+                        on: { close: [press('closed')] },
                         body: { component: 'text', '<-_text': `${L}.writing.question` },
                         footer: {
                             component: 'panel',

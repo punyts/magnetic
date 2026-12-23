@@ -254,33 +254,8 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.addRefusal",
-                      "value": "{{ $.data.locale.act.addRefusal }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.addAt",
-                      "value": "{{ nowMs() }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.choice.added",
-                      "value": "{{ $.data.locale.act.addedWith }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.choice.language",
-                      "value": "{{ $.data.locale.act.addCode != null ? $.data.locale.act.addCode : $.data.locale.choice.language }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.choice.otherLanguage",
-                      "value": "{{ $.data.locale.act.addCode != null ? '' : $.data.locale.choice.otherLanguage }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.choice.newLanguage",
-                      "value": "{{ $.data.locale.act.addCode != null ? '' : $.data.locale.choice.newLanguage }}"
+                      "target": "$.data.locale.press",
+                      "value": "add"
                     }
                   ]
                 }
@@ -420,8 +395,8 @@
               "press": [
                 {
                   "command": "set",
-                  "target": "$.data.locale.choice.shown",
-                  "value": "{{ $.data.locale.choice.shown + 100 }}"
+                  "target": "$.data.locale.press",
+                  "value": "more"
                 }
               ]
             }
@@ -460,18 +435,8 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.ask.go",
+                      "target": "$.data.locale.press",
                       "value": "board"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.ask.locale",
-                      "value": "{{ $.data.locale.choice.preview }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.ask.at",
-                      "value": "{{ nowMs() }}"
                     }
                   ]
                 }
@@ -484,18 +449,8 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.ask.go",
+                      "target": "$.data.locale.press",
                       "value": "run"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.ask.locale",
-                      "value": "{{ $.data.locale.choice.preview }}"
-                    },
-                    {
-                      "command": "set",
-                      "target": "$.data.locale.ask.at",
-                      "value": "{{ nowMs() }}"
                     }
                   ]
                 }
@@ -510,8 +465,8 @@
               "close": [
                 {
                   "command": "set",
-                  "target": "$.data.locale.removing",
-                  "value": "{{ $.data.locale.go == 'remove' ? $.data.locale.removing : '' }}"
+                  "target": "$.data.locale.press",
+                  "value": "closed"
                 }
               ]
             },
@@ -1715,6 +1670,146 @@
             "command": "set",
             "target": "$.data.locale.stale",
             "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_add": {
+        "when": {
+          "path": "$.data.locale.press",
+          "is": "add"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.addRefusal",
+            "value": "{{ $.data.locale.act.addRefusal }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.addAt",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.choice.added",
+            "value": "{{ $.data.locale.act.addedWith }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.choice.language",
+            "value": "{{ $.data.locale.act.addCode != null ? $.data.locale.act.addCode : $.data.locale.choice.language }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.choice.otherLanguage",
+            "value": "{{ $.data.locale.act.addCode != null ? '' : $.data.locale.choice.otherLanguage }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.choice.newLanguage",
+            "value": "{{ $.data.locale.act.addCode != null ? '' : $.data.locale.choice.newLanguage }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_more": {
+        "when": {
+          "path": "$.data.locale.press",
+          "is": "more"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.choice.shown",
+            "value": "{{ $.data.locale.choice.shown + 100 }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_board": {
+        "when": {
+          "path": "$.data.locale.press",
+          "is": "board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.ask.go",
+            "value": "board"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.ask.locale",
+            "value": "{{ $.data.locale.choice.preview }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.ask.at",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_run": {
+        "when": {
+          "path": "$.data.locale.press",
+          "is": "run"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.ask.go",
+            "value": "run"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.ask.locale",
+            "value": "{{ $.data.locale.choice.preview }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.ask.at",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.press",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "press_closed": {
+        "when": {
+          "path": "$.data.locale.press",
+          "is": "closed"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.removing",
+            "value": "{{ $.data.locale.go == 'remove' ? $.data.locale.removing : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.press",
+            "value": ""
           }
         ],
         "runs": "browser"

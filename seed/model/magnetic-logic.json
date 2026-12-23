@@ -111,6 +111,14 @@
         "name": "",
         "at": 0
       }
+    },
+    "press": {
+      "type": "string",
+      "default": ""
+    },
+    "pressed": {
+      "type": "string",
+      "default": ""
     }
   }
 }
