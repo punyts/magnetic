@@ -157,7 +157,7 @@ const HIDDEN_AT_FIRST = [
  * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
-export const EDITOR_PANES = Object.fromEntries(['chat', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'feedback', 'side', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+export const EDITOR_PANES = Object.fromEntries(['chat', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'feedback', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 /** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
 const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
@@ -241,19 +241,22 @@ const RECORDS = {
         ...texts('themeOpen', 'themeChosen', 'boardLocale', 'translating'),
         { op: 'set', field: 'languagesHeld', type: 'array', default: [] },
         { op: 'set', field: 'localeAsk', type: 'object', default: { go: '', locale: '', at: 0 } },
-        // The Logic view's unit open at the side, what the editor said of it, and what the view asks (open a unit or a new one)
+        // The Logic view's unit open at the side, and what the view asks (open a unit or a new one)
         ...texts('logicChosen'),
-        { op: 'set', field: 'logicSays', type: 'object', default: { status: '', refusal: '', at: 0 } },
         { op: 'set', field: 'logicAsk', type: 'object', default: { go: '', unit: '', group: '', name: '', at: 0 } },
-        // Statenet's page: the card the side shows, what was said of a change there, the parts made this visit, a stamp
-        // to read the tree again and what the panels cover; back from it, where its view is and what it asks
+        // Statenet's page: the card the side shows, the parts made this visit, a stamp to read the tree again and what the
+        // panels cover; back from it, where its view is and what it asks
         ...texts('statenetSide'),
-        { op: 'set', field: 'statenetSays', type: 'object', default: { status: '', refusal: '', at: 0 } },
         { op: 'set', field: 'statenetMade', type: 'array', default: [] },
         { op: 'set', field: 'statenetAgain', type: 'number', default: 0 },
         { op: 'set', field: 'statenetInset', type: 'object', default: { top: 0, right: 0, bottom: 0, left: 0 } },
         { op: 'set', field: 'statenetLook', type: 'object', default: { x: 0, y: 0, zoom: 1 } },
-        { op: 'set', field: 'statenetAsk', type: 'object', default: { go: '', id: '', at: 0 } }
+        { op: 'set', field: 'statenetAsk', type: 'object', default: { go: '', id: '', at: 0 } },
+        // The side panel's page: whether it is hidden, the unit the Logic view asks it to open (with the app's scope for
+        // the forms), and where it asks the editor to go
+        { op: 'set', field: 'sideHidden', type: 'boolean', default: true },
+        { op: 'set', field: 'sideUnitAsk', type: 'object', default: { go: '', unit: '', group: '', name: '', scope: {}, at: 0 } },
+        { op: 'set', field: 'sideGo', type: 'object', default: { to: '', at: 0 } }
     ],
     // Code mode (docs/design/magnetic-code-mode.md): Preview or Code, the part shown ("<kind>:<name>") among the app's
     // parts, Stored or Expanded, the text, the path at the cursor, the problems of the last refused write, and what the
@@ -559,8 +562,7 @@ const LOCALE_BOUND = {
 };
 /**
  * What Statenet's page is handed and what it keeps in the editor: the app and the revision the editor holds, the view
- * shown, the card the side shows, what the editor said of a change there, the parts made this visit, a stamp to read
- * the tree again and what the panels cover; and back from it, where its view is (the editor's zoom shows it), what it
+ * shown, the card the side shows, the parts made this visit, a stamp to read the tree again and what the panels cover; and back from it, where its view is (the editor's zoom shows it), what it
  * asks (open a card at the side, close the side, add under a card)
  */
 const STATENET_BOUND = {
@@ -569,7 +571,6 @@ const STATENET_BOUND = {
         '$.data.statenet.appRevision': '$.data.writes.heldRevision',
         '$.data.statenet.shown': '$.data.canvas.view',
         '$.data.statenet.side': '$.data.canvas.statenetSide',
-        '$.data.statenet.outside': '$.data.canvas.statenetSays',
         '$.data.statenet.made': '$.data.canvas.statenetMade',
         '$.data.statenet.again': '$.data.canvas.statenetAgain',
         '$.data.statenet.inset': '$.data.canvas.statenetInset'
@@ -581,7 +582,7 @@ const STATENET_BOUND = {
 };
 /**
  * What the Logic view's page is handed and what it keeps in the editor: the app and the revision the editor holds; the
- * view shown, whether it offers the way back, the unit open at the side and what was said of it; how the editor's
+ * view shown, whether it offers the way back and the unit open at the side; how the editor's
  * `logicWrite` stands; and back from it, the write it asks for (sent by `logicWrite` as a step of the Undo history)
  * and what it asks of the editor (open a unit at the side)
  */
@@ -592,7 +593,6 @@ const LOGIC_BOUND = {
         '$.data.logic.shown': '$.data.canvas.view',
         '$.data.logic.noBack': '$.data.canvas.noBack',
         '$.data.logic.chosen': '$.data.canvas.logicChosen',
-        '$.data.logic.outside': '$.data.canvas.logicSays',
         '$.data.logic.written.status': '$.data.writes.logicWrite.status',
         '$.data.logic.written.error': '$.data.writes.logicWrite.error'
     },
@@ -622,11 +622,39 @@ function canvasPages(t) {
     };
 }
 /**
- * The side panel: Magnetic's page magnetic-side in a live embeddedApp that fills the float. The app host opens it by
- * name and hands views.ts its panel; it stays mounted while hidden, so what it shows is kept
+ * What the side panel's page is handed and what it keeps in the editor: the app and the revision the editor holds,
+ * which its own writes move on; what Statenet and the Logic view ask of it, whether it is hidden, and how the editor's
+ * `logicWrite` stands; and back from it, the card and unit it shows, the parts made this visit, a stamp to read the tree
+ * again, the unit's write (sent by `logicWrite` as a step of the Undo history), whether it is hidden and where the
+ * editor goes
+ */
+const SIDE_BOUND = {
+    inputs: {
+        '$.data.side.app': '$.data.app.appId',
+        '$.data.side.appRevision': '$.data.writes.heldRevision',
+        '$.data.side.netAsk': '$.data.canvas.statenetAsk',
+        '$.data.side.unitAsk': '$.data.canvas.sideUnitAsk',
+        '$.data.side.hidden': '$.data.canvas.sideHidden',
+        '$.data.side.written.status': '$.data.writes.logicWrite.status',
+        '$.data.side.written.error': '$.data.writes.logicWrite.error'
+    },
+    outputs: {
+        '$.data.side.appRevision': '$.data.writes.heldRevision',
+        '$.data.side.node': '$.data.canvas.statenetSide',
+        '$.data.side.chosen': '$.data.canvas.logicChosen',
+        '$.data.side.made': '$.data.canvas.statenetMade',
+        '$.data.side.again': '$.data.canvas.statenetAgain',
+        '$.data.side.unitRequest': '$.data.writes.logicWrite.request',
+        '$.data.side.hidden': '$.data.canvas.sideHidden',
+        '$.data.side.go': '$.data.canvas.sideGo'
+    }
+};
+/**
+ * The side panel: Magnetic's page magnetic-side in a live embeddedApp that fills the float, shown while it is not
+ * hidden (`sideHidden`); it stays mounted while hidden, so what it shows is kept
  */
 function sidePanel(t) {
-    return float(SIDE_PLACEMENT, { page: { component: 'embeddedApp', app: SIDE_APP, live: true, fill: true, _label: t['views.side'] } }, { padding: 'none', hidden: true, '@id': 'sidePane' });
+    return float(SIDE_PLACEMENT, { page: { component: 'embeddedApp', app: SIDE_APP, live: true, fill: true, _label: t['views.side'], ...SIDE_BOUND } }, { padding: 'none', hidden: true, '@id': 'sidePane' });
 }
 /**
  * The component library: right of the rail, below the corners, 288px wide and down to the bottom of the window less its
@@ -2095,6 +2123,8 @@ const SIDE_PANELS = { screens: ['screensPane', 'screensPanel'], connections: ['c
  * its pane, hides the others and marks its buttons; the page script follows it for the address and the lists it fetches
  */
 const SIDE_LOGIC = {
+    // The side panel's page shows itself and hides itself
+    'rules.sideHidden': { when: { path: e('sideHidden') }, do: [{ command: 'set', target: '#sidePane.hidden', value: `{{ ${e('sideHidden')} }}` }], runs: 'browser' },
     'rules.sidePanelAsk': {
         when: { path: e('sidePanelAsk') },
         do: [

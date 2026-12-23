@@ -74,7 +74,7 @@ const LOGIC_LOGIC = {
     },
     'computes.logicNew': { inputs: { read: `${L}.read.value`, kind: `${L}.group`, typed: `${L}.unitName`, ...words }, run: fn('logicNew'), outputs: { group: `${L}.new.group`, name: `${L}.new.name`, refusal: `${L}.new.refusal` }, runs: 'browser' },
     'computes.logicSaid': {
-        inputs: { write: `${L}.written.status`, writeError: `${L}.written.error`, mine: `${L}.mine`, mineAt: `${L}.mineAt`, outside: `${L}.outside`, ...words },
+        inputs: { write: `${L}.written.status`, writeError: `${L}.written.error`, mine: `${L}.mine`, mineAt: `${L}.mineAt`, ...words },
         run: fn('logicSaid'),
         outputs: Object.fromEntries(['status', 'refusal', 'noRefusal', 'refusalOpen'].map((name) => [name, `${L}.said.${name}`])),
         runs: 'browser'
@@ -149,7 +149,7 @@ function unitCard(t) {
  * The Logic view as a page of Magnetic's (docs/design/magnetic-editor-in-page.md, B4b): the app's units in two lanes,
  * Server and Browser, and the screens' handlers below. The page reads and writes through its own logic (`LOGIC_LOGIC`).
  * The editor hands it `app`, `appRevision`, the view `shown`, `noBack`, the unit open at the side (`chosen`),
- * what it said of that unit (`outside`) and how its write effect stands (`written`) through its embeddedApp's inputs,
+ * and how its write effect stands (`written`) through its embeddedApp's inputs,
  * and takes the page's write (`write.request`) and what it asks (`ask`) through its outputs; the page script hears
  * Back (`LOGIC_HEARING`). Its data holds the read's holder `read`, what it shows (`view`), the kind and name of a new
  * unit (`group`, `unitName`, `new`), the unit Delete was pressed for (`deleting`), the delete confirmed (`go`),
@@ -182,7 +182,6 @@ export const LOGIC = pageSpec({
             field('shown', 'string', ''),
             field('noBack', 'boolean', true),
             field('chosen', 'string', ''),
-            field('outside', 'object', {}),
             field('written', 'object', {}),
             field('stale', 'number', 0),
             field('read', 'object', {}),

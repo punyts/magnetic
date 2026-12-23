@@ -12,6 +12,10 @@
     "linksTitle": {
       "type": "string",
       "default": ""
+    },
+    "noLinks": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

@@ -89,7 +89,7 @@ const STATENET_LOGIC = {
         runs: 'browser'
     },
     'computes.statenetSaid': {
-        inputs: { outside: `${N}.outside`, readStatus: `${N}.read.status`, readError: `${N}.read.error`, ...words },
+        inputs: { readStatus: `${N}.read.status`, readError: `${N}.read.error`, ...words },
         run: fn('statenetSaid'),
         outputs: Object.fromEntries(['status', 'noStatus', 'refusal', 'noRefusal', 'refusalOpen'].map((name) => [name, `${N}.said.${name}`])),
         runs: 'browser'
@@ -153,7 +153,7 @@ function card() {
 /**
  * Statenet as a page of Magnetic's (docs/design/magnetic-statenet-diagram.md): the owner's tree on a canvas that pans and
  * zooms, read and drawn through its own logic (`STATENET_LOGIC`). The editor hands it `app`, `appRevision`, the view
- * `shown`, the card the side shows (`side`), what it said of a change at the side (`outside`), the parts made this
+ * `shown`, the card the side shows (`side`), the parts made this
  * visit (`made`), a stamp to read again (`again`) and what its panels cover (`inset`) through its embeddedApp's
  * inputs, and takes back where the view is (`view`) and what the page asks (`ask`: open, close or add, with the card's id)
  * through its outputs. The editor's zoom runs the commands of the node keyed `canvas`
@@ -185,7 +185,6 @@ export const STATENET = pageSpec({
             field('appRevision', 'number', 0),
             field('shown', 'string', ''),
             field('side', 'string', ''),
-            field('outside', 'object', {}),
             field('made', 'array', []),
             field('again', 'number', 0),
             field('stale', 'number', 0),

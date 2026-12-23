@@ -13,13 +13,33 @@
       "type": "string",
       "default": ""
     },
+    "noManage": {
+      "type": "boolean",
+      "default": true
+    },
+    "noSecret": {
+      "type": "boolean",
+      "default": true
+    },
+    "noConnect": {
+      "type": "boolean",
+      "default": true
+    },
     "endpoints": {
       "type": "array",
       "default": []
     },
+    "noEndpoints": {
+      "type": "boolean",
+      "default": true
+    },
     "tried": {
       "type": "string",
       "default": ""
+    },
+    "noTried": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

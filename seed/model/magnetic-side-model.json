@@ -8,6 +8,10 @@
     "fields": {
       "type": "array",
       "default": []
+    },
+    "noFields": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

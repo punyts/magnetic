@@ -9,9 +9,17 @@
       "type": "array",
       "default": []
     },
+    "noRecords": {
+      "type": "boolean",
+      "default": true
+    },
     "more": {
       "type": "string",
       "default": ""
+    },
+    "noMore": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

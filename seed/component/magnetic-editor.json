@@ -203,7 +203,6 @@
                   "$.data.statenet.appRevision": "$.data.writes.heldRevision",
                   "$.data.statenet.shown": "$.data.canvas.view",
                   "$.data.statenet.side": "$.data.canvas.statenetSide",
-                  "$.data.statenet.outside": "$.data.canvas.statenetSays",
                   "$.data.statenet.made": "$.data.canvas.statenetMade",
                   "$.data.statenet.again": "$.data.canvas.statenetAgain",
                   "$.data.statenet.inset": "$.data.canvas.statenetInset"
@@ -298,7 +297,6 @@
                   "$.data.logic.shown": "$.data.canvas.view",
                   "$.data.logic.noBack": "$.data.canvas.noBack",
                   "$.data.logic.chosen": "$.data.canvas.logicChosen",
-                  "$.data.logic.outside": "$.data.canvas.logicSays",
                   "$.data.logic.written.status": "$.data.writes.logicWrite.status",
                   "$.data.logic.written.error": "$.data.writes.logicWrite.error"
                 },
@@ -2663,7 +2661,26 @@
                     "app": "magnetic-side",
                     "live": true,
                     "fill": true,
-                    "_label": "Details"
+                    "_label": "Details",
+                    "inputs": {
+                      "$.data.side.app": "$.data.app.appId",
+                      "$.data.side.appRevision": "$.data.writes.heldRevision",
+                      "$.data.side.netAsk": "$.data.canvas.statenetAsk",
+                      "$.data.side.unitAsk": "$.data.canvas.sideUnitAsk",
+                      "$.data.side.hidden": "$.data.canvas.sideHidden",
+                      "$.data.side.written.status": "$.data.writes.logicWrite.status",
+                      "$.data.side.written.error": "$.data.writes.logicWrite.error"
+                    },
+                    "outputs": {
+                      "$.data.side.appRevision": "$.data.writes.heldRevision",
+                      "$.data.side.node": "$.data.canvas.statenetSide",
+                      "$.data.side.chosen": "$.data.canvas.logicChosen",
+                      "$.data.side.made": "$.data.canvas.statenetMade",
+                      "$.data.side.again": "$.data.canvas.statenetAgain",
+                      "$.data.side.unitRequest": "$.data.writes.logicWrite.request",
+                      "$.data.side.hidden": "$.data.canvas.sideHidden",
+                      "$.data.side.go": "$.data.canvas.sideGo"
+                    }
                   }
                 },
                 "hidden": true,
@@ -6014,7 +6031,7 @@
                           "_label": "Ansicht",
                           "options": {
                             "screens": {
-                              "_label": "Seiten"
+                              "_label": "Bildschirme"
                             },
                             "statenet": {
                               "_label": "Statenet"
@@ -6195,7 +6212,7 @@
                       "_label": "Ansicht",
                       "options": {
                         "screens": {
-                          "_label": "Seiten"
+                          "_label": "Bildschirme"
                         },
                         "statenet": {
                           "_label": "Statenet"
@@ -6447,7 +6464,7 @@
                             "_label": "Assets"
                           },
                           "screens": {
-                            "_label": "Seiten"
+                            "_label": "Bildschirme"
                           },
                           "themes": {
                             "_label": "Themes"
@@ -6471,7 +6488,7 @@
                     "head": {
                       "children": {
                         "title": {
-                          "_text": "Seiten"
+                          "_text": "Bildschirme"
                         },
                         "close": {
                           "_title": "Seiten schließen"
@@ -6484,7 +6501,7 @@
                     "add": {
                       "children": {
                         "name": {
-                          "_label": "Neue Seite",
+                          "_label": "Neuer Bildschirm",
                           "_placeholder": "Zum Beispiel einstellungen"
                         },
                         "go": {
@@ -6700,7 +6717,7 @@
                                       "_text": "Platziere eine Liste, um mit der darin gewählten Zeile zu verknüpfen"
                                     },
                                     "linkFrom": {
-                                      "_text": "Aus"
+                                      "_text": "Von"
                                     },
                                     "linkField": {
                                       "_text": "Feld"
@@ -7016,7 +7033,7 @@
                                       "_text": "Macht: {commands}"
                                     },
                                     "actSave": {
-                                      "_text": "Einen Datensatz speichern"
+                                      "_text": "Einen Eintrag speichern"
                                     },
                                     "actAdd": {
                                       "_text": "Hinzufügen…"
@@ -7188,7 +7205,7 @@
                                 "save": {
                                   "children": {
                                     "title": {
-                                      "_text": "Einen Datensatz speichern"
+                                      "_text": "Einen Eintrag speichern"
                                     },
                                     "none": {
                                       "children": {
@@ -8395,7 +8412,7 @@
                                       "_text": "défini par la règle {unit}"
                                     },
                                     "remove": {
-                                      "_text": "Retirer"
+                                      "_text": "Supprimer"
                                     },
                                     "openLogic": {
                                       "_text": "Ouvrir dans Logique"
@@ -8645,7 +8662,7 @@
                                       "_text": "Fait : {commands}"
                                     },
                                     "actSave": {
-                                      "_text": "Enregistrer une fiche"
+                                      "_text": "Enregistrer un enregistrement"
                                     },
                                     "actAdd": {
                                       "_text": "Ajouter…"
@@ -8681,7 +8698,7 @@
                                       "_text": "Où"
                                     },
                                     "part": {
-                                      "_text": "Élément"
+                                      "_text": "Partie"
                                     },
                                     "what": {
                                       "_text": "Quoi"
@@ -8771,7 +8788,7 @@
                                       "_text": "Supprimer les règles {units} ?"
                                     },
                                     "actRemove": {
-                                      "_text": "Retirer"
+                                      "_text": "Supprimer"
                                     }
                                   }
                                 },
@@ -8799,7 +8816,7 @@
                                           "buttons": {
                                             "children": {
                                               "sure": {
-                                                "_title": "Retirer"
+                                                "_title": "Supprimer"
                                               },
                                               "keep": {
                                                 "_title": "Annuler"
@@ -8817,7 +8834,7 @@
                                 "save": {
                                   "children": {
                                     "title": {
-                                      "_text": "Enregistrer une fiche"
+                                      "_text": "Enregistrer un enregistrement"
                                     },
                                     "none": {
                                       "children": {
@@ -8908,7 +8925,7 @@
                     "head": {
                       "children": {
                         "part": {
-                          "_label": "Élément"
+                          "_label": "Partie"
                         },
                         "shown": {
                           "_label": "Affichage",
@@ -9145,13 +9162,13 @@
                       "row": {
                         "children": {
                           "up": {
-                            "_title": "Vers le haut"
+                            "_title": "Monter"
                           },
                           "down": {
                             "_title": "Vers le bas"
                           },
                           "remove": {
-                            "_title": "Retirer"
+                            "_title": "Supprimer"
                           }
                         }
                       }
@@ -11379,6 +11396,19 @@
             "command": "set",
             "target": "$.data.themesPanel.themesStale",
             "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideHidden": {
+        "when": {
+          "path": "$.data.canvas.sideHidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sidePane.hidden",
+            "value": "{{ $.data.canvas.sideHidden }}"
           }
         ],
         "runs": "browser"

@@ -21,10 +21,6 @@
       "type": "string",
       "default": ""
     },
-    "outside": {
-      "type": "object",
-      "default": {}
-    },
     "written": {
       "type": "object",
       "default": {}

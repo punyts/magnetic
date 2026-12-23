@@ -13,6 +13,18 @@
       "type": "string",
       "default": ""
     },
+    "noCode": {
+      "type": "boolean",
+      "default": true
+    },
+    "noSave": {
+      "type": "boolean",
+      "default": true
+    },
+    "noDelete": {
+      "type": "boolean",
+      "default": true
+    },
     "inputs": {
       "type": "string",
       "default": ""
@@ -20,6 +32,14 @@
     "outputs": {
       "type": "string",
       "default": ""
+    },
+    "noInputs": {
+      "type": "boolean",
+      "default": true
+    },
+    "noOutputs": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

@@ -13,13 +13,37 @@
       "type": "string",
       "default": ""
     },
+    "noUnitNote": {
+      "type": "boolean",
+      "default": true
+    },
     "madeBy": {
       "type": "string",
       "default": ""
     },
+    "noMadeBy": {
+      "type": "boolean",
+      "default": true
+    },
     "openPartText": {
       "type": "string",
       "default": ""
+    },
+    "noJsonSwitch": {
+      "type": "boolean",
+      "default": true
+    },
+    "noFormSwitch": {
+      "type": "boolean",
+      "default": true
+    },
+    "noUnit": {
+      "type": "boolean",
+      "default": true
+    },
+    "noUnitPart": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

@@ -1222,7 +1222,6 @@
       },
       "statenetSaid": {
         "inputs": {
-          "outside": "$.data.statenet.outside",
           "readStatus": "$.data.statenet.read.status",
           "readError": "$.data.statenet.read.error",
           "kind_app": "#snW_kind_app._text",

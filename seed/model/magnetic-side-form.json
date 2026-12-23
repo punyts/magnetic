@@ -37,6 +37,26 @@
     "submitText": {
       "type": "string",
       "default": ""
+    },
+    "noForm": {
+      "type": "boolean",
+      "default": true
+    },
+    "noName": {
+      "type": "boolean",
+      "default": true
+    },
+    "noChoice": {
+      "type": "boolean",
+      "default": true
+    },
+    "noSecond": {
+      "type": "boolean",
+      "default": true
+    },
+    "noRecord": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

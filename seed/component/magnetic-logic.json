@@ -1161,7 +1161,6 @@
           "writeError": "$.data.logic.written.error",
           "mine": "$.data.logic.mine",
           "mineAt": "$.data.logic.mineAt",
-          "outside": "$.data.logic.outside",
           "machine": "#lgW_machine._text",
           "rule": "#lgW_rule._text",
           "table": "#lgW_table._text",

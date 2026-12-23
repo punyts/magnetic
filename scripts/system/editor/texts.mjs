@@ -3831,5 +3831,1283 @@ export const EDITOR_TEXTS = {
         "de": "Weniger zeigen",
         "fr": "En montrer moins",
         "es": "Mostrar menos"
+    },
+    "views.create": {
+        "en": "Create",
+        "de": "Anlegen",
+        "fr": "Créer",
+        "es": "Crear"
+    },
+    "views.name": {
+        "en": "Name",
+        "de": "Name",
+        "fr": "Nom",
+        "es": "Nombre"
+    },
+    "views.noFreeDataset": {
+        "en": "The app binds every dataset you have. Make a new one under $.data.",
+        "de": "Die App bindet schon jeden deiner Datensätze. Lege einen neuen unter $.data an.",
+        "fr": "L’app lie déjà tous tes jeux de données. Crées-en un nouveau sous $.data.",
+        "es": "La app ya vincula todos tus conjuntos de datos. Crea uno nuevo en $.data."
+    },
+    "views.dataset": {
+        "en": "Dataset",
+        "de": "Datensatz",
+        "fr": "Jeu de données",
+        "es": "Conjunto de datos"
+    },
+    "views.bindingName": {
+        "en": "Binding name",
+        "de": "Name der Bindung",
+        "fr": "Nom de la liaison",
+        "es": "Nombre del vínculo"
+    },
+    "views.bindingAuto": {
+        "en": "From the dataset’s name",
+        "de": "Aus dem Namen des Datensatzes",
+        "fr": "D’après le nom du jeu de données",
+        "es": "Según el nombre del conjunto"
+    },
+    "views.themeName": {
+        "en": "The theme’s name",
+        "de": "Name des Designs",
+        "fr": "Le nom du thème",
+        "es": "El nombre del tema"
+    },
+    "views.needModel": {
+        "en": "A dataset holds records of a model. Make a model under $.models first.",
+        "de": "Ein Datensatz enthält Einträge eines Modells. Lege zuerst ein Modell unter $.models an.",
+        "fr": "Un jeu de données contient des enregistrements d’un modèle. Crée d’abord un modèle sous $.models.",
+        "es": "Un conjunto de datos guarda registros de un modelo. Crea primero un modelo en $.models."
+    },
+    "views.model": {
+        "en": "Model",
+        "de": "Modell",
+        "fr": "Modèle",
+        "es": "Modelo"
+    },
+    "views.firstRecord": {
+        "en": "Its first record",
+        "de": "Sein erster Eintrag",
+        "fr": "Son premier enregistrement",
+        "es": "Su primer registro"
+    },
+    "views.fieldName": {
+        "en": "Field name",
+        "de": "Feldname",
+        "fr": "Nom du champ",
+        "es": "Nombre del campo"
+    },
+    "views.fieldType": {
+        "en": "Type",
+        "de": "Typ",
+        "fr": "Type",
+        "es": "Tipo"
+    },
+    "views.fieldNameNeeded": {
+        "en": "Give the field a name first.",
+        "de": "Gib dem Feld zuerst einen Namen.",
+        "fr": "Donnez d’abord un nom au champ.",
+        "es": "Primero dale un nombre al campo."
+    },
+    "views.needBinding": {
+        "en": "A logic module works on data the app binds. Bind a dataset under uses.data first.",
+        "de": "Ein Logikmodul arbeitet mit Daten, die die App bindet. Binde zuerst einen Datensatz unter uses.data.",
+        "fr": "Un module logique travaille sur des données que l’app lie. Lie d’abord un jeu de données sous uses.data.",
+        "es": "Un módulo de lógica trabaja con datos que la app vincula. Vincula primero un conjunto en uses.data."
+    },
+    "views.worksOn": {
+        "en": "Which binding it works on",
+        "de": "Mit welcher Bindung es arbeitet",
+        "fr": "La liaison sur laquelle il travaille",
+        "es": "El vínculo con el que trabaja"
+    },
+    "views.unitBody": {
+        "en": "The unit, as JSON",
+        "de": "Die Einheit als JSON",
+        "fr": "L’unité, en JSON",
+        "es": "La unidad, en JSON"
+    },
+    "views.connectionsPage": {
+        "en": "Connections are added on the Connections page, with their keys.",
+        "de": "Verbindungen werden mit ihren Schlüsseln auf der Seite Verbindungen angelegt.",
+        "fr": "Les connexions s’ajoutent avec leurs clés sur la page Connexions.",
+        "es": "Las conexiones se añaden con sus claves en la página Conexiones."
+    },
+    "views.uses": {
+        "en": "Uses",
+        "de": "Verwendet",
+        "fr": "Utilise",
+        "es": "Usa"
+    },
+    "views.screens": {
+        "en": "Screens",
+        "de": "Bildschirme",
+        "fr": "Écrans",
+        "es": "Pantallas"
+    },
+    "views.noScreens": {
+        "en": "No screens yet.",
+        "de": "Noch keine Bildschirme.",
+        "fr": "Pas encore d’écrans.",
+        "es": "Aún no hay pantallas."
+    },
+    "views.removeThemeConfirm": {
+        "en": "Take {name} out of this app? The theme itself stays.",
+        "de": "{name} aus dieser App nehmen? Das Design selbst bleibt.",
+        "fr": "Retirer {name} de cette app ? Le thème lui-même reste.",
+        "es": "¿Quitar {name} de esta app? El tema sigue existiendo."
+    },
+    "views.placedOn": {
+        "en": "Placed on",
+        "de": "Platziert auf",
+        "fr": "Placé sur",
+        "es": "Colocado en"
+    },
+    "views.componentNote": {
+        "en": "A component of this app’s own, made of others.",
+        "de": "Eine eigene Komponente dieser App, aus anderen zusammengesetzt.",
+        "fr": "Un composant propre à cette app, fait d’autres composants.",
+        "es": "Un componente propio de esta app, hecho de otros."
+    },
+    "views.notPlaced": {
+        "en": "Not placed on any screen yet.",
+        "de": "Noch auf keinem Bildschirm platziert.",
+        "fr": "Placé sur aucun écran pour l’instant.",
+        "es": "Aún no está en ninguna pantalla."
+    },
+    "views.moduleNote": {
+        "en": "A logic module: its machines, rules and tables run with this app.",
+        "de": "Ein Logikmodul: Seine Maschinen, Regeln und Tabellen laufen mit dieser App.",
+        "fr": "Un module de logique : ses machines, règles et tables tournent avec cette app.",
+        "es": "Un módulo de lógica: sus máquinas, reglas y tablas se ejecutan con esta app."
+    },
+    "views.removeUnitAsk": {
+        "en": "Remove {unit} from the module?",
+        "de": "{unit} aus dem Modul entfernen?",
+        "fr": "Retirer {unit} du module ?",
+        "es": "¿Quitar {unit} del módulo?"
+    },
+    "views.personNote": {
+        "en": "Your own state of these apps, kept under your own id: the screen you were on, what you typed and chose, and your own records, laid over each app’s definition. Only you see it here.",
+        "de": "Dein eigener Stand dieser Apps, unter deiner eigenen ID: der Bildschirm, auf dem du warst, was du eingegeben und gewählt hast, und deine eigenen Einträge, über der Definition jeder App. Nur du siehst es hier.",
+        "fr": "Ton propre état de ces apps, gardé sous ton propre identifiant : l’écran où tu étais, ce que tu as saisi et choisi, et tes propres enregistrements, posés sur la définition de chaque app. Toi seul le vois ici.",
+        "es": "Tu propio estado de estas apps, guardado bajo tu propio identificador: la pantalla en la que estabas, lo que escribiste y elegiste, y tus propios registros, sobre la definición de cada app. Solo tú lo ves aquí."
+    },
+    "views.instanceNote": {
+        "en": "What you changed while using this app, laid over its definition. Editing the app does not change it.",
+        "de": "Was du beim Nutzen dieser App geändert hast, über ihrer Definition. Das Bearbeiten der App ändert es nicht.",
+        "fr": "Ce que tu as changé en utilisant cette app, posé sur sa définition. Modifier l’app ne le change pas.",
+        "es": "Lo que cambiaste al usar esta app, sobre su definición. Editar la app no lo cambia."
+    },
+    "views.libraryNote": {
+        "en": "A component of the StateUI library, with the functions it calls. Apps place it, and it is not edited here.",
+        "de": "Eine Komponente der StateUI-Bibliothek, mit den Funktionen, die sie aufruft. Apps platzieren sie, und hier wird sie nicht bearbeitet.",
+        "fr": "Un composant de la bibliothèque StateUI, avec les fonctions qu’il appelle. Les apps le placent, et il ne se modifie pas ici.",
+        "es": "Un componente de la biblioteca StateUI, con las funciones que llama. Las apps lo colocan, y aquí no se edita."
+    },
+    "views.functionNote": {
+        "en": "Code the server’s operator installed. An app names it by its path, and it is not edited here.",
+        "de": "Code, den der Betreiber des Servers installiert hat. Eine App nennt ihn über seinen Pfad, und hier wird er nicht bearbeitet.",
+        "fr": "Du code installé par l’opérateur du serveur. Une app le nomme par son chemin, et il ne se modifie pas ici.",
+        "es": "Código que instaló el operador del servidor. Una app lo nombra por su ruta, y aquí no se edita."
+    },
+    "views.ofModel": {
+        "en": "Records of the model {model}",
+        "de": "Einträge des Modells {model}",
+        "fr": "Enregistrements du modèle {model}",
+        "es": "Registros del modelo {model}"
+    },
+    "views.noFields": {
+        "en": "This dataset has no fields yet. Add them to its model.",
+        "de": "Dieser Datensatz hat noch keine Felder. Füge sie seinem Modell hinzu.",
+        "fr": "Ce jeu de données n’a pas encore de champs. Ajoutez-les à son modèle.",
+        "es": "Este conjunto de datos aún no tiene campos. Añádelos a su modelo."
+    },
+    "views.removeRecord": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "fr": "Retirer",
+        "es": "Quitar"
+    },
+    "views.moreRecords": {
+        "en": "Showing {shown} of {count} records.",
+        "de": "{shown} von {count} Einträgen.",
+        "fr": "{shown} enregistrements sur {count}.",
+        "es": "{shown} de {count} registros."
+    },
+    "views.newRecord": {
+        "en": "New record",
+        "de": "Neuer Eintrag",
+        "fr": "Nouvel enregistrement",
+        "es": "Registro nuevo"
+    },
+    "views.add": {
+        "en": "Add",
+        "de": "Hinzufügen",
+        "fr": "Ajouter",
+        "es": "Añadir"
+    },
+    "views.removeRecordAsk": {
+        "en": "Remove the record {key}? This cannot be undone.",
+        "de": "Den Eintrag {key} entfernen? Das lässt sich nicht rückgängig machen.",
+        "fr": "Retirer l’enregistrement {key} ? C’est définitif.",
+        "es": "¿Quitar el registro {key}? No se puede deshacer."
+    },
+    "views.recordEmpty": {
+        "en": "Fill in at least one field first.",
+        "de": "Fülle zuerst mindestens ein Feld aus.",
+        "fr": "Remplissez d’abord au moins un champ.",
+        "es": "Primero rellena al menos un campo."
+    },
+    "views.removeField": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "fr": "Retirer",
+        "es": "Quitar"
+    },
+    "views.addField": {
+        "en": "Add the field",
+        "de": "Feld hinzufügen",
+        "fr": "Ajouter le champ",
+        "es": "Añadir el campo"
+    },
+    "views.removeFieldAsk": {
+        "en": "Remove the field {field} from the model {model}?",
+        "de": "Das Feld {field} aus dem Modell {model} entfernen?",
+        "fr": "Retirer le champ {field} du modèle {model} ?",
+        "es": "¿Quitar el campo {field} del modelo {model}?"
+    },
+    "views.stateNote": {
+        "en": "The value now, as the app’s people see it. Saving changes it for everyone.",
+        "de": "Der Wert jetzt, wie die Leute der App ihn sehen. Speichern ändert ihn für alle.",
+        "fr": "La valeur actuelle, telle que les personnes de l’app la voient. L’enregistrer la change pour tous.",
+        "es": "El valor ahora, como lo ve la gente de la app. Guardarlo lo cambia para todos."
+    },
+    "views.secretSet": {
+        "en": "secret kept",
+        "de": "Geheimnis gespeichert",
+        "fr": "secret gardé",
+        "es": "secreto guardado"
+    },
+    "views.secretNotSet": {
+        "en": "no secret yet",
+        "de": "noch kein Geheimnis",
+        "fr": "pas encore de secret",
+        "es": "sin secreto aún"
+    },
+    "views.removeEndpoint": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "fr": "Retirer",
+        "es": "Quitar"
+    },
+    "views.noManage": {
+        "en": "Only those who manage this workspace’s connections change them.",
+        "de": "Nur wer die Verbindungen dieses Arbeitsbereichs verwaltet, ändert sie.",
+        "fr": "Seuls ceux qui gèrent les connexions de cet espace les modifient.",
+        "es": "Solo quienes gestionan las conexiones de este espacio las cambian."
+    },
+    "views.addEndpoint": {
+        "en": "Add the endpoint",
+        "de": "Endpunkt hinzufügen",
+        "fr": "Ajouter le point d’accès",
+        "es": "Añadir el punto de acceso"
+    },
+    "views.method": {
+        "en": "Method",
+        "de": "Methode",
+        "fr": "Méthode",
+        "es": "Método"
+    },
+    "views.removeEndpointAsk": {
+        "en": "Remove the endpoint {name}?",
+        "de": "Den Endpunkt {name} entfernen?",
+        "fr": "Retirer le point d’accès {name} ?",
+        "es": "¿Quitar el endpoint {name}?"
+    },
+    "views.notJson": {
+        "en": "That is not valid JSON.",
+        "de": "Das ist kein gültiges JSON.",
+        "fr": "Ce n’est pas du JSON valide.",
+        "es": "Eso no es JSON válido."
+    },
+    "views.themeTaken": {
+        "en": "There is a theme named {name} already. Choose another name, or add that theme to the app.",
+        "de": "Es gibt schon ein Design namens {name}. Wähle einen anderen Namen oder füge dieses Design der App hinzu.",
+        "fr": "Un thème nommé {name} existe déjà. Choisissez un autre nom, ou ajoutez ce thème à l’app.",
+        "es": "Ya hay un tema llamado {name}. Elige otro nombre o añade ese tema a la app."
+    },
+    "views.unreachable": {
+        "en": "The server could not be reached. Try again once the connection is back.",
+        "de": "Der Server war nicht erreichbar. Versuche es noch einmal, sobald die Verbindung zurück ist.",
+        "fr": "Le serveur est injoignable. Réessayez dès le retour de la connexion.",
+        "es": "No se pudo contactar con el servidor. Inténtalo otra vez cuando vuelva la conexión."
+    },
+    "views.loadFailed": {
+        "en": "This could not be loaded.",
+        "de": "Das ließ sich nicht laden.",
+        "fr": "Le chargement a échoué.",
+        "es": "No se pudo cargar."
+    },
+    "inspect.expressionInvalid": {
+        "en": "This expression cannot be read: check its brackets and operators",
+        "de": "Dieser Ausdruck ist nicht lesbar: prüfen Sie Klammern und Operatoren",
+        "fr": "Cette expression est illisible : vérifiez ses parenthèses et ses opérateurs",
+        "es": "Esta expresión no se puede leer: revise sus paréntesis y operadores"
+    },
+    "inspect.expressionBraces": {
+        "en": "Type the expression without {{ and }}",
+        "de": "Den Ausdruck ohne {{ und }} eingeben",
+        "fr": "Saisissez l’expression sans {{ ni }}",
+        "es": "Escriba la expresión sin {{ ni }}"
+    },
+    "inspect.expressionBrackets": {
+        "en": "The brackets of this expression do not pair up: each ( needs its ) and each [ its ]",
+        "de": "Die Klammern dieses Ausdrucks passen nicht zusammen: jede ( braucht ihre ) und jede [ ihre ]",
+        "fr": "Les parenthèses de cette expression ne vont pas par paires : chaque ( demande sa ) et chaque [ son ]",
+        "es": "Los paréntesis de esta expresión no forman pares: cada ( necesita su ) y cada [ su ]"
+    },
+    "inspect.expressionFunction": {
+        "en": "There is no function named {name}: use one such as size, sum, min, max, round or string",
+        "de": "Es gibt keine Funktion namens {name}: nehmen Sie eine wie size, sum, min, max, round oder string",
+        "fr": "Aucune fonction ne s’appelle {name} : utilisez-en une comme size, sum, min, max, round ou string",
+        "es": "No hay ninguna función llamada {name}: use una como size, sum, min, max, round o string"
+    },
+    "views.new.app": {
+        "en": "New app",
+        "de": "Neue App",
+        "fr": "Nouvelle app",
+        "es": "Nueva app"
+    },
+    "views.new.screen": {
+        "en": "New screen",
+        "de": "Neuer Bildschirm",
+        "fr": "Nouvel écran",
+        "es": "Nueva pantalla"
+    },
+    "views.new.binding": {
+        "en": "Bind a dataset",
+        "de": "Datensatz binden",
+        "fr": "Lier un jeu de données",
+        "es": "Vincular un conjunto"
+    },
+    "views.new.dataset": {
+        "en": "New dataset",
+        "de": "Neuer Datensatz",
+        "fr": "Nouveau jeu de données",
+        "es": "Nuevo conjunto de datos"
+    },
+    "views.new.model": {
+        "en": "New model",
+        "de": "Neues Modell",
+        "fr": "Nouveau modèle",
+        "es": "Nuevo modelo"
+    },
+    "views.new.module": {
+        "en": "New logic module",
+        "de": "Neues Logikmodul",
+        "fr": "Nouveau module logique",
+        "es": "Nuevo módulo de lógica"
+    },
+    "views.new.unit": {
+        "en": "New unit",
+        "de": "Neue Einheit",
+        "fr": "Nouvelle unité",
+        "es": "Nueva unidad"
+    },
+    "views.auth.none": {
+        "en": "No sign-in",
+        "de": "Ohne Anmeldung",
+        "fr": "Sans connexion",
+        "es": "Sin inicio de sesión"
+    },
+    "views.auth.key": {
+        "en": "An API key",
+        "de": "Ein API-Schlüssel",
+        "fr": "Une clé d’API",
+        "es": "Una clave de API"
+    },
+    "views.auth.oauth-client": {
+        "en": "OAuth, as the app",
+        "de": "OAuth, als die App",
+        "fr": "OAuth, en tant qu’app",
+        "es": "OAuth, como la app"
+    },
+    "views.auth.oauth-code": {
+        "en": "OAuth, as a person",
+        "de": "OAuth, als eine Person",
+        "fr": "OAuth, en tant que personne",
+        "es": "OAuth, como una persona"
+    },
+    "views.logic.accepted": {
+        "en": "Accepted",
+        "de": "Angenommen",
+        "fr": "Accepté",
+        "es": "Aceptado"
+    },
+    "views.logic.addCondition": {
+        "en": "Add a condition",
+        "de": "Bedingung hinzufügen",
+        "fr": "Ajouter une condition",
+        "es": "Añadir una condición"
+    },
+    "views.logic.addOption": {
+        "en": "Add",
+        "de": "Hinzufügen",
+        "fr": "Ajouter",
+        "es": "Añadir"
+    },
+    "views.logic.after": {
+        "en": "After seconds in the state",
+        "de": "Nach Sekunden im Zustand",
+        "fr": "Après des secondes dans l’état",
+        "es": "Tras segundos en el estado"
+    },
+    "views.logic.answer": {
+        "en": "The answer goes to",
+        "de": "Die Antwort geht nach",
+        "fr": "La réponse va dans",
+        "es": "La respuesta va a"
+    },
+    "views.logic.anyOther": {
+        "en": "Any other value",
+        "de": "Jeder andere Wert",
+        "fr": "Toute autre valeur",
+        "es": "Cualquier otro valor"
+    },
+    "views.logic.anyValue": {
+        "en": "Any",
+        "de": "Beliebig",
+        "fr": "Toutes",
+        "es": "Cualquiera"
+    },
+    "views.logic.as": {
+        "en": "Name the result",
+        "de": "Ergebnis benennen",
+        "fr": "Nommer le résultat",
+        "es": "Nombrar el resultado"
+    },
+    "views.logic.await": {
+        "en": "Give the result as soon as it is written",
+        "de": "Ergebnis geben, sobald es geschrieben ist",
+        "fr": "Donner le résultat dès qu’il est écrit",
+        "es": "Dar el resultado en cuanto se escribe"
+    },
+    "views.logic.break": {
+        "en": "Break",
+        "de": "Grenze",
+        "fr": "Seuil",
+        "es": "Límite"
+    },
+    "views.logic.breaks": {
+        "en": "Number ranges",
+        "de": "Zahlenbereiche",
+        "fr": "Plages de nombres",
+        "es": "Rangos de números"
+    },
+    "views.logic.by": {
+        "en": "By",
+        "de": "Um",
+        "fr": "De",
+        "es": "En"
+    },
+    "views.logic.cache": {
+        "en": "Keep answers",
+        "de": "Antworten behalten",
+        "fr": "Garder des réponses",
+        "es": "Guardar respuestas"
+    },
+    "views.logic.changes": {
+        "en": "Which value",
+        "de": "Welcher Wert",
+        "fr": "Quelle valeur",
+        "es": "Qué valor"
+    },
+    "views.logic.dataset": {
+        "en": "Dataset",
+        "de": "Datensatz",
+        "fr": "Jeu de données",
+        "es": "Conjunto de datos"
+    },
+    "views.logic.debounce": {
+        "en": "Wait until it stops changing for (seconds)",
+        "de": "Warten, bis es sich so lange nicht ändert (Sekunden)",
+        "fr": "Attendre qu’il ne change plus pendant (secondes)",
+        "es": "Esperar a que deje de cambiar durante (segundos)"
+    },
+    "views.logic.do": {
+        "en": "Do",
+        "de": "Tun",
+        "fr": "Faire",
+        "es": "Hacer"
+    },
+    "views.logic.does": {
+        "en": "Does",
+        "de": "Tut",
+        "fr": "Fait",
+        "es": "Hace"
+    },
+    "views.logic.expression": {
+        "en": "Expression",
+        "de": "Ausdruck",
+        "fr": "Expression",
+        "es": "Expresión"
+    },
+    "views.logic.field": {
+        "en": "Field {word}",
+        "de": "Feld {word}",
+        "fr": "Champ {word}",
+        "es": "Campo {word}"
+    },
+    "views.logic.fields": {
+        "en": "The record’s fields",
+        "de": "Die Felder des Eintrags",
+        "fr": "Les champs de l’enregistrement",
+        "es": "Los campos del registro"
+    },
+    "views.logic.from": {
+        "en": "Copy",
+        "de": "Kopieren",
+        "fr": "Copier",
+        "es": "Copiar"
+    },
+    "views.logic.fromState": {
+        "en": "From",
+        "de": "Von",
+        "fr": "Depuis",
+        "es": "Desde"
+    },
+    "views.logic.gives": {
+        "en": "Gives",
+        "de": "Ergibt",
+        "fr": "Donne",
+        "es": "Da"
+    },
+    "views.logic.group.dataset": {
+        "en": "The dataset {word}",
+        "de": "Der Datensatz {word}",
+        "fr": "Le jeu de données {word}",
+        "es": "El conjunto de datos {word}"
+    },
+    "views.logic.group.each": {
+        "en": "Each record of {word}",
+        "de": "Jeder Eintrag von {word}",
+        "fr": "Chaque enregistrement de {word}",
+        "es": "Cada registro de {word}"
+    },
+    "views.logic.group.model": {
+        "en": "The record {word}",
+        "de": "Der Eintrag {word}",
+        "fr": "L’enregistrement {word}",
+        "es": "El registro {word}"
+    },
+    "views.logic.group.parts": {
+        "en": "A part",
+        "de": "Ein Teil",
+        "fr": "Une partie",
+        "es": "Una parte"
+    },
+    "views.logic.group.screen": {
+        "en": "The screen shown",
+        "de": "Der gezeigte Bildschirm",
+        "fr": "L’écran affiché",
+        "es": "La pantalla mostrada"
+    },
+    "views.logic.group.typed": {
+        "en": "A path typed",
+        "de": "Ein eingegebener Pfad",
+        "fr": "Un chemin saisi",
+        "es": "Una ruta escrita"
+    },
+    "views.logic.initial": {
+        "en": "Starts in",
+        "de": "Beginnt in",
+        "fr": "Commence en",
+        "es": "Empieza en"
+    },
+    "views.logic.input": {
+        "en": "Input {word}",
+        "de": "Eingabe {word}",
+        "fr": "Entrée {word}",
+        "es": "Entrada {word}"
+    },
+    "views.logic.inputKind": {
+        "en": "What it is",
+        "de": "Was es ist",
+        "fr": "Ce que c’est",
+        "es": "Qué es"
+    },
+    "views.logic.inputKind.each": {
+        "en": "Each value",
+        "de": "Jeder Wert",
+        "fr": "Chaque valeur",
+        "es": "Cada valor"
+    },
+    "views.logic.inputKind.ranges": {
+        "en": "Number ranges",
+        "de": "Zahlenbereiche",
+        "fr": "Plages de nombres",
+        "es": "Rangos de números"
+    },
+    "views.logic.inputKind.keys": {
+        "en": "The keys of a dataset",
+        "de": "Die Schlüssel eines Datensatzes",
+        "fr": "Les clés d’un jeu de données",
+        "es": "Las claves de un conjunto de datos"
+    },
+    "views.logic.inputKind.plain": {
+        "en": "Only read by the outputs",
+        "de": "Nur von den Ausgaben gelesen",
+        "fr": "Lue seulement par les sorties",
+        "es": "Solo la leen las salidas"
+    },
+    "views.logic.inputs": {
+        "en": "Inputs",
+        "de": "Eingaben",
+        "fr": "Entrées",
+        "es": "Entradas"
+    },
+    "views.logic.into": {
+        "en": "Into",
+        "de": "In",
+        "fr": "Dans",
+        "es": "En"
+    },
+    "views.logic.is": {
+        "en": "Is",
+        "de": "Ist",
+        "fr": "Est",
+        "es": "Es"
+    },
+    "views.logic.was": {
+        "en": "Was",
+        "de": "War",
+        "fr": "Était",
+        "es": "Era"
+    },
+    "views.logic.key": {
+        "en": "Key",
+        "de": "Schlüssel",
+        "fr": "Clé",
+        "es": "Clave"
+    },
+    "views.logic.literal": {
+        "en": "A value",
+        "de": "Ein Wert",
+        "fr": "Une valeur",
+        "es": "Un valor"
+    },
+    "views.logic.matchedBy": {
+        "en": "Matched by",
+        "de": "Zugeordnet über",
+        "fr": "Associé par",
+        "es": "Emparejado por"
+    },
+    "views.logic.name": {
+        "en": "Name",
+        "de": "Name",
+        "fr": "Nom",
+        "es": "Nombre"
+    },
+    "views.logic.notice": {
+        "en": "Tell the open views",
+        "de": "Den offenen Ansichten mitteilen",
+        "fr": "Prévenir les vues ouvertes",
+        "es": "Avisar a las vistas abiertas"
+    },
+    "views.logic.onlyIf": {
+        "en": "Only if",
+        "de": "Nur wenn",
+        "fr": "Seulement si",
+        "es": "Solo si"
+    },
+    "views.logic.option.answer": {
+        "en": "The answer goes to",
+        "de": "Die Antwort geht nach",
+        "fr": "La réponse va dans",
+        "es": "La respuesta va a"
+    },
+    "views.logic.option.as": {
+        "en": "Name the result",
+        "de": "Ergebnis benennen",
+        "fr": "Nommer le résultat",
+        "es": "Nombrar el resultado"
+    },
+    "views.logic.option.await": {
+        "en": "Give the result at once",
+        "de": "Ergebnis sofort geben",
+        "fr": "Donner le résultat tout de suite",
+        "es": "Dar el resultado enseguida"
+    },
+    "views.logic.option.by": {
+        "en": "Add another number",
+        "de": "Andere Zahl hinzufügen",
+        "fr": "Ajouter un autre nombre",
+        "es": "Añadir otro número"
+    },
+    "views.logic.option.cache": {
+        "en": "Keep answers",
+        "de": "Antworten behalten",
+        "fr": "Garder des réponses",
+        "es": "Guardar respuestas"
+    },
+    "views.logic.option.key": {
+        "en": "A key",
+        "de": "Ein Schlüssel",
+        "fr": "Une clé",
+        "es": "Una clave"
+    },
+    "views.logic.option.records": {
+        "en": "Records go into a dataset",
+        "de": "Einträge gehen in einen Datensatz",
+        "fr": "Les enregistrements vont dans un jeu de données",
+        "es": "Los registros van a un conjunto de datos"
+    },
+    "views.logic.option.window": {
+        "en": "Fill a list",
+        "de": "Eine Liste füllen",
+        "fr": "Remplir une liste",
+        "es": "Llenar una lista"
+    },
+    "views.logic.option.with": {
+        "en": "With a value",
+        "de": "Mit einem Wert",
+        "fr": "Avec une valeur",
+        "es": "Con un valor"
+    },
+    "views.logic.outcome": {
+        "en": "Is",
+        "de": "Ist",
+        "fr": "Est",
+        "es": "Es"
+    },
+    "views.logic.output": {
+        "en": "Output {word}",
+        "de": "Ausgabe {word}",
+        "fr": "Sortie {word}",
+        "es": "Salida {word}"
+    },
+    "views.logic.outputs": {
+        "en": "Outputs",
+        "de": "Ausgaben",
+        "fr": "Sorties",
+        "es": "Salidas"
+    },
+    "views.logic.part": {
+        "en": "Part",
+        "de": "Teil",
+        "fr": "Partie",
+        "es": "Parte"
+    },
+    "views.logic.path": {
+        "en": "Path",
+        "de": "Pfad",
+        "fr": "Chemin",
+        "es": "Ruta"
+    },
+    "views.logic.place": {
+        "en": "Place",
+        "de": "Ort",
+        "fr": "Endroit",
+        "es": "Lugar"
+    },
+    "views.logic.pressed": {
+        "en": "Which button",
+        "de": "Welche Schaltfläche",
+        "fr": "Quel bouton",
+        "es": "Qué botón"
+    },
+    "views.logic.reads": {
+        "en": "Reads",
+        "de": "Liest",
+        "fr": "Lit",
+        "es": "Lee"
+    },
+    "views.logic.reason": {
+        "en": "Saying",
+        "de": "Mit der Begründung",
+        "fr": "En disant",
+        "es": "Diciendo"
+    },
+    "views.logic.record": {
+        "en": "Which record",
+        "de": "Welcher Eintrag",
+        "fr": "Quel enregistrement",
+        "es": "Qué registro"
+    },
+    "views.logic.records": {
+        "en": "Records go into",
+        "de": "Einträge gehen in",
+        "fr": "Les enregistrements vont dans",
+        "es": "Los registros van a"
+    },
+    "views.logic.rejected": {
+        "en": "Refused",
+        "de": "Abgelehnt",
+        "fr": "Refusé",
+        "es": "Rechazado"
+    },
+    "views.logic.request": {
+        "en": "Starts when this changes",
+        "de": "Beginnt, wenn sich das ändert",
+        "fr": "Commence quand ceci change",
+        "es": "Empieza cuando esto cambia"
+    },
+    "views.logic.result": {
+        "en": "Which result",
+        "de": "Welches Ergebnis",
+        "fr": "Quel résultat",
+        "es": "Qué resultado"
+    },
+    "views.logic.row": {
+        "en": "Row {word}",
+        "de": "Zeile {word}",
+        "fr": "Ligne {word}",
+        "es": "Fila {word}"
+    },
+    "views.logic.rows": {
+        "en": "Rows",
+        "de": "Zeilen",
+        "fr": "Lignes",
+        "es": "Filas"
+    },
+    "views.logic.rows.from": {
+        "en": "From a dataset",
+        "de": "Aus einem Datensatz",
+        "fr": "Depuis un jeu de données",
+        "es": "Desde un conjunto de datos"
+    },
+    "views.logic.rows.typed": {
+        "en": "Typed here",
+        "de": "Hier eingegeben",
+        "fr": "Saisies ici",
+        "es": "Escritas aquí"
+    },
+    "views.logic.runs": {
+        "en": "Runs",
+        "de": "Führt aus",
+        "fr": "Exécute",
+        "es": "Ejecuta"
+    },
+    "views.logic.screen": {
+        "en": "Screen",
+        "de": "Bildschirm",
+        "fr": "Écran",
+        "es": "Pantalla"
+    },
+    "views.logic.sentence": {
+        "en": "Sentence {word}",
+        "de": "Satz {word}",
+        "fr": "Phrase {word}",
+        "es": "Frase {word}"
+    },
+    "views.logic.sentence.set": {
+        "en": "Set a value",
+        "de": "Einen Wert setzen",
+        "fr": "Définir une valeur",
+        "es": "Fijar un valor"
+    },
+    "views.logic.sentence.toggle": {
+        "en": "Switch a value on or off",
+        "de": "Einen Wert ein- oder ausschalten",
+        "fr": "Activer ou désactiver une valeur",
+        "es": "Activar o desactivar un valor"
+    },
+    "views.logic.sentence.increment": {
+        "en": "Add to a number",
+        "de": "Zu einer Zahl addieren",
+        "fr": "Ajouter à un nombre",
+        "es": "Sumar a un número"
+    },
+    "views.logic.sentence.reset": {
+        "en": "Put back a value",
+        "de": "Einen Wert zurücksetzen",
+        "fr": "Remettre une valeur",
+        "es": "Restablecer un valor"
+    },
+    "views.logic.sentence.copy": {
+        "en": "Copy a value",
+        "de": "Einen Wert kopieren",
+        "fr": "Copier une valeur",
+        "es": "Copiar un valor"
+    },
+    "views.logic.sentence.navigate": {
+        "en": "Go to a screen",
+        "de": "Zu einem Bildschirm gehen",
+        "fr": "Aller à un écran",
+        "es": "Ir a una pantalla"
+    },
+    "views.logic.sentence.save-data": {
+        "en": "Save a record",
+        "de": "Einen Eintrag speichern",
+        "fr": "Enregistrer un enregistrement",
+        "es": "Guardar un registro"
+    },
+    "views.logic.sentence.delete-data": {
+        "en": "Remove a record",
+        "de": "Einen Eintrag entfernen",
+        "fr": "Supprimer un enregistrement",
+        "es": "Quitar un registro"
+    },
+    "views.logic.sentence.notify": {
+        "en": "Tell the open views",
+        "de": "Den offenen Ansichten mitteilen",
+        "fr": "Prévenir les vues ouvertes",
+        "es": "Avisar a las vistas abiertas"
+    },
+    "views.logic.sentence.reject": {
+        "en": "Refuse the change",
+        "de": "Die Änderung ablehnen",
+        "fr": "Refuser le changement",
+        "es": "Rechazar el cambio"
+    },
+    "views.logic.source": {
+        "en": "Source",
+        "de": "Quelle",
+        "fr": "Source",
+        "es": "Fuente"
+    },
+    "views.logic.source.place": {
+        "en": "A place",
+        "de": "Ein Ort",
+        "fr": "Un endroit",
+        "es": "Un lugar"
+    },
+    "views.logic.source.expression": {
+        "en": "An expression",
+        "de": "Ein Ausdruck",
+        "fr": "Une expression",
+        "es": "Una expresión"
+    },
+    "views.logic.source.part": {
+        "en": "A field of the screen",
+        "de": "Ein Feld des Bildschirms",
+        "fr": "Un champ de l’écran",
+        "es": "Un campo de la pantalla"
+    },
+    "views.logic.source.literal": {
+        "en": "A value",
+        "de": "Ein Wert",
+        "fr": "Une valeur",
+        "es": "Un valor"
+    },
+    "views.logic.source.out": {
+        "en": "Left out",
+        "de": "Ausgelassen",
+        "fr": "Laissé de côté",
+        "es": "Omitido"
+    },
+    "views.logic.state": {
+        "en": "Holds its state at",
+        "de": "Hält seinen Zustand in",
+        "fr": "Garde son état dans",
+        "es": "Guarda su estado en"
+    },
+    "views.logic.states": {
+        "en": "States",
+        "de": "Zustände",
+        "fr": "États",
+        "es": "Estados"
+    },
+    "views.logic.status": {
+        "en": "Its progress goes to",
+        "de": "Sein Fortschritt geht nach",
+        "fr": "Sa progression va dans",
+        "es": "Su progreso va a"
+    },
+    "views.logic.target": {
+        "en": "Which value",
+        "de": "Welcher Wert",
+        "fr": "Quelle valeur",
+        "es": "Qué valor"
+    },
+    "views.logic.to": {
+        "en": "To",
+        "de": "Auf",
+        "fr": "À",
+        "es": "A"
+    },
+    "views.logic.toState": {
+        "en": "To (left empty, it stays)",
+        "de": "Nach (leer bleibt er)",
+        "fr": "Vers (vide, il reste)",
+        "es": "A (vacío, se queda)"
+    },
+    "views.logic.transition": {
+        "en": "Transition {word}",
+        "de": "Übergang {word}",
+        "fr": "Transition {word}",
+        "es": "Transición {word}"
+    },
+    "views.logic.transitions": {
+        "en": "Transitions",
+        "de": "Übergänge",
+        "fr": "Transitions",
+        "es": "Transiciones"
+    },
+    "views.logic.trigger": {
+        "en": "When",
+        "de": "Wenn",
+        "fr": "Quand",
+        "es": "Cuando"
+    },
+    "views.logic.trigger.change": {
+        "en": "A value changes",
+        "de": "Ein Wert ändert sich",
+        "fr": "Une valeur change",
+        "es": "Un valor cambia"
+    },
+    "views.logic.trigger.press": {
+        "en": "A part is pressed",
+        "de": "Ein Teil wird gedrückt",
+        "fr": "Une partie est pressée",
+        "es": "Se pulsa una parte"
+    },
+    "views.logic.trigger.result": {
+        "en": "A save gives its result",
+        "de": "Ein Speichern gibt sein Ergebnis",
+        "fr": "Un enregistrement donne son résultat",
+        "es": "Un guardado da su resultado"
+    },
+    "views.logic.trigger.after": {
+        "en": "After a time in the state",
+        "de": "Nach einer Zeit im Zustand",
+        "fr": "Après un temps dans l’état",
+        "es": "Tras un tiempo en el estado"
+    },
+    "views.logic.value": {
+        "en": "Value",
+        "de": "Wert",
+        "fr": "Valeur",
+        "es": "Valor"
+    },
+    "views.logic.values": {
+        "en": "Values",
+        "de": "Werte",
+        "fr": "Valeurs",
+        "es": "Valores"
+    },
+    "views.logic.when": {
+        "en": "When {word}",
+        "de": "Wenn {word}",
+        "fr": "Quand {word}",
+        "es": "Cuando {word}"
+    },
+    "views.logic.window": {
+        "en": "Fill the list",
+        "de": "Die Liste füllen",
+        "fr": "Remplir la liste",
+        "es": "Llenar la lista"
+    },
+    "views.logic.with": {
+        "en": "With",
+        "de": "Mit",
+        "fr": "Avec",
+        "es": "Con"
+    },
+    "views.logic.writes": {
+        "en": "Writes",
+        "de": "Schreibt",
+        "fr": "Écrit",
+        "es": "Escribe"
+    },
+    "views.logic.condition.is": {
+        "en": "Is",
+        "de": "Ist",
+        "fr": "Est",
+        "es": "Es"
+    },
+    "views.logic.condition.was": {
+        "en": "Was",
+        "de": "War",
+        "fr": "Était",
+        "es": "Era"
+    },
+    "views.logic.condition.if": {
+        "en": "Only if",
+        "de": "Nur wenn",
+        "fr": "Seulement si",
+        "es": "Solo si"
+    },
+    "views.logic.condition.debounce": {
+        "en": "Wait until it stops changing",
+        "de": "Warten, bis es sich nicht mehr ändert",
+        "fr": "Attendre qu’il ne change plus",
+        "es": "Esperar a que deje de cambiar"
+    },
+    "views.logic.fitsNot": {
+        "en": "The form does not show {part}; edit it as JSON.",
+        "de": "Das Formular zeigt {part} nicht; bearbeite es als JSON.",
+        "fr": "Le formulaire ne montre pas {part} ; modifiez-le en JSON.",
+        "es": "El formulario no muestra {part}; edítalo como JSON."
+    },
+    "views.logic.miss.shape": {
+        "en": "this unit as written",
+        "de": "diese Einheit, wie sie geschrieben ist",
+        "fr": "cette unité telle qu’écrite",
+        "es": "esta unidad tal como está escrita"
+    },
+    "views.logic.miss.key": {
+        "en": "a setting it has no line for",
+        "de": "eine Einstellung ohne eigene Zeile",
+        "fr": "un réglage sans ligne",
+        "es": "un ajuste sin línea propia"
+    },
+    "views.logic.miss.query": {
+        "en": "a query",
+        "de": "eine Abfrage",
+        "fr": "une requête",
+        "es": "una consulta"
+    },
+    "views.logic.miss.merge": {
+        "en": "a merge",
+        "de": "ein Zusammenführen",
+        "fr": "une fusion",
+        "es": "una fusión"
+    },
+    "views.logic.miss.pull": {
+        "en": "a pull of a record",
+        "de": "ein Holen eines Eintrags",
+        "fr": "une reprise d’enregistrement",
+        "es": "una carga de un registro"
+    },
+    "views.logic.miss.call": {
+        "en": "a call",
+        "de": "einen Aufruf",
+        "fr": "un appel",
+        "es": "una llamada"
+    },
+    "views.logic.miss.navigateParams": {
+        "en": "a navigate with params",
+        "de": "ein Navigieren mit Parametern",
+        "fr": "une navigation avec paramètres",
+        "es": "una navegación con parámetros"
+    },
+    "views.logic.miss.await": {
+        "en": "a saved record’s wait",
+        "de": "das Warten eines gespeicherten Eintrags",
+        "fr": "l’attente d’un enregistrement",
+        "es": "la espera de un registro guardado"
+    },
+    "views.logic.miss.listCondition": {
+        "en": "a condition with several values",
+        "de": "eine Bedingung mit mehreren Werten",
+        "fr": "une condition à plusieurs valeurs",
+        "es": "una condición con varios valores"
+    },
+    "views.logic.miss.objectValue": {
+        "en": "an object value",
+        "de": "einen Objektwert",
+        "fr": "une valeur objet",
+        "es": "un valor de objeto"
+    },
+    "views.logic.miss.delay": {
+        "en": "a delay that is not whole seconds",
+        "de": "eine Verzögerung, die keine ganzen Sekunden sind",
+        "fr": "un délai qui n’est pas en secondes entières",
+        "es": "un retardo que no son segundos enteros"
+    },
+    "views.logic.miss.tooMany": {
+        "en": "too many inputs or rows for the form",
+        "de": "zu viele Eingaben oder Zeilen für das Formular",
+        "fr": "trop d’entrées ou de lignes pour le formulaire",
+        "es": "demasiadas entradas o filas para el formulario"
+    },
+    "views.logic.miss.bucket": {
+        "en": "a comparison other than the ranges",
+        "de": "einen Vergleich außer den Bereichen",
+        "fr": "une comparaison autre que les plages",
+        "es": "una comparación distinta de los rangos"
+    },
+    "views.logic.add.command": {
+        "en": "Add a sentence",
+        "de": "Satz hinzufügen",
+        "fr": "Ajouter une phrase",
+        "es": "Añadir una frase"
+    },
+    "views.logic.add.transition": {
+        "en": "Add a transition",
+        "de": "Übergang hinzufügen",
+        "fr": "Ajouter une transition",
+        "es": "Añadir una transición"
+    },
+    "views.logic.add.input": {
+        "en": "Add an input",
+        "de": "Eingabe hinzufügen",
+        "fr": "Ajouter une entrée",
+        "es": "Añadir una entrada"
+    },
+    "views.logic.add.output": {
+        "en": "Add an output",
+        "de": "Ausgabe hinzufügen",
+        "fr": "Ajouter une sortie",
+        "es": "Añadir una salida"
+    },
+    "views.logic.add.row": {
+        "en": "Add a row",
+        "de": "Zeile hinzufügen",
+        "fr": "Ajouter une ligne",
+        "es": "Añadir una fila"
+    },
+    "views.logic.add.value": {
+        "en": "Add a value",
+        "de": "Wert hinzufügen",
+        "fr": "Ajouter une valeur",
+        "es": "Añadir un valor"
+    },
+    "views.logic.add.break": {
+        "en": "Add a break",
+        "de": "Grenze hinzufügen",
+        "fr": "Ajouter un seuil",
+        "es": "Añadir un límite"
+    },
+    "views.logic.moveUp": {
+        "en": "Move up",
+        "de": "Nach oben",
+        "fr": "Monter",
+        "es": "Subir"
+    },
+    "views.logic.remove": {
+        "en": "Remove",
+        "de": "Entfernen",
+        "fr": "Supprimer",
+        "es": "Quitar"
+    },
+    "views.logic.madeBySave": {
+        "en": "Made by Save a record on {part}",
+        "de": "Erstellt von „Eintrag speichern“ an {part}",
+        "fr": "Créé par « Enregistrer » sur {part}",
+        "es": "Hecho por «Guardar un registro» en {part}"
+    },
+    "views.logic.madeByComputed": {
+        "en": "Made by a computed value on {part}",
+        "de": "Erstellt von einem berechneten Wert an {part}",
+        "fr": "Créé par une valeur calculée sur {part}",
+        "es": "Hecho por un valor calculado en {part}"
+    },
+    "views.logic.openPart": {
+        "en": "Open {part} in the inspector",
+        "de": "{part} im Inspektor öffnen",
+        "fr": "Ouvrir {part} dans l’inspecteur",
+        "es": "Abrir {part} en el inspector"
+    },
+    "views.logic.unitChanged": {
+        "en": "This unit changed somewhere else while it was open. Save writes the form over that change.",
+        "de": "Diese Einheit wurde woanders geändert, während sie offen war. Speichern schreibt das Formular über diese Änderung.",
+        "fr": "Cette unité a été modifiée ailleurs pendant qu’elle était ouverte. Enregistrer écrit le formulaire par-dessus cette modification.",
+        "es": "Esta unidad cambió en otro lugar mientras estaba abierta. Guardar escribe el formulario sobre ese cambio."
+    },
+    "views.logic.refusedAt": {
+        "en": "{label}: {message}",
+        "de": "{label}: {message}",
+        "fr": "{label} : {message}",
+        "es": "{label}: {message}"
+    },
+    "views.logic.choose": {
+        "en": "Choose…",
+        "de": "Wählen…",
+        "fr": "Choisir…",
+        "es": "Elegir…"
     }
 };

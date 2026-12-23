@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The side panel has its own logic, bound to the editor.** `SIDE_LOGIC` reads the tree, the part, the state or
+  the logic for what Statenet or the Logic view opens, draws the panel with `sideShow`, writes through the app's,
+  part's, screens' and new-app routes (the unit through the editor's `logicWrite`, a step of its Undo history), asks
+  before a removal, says its line and hides itself; the editor's `SIDE_BOUND` hands it the app, revision, asks and
+  write status and takes back the card and unit it shows, the parts made, a stamp to read again, whether it is hidden
+  and where to go (`sideGo`). The `side` pane leaves `EDITOR_PANES`, and `statenetSays` and `logicSays` are gone.
+  The texts gain the side's words. Covered by the seed build and its test.
 - **Statenet's page has its own logic, bound to the editor.** `STATENET_LOGIC` reads the tree and the place kept, draws it with `statenetView`, keeps the view, fits it once, turns the card chosen into an ask and says the line; `STATENET_BOUND` hands it the app, the revision, the view, the side's card, what was said, the parts made, a stamp and the inset, and takes back its view and its asks. The card words are texts of the seed. Test: `npm test` (the seed is the build of its sources).
 - **Fix: the Locale and Logic pages' presses work.** Their `on` entries held templates, which an entry writes as text:
   Add a language, More, Show on the board, Open the run page, New, a card's press and the dialogs' close now write the
