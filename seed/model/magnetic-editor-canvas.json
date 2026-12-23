@@ -32,6 +32,18 @@
     "frames": {
       "type": "object",
       "default": {}
+    },
+    "noBack": {
+      "type": "boolean",
+      "default": true
+    },
+    "themeOpen": {
+      "type": "string",
+      "default": ""
+    },
+    "themeChosen": {
+      "type": "string",
+      "default": ""
     }
   }
 }

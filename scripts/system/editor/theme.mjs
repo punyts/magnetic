@@ -95,6 +95,17 @@ const THEME_LOGIC = {
         ],
         runs: 'browser'
     },
+    // The view shown again, or the app moved on by another writer, reads the themes again
+    'rules.shown': {
+        when: { path: `${T}.shown`, is: 'theme' },
+        do: [{ command: 'set', target: `${T}.stale`, value: '{{ nowMs() }}' }],
+        runs: 'browser'
+    },
+    'rules.revised': {
+        when: { path: `${T}.appRevision`, if: `${T}.shown == 'theme'` },
+        do: [{ command: 'set', target: `${T}.stale`, value: '{{ nowMs() }}' }],
+        runs: 'browser'
+    },
     // Statenet's card opens a theme
     'rules.opened': {
         when: { path: `${T}.mapSelected` },
@@ -291,9 +302,9 @@ function card(layer, drawn, action) {
  * motion, materials and diagram styles, the workspace's own and the theme org's. Each card draws its values: a theme's
  * colours, type and corners, a palette's roles, a shadow's rings, an easing's curve.
  *
- * The page reads through its own logic (`THEME_LOGIC`); the edge writes only `app`, `appName` and `appRevision` (and
- * `noBack`, and `mapSelected` when Statenet opens a theme), mirrors `appRevision` with the editor's and hears Back
- * (`THEME_HEARING`). Its data holds `layer` (the one shown), `chosen`, `view` (linked to the canvas), `stale`, the read's
+ * The page reads through its own logic (`THEME_LOGIC`). The editor hands it `app`, `appName`, `appRevision`, the
+ * view `shown`, `noBack` and `mapSelected` (the theme Statenet opens) through its embeddedApp's inputs, keeps
+ * `chosen` through its outputs, and the page script hears Back (`THEME_HEARING`). Its data holds `layer` (the one shown), `chosen`, `view` (linked to the canvas), `stale`, the read's
  * holder `read`, and `layers`, each layer's cards and `titles`, each layer's title with its count.
  */
 export const THEME = pageSpec({
@@ -319,6 +330,7 @@ export const THEME = pageSpec({
             field('appName', 'string', ''),
             field('appRevision', 'number', 0),
             field('stale', 'number', 0),
+            field('shown', 'string', ''),
             field('mapSelected', 'string', ''),
             field('chosen', 'string', ''),
             field('layer', 'string', 'themes'),

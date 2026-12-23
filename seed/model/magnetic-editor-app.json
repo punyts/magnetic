@@ -5,6 +5,10 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
+    "appId": {
+      "type": "string",
+      "default": ""
+    },
     "appName": {
       "type": "string",
       "default": ""

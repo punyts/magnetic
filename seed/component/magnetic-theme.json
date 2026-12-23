@@ -10600,6 +10600,34 @@
         ],
         "runs": "browser"
       },
+      "shown": {
+        "when": {
+          "path": "$.data.theme.shown",
+          "is": "theme"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.theme.stale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "revised": {
+        "when": {
+          "path": "$.data.theme.appRevision",
+          "if": "$.data.theme.shown == 'theme'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.theme.stale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "opened": {
         "when": {
           "path": "$.data.theme.mapSelected"

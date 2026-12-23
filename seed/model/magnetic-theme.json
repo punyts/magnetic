@@ -21,6 +21,10 @@
       "type": "number",
       "default": 0
     },
+    "shown": {
+      "type": "string",
+      "default": ""
+    },
     "mapSelected": {
       "type": "string",
       "default": ""

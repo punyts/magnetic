@@ -170,7 +170,7 @@ const flags = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'b
 const RECORDS = {
     // The app worked on and the window it is edited in: its name and workspace, a notice over everything, and whether
     // the window is narrow (below 760px) or short (the rail folds its layers into a menu) and the app blank
-    app: [...texts('appName', 'workspaceName', 'notice'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank', 'notBlank')],
+    app: [...texts('appId', 'appName', 'workspaceName', 'notice'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank', 'notBlank')],
     // The chat bar and the chat: the status and data lines, what the next request is about, the model, the agent's
     // activity and the person's agent use
     chat: [
@@ -232,7 +232,11 @@ const RECORDS = {
         // The frame's size among the common sizes of the device chosen (`1280x800`), and those sizes as options
         { op: 'set', field: 'frame', type: 'string', default: '1280x800' },
         { op: 'set', field: 'frames', type: 'object', default: {} },
-        ...flags('notScreensView', 'noBoard', 'noShownIn')
+        ...flags('notScreensView', 'noBoard', 'noShownIn'),
+        // What the canvas's pages are handed (their embeddedApps' inputs) and keep here (their outputs): whether a page
+        // offers the way back to Statenet, the theme Statenet opens in the Theme view, and the theme it shows
+        { op: 'set', field: 'noBack', type: 'boolean', default: true },
+        ...texts('themeOpen', 'themeChosen')
     ],
     // Code mode (docs/design/magnetic-code-mode.md): Preview or Code, the part shown ("<kind>:<name>") among the app's
     // parts, Stored or Expanded, the text, the path at the cursor, the problems of the last refused write, and what the
@@ -500,6 +504,22 @@ const VIEW_PLACEMENT = {
 /** A canvas page has no frame of its own: no border, no corners, nothing behind it but its page */
 const CANVAS_FRAME = { embed: { border: 'transparent', radius: '0px', fill: 'transparent' } };
 /**
+ * What the Theme view's page is handed and what it keeps in the editor (embeddedApp's `inputs` and `outputs`): the
+ * app, its name and the revision the editor holds; the view shown, which reads the themes again when it is the
+ * Theme view; whether it offers the way back and the theme Statenet opened; and back from it, the theme it shows
+ */
+const THEME_BOUND = {
+    inputs: {
+        '$.data.theme.app': '$.data.app.appId',
+        '$.data.theme.appName': '$.data.app.appName',
+        '$.data.theme.appRevision': '$.data.writes.heldRevision',
+        '$.data.theme.shown': '$.data.canvas.view',
+        '$.data.theme.noBack': '$.data.canvas.noBack',
+        '$.data.theme.mapSelected': '$.data.canvas.themeOpen'
+    },
+    outputs: { '$.data.theme.chosen': '$.data.canvas.themeChosen' }
+};
+/**
  * The canvas: Magnetic's pages the view selector shows (`$.data.canvas.view`), each a live embeddedApp the page's app
  * host opens by name, first on the stage so every panel lies over it. The screens board and Statenet take the whole
  * window, Logic and Locale the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
@@ -507,13 +527,13 @@ const CANVAS_FRAME = { embed: { border: 'transparent', radius: '0px', fill: 'tra
  * a stack of its own (`z: 0`), so what is drawn over a page's app, such as the inspector's layer, stays under the panels
  */
 function canvasPages(t) {
-    const page = (app, label, placement, pane) => ({
-        component: 'embeddedApp', app, live: true, fill: true, _label: label, placement: { ...placement, z: 0 }, theme: CANVAS_FRAME, hidden: pane !== 'boardPane', '@id': pane
+    const page = (app, label, placement, pane, bound = {}) => ({
+        component: 'embeddedApp', app, live: true, fill: true, _label: label, placement: { ...placement, z: 0 }, theme: CANVAS_FRAME, hidden: pane !== 'boardPane', '@id': pane, ...bound
     });
     return {
         board: page(SCREENS_APP, t['screens.board'], WHOLE, 'boardPane'),
         statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane'),
-        theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane'),
+        theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane', THEME_BOUND),
         components: page(COMPONENTS_APP, t['shell.view.components'], WHOLE, 'componentsPane'),
         logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane'),
         locale: page(LOCALE_APP, t['shell.view.locale'], VIEW_PLACEMENT, 'localePane')

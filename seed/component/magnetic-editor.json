@@ -220,7 +220,18 @@
                   }
                 },
                 "hidden": true,
-                "@id": "themePane"
+                "@id": "themePane",
+                "inputs": {
+                  "$.data.theme.app": "$.data.app.appId",
+                  "$.data.theme.appName": "$.data.app.appName",
+                  "$.data.theme.appRevision": "$.data.writes.heldRevision",
+                  "$.data.theme.shown": "$.data.canvas.view",
+                  "$.data.theme.noBack": "$.data.canvas.noBack",
+                  "$.data.theme.mapSelected": "$.data.canvas.themeOpen"
+                },
+                "outputs": {
+                  "$.data.theme.chosen": "$.data.canvas.themeChosen"
+                }
               },
               "components": {
                 "component": "embeddedApp",

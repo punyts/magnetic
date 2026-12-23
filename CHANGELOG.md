@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- **The Theme view is bound to the editor.** The editor's `app` record holds `appId` and its `canvas` `noBack`,
+  `themeOpen` and `themeChosen`; the Theme page's embeddedApp hands it the app, its name, the revision, the view
+  shown, the way back and the theme to open (`inputs`) and keeps the theme it shows (`outputs`). The page reads its
+  themes again when its view is shown and when the revision moves on (`rules.shown`, `rules.revised`). Test:
+  `test/systemSeed.test.ts`.
 - **The inspector's breadcrumb leads up with every level pressable.** Fix: since it stops at the selected part's
   parent, its last level, the parent, was the current one and could not be pressed; it now takes `allLinks`. Test:
   the workspace's `e2e/editor.spec.ts` (Layout and placement).
