@@ -12,6 +12,17 @@
         "at": 0
       }
     },
+    "keyEscape": {
+      "type": "object",
+      "default": {
+        "key": "",
+        "typing": false
+      }
+    },
+    "keyPress": {
+      "type": "string",
+      "default": ""
+    },
     "sheetAsk": {
       "type": "string",
       "default": ""

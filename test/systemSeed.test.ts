@@ -88,6 +88,23 @@ describe('the system seed', () => {
         expect(SCREENS.keys).toContain('canvas');
     });
 
+    it('should bind the editor\'s keys on its screen root, each naming the key its logic hears', () => {
+        // Arrange
+        const page = SYSTEM_PAGES().find((candidate) => candidate.name === 'magnetic-editor');
+
+        // Act
+        const on = (page?.create['home'] as { on: Record<string, unknown> }).on;
+
+        // Assert
+        expect(on).toMatchObject({
+            'key.mod+z': [{ command: 'set', target: EDITOR_FIELDS['keyPress'], value: 'undo' }],
+            'key.mod+shift+z': [{ command: 'set', target: EDITOR_FIELDS['keyPress'], value: 'redo' }],
+            'key.delete': [{ command: 'set', target: EDITOR_FIELDS['keyPress'], value: 'delete' }],
+            'key.v': [{ command: 'set', target: EDITOR_FIELDS['keyPress'], value: 'v' }],
+            'key.escape': [{ command: 'set', target: EDITOR_FIELDS['keyEscape'], value: '$event' }]
+        });
+    });
+
     it('should need only the core runtime package for sign-in and the share link page', () => {
         // Arrange
         const manifest = JSON.parse(readFileSync(createRequire(import.meta.url).resolve('@punyts/stateui-app/runtime-bundle/manifest.json'), 'utf8')) as { packages: { core: { components: string[] } } };

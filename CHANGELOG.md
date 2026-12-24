@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The editor binds its own keys.** Its screen's root binds each key chord (`KEY_ON`) to the key it names
+  (`keyPress`), and `rules.keyPress` turns it into `keyHeard` for the rules that act on it; Escape typed in a field is
+  left to the field (`keyEscape`). Presses in the board and the side reach it too. Covered by
+  `test/systemSeed.test.ts`.
 - **The editor reads the agent's events itself.** `CHAT_LOGIC` opens a streaming read of `/edit/<id>/events`
   (`agentEvents`) with the app, folds the events it hears, says the chat is disconnected when the stream ends and
   opens it again 3 seconds later; the text now says it reconnects. Covered by `test/systemSeed.test.ts`.

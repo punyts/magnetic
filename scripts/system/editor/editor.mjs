@@ -169,7 +169,8 @@ const RECORDS = {
     // what is kept in this browser (each read and each write a browser effect's holder)
     place: [
         { op: 'set', field: 'keyHeard', type: 'object', default: { key: '', at: 0 } },
-        ...texts('sheetAsk', 'openNow', 'screenAt', 'modelKeptShown'),
+        { op: 'set', field: 'keyEscape', type: 'object', default: { key: '', typing: false } },
+        ...texts('keyPress', 'sheetAsk', 'openNow', 'screenAt', 'modelKeptShown'),
         { op: 'set', field: 'openAsked', type: 'object', default: { side: '', at: 0 } },
         { op: 'set', field: 'escapeAt', type: 'number', default: 0 },
         { op: 'set', field: 'appOpen', type: 'boolean', default: false },
@@ -2079,12 +2080,28 @@ function sheetsWords(t) {
  * the inspector, the two sheets, the blank app's hint and the notice. The stage and the screen let a press anywhere
  * else through to the canvas (`passThrough`)
  */
+/**
+ * The editor's keys: each chord bound on its screen's root names the key it is (`keyPress`), which PLACE_LOGIC hears as
+ * `keyHeard`. They come from the editor, from the page with nothing focused, and from an app inside it (the board, the
+ * live app) that has no binding of its own for the press. A letter or digit never fires while the person types; Undo,
+ * Redo and Alt+Up or Alt+Down are a field's own there; Escape there is the field's (keyEscape's `typing`)
+ */
+const KEY_CHORDS = {
+    v: 'v', h: 'h', s: 's', a: 'a', p: 'p', c: 'c', d: 'd', 0: '0', 1: '1', equal: '=', plus: '=', minus: '-',
+    'mod+z': 'undo', 'mod+shift+z': 'redo', delete: 'delete', backspace: 'delete', 'alt+up': 'moveUp', 'alt+down': 'moveDown'
+};
+const KEY_ON = {
+    ...Object.fromEntries(Object.entries(KEY_CHORDS).map(([chord, key]) => [`key.${chord}`, [{ command: 'set', target: e('keyPress'), value: key }]])),
+    'key.escape': [{ command: 'set', target: e('keyEscape'), value: '$event' }]
+};
+
 function editorScreen(t) {
     return {
         component: 'panel',
         padding: 'none',
         passThrough: true,
         layout: { type: 'column', gap: 'none' },
+        on: KEY_ON,
         children: {
             [EDITOR_KEYS.stage]: {
                 component: 'panel',
@@ -3061,6 +3078,16 @@ const BLOCKS_LOGIC = {
     'rules.blocksChat': { when: { path: e('blocksChat'), if: `${e('blocksChat')} != null` }, do: [setAt(e('chatSent'), `{{ ${e('blocksChat')}.text }}`)], runs: 'browser' }
 };
 const PLACE_LOGIC = {
+    'rules.keyPress': {
+        when: { path: e('keyPress'), if: `${e('keyPress')} != ''` },
+        do: [setAt(e('keyHeard'), { key: `{{ ${e('keyPress')} }}`, at: '{{ nowMs() }}' }), setAt(e('keyPress'), '')],
+        runs: 'browser'
+    },
+    'rules.keyEscape': {
+        when: { path: e('keyEscape'), if: `${e('keyEscape')}.key == 'escape'` },
+        do: [setAt(e('keyPress'), `{{ ${e('keyEscape')}.typing == true ? '' : 'escape' }}`), setAt(e('keyEscape'), { key: '', typing: false })],
+        runs: 'browser'
+    },
     ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'browser' }])),
     'rules.key_library': { when: { path: e('keyHeard'), if: keyIs('a') }, do: [setAt(e('libraryOpen'), `{{ ${e('libraryOpen')} != true }}`)], runs: 'browser' },
     'rules.key_escape': {

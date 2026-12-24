@@ -157,6 +157,141 @@
           "type": "column",
           "gap": "none"
         },
+        "on": {
+          "key.0": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "0"
+            }
+          ],
+          "key.1": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "1"
+            }
+          ],
+          "key.v": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "v"
+            }
+          ],
+          "key.h": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "h"
+            }
+          ],
+          "key.s": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "s"
+            }
+          ],
+          "key.a": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "a"
+            }
+          ],
+          "key.p": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "p"
+            }
+          ],
+          "key.c": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "c"
+            }
+          ],
+          "key.d": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "d"
+            }
+          ],
+          "key.equal": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "="
+            }
+          ],
+          "key.plus": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "="
+            }
+          ],
+          "key.minus": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "-"
+            }
+          ],
+          "key.mod+z": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "undo"
+            }
+          ],
+          "key.mod+shift+z": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "redo"
+            }
+          ],
+          "key.delete": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "delete"
+            }
+          ],
+          "key.backspace": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "delete"
+            }
+          ],
+          "key.alt+up": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "moveUp"
+            }
+          ],
+          "key.alt+down": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "moveDown"
+            }
+          ],
+          "key.escape": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyEscape",
+              "value": "$event"
+            }
+          ]
+        },
         "children": {
           "stage": {
             "component": "panel",
@@ -18124,6 +18259,50 @@
             "command": "set",
             "target": "$.data.appearance.persona",
             "value": "{{ $.data.choices.personaApplied }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "keyPress": {
+        "when": {
+          "path": "$.data.place.keyPress",
+          "if": "$.data.place.keyPress != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.keyHeard",
+            "value": {
+              "key": "{{ $.data.place.keyPress }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.place.keyPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "keyEscape": {
+        "when": {
+          "path": "$.data.place.keyEscape",
+          "if": "$.data.place.keyEscape.key == 'escape'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.keyPress",
+            "value": "{{ $.data.place.keyEscape.typing == true ? '' : 'escape' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.place.keyEscape",
+            "value": {
+              "key": "",
+              "typing": false
+            }
           }
         ],
         "runs": "browser"
