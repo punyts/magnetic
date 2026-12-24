@@ -3237,13 +3237,54 @@
                         "component": "breadcrumb",
                         "<-items": "$.data.inspector.crumbs",
                         "allLinks": true,
+                        "<-hidden": "$.data.inspector.noCrumbs",
+                        "@id": "crumb",
+                        "on": {
+                          "select": [
+                            {
+                              "command": "set",
+                              "target": "$.data.inspector.crumbPressed",
+                              "value": "$event"
+                            }
+                          ]
+                        }
+                      },
+                      "words": {
+                        "component": "panel",
+                        "padding": "none",
                         "hidden": true,
-                        "@id": "crumb"
+                        "children": {
+                          "app": {
+                            "component": "text",
+                            "_text": "App",
+                            "@id": "inW_app"
+                          },
+                          "row": {
+                            "component": "text",
+                            "_text": "Row",
+                            "@id": "inW_row"
+                          },
+                          "empty": {
+                            "component": "text",
+                            "_text": "Empty",
+                            "@id": "inW_empty"
+                          },
+                          "cell": {
+                            "component": "text",
+                            "_text": "Cell of {column}",
+                            "@id": "inW_cell"
+                          },
+                          "pressS": {
+                            "component": "text",
+                            "_text": "Press S, then click a part of the app to see its properties.",
+                            "@id": "inW_pressS"
+                          }
+                        }
                       },
                       "crumbLine": {
                         "component": "divider",
                         "orientation": "horizontal",
-                        "hidden": true,
+                        "<-hidden": "$.data.inspector.noCrumbs",
                         "@id": "crumbLine"
                       },
                       "title": {
@@ -3252,7 +3293,7 @@
                         "_label": "Rename",
                         "_placeholder": "Name it",
                         "<-value": "$.data.inspect.nameValues.name",
-                        "hidden": true,
+                        "<-hidden": "$.data.inspector.noSelection",
                         "@id": "nameInline",
                         "on": {
                           "change": [
@@ -3289,7 +3330,7 @@
                             "component": "text",
                             "<-_text": "$.data.inspector.heading",
                             "textRole": "label",
-                            "hidden": false,
+                            "<-hidden": "$.data.inspector.hasSelection",
                             "@id": "selectHint"
                           },
                           "propertyFields": {
@@ -3592,7 +3633,7 @@
                               "type": "column",
                               "gap": "sm"
                             },
-                            "hidden": true,
+                            "<-hidden": "$.data.inspector.noSelection",
                             "children": {
                               "notSet": {
                                 "component": "text",
@@ -3826,8 +3867,7 @@
                                   }
                                 }
                               }
-                            },
-                            "@id": "layoutPart"
+                            }
                           },
                           "data": {
                             "component": "disclosure",
@@ -4115,7 +4155,7 @@
                               "type": "column",
                               "gap": "sm"
                             },
-                            "hidden": true,
+                            "<-hidden": "$.data.inspector.noSelection",
                             "children": {
                               "used": {
                                 "component": "disclosure",
@@ -4175,8 +4215,7 @@
                                 "hidden": true,
                                 "@id": "nameFixedNote"
                               }
-                            },
-                            "@id": "namePart"
+                            }
                           },
                           "make": {
                             "component": "panel",
@@ -4295,7 +4334,7 @@
                             "component": "propertyInspector",
                             "show": "style",
                             "@id": "styleProps",
-                            "hidden": true,
+                            "<-hidden": "$.data.inspector.noSelection",
                             "<-tokens": "$.data.inspect.styleTokens",
                             "<-overrides": "$.data.inspect.styleTheme"
                           },
@@ -4304,8 +4343,7 @@
                             "muted": true,
                             "textRole": "caption",
                             "_text": "This part has no style of its own: its theme decides how it looks",
-                            "hidden": true,
-                            "@id": "styleNotePart"
+                            "<-hidden": "$.data.inspect.styleNoteHidden"
                           }
                         }
                       },
@@ -4345,7 +4383,7 @@
                               "type": "column",
                               "gap": "sm"
                             },
-                            "hidden": true,
+                            "<-hidden": "$.data.inspector.noSelection",
                             "children": {
                               "words": {
                                 "component": "panel",
@@ -5320,8 +5358,7 @@
                                   ]
                                 }
                               }
-                            },
-                            "@id": "eventsPart"
+                            }
                           }
                         }
                       },
@@ -7828,6 +7865,25 @@
                     },
                     "part": {
                       "children": {
+                        "words": {
+                          "children": {
+                            "app": {
+                              "_text": "App"
+                            },
+                            "row": {
+                              "_text": "Zeile"
+                            },
+                            "empty": {
+                              "_text": "Leer"
+                            },
+                            "cell": {
+                              "_text": "Zelle von {column}"
+                            },
+                            "pressS": {
+                              "_text": "Drück S und klick dann auf einen Teil der App, um seine Eigenschaften zu sehen."
+                            }
+                          }
+                        },
                         "title": {
                           "_label": "Umbenennen",
                           "_placeholder": "Benennen"
@@ -9727,6 +9783,25 @@
                     },
                     "part": {
                       "children": {
+                        "words": {
+                          "children": {
+                            "app": {
+                              "_text": "App"
+                            },
+                            "row": {
+                              "_text": "Ligne"
+                            },
+                            "empty": {
+                              "_text": "Vide"
+                            },
+                            "cell": {
+                              "_text": "Cellule de {column}"
+                            },
+                            "pressS": {
+                              "_text": "Appuyez sur S, puis cliquez sur une partie de l’application pour voir ses propriétés."
+                            }
+                          }
+                        },
                         "title": {
                           "_label": "Renommer",
                           "_placeholder": "Nommer"
@@ -11626,6 +11701,25 @@
                     },
                     "part": {
                       "children": {
+                        "words": {
+                          "children": {
+                            "app": {
+                              "_text": "App"
+                            },
+                            "row": {
+                              "_text": "Fila"
+                            },
+                            "empty": {
+                              "_text": "Vacío"
+                            },
+                            "cell": {
+                              "_text": "Celda de {column}"
+                            },
+                            "pressS": {
+                              "_text": "Pulsa S y luego haz clic en una parte de la aplicación para ver sus propiedades."
+                            }
+                          }
+                        },
                         "title": {
                           "_label": "Renombrar",
                           "_placeholder": "Nombrar"
@@ -12916,6 +13010,22 @@
           "step": "undo"
         }
       },
+      "inspectSource": {
+        "request": "$.data.inspect.inspectSource.request",
+        "method": "GET",
+        "route": "/edit/{app}/source",
+        "status": "$.data.inspect.inspectSource.status",
+        "value": "$.data.inspect.inspectSource.value",
+        "error": "$.data.inspect.inspectSource.error"
+      },
+      "inspectLibrary": {
+        "request": "$.data.inspect.inspectLibrary.request",
+        "method": "GET",
+        "route": "/assets/editor-library.json",
+        "status": "$.data.inspect.inspectLibrary.status",
+        "value": "$.data.inspect.inspectLibrary.value",
+        "error": "$.data.inspect.inspectLibrary.error"
+      },
       "componentMake": {
         "request": "$.data.inspect.makeWrite.request",
         "method": "POST",
@@ -13205,705 +13315,133 @@
         "route": "/edit/{app}/views/code"
       }
     },
-    "computes": {
-      "nameSection": {
-        "inputs": {
-          "info": "$.data.inspect.nodeInfo",
-          "scope": "$.data.inspect.nodeScope",
-          "intent": "$.data.inspect.nameIntent"
-        },
-        "run": "$.components.propertyInspector.functions.nameSection",
-        "outputs": {
-          "values": "$.data.inspect.nameValues",
-          "notUsed": "#nameUsed.hidden",
-          "places": "#namePlaces.items",
-          "notFixed": "#nameFixedNote.hidden",
-          "fixed": "#nameInline.disabled",
-          "write": "$.data.inspect.nameWrite"
-        },
-        "runs": "browser"
-      },
-      "dataSection": {
-        "inputs": {
-          "info": "$.data.inspect.nodeInfo",
-          "scope": "$.data.inspect.nodeScope",
-          "intent": "$.data.inspect.dataIntent",
-          "nothing": "#dataNothing._text"
-        },
-        "run": "$.components.propertyInspector.functions.dataSection",
-        "outputs": {
-          "hidden": "#dataPart.hidden",
-          "noneHidden": "#dataNone.hidden",
-          "showsOptions": "#dataShows.options",
-          "showsValue": "#dataShows.value",
-          "rowsHidden": "#dataRows.hidden",
-          "rowPartsHidden": "#dataRowParts.hidden",
-          "rowShowsHidden": "#dataRowShows.hidden",
-          "rowOptions": "#dataRowShows.options",
-          "rowValue": "#dataRowShows.value",
-          "misfitHidden": "#dataRowMisfit.hidden",
-          "misfitValues": "#dataRowMisfit.values",
-          "rowEditHidden": "#dataRowEdit.hidden",
-          "columnsHidden": "#dataColumns.hidden",
-          "columns": "#dataFirstColumns.items",
-          "moreColumns": "#dataMoreColumns.items",
-          "moreHidden": "#dataMore.hidden",
-          "moreValues": "#dataMore.values",
-          "write": "$.data.inspect.dataWrite"
-        },
-        "runs": "browser"
-      },
-      "layoutSection": {
-        "inputs": {
-          "info": "$.data.inspect.nodeInfo",
-          "scope": "$.data.inspect.nodeScope",
-          "intent": "$.data.inspect.layoutIntent",
-          "notSet": "#layoutNotSet._text"
-        },
-        "run": "$.components.propertyInspector.functions.layoutSection",
-        "outputs": {
-          "layoutHidden": "#layoutGroup.hidden",
-          "typeOptions": "#layoutType.options",
-          "typeValue": "#layoutType.value",
-          "settings": "#layoutSettings.items",
-          "placeHidden": "#placeGroup.hidden",
-          "places": "#placeFields.items",
-          "write": "$.data.inspect.layoutWrite"
-        },
-        "runs": "browser"
-      },
-      "eventsSection": {
-        "inputs": {
-          "info": "$.data.inspect.nodeInfo",
-          "scope": "$.data.inspect.nodeScope",
-          "intent": "$.data.inspect.eventsIntent",
-          "held": "$.data.inspect.eventsHeld",
-          "whenPressed": "#evW_whenPressed._text",
-          "whenEvent": "#evW_whenEvent._text",
-          "eventChange": "#evW_eventChange._text",
-          "eventInput": "#evW_eventInput._text",
-          "eventSelect": "#evW_eventSelect._text",
-          "eventActivate": "#evW_eventActivate._text",
-          "eventSubmit": "#evW_eventSubmit._text",
-          "eventInvalid": "#evW_eventInvalid._text",
-          "goTo": "#evW_goTo._text",
-          "actNavigate": "#evW_actNavigate._text",
-          "actSet": "#evW_actSet._text",
-          "actToggle": "#evW_actToggle._text",
-          "actShowHide": "#evW_actShowHide._text",
-          "actTell": "#evW_actTell._text",
-          "actUndo": "#evW_actUndo._text",
-          "actRedo": "#evW_actRedo._text",
-          "actOther": "#evW_actOther._text",
-          "actSave": "#evW_actSave._text",
-          "actAdd": "#evW_actAdd._text",
-          "actNavigateAt": "#evW_actNavigateAt._text",
-          "whereAt": "#evW_whereAt._text",
-          "setToAt": "#evW_setToAt._text",
-          "partAt": "#evW_partAt._text",
-          "showHideAt": "#evW_showHideAt._text",
-          "whatAt": "#evW_whatAt._text",
-          "valueAt": "#evW_valueAt._text",
-          "actUpAt": "#evW_actUpAt._text",
-          "actRemoveAt": "#evW_actRemoveAt._text",
-          "where": "#evW_where._text",
-          "part": "#evW_part._text",
-          "what": "#evW_what._text",
-          "show": "#evW_show._text",
-          "hide": "#evW_hide._text",
-          "switchShown": "#evW_switchShown._text",
-          "setTo": "#evW_setTo._text",
-          "beforeSave": "#evW_beforeSave._text",
-          "thisPart": "#evW_thisPart._text",
-          "fromRow": "#evW_fromRow._text",
-          "fromSelected": "#evW_fromSelected._text",
-          "around": "#evW_around._text",
-          "commandClear": "#evW_commandClear._text",
-          "commandClose": "#evW_commandClose._text",
-          "commandFocus": "#evW_commandFocus._text",
-          "commandOpen": "#evW_commandOpen._text",
-          "commandReset": "#evW_commandReset._text",
-          "commandSubmit": "#evW_commandSubmit._text",
-          "commandValidate": "#evW_commandValidate._text",
-          "actRuns": "#evW_actRuns._text",
-          "saveSentence": "#evW_saveSentence._text",
-          "saveNoNumber": "#evW_saveNoNumber._text",
-          "saveNoKindNeeded": "#evW_saveNoKindNeeded._text",
-          "saveNoKind": "#evW_saveNoKind._text",
-          "saveNothing": "#evW_saveNothing._text",
-          "saveRequired": "#evW_saveRequired._text",
-          "saveFrom": "#evW_saveFrom._text",
-          "saveGuard": "#evW_saveGuard._text",
-          "stayHere": "#evW_stayHere._text",
-          "saveNames": "#evW_saveNames._text",
-          "rulesRemove": "#evW_rulesRemove._text",
-          "actRemove": "#evW_actRemove._text"
-        },
-        "run": "$.components.propertyInspector.functions.eventsSection",
-        "outputs": {
-          "eventsHidden": "#eventLines.hidden",
-          "lines": "#eventLines.items",
-          "moreHidden": "#eventsMore.hidden",
-          "moreOptions": "#eventsMore.options",
-          "saveHidden": "#savePart.hidden",
-          "noDataHidden": "#saveNoData.hidden",
-          "intoHidden": "#saveInto.hidden",
-          "intoOptions": "#saveInto.options",
-          "intoValue": "#saveInto.value",
-          "formHidden": "#saveForm.hidden",
-          "formChecked": "#saveForm.checked",
-          "sources": "#saveSources.items",
-          "guard": "#saveGuardNote._text",
-          "guardHidden": "#saveGuardNote.hidden",
-          "clearChecked": "#saveClear.checked",
-          "thenOptions": "#saveThen.options",
-          "thenValue": "#saveThen.value",
-          "names": "#saveNames.items",
-          "applyDisabled": "#saveApply.disabled",
-          "write": "$.data.inspect.eventsWrite"
-        },
-        "runs": "browser"
-      },
-      "propertiesSection": {
-        "inputs": {
-          "info": "$.data.inspect.nodeInfo",
-          "scope": "$.data.inspect.nodeScope",
-          "intent": "$.data.inspect.propertiesIntent",
-          "held": "$.data.inspect.propertiesHeld",
-          "languages": "$.data.inspect.propertiesLanguages",
-          "typed": "$.data.inspect.propertiesTyped",
-          "intentAt": "#prW_intentAt._text",
-          "typedAt": "#prW_typedAt._text",
-          "locale": "#prW_locale._text",
-          "showDataIn": "#prW_showDataIn._text",
-          "linkedTo": "#prW_linkedTo._text",
-          "linkChange": "#prW_linkChange._text",
-          "unlink": "#prW_unlink._text",
-          "unlinkWhat": "#prW_unlinkWhat._text",
-          "emptyUntilChosen": "#prW_emptyUntilChosen._text",
-          "notTranslated": "#prW_notTranslated._text",
-          "nothingFits": "#prW_nothingFits._text",
-          "noData": "#prW_noData._text",
-          "openStatenet": "#prW_openStatenet._text",
-          "noList": "#prW_noList._text",
-          "linkFrom": "#prW_linkFrom._text",
-          "linkField": "#prW_linkField._text",
-          "expressionField": "#prW_expressionField._text",
-          "expressionHint": "#prW_expressionHint._text",
-          "computedApply": "#prW_computedApply._text",
-          "cancel": "#prW_cancel._text",
-          "fromRow": "#prW_fromRow._text",
-          "fromSelected": "#prW_fromSelected._text",
-          "allRecords": "#prW_allRecords._text",
-          "fromSync": "#prW_fromSync._text",
-          "syncStatus": "#prW_syncStatus._text",
-          "syncMode": "#prW_syncMode._text",
-          "syncWaiting": "#prW_syncWaiting._text",
-          "fromParts": "#prW_fromParts._text",
-          "computed": "#prW_computed._text",
-          "countOf": "#prW_countOf._text",
-          "sumOf": "#prW_sumOf._text",
-          "smallestOf": "#prW_smallestOf._text",
-          "largestOf": "#prW_largestOf._text",
-          "expressionOf": "#prW_expressionOf._text",
-          "expression": "#prW_expression._text",
-          "setByRule": "#prW_setByRule._text",
-          "remove": "#prW_remove._text",
-          "openLogic": "#prW_openLogic._text",
-          "inDefault": "#prW_inDefault._text",
-          "translationOf": "#prW_translationOf._text",
-          "expressionBraces": "#prW_expressionBraces._text",
-          "expressionBrackets": "#prW_expressionBrackets._text",
-          "expressionUnreadable": "#prW_expressionUnreadable._text",
-          "expressionFunction": "#prW_expressionFunction._text",
-          "expressionData": "#prW_expressionData._text",
-          "expressionNoField": "#prW_expressionNoField._text",
-          "expressionReads": "#prW_expressionReads._text",
-          "ruleRemove": "#prW_ruleRemove._text",
-          "keep": "#prW_keep._text",
-          "notSet": "#prW_notSet._text",
-          "showTranslations": "#prW_showTranslations._text",
-          "addLanguage": "#prW_addLanguage._text",
-          "noTranslations": "#prW_noTranslations._text"
-        },
-        "run": "$.components.propertyInspector.functions.propertiesSection",
-        "outputs": {
-          "hidden": "$.data.inspect.propertiesView.hidden",
-          "shapes": "$.data.inspect.propertiesView.shapes",
-          "groups": "$.data.inspect.propertiesView.groups",
-          "values": "$.data.inspect.propertiesView.values",
-          "hide": "$.data.inspect.propertiesView.hide",
-          "choices": "$.data.inspect.propertiesView.choices",
-          "replace": "$.data.inspect.propertiesView.replace",
-          "linksHidden": "#showDataPart.hidden",
-          "links": "#showDataLinks.items",
-          "linkOptions": "#showDataIn.options",
-          "linkChosen": "#showDataIn.value",
-          "write": "$.data.inspect.propertiesWrite"
-        },
-        "runs": "browser"
-      },
-      "componentMake": {
-        "inputs": {
-          "app": "$.data.themesPanel.themesApp",
-          "info": "$.data.inspect.nodeInfo",
-          "go": "$.data.inspect.makeGo"
-        },
-        "run": "$.components.propertyInspector.functions.componentMake",
-        "outputs": {
-          "hidden": "#makePart.hidden",
-          "request": "$.data.inspect.makeWrite.request"
-        },
-        "runs": "browser"
-      },
-      "themesRead": {
-        "inputs": {
-          "app": "$.data.themesPanel.themesApp",
-          "stale": "$.data.themesPanel.themesStale"
-        },
-        "run": "$.components.embeddedApp.functions.viewRead",
-        "outputs": {
-          "request": "$.data.themesPanel.themesRead.request"
-        },
-        "runs": "browser"
-      },
-      "appThemes": {
-        "inputs": {
-          "read": "$.data.themesPanel.themesRead.value",
-          "shown": "$.data.themesPanel.themesShown",
-          "isDefault": "#thpW_isDefault._text",
-          "include": "#thpW_include._text",
-          "takeOut": "#thpW_takeOut._text"
-        },
-        "run": "$.components.embeddedApp.functions.appThemes",
-        "outputs": {
-          "rows": "$.data.themesPanel.themesRows",
-          "shownOptions": "$.data.themesPanel.themesShownOptions",
-          "shownName": "$.data.themesPanel.themesShownName",
-          "shownKey": "$.data.themesPanel.themesShownKey"
-        },
-        "runs": "browser"
-      },
-      "appThemeWrite": {
-        "inputs": {
-          "app": "$.data.themesPanel.themesApp",
-          "read": "$.data.themesPanel.themesRead.value",
-          "makeDefault": "$.data.themesPanel.themesDefault",
-          "toggle": "$.data.themesPanel.themesToggle"
-        },
-        "run": "$.components.embeddedApp.functions.appThemeWrite",
-        "outputs": {
-          "request": "$.data.themesPanel.themesWrite.request"
-        },
-        "runs": "browser"
-      },
-      "sheetsWords": {
-        "inputs": {
-          "share_use": "#shW_share_use._text",
-          "share_view": "#shW_share_view._text",
-          "share_remix": "#shW_share_remix._text",
-          "share_openedOne": "#shW_share_openedOne._text",
-          "share_opened": "#shW_share_opened._text",
-          "share_revokedLine": "#shW_share_revokedLine._text",
-          "share_made": "#shW_share_made._text",
-          "share_orgOpened": "#shW_share_orgOpened._text",
-          "share_orgClosed": "#shW_share_orgClosed._text",
-          "share_revokeConfirm": "#shW_share_revokeConfirm._text",
-          "share_revokedDone": "#shW_share_revokedDone._text",
-          "share_loadFailed": "#shW_share_loadFailed._text",
-          "branch_shared": "#shW_branch_shared._text",
-          "branch_revoked": "#shW_branch_revoked._text",
-          "branch_revokeConfirm": "#shW_branch_revokeConfirm._text",
-          "branch_loadFailed": "#shW_branch_loadFailed._text",
-          "mounts_someone": "#shW_mounts_someone._text",
-          "mounts_write": "#shW_mounts_write._text",
-          "mounts_read": "#shW_mounts_read._text",
-          "mounts_from": "#shW_mounts_from._text",
-          "mounts_ended": "#shW_mounts_ended._text",
-          "mounts_definition": "#shW_mounts_definition._text",
-          "mounts_defaults": "#shW_mounts_defaults._text",
-          "mounts_settings": "#shW_mounts_settings._text",
-          "mounts_own": "#shW_mounts_own._text",
-          "mounts_definitionNote": "#shW_mounts_definitionNote._text",
-          "mounts_defaultsNote": "#shW_mounts_defaultsNote._text",
-          "mounts_settingsNote": "#shW_mounts_settingsNote._text",
-          "mounts_ownNote": "#shW_mounts_ownNote._text",
-          "mounts_added": "#shW_mounts_added._text",
-          "mounts_removed": "#shW_mounts_removed._text",
-          "mounts_moved": "#shW_mounts_moved._text",
-          "mounts_loadFailed": "#shW_mounts_loadFailed._text",
-          "feedback_empty": "#shW_feedback_empty._text",
-          "feedback_sending": "#shW_feedback_sending._text",
-          "feedback_thanks": "#shW_feedback_thanks._text",
-          "feedback_failed": "#shW_feedback_failed._text",
-          "chat_requestRefused": "#shW_chat_requestRefused._text",
-          "connectionsPanel_askText": "#shW_connectionsPanel_askText._text",
-          "connectionsPanel_off": "#shW_connectionsPanel_off._text",
-          "connectionsPanel_none": "#shW_connectionsPanel_none._text",
-          "sharedPanel_askText": "#shW_sharedPanel_askText._text",
-          "sharedPanel_none": "#shW_sharedPanel_none._text",
-          "sharedPanel_by": "#shW_sharedPanel_by._text"
-        },
-        "run": "$.components.embeddedApp.functions.sideWords",
-        "outputs": {
-          "words": "$.data.sheets.sheetsWords"
-        },
-        "runs": "browser"
-      },
-      "shareRows": {
-        "inputs": {
-          "read": "$.data.sheets.shareRead.value",
-          "words": "$.data.sheets.sheetsWords"
-        },
-        "run": "$.components.embeddedApp.functions.shareRows",
-        "outputs": {
-          "links": "$.data.links",
-          "notInOrg": "$.data.sharing.notInOrg",
-          "orgOpen": "$.data.sharing.orgOpen"
-        },
-        "runs": "browser"
-      },
-      "branchRows": {
-        "inputs": {
-          "read": "$.data.sheets.branchesShown",
-          "words": "$.data.sheets.sheetsWords"
-        },
-        "run": "$.components.embeddedApp.functions.branchRows",
-        "outputs": {
-          "branches": "$.data.branches",
-          "people": "$.data.sharing.branchPeople",
-          "first": "$.data.sheets.branchFirst",
-          "noPeople": "$.data.sharing.noBranchPeople",
-          "hasPeople": "$.data.sharing.hasBranchPeople"
-        },
-        "runs": "browser"
-      },
-      "mountRows": {
-        "inputs": {
-          "read": "$.data.sheets.mountsShown",
-          "words": "$.data.sheets.sheetsWords"
-        },
-        "run": "$.components.embeddedApp.functions.mountRows",
-        "outputs": {
-          "layers": "$.data.mounts",
-          "mountable": "$.data.mountable",
-          "order": "$.data.sheets.mountOrder"
-        },
-        "runs": "browser"
-      },
-      "connectionRows": {
-        "inputs": {
-          "read": "$.data.sheets.connectionsRead.value",
-          "words": "$.data.sheets.sheetsWords"
-        },
-        "run": "$.components.embeddedApp.functions.askRows",
-        "outputs": {
-          "rows": "$.data.connections",
-          "status": "$.data.connectionsPanel.connectionsStatus",
-          "noStatus": "$.data.connectionsPanel.noConnectionsStatus",
-          "manage": "$.data.sheets.connectionsManageUrl",
-          "cannotManage": "$.data.connectionsPanel.cannotManage"
-        },
-        "runs": "browser"
-      },
-      "sharedRows": {
-        "inputs": {
-          "read": "$.data.sheets.sharedRead.value",
-          "words": "$.data.sheets.sheetsWords"
-        },
-        "run": "$.components.embeddedApp.functions.askRows",
-        "outputs": {
-          "rows": "$.data.shared",
-          "status": "$.data.sharedPanel.sharedStatus",
-          "noStatus": "$.data.sharedPanel.noSharedStatus",
-          "manage": "$.data.sheets.sharedManageUrl",
-          "cannotManage": "$.data.sharedPanel.cannotManageData"
-        },
-        "runs": "browser"
-      },
-      "sheetAct": {
-        "inputs": {
-          "act": "$.data.sheets.sheetsAct",
-          "confirmed": "$.data.sheets.sheetsConfirmed",
-          "words": "$.data.sheets.sheetsWords"
-        },
-        "run": "$.components.embeddedApp.functions.sheetAct",
-        "outputs": {
-          "shareMake": "$.data.sheets.shareMakeWrite.request",
-          "orgOpen": "$.data.sheets.orgOpenWrite.request",
-          "linkRevoke": "$.data.sheets.linkRevokeWrite.request",
-          "branchShare": "$.data.sheets.branchShareWrite.request",
-          "branchRevoke": "$.data.sheets.branchRevokeWrite.request",
-          "mountAdd": "$.data.sheets.mountAddWrite.request",
-          "mountRemove": "$.data.sheets.mountRemoveWrite.request",
-          "mountOrder": "$.data.sheets.mountOrderWrite.request",
-          "feedback": "$.data.sheets.feedbackWrite.request",
-          "ask": "$.data.sheets.sheetsAsked.ask",
-          "go": "$.data.sheets.shellGo",
-          "note": "$.data.sheets.sheetsAsked.note"
-        },
-        "runs": "browser"
-      },
-      "sheetSaid": {
-        "inputs": {
-          "answered": "$.data.sheets.sheetsAnswered",
-          "words": "$.data.sheets.sheetsWords"
-        },
-        "run": "$.components.embeddedApp.functions.sheetSaid",
-        "outputs": {
-          "said": "$.data.sheets.sheetsAsked.said"
-        },
-        "runs": "browser"
-      },
-      "chatWords": {
-        "inputs": {
-          "editor_you": "#chW_editor_you._text",
-          "editor_agent": "#chW_editor_agent._text",
-          "chat_oneStep": "#chW_chat_oneStep._text",
-          "chat_steps": "#chW_chat_steps._text",
-          "chat_done": "#chW_chat_done._text",
-          "chat_working": "#chW_chat_working._text",
-          "chat_stopped": "#chW_chat_stopped._text",
-          "chat_limit": "#chW_chat_limit._text",
-          "chat_refused": "#chW_chat_refused._text",
-          "chat_failed": "#chW_chat_failed._text",
-          "chat_budget": "#chW_chat_budget._text",
-          "chat_spentByHand": "#chW_chat_spentByHand._text",
-          "chat_budgetLine": "#chW_chat_budgetLine._text",
-          "chat_continueRequest": "#chW_chat_continueRequest._text",
-          "chat_requestRefused": "#chW_chat_requestRefused._text",
-          "shell_idea1": "#chW_shell_idea1._text",
-          "shell_idea2": "#chW_shell_idea2._text",
-          "shell_idea3": "#chW_shell_idea3._text"
-        },
-        "run": "$.components.embeddedApp.functions.sideWords",
-        "outputs": {
-          "words": "$.data.talk.chatWords"
-        },
-        "runs": "browser"
-      },
-      "chatFold": {
-        "inputs": {
-          "held": "$.data.talk.chatHeld",
-          "inbox": "$.data.talk.chatInbox"
-        },
-        "run": "$.components.embeddedApp.functions.chatFold",
-        "outputs": {
-          "next": "$.data.talk.chatNext"
-        },
-        "runs": "browser"
-      },
-      "chatShown": {
-        "inputs": {
-          "held": "$.data.talk.chatHeld",
-          "said": "$.data.talk.chatSaid",
-          "words": "$.data.talk.chatWords"
-        },
-        "run": "$.components.embeddedApp.functions.chatShown",
-        "outputs": {
-          "messages": "$.data.messages",
-          "calls": "$.data.calls",
-          "hasMessages": "$.data.chat.hasMessages",
-          "noMessages": "$.data.chat.noMessages",
-          "working": "$.data.chat.working",
-          "notWorking": "$.data.chat.notWorking",
-          "noContinue": "$.data.chat.noContinue",
-          "note": "$.data.chat.note",
-          "status": "$.data.chat.status",
-          "noStatus": "$.data.chat.noStatus"
-        },
-        "runs": "browser"
-      },
-      "chatSend": {
-        "inputs": {
-          "ask": "$.data.talk.chatAsk"
-        },
-        "run": "$.components.embeddedApp.functions.chatSend",
-        "outputs": {
-          "request": "$.data.talk.turnsWrite.request"
-        },
-        "runs": "browser"
-      },
-      "chatFocusShown": {
-        "inputs": {
-          "focus": "$.data.talk.chatFocus"
-        },
-        "run": "$.components.embeddedApp.functions.chatFocusShown",
-        "outputs": {
-          "items": "$.data.chat.focusItems",
-          "noFocus": "$.data.chat.noFocus"
-        },
-        "runs": "browser"
-      },
-      "chatFocusOut": {
-        "inputs": {
-          "focus": "$.data.talk.chatFocus",
-          "out": "$.data.talk.chatFocusOut"
-        },
-        "run": "$.components.embeddedApp.functions.chatFocusOut",
-        "outputs": {
-          "next": "$.data.talk.chatFocusNext"
-        },
-        "runs": "browser"
-      },
-      "budgetShown": {
-        "inputs": {
-          "read": "$.data.talk.budgetRead.value",
-          "words": "$.data.talk.chatWords"
-        },
-        "run": "$.components.embeddedApp.functions.budgetShown",
-        "outputs": {
-          "line": "$.data.chat.budgetLine",
-          "noBudget": "$.data.chat.noBudget",
-          "chatOff": "$.data.chat.chatOff",
-          "used": "$.data.chat.budgetUsed",
-          "total": "$.data.chat.budgetTotal",
-          "tone": "$.data.chat.budgetTone"
-        },
-        "runs": "browser"
-      },
-      "frameWords": {
-        "inputs": {
-          "prefs_failed": "#frW_prefs_failed._text"
-        },
-        "run": "$.components.embeddedApp.functions.sideWords",
-        "outputs": {
-          "words": "$.data.choices.frameWords"
-        },
-        "runs": "browser"
-      },
-      "frameShown": {
-        "inputs": {
-          "size": "$.data.canvas.size",
-          "frame": "$.data.canvas.frame"
-        },
-        "run": "$.components.embeddedApp.functions.frameShown",
-        "outputs": {
-          "frames": "$.data.canvas.frames",
-          "next": "$.data.choices.frameNext"
-        },
-        "runs": "browser"
-      },
-      "hintShown": {
-        "inputs": {
-          "closed": "$.data.choices.hintClosed",
-          "chatHidden": "$.data.choices.chatHidden",
-          "blank": "$.data.app.blank",
-          "noScreens": "$.data.choices.noScreens",
-          "appView": "$.data.choices.appView",
-          "tool": "$.data.choices.toolNow"
-        },
-        "run": "$.components.embeddedApp.functions.hintShown",
-        "outputs": {
-          "hidden": "$.data.choices.hintHidden"
-        },
-        "runs": "browser"
-      },
-      "openShown": {
-        "inputs": {
-          "side": "$.data.rail.sidePanel",
-          "share": "$.data.sheets.shareHidden",
-          "prefs": "$.data.sheets.prefsHidden",
-          "mounts": "$.data.sheets.mountsHidden",
-          "feedback": "$.data.sheets.feedbackHidden"
-        },
-        "run": "$.components.embeddedApp.functions.openShown",
-        "outputs": {
-          "open": "$.data.place.openNow"
-        },
-        "runs": "browser"
-      },
-      "keptReads": {
-        "inputs": {
-          "app": "$.data.app.appId",
-          "narrow": "$.data.app.isNarrow"
-        },
-        "run": "$.components.embeddedApp.functions.keptReads",
-        "outputs": {
-          "frame": "$.data.place.frameKept.request",
-          "layers": "$.data.place.layersKept.request",
-          "model": "$.data.place.modelKept.request",
-          "mode": "$.data.place.modeKept.request",
-          "board": "$.data.place.boardKept.request"
-        },
-        "runs": "browser"
-      },
-      "modelKept": {
-        "inputs": {
-          "kept": "$.data.place.modelKept.value",
-          "models": "$.data.chat.models"
-        },
-        "run": "$.components.embeddedApp.functions.keptModel",
-        "outputs": {
-          "model": "$.data.place.modelKeptShown"
-        },
-        "runs": "browser"
-      },
-      "codeWords": {
-        "inputs": {
-          "code_kind_screen": "#cdW_code_kind_screen._text",
-          "code_kind_app": "#cdW_code_kind_app._text",
-          "code_kind_appLogic": "#cdW_code_kind_appLogic._text",
-          "code_kind_module": "#cdW_code_kind_module._text",
-          "code_kind_theme": "#cdW_code_kind_theme._text",
-          "code_kind_model": "#cdW_code_kind_model._text",
-          "code_loadFailed": "#cdW_code_loadFailed._text",
-          "code_readonly": "#cdW_code_readonly._text",
-          "code_changedElsewhere": "#cdW_code_changedElsewhere._text",
-          "code_notJson": "#cdW_code_notJson._text",
-          "code_notObject": "#cdW_code_notObject._text",
-          "code_saving": "#cdW_code_saving._text",
-          "code_saved": "#cdW_code_saved._text",
-          "code_unchanged": "#cdW_code_unchanged._text",
-          "code_unreachable": "#cdW_code_unreachable._text",
-          "code_refused": "#cdW_code_refused._text",
-          "code_refusedOne": "#cdW_code_refusedOne._text"
-        },
-        "run": "$.components.embeddedApp.functions.sideWords",
-        "outputs": {
-          "words": "$.data.code.codeWords"
-        },
-        "runs": "browser"
-      },
-      "codeStep": {
-        "inputs": {
-          "held": "$.data.code.codeHeld",
-          "event": "$.data.code.codeEvent",
-          "words": "$.data.code.codeWords"
-        },
-        "run": "$.components.embeddedApp.functions.codeStep",
-        "outputs": {
-          "next": "$.data.code.codeNext"
-        },
-        "runs": "browser"
-      },
-      "codeShown": {
-        "inputs": {
-          "held": "$.data.code.codeHeld",
-          "app": "$.data.app.appId",
-          "words": "$.data.code.codeWords"
-        },
-        "run": "$.components.embeddedApp.functions.codeShown",
-        "outputs": {
-          "parts": "$.data.code.codeParts",
-          "part": "$.data.code.codePart",
-          "shown": "$.data.code.codeShown",
-          "text": "$.data.code.codeText",
-          "path": "$.data.code.codePath",
-          "readonly": "$.data.code.codeReadonly",
-          "problems": "$.data.code.codeProblems",
-          "status": "$.data.code.codeStatus",
-          "noStatus": "$.data.code.noCodeStatus",
-          "list": "$.data.code.codeList.request",
-          "read": "$.data.code.codeRead.request",
-          "write": "$.data.code.codeWrite.request",
-          "revision": "$.data.code.codeRevision",
-          "inspect": "$.data.code.codeInspect"
-        },
-        "runs": "browser"
-      }
-    },
     "rules": {
+      "inspectSourceLive": {
+        "when": {
+          "path": "$.data.inspect.inspectLive",
+          "if": "$.data.inspect.inspectPath != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectSource.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectSourceAsked": {
+        "when": {
+          "path": "$.data.inspect.inspectPath",
+          "if": "$.data.inspect.inspectPath != '' && $.data.inspect.inspectSource.status.state != 'ready'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectSource.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectLibraryAsked": {
+        "when": {
+          "path": "$.data.inspect.inspectPath",
+          "if": "$.data.inspect.inspectPath != '' && $.data.inspect.inspectLibrary.status.state != 'ready' && $.data.inspect.inspectLibrary.status.state != 'loading'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectLibrary.request",
+            "value": {
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectCrumb": {
+        "when": {
+          "path": "$.data.inspector.crumbAsk",
+          "if": "$.data.inspector.crumbAsk != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": "{{ $.data.inspector.crumbAsk.path }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspector.crumbPressed",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectGoTo": {
+        "when": {
+          "path": "$.data.inspect.goTo",
+          "if": "$.data.inspect.goTo != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": "{{ $.data.inspect.goTo }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.goTo",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectAsked": {
+        "when": {
+          "path": "$.data.inspect.inspectPath",
+          "if": "$.data.inspect.inspectPath != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanel",
+            "value": "inspector"
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspector.tab",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspector.tab",
+            "value": "properties"
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectClosed": {
+        "when": {
+          "path": "$.data.rail.sidePanel",
+          "if": "$.data.rail.sidePanel != 'inspector' && $.data.inspect.inspectPath != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
       "nodeRead": {
         "when": {
           "path": "$.data.inspect.nodeInfo"
@@ -17903,6 +17441,746 @@
             }
           }
         ],
+        "runs": "browser"
+      }
+    },
+    "computes": {
+      "inspectRead": {
+        "inputs": {
+          "asked": "$.data.inspect.inspectPath",
+          "live": "$.data.inspect.inspectLive",
+          "source": "$.data.inspect.inspectSource.value",
+          "library": "$.data.inspect.inspectLibrary.value",
+          "again": "$.data.inspect.inspectAgain",
+          "app": "#inW_app._text",
+          "row": "#inW_row._text",
+          "empty": "#inW_empty._text",
+          "cell": "#inW_cell._text",
+          "pressS": "#inW_pressS._text"
+        },
+        "run": "$.components.embeddedApp.functions.inspectRead",
+        "outputs": {
+          "selected": "$.data.inspect.inspectSelected",
+          "info": "$.data.inspect.nodeInfo",
+          "scope": "$.data.inspect.nodeScope",
+          "crumbs": "$.data.inspector.crumbs",
+          "noCrumbs": "$.data.inspector.noCrumbs",
+          "noSelection": "$.data.inspector.noSelection",
+          "hasSelection": "$.data.inspector.hasSelection",
+          "heading": "$.data.inspector.heading",
+          "styleTokens": "$.data.inspect.styleTokens",
+          "styleTheme": "$.data.inspect.styleTheme",
+          "styleNoteHidden": "$.data.inspect.styleNoteHidden",
+          "mark": "$.data.screensPanel.boardMark"
+        },
+        "runs": "browser"
+      },
+      "inspectCrumb": {
+        "inputs": {
+          "pressed": "$.data.inspector.crumbPressed",
+          "crumbs": "$.data.inspector.crumbs",
+          "at": "$.data.inspect.inspectAgain"
+        },
+        "run": "$.components.embeddedApp.functions.inspectCrumb",
+        "outputs": {
+          "ask": "$.data.inspector.crumbAsk"
+        },
+        "runs": "browser"
+      },
+      "nameSection": {
+        "inputs": {
+          "info": "$.data.inspect.nodeInfo",
+          "scope": "$.data.inspect.nodeScope",
+          "intent": "$.data.inspect.nameIntent"
+        },
+        "run": "$.components.propertyInspector.functions.nameSection",
+        "outputs": {
+          "values": "$.data.inspect.nameValues",
+          "notUsed": "#nameUsed.hidden",
+          "places": "#namePlaces.items",
+          "notFixed": "#nameFixedNote.hidden",
+          "fixed": "#nameInline.disabled",
+          "write": "$.data.inspect.nameWrite"
+        },
+        "runs": "browser"
+      },
+      "dataSection": {
+        "inputs": {
+          "info": "$.data.inspect.nodeInfo",
+          "scope": "$.data.inspect.nodeScope",
+          "intent": "$.data.inspect.dataIntent",
+          "nothing": "#dataNothing._text"
+        },
+        "run": "$.components.propertyInspector.functions.dataSection",
+        "outputs": {
+          "hidden": "#dataPart.hidden",
+          "noneHidden": "#dataNone.hidden",
+          "showsOptions": "#dataShows.options",
+          "showsValue": "#dataShows.value",
+          "rowsHidden": "#dataRows.hidden",
+          "rowPartsHidden": "#dataRowParts.hidden",
+          "rowShowsHidden": "#dataRowShows.hidden",
+          "rowOptions": "#dataRowShows.options",
+          "rowValue": "#dataRowShows.value",
+          "misfitHidden": "#dataRowMisfit.hidden",
+          "misfitValues": "#dataRowMisfit.values",
+          "rowEditHidden": "#dataRowEdit.hidden",
+          "columnsHidden": "#dataColumns.hidden",
+          "columns": "#dataFirstColumns.items",
+          "moreColumns": "#dataMoreColumns.items",
+          "moreHidden": "#dataMore.hidden",
+          "moreValues": "#dataMore.values",
+          "write": "$.data.inspect.dataWrite"
+        },
+        "runs": "browser"
+      },
+      "layoutSection": {
+        "inputs": {
+          "info": "$.data.inspect.nodeInfo",
+          "scope": "$.data.inspect.nodeScope",
+          "intent": "$.data.inspect.layoutIntent",
+          "notSet": "#layoutNotSet._text"
+        },
+        "run": "$.components.propertyInspector.functions.layoutSection",
+        "outputs": {
+          "layoutHidden": "#layoutGroup.hidden",
+          "typeOptions": "#layoutType.options",
+          "typeValue": "#layoutType.value",
+          "settings": "#layoutSettings.items",
+          "placeHidden": "#placeGroup.hidden",
+          "places": "#placeFields.items",
+          "write": "$.data.inspect.layoutWrite"
+        },
+        "runs": "browser"
+      },
+      "eventsSection": {
+        "inputs": {
+          "info": "$.data.inspect.nodeInfo",
+          "scope": "$.data.inspect.nodeScope",
+          "intent": "$.data.inspect.eventsIntent",
+          "held": "$.data.inspect.eventsHeld",
+          "whenPressed": "#evW_whenPressed._text",
+          "whenEvent": "#evW_whenEvent._text",
+          "eventChange": "#evW_eventChange._text",
+          "eventInput": "#evW_eventInput._text",
+          "eventSelect": "#evW_eventSelect._text",
+          "eventActivate": "#evW_eventActivate._text",
+          "eventSubmit": "#evW_eventSubmit._text",
+          "eventInvalid": "#evW_eventInvalid._text",
+          "goTo": "#evW_goTo._text",
+          "actNavigate": "#evW_actNavigate._text",
+          "actSet": "#evW_actSet._text",
+          "actToggle": "#evW_actToggle._text",
+          "actShowHide": "#evW_actShowHide._text",
+          "actTell": "#evW_actTell._text",
+          "actUndo": "#evW_actUndo._text",
+          "actRedo": "#evW_actRedo._text",
+          "actOther": "#evW_actOther._text",
+          "actSave": "#evW_actSave._text",
+          "actAdd": "#evW_actAdd._text",
+          "actNavigateAt": "#evW_actNavigateAt._text",
+          "whereAt": "#evW_whereAt._text",
+          "setToAt": "#evW_setToAt._text",
+          "partAt": "#evW_partAt._text",
+          "showHideAt": "#evW_showHideAt._text",
+          "whatAt": "#evW_whatAt._text",
+          "valueAt": "#evW_valueAt._text",
+          "actUpAt": "#evW_actUpAt._text",
+          "actRemoveAt": "#evW_actRemoveAt._text",
+          "where": "#evW_where._text",
+          "part": "#evW_part._text",
+          "what": "#evW_what._text",
+          "show": "#evW_show._text",
+          "hide": "#evW_hide._text",
+          "switchShown": "#evW_switchShown._text",
+          "setTo": "#evW_setTo._text",
+          "beforeSave": "#evW_beforeSave._text",
+          "thisPart": "#evW_thisPart._text",
+          "fromRow": "#evW_fromRow._text",
+          "fromSelected": "#evW_fromSelected._text",
+          "around": "#evW_around._text",
+          "commandClear": "#evW_commandClear._text",
+          "commandClose": "#evW_commandClose._text",
+          "commandFocus": "#evW_commandFocus._text",
+          "commandOpen": "#evW_commandOpen._text",
+          "commandReset": "#evW_commandReset._text",
+          "commandSubmit": "#evW_commandSubmit._text",
+          "commandValidate": "#evW_commandValidate._text",
+          "actRuns": "#evW_actRuns._text",
+          "saveSentence": "#evW_saveSentence._text",
+          "saveNoNumber": "#evW_saveNoNumber._text",
+          "saveNoKindNeeded": "#evW_saveNoKindNeeded._text",
+          "saveNoKind": "#evW_saveNoKind._text",
+          "saveNothing": "#evW_saveNothing._text",
+          "saveRequired": "#evW_saveRequired._text",
+          "saveFrom": "#evW_saveFrom._text",
+          "saveGuard": "#evW_saveGuard._text",
+          "stayHere": "#evW_stayHere._text",
+          "saveNames": "#evW_saveNames._text",
+          "rulesRemove": "#evW_rulesRemove._text",
+          "actRemove": "#evW_actRemove._text"
+        },
+        "run": "$.components.propertyInspector.functions.eventsSection",
+        "outputs": {
+          "eventsHidden": "#eventLines.hidden",
+          "lines": "#eventLines.items",
+          "moreHidden": "#eventsMore.hidden",
+          "moreOptions": "#eventsMore.options",
+          "saveHidden": "#savePart.hidden",
+          "noDataHidden": "#saveNoData.hidden",
+          "intoHidden": "#saveInto.hidden",
+          "intoOptions": "#saveInto.options",
+          "intoValue": "#saveInto.value",
+          "formHidden": "#saveForm.hidden",
+          "formChecked": "#saveForm.checked",
+          "sources": "#saveSources.items",
+          "guard": "#saveGuardNote._text",
+          "guardHidden": "#saveGuardNote.hidden",
+          "clearChecked": "#saveClear.checked",
+          "thenOptions": "#saveThen.options",
+          "thenValue": "#saveThen.value",
+          "names": "#saveNames.items",
+          "applyDisabled": "#saveApply.disabled",
+          "write": "$.data.inspect.eventsWrite"
+        },
+        "runs": "browser"
+      },
+      "propertiesSection": {
+        "inputs": {
+          "info": "$.data.inspect.nodeInfo",
+          "scope": "$.data.inspect.nodeScope",
+          "intent": "$.data.inspect.propertiesIntent",
+          "held": "$.data.inspect.propertiesHeld",
+          "languages": "$.data.inspect.propertiesLanguages",
+          "typed": "$.data.inspect.propertiesTyped",
+          "intentAt": "#prW_intentAt._text",
+          "typedAt": "#prW_typedAt._text",
+          "locale": "#prW_locale._text",
+          "showDataIn": "#prW_showDataIn._text",
+          "linkedTo": "#prW_linkedTo._text",
+          "linkChange": "#prW_linkChange._text",
+          "unlink": "#prW_unlink._text",
+          "unlinkWhat": "#prW_unlinkWhat._text",
+          "emptyUntilChosen": "#prW_emptyUntilChosen._text",
+          "notTranslated": "#prW_notTranslated._text",
+          "nothingFits": "#prW_nothingFits._text",
+          "noData": "#prW_noData._text",
+          "openStatenet": "#prW_openStatenet._text",
+          "noList": "#prW_noList._text",
+          "linkFrom": "#prW_linkFrom._text",
+          "linkField": "#prW_linkField._text",
+          "expressionField": "#prW_expressionField._text",
+          "expressionHint": "#prW_expressionHint._text",
+          "computedApply": "#prW_computedApply._text",
+          "cancel": "#prW_cancel._text",
+          "fromRow": "#prW_fromRow._text",
+          "fromSelected": "#prW_fromSelected._text",
+          "allRecords": "#prW_allRecords._text",
+          "fromSync": "#prW_fromSync._text",
+          "syncStatus": "#prW_syncStatus._text",
+          "syncMode": "#prW_syncMode._text",
+          "syncWaiting": "#prW_syncWaiting._text",
+          "fromParts": "#prW_fromParts._text",
+          "computed": "#prW_computed._text",
+          "countOf": "#prW_countOf._text",
+          "sumOf": "#prW_sumOf._text",
+          "smallestOf": "#prW_smallestOf._text",
+          "largestOf": "#prW_largestOf._text",
+          "expressionOf": "#prW_expressionOf._text",
+          "expression": "#prW_expression._text",
+          "setByRule": "#prW_setByRule._text",
+          "remove": "#prW_remove._text",
+          "openLogic": "#prW_openLogic._text",
+          "inDefault": "#prW_inDefault._text",
+          "translationOf": "#prW_translationOf._text",
+          "expressionBraces": "#prW_expressionBraces._text",
+          "expressionBrackets": "#prW_expressionBrackets._text",
+          "expressionUnreadable": "#prW_expressionUnreadable._text",
+          "expressionFunction": "#prW_expressionFunction._text",
+          "expressionData": "#prW_expressionData._text",
+          "expressionNoField": "#prW_expressionNoField._text",
+          "expressionReads": "#prW_expressionReads._text",
+          "ruleRemove": "#prW_ruleRemove._text",
+          "keep": "#prW_keep._text",
+          "notSet": "#prW_notSet._text",
+          "showTranslations": "#prW_showTranslations._text",
+          "addLanguage": "#prW_addLanguage._text",
+          "noTranslations": "#prW_noTranslations._text"
+        },
+        "run": "$.components.propertyInspector.functions.propertiesSection",
+        "outputs": {
+          "hidden": "$.data.inspect.propertiesView.hidden",
+          "shapes": "$.data.inspect.propertiesView.shapes",
+          "groups": "$.data.inspect.propertiesView.groups",
+          "values": "$.data.inspect.propertiesView.values",
+          "hide": "$.data.inspect.propertiesView.hide",
+          "choices": "$.data.inspect.propertiesView.choices",
+          "replace": "$.data.inspect.propertiesView.replace",
+          "linksHidden": "#showDataPart.hidden",
+          "links": "#showDataLinks.items",
+          "linkOptions": "#showDataIn.options",
+          "linkChosen": "#showDataIn.value",
+          "write": "$.data.inspect.propertiesWrite"
+        },
+        "runs": "browser"
+      },
+      "componentMake": {
+        "inputs": {
+          "app": "$.data.themesPanel.themesApp",
+          "info": "$.data.inspect.nodeInfo",
+          "go": "$.data.inspect.makeGo"
+        },
+        "run": "$.components.propertyInspector.functions.componentMake",
+        "outputs": {
+          "hidden": "#makePart.hidden",
+          "request": "$.data.inspect.makeWrite.request"
+        },
+        "runs": "browser"
+      },
+      "themesRead": {
+        "inputs": {
+          "app": "$.data.themesPanel.themesApp",
+          "stale": "$.data.themesPanel.themesStale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.themesPanel.themesRead.request"
+        },
+        "runs": "browser"
+      },
+      "appThemes": {
+        "inputs": {
+          "read": "$.data.themesPanel.themesRead.value",
+          "shown": "$.data.themesPanel.themesShown",
+          "isDefault": "#thpW_isDefault._text",
+          "include": "#thpW_include._text",
+          "takeOut": "#thpW_takeOut._text"
+        },
+        "run": "$.components.embeddedApp.functions.appThemes",
+        "outputs": {
+          "rows": "$.data.themesPanel.themesRows",
+          "shownOptions": "$.data.themesPanel.themesShownOptions",
+          "shownName": "$.data.themesPanel.themesShownName",
+          "shownKey": "$.data.themesPanel.themesShownKey"
+        },
+        "runs": "browser"
+      },
+      "appThemeWrite": {
+        "inputs": {
+          "app": "$.data.themesPanel.themesApp",
+          "read": "$.data.themesPanel.themesRead.value",
+          "makeDefault": "$.data.themesPanel.themesDefault",
+          "toggle": "$.data.themesPanel.themesToggle"
+        },
+        "run": "$.components.embeddedApp.functions.appThemeWrite",
+        "outputs": {
+          "request": "$.data.themesPanel.themesWrite.request"
+        },
+        "runs": "browser"
+      },
+      "sheetsWords": {
+        "inputs": {
+          "share_use": "#shW_share_use._text",
+          "share_view": "#shW_share_view._text",
+          "share_remix": "#shW_share_remix._text",
+          "share_openedOne": "#shW_share_openedOne._text",
+          "share_opened": "#shW_share_opened._text",
+          "share_revokedLine": "#shW_share_revokedLine._text",
+          "share_made": "#shW_share_made._text",
+          "share_orgOpened": "#shW_share_orgOpened._text",
+          "share_orgClosed": "#shW_share_orgClosed._text",
+          "share_revokeConfirm": "#shW_share_revokeConfirm._text",
+          "share_revokedDone": "#shW_share_revokedDone._text",
+          "share_loadFailed": "#shW_share_loadFailed._text",
+          "branch_shared": "#shW_branch_shared._text",
+          "branch_revoked": "#shW_branch_revoked._text",
+          "branch_revokeConfirm": "#shW_branch_revokeConfirm._text",
+          "branch_loadFailed": "#shW_branch_loadFailed._text",
+          "mounts_someone": "#shW_mounts_someone._text",
+          "mounts_write": "#shW_mounts_write._text",
+          "mounts_read": "#shW_mounts_read._text",
+          "mounts_from": "#shW_mounts_from._text",
+          "mounts_ended": "#shW_mounts_ended._text",
+          "mounts_definition": "#shW_mounts_definition._text",
+          "mounts_defaults": "#shW_mounts_defaults._text",
+          "mounts_settings": "#shW_mounts_settings._text",
+          "mounts_own": "#shW_mounts_own._text",
+          "mounts_definitionNote": "#shW_mounts_definitionNote._text",
+          "mounts_defaultsNote": "#shW_mounts_defaultsNote._text",
+          "mounts_settingsNote": "#shW_mounts_settingsNote._text",
+          "mounts_ownNote": "#shW_mounts_ownNote._text",
+          "mounts_added": "#shW_mounts_added._text",
+          "mounts_removed": "#shW_mounts_removed._text",
+          "mounts_moved": "#shW_mounts_moved._text",
+          "mounts_loadFailed": "#shW_mounts_loadFailed._text",
+          "feedback_empty": "#shW_feedback_empty._text",
+          "feedback_sending": "#shW_feedback_sending._text",
+          "feedback_thanks": "#shW_feedback_thanks._text",
+          "feedback_failed": "#shW_feedback_failed._text",
+          "chat_requestRefused": "#shW_chat_requestRefused._text",
+          "connectionsPanel_askText": "#shW_connectionsPanel_askText._text",
+          "connectionsPanel_off": "#shW_connectionsPanel_off._text",
+          "connectionsPanel_none": "#shW_connectionsPanel_none._text",
+          "sharedPanel_askText": "#shW_sharedPanel_askText._text",
+          "sharedPanel_none": "#shW_sharedPanel_none._text",
+          "sharedPanel_by": "#shW_sharedPanel_by._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "runs": "browser"
+      },
+      "shareRows": {
+        "inputs": {
+          "read": "$.data.sheets.shareRead.value",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.shareRows",
+        "outputs": {
+          "links": "$.data.links",
+          "notInOrg": "$.data.sharing.notInOrg",
+          "orgOpen": "$.data.sharing.orgOpen"
+        },
+        "runs": "browser"
+      },
+      "branchRows": {
+        "inputs": {
+          "read": "$.data.sheets.branchesShown",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.branchRows",
+        "outputs": {
+          "branches": "$.data.branches",
+          "people": "$.data.sharing.branchPeople",
+          "first": "$.data.sheets.branchFirst",
+          "noPeople": "$.data.sharing.noBranchPeople",
+          "hasPeople": "$.data.sharing.hasBranchPeople"
+        },
+        "runs": "browser"
+      },
+      "mountRows": {
+        "inputs": {
+          "read": "$.data.sheets.mountsShown",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.mountRows",
+        "outputs": {
+          "layers": "$.data.mounts",
+          "mountable": "$.data.mountable",
+          "order": "$.data.sheets.mountOrder"
+        },
+        "runs": "browser"
+      },
+      "connectionRows": {
+        "inputs": {
+          "read": "$.data.sheets.connectionsRead.value",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.askRows",
+        "outputs": {
+          "rows": "$.data.connections",
+          "status": "$.data.connectionsPanel.connectionsStatus",
+          "noStatus": "$.data.connectionsPanel.noConnectionsStatus",
+          "manage": "$.data.sheets.connectionsManageUrl",
+          "cannotManage": "$.data.connectionsPanel.cannotManage"
+        },
+        "runs": "browser"
+      },
+      "sharedRows": {
+        "inputs": {
+          "read": "$.data.sheets.sharedRead.value",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.askRows",
+        "outputs": {
+          "rows": "$.data.shared",
+          "status": "$.data.sharedPanel.sharedStatus",
+          "noStatus": "$.data.sharedPanel.noSharedStatus",
+          "manage": "$.data.sheets.sharedManageUrl",
+          "cannotManage": "$.data.sharedPanel.cannotManageData"
+        },
+        "runs": "browser"
+      },
+      "sheetAct": {
+        "inputs": {
+          "act": "$.data.sheets.sheetsAct",
+          "confirmed": "$.data.sheets.sheetsConfirmed",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.sheetAct",
+        "outputs": {
+          "shareMake": "$.data.sheets.shareMakeWrite.request",
+          "orgOpen": "$.data.sheets.orgOpenWrite.request",
+          "linkRevoke": "$.data.sheets.linkRevokeWrite.request",
+          "branchShare": "$.data.sheets.branchShareWrite.request",
+          "branchRevoke": "$.data.sheets.branchRevokeWrite.request",
+          "mountAdd": "$.data.sheets.mountAddWrite.request",
+          "mountRemove": "$.data.sheets.mountRemoveWrite.request",
+          "mountOrder": "$.data.sheets.mountOrderWrite.request",
+          "feedback": "$.data.sheets.feedbackWrite.request",
+          "ask": "$.data.sheets.sheetsAsked.ask",
+          "go": "$.data.sheets.shellGo",
+          "note": "$.data.sheets.sheetsAsked.note"
+        },
+        "runs": "browser"
+      },
+      "sheetSaid": {
+        "inputs": {
+          "answered": "$.data.sheets.sheetsAnswered",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.sheetSaid",
+        "outputs": {
+          "said": "$.data.sheets.sheetsAsked.said"
+        },
+        "runs": "browser"
+      },
+      "chatWords": {
+        "inputs": {
+          "editor_you": "#chW_editor_you._text",
+          "editor_agent": "#chW_editor_agent._text",
+          "chat_oneStep": "#chW_chat_oneStep._text",
+          "chat_steps": "#chW_chat_steps._text",
+          "chat_done": "#chW_chat_done._text",
+          "chat_working": "#chW_chat_working._text",
+          "chat_stopped": "#chW_chat_stopped._text",
+          "chat_limit": "#chW_chat_limit._text",
+          "chat_refused": "#chW_chat_refused._text",
+          "chat_failed": "#chW_chat_failed._text",
+          "chat_budget": "#chW_chat_budget._text",
+          "chat_spentByHand": "#chW_chat_spentByHand._text",
+          "chat_budgetLine": "#chW_chat_budgetLine._text",
+          "chat_continueRequest": "#chW_chat_continueRequest._text",
+          "chat_requestRefused": "#chW_chat_requestRefused._text",
+          "shell_idea1": "#chW_shell_idea1._text",
+          "shell_idea2": "#chW_shell_idea2._text",
+          "shell_idea3": "#chW_shell_idea3._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.talk.chatWords"
+        },
+        "runs": "browser"
+      },
+      "chatFold": {
+        "inputs": {
+          "held": "$.data.talk.chatHeld",
+          "inbox": "$.data.talk.chatInbox"
+        },
+        "run": "$.components.embeddedApp.functions.chatFold",
+        "outputs": {
+          "next": "$.data.talk.chatNext"
+        },
+        "runs": "browser"
+      },
+      "chatShown": {
+        "inputs": {
+          "held": "$.data.talk.chatHeld",
+          "said": "$.data.talk.chatSaid",
+          "words": "$.data.talk.chatWords"
+        },
+        "run": "$.components.embeddedApp.functions.chatShown",
+        "outputs": {
+          "messages": "$.data.messages",
+          "calls": "$.data.calls",
+          "hasMessages": "$.data.chat.hasMessages",
+          "noMessages": "$.data.chat.noMessages",
+          "working": "$.data.chat.working",
+          "notWorking": "$.data.chat.notWorking",
+          "noContinue": "$.data.chat.noContinue",
+          "note": "$.data.chat.note",
+          "status": "$.data.chat.status",
+          "noStatus": "$.data.chat.noStatus"
+        },
+        "runs": "browser"
+      },
+      "chatSend": {
+        "inputs": {
+          "ask": "$.data.talk.chatAsk"
+        },
+        "run": "$.components.embeddedApp.functions.chatSend",
+        "outputs": {
+          "request": "$.data.talk.turnsWrite.request"
+        },
+        "runs": "browser"
+      },
+      "chatFocusShown": {
+        "inputs": {
+          "focus": "$.data.talk.chatFocus"
+        },
+        "run": "$.components.embeddedApp.functions.chatFocusShown",
+        "outputs": {
+          "items": "$.data.chat.focusItems",
+          "noFocus": "$.data.chat.noFocus"
+        },
+        "runs": "browser"
+      },
+      "chatFocusOut": {
+        "inputs": {
+          "focus": "$.data.talk.chatFocus",
+          "out": "$.data.talk.chatFocusOut"
+        },
+        "run": "$.components.embeddedApp.functions.chatFocusOut",
+        "outputs": {
+          "next": "$.data.talk.chatFocusNext"
+        },
+        "runs": "browser"
+      },
+      "budgetShown": {
+        "inputs": {
+          "read": "$.data.talk.budgetRead.value",
+          "words": "$.data.talk.chatWords"
+        },
+        "run": "$.components.embeddedApp.functions.budgetShown",
+        "outputs": {
+          "line": "$.data.chat.budgetLine",
+          "noBudget": "$.data.chat.noBudget",
+          "chatOff": "$.data.chat.chatOff",
+          "used": "$.data.chat.budgetUsed",
+          "total": "$.data.chat.budgetTotal",
+          "tone": "$.data.chat.budgetTone"
+        },
+        "runs": "browser"
+      },
+      "frameWords": {
+        "inputs": {
+          "prefs_failed": "#frW_prefs_failed._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.choices.frameWords"
+        },
+        "runs": "browser"
+      },
+      "frameShown": {
+        "inputs": {
+          "size": "$.data.canvas.size",
+          "frame": "$.data.canvas.frame"
+        },
+        "run": "$.components.embeddedApp.functions.frameShown",
+        "outputs": {
+          "frames": "$.data.canvas.frames",
+          "next": "$.data.choices.frameNext"
+        },
+        "runs": "browser"
+      },
+      "hintShown": {
+        "inputs": {
+          "closed": "$.data.choices.hintClosed",
+          "chatHidden": "$.data.choices.chatHidden",
+          "blank": "$.data.app.blank",
+          "noScreens": "$.data.choices.noScreens",
+          "appView": "$.data.choices.appView",
+          "tool": "$.data.choices.toolNow"
+        },
+        "run": "$.components.embeddedApp.functions.hintShown",
+        "outputs": {
+          "hidden": "$.data.choices.hintHidden"
+        },
+        "runs": "browser"
+      },
+      "openShown": {
+        "inputs": {
+          "side": "$.data.rail.sidePanel",
+          "share": "$.data.sheets.shareHidden",
+          "prefs": "$.data.sheets.prefsHidden",
+          "mounts": "$.data.sheets.mountsHidden",
+          "feedback": "$.data.sheets.feedbackHidden"
+        },
+        "run": "$.components.embeddedApp.functions.openShown",
+        "outputs": {
+          "open": "$.data.place.openNow"
+        },
+        "runs": "browser"
+      },
+      "keptReads": {
+        "inputs": {
+          "app": "$.data.app.appId",
+          "narrow": "$.data.app.isNarrow"
+        },
+        "run": "$.components.embeddedApp.functions.keptReads",
+        "outputs": {
+          "frame": "$.data.place.frameKept.request",
+          "layers": "$.data.place.layersKept.request",
+          "model": "$.data.place.modelKept.request",
+          "mode": "$.data.place.modeKept.request",
+          "board": "$.data.place.boardKept.request"
+        },
+        "runs": "browser"
+      },
+      "modelKept": {
+        "inputs": {
+          "kept": "$.data.place.modelKept.value",
+          "models": "$.data.chat.models"
+        },
+        "run": "$.components.embeddedApp.functions.keptModel",
+        "outputs": {
+          "model": "$.data.place.modelKeptShown"
+        },
+        "runs": "browser"
+      },
+      "codeWords": {
+        "inputs": {
+          "code_kind_screen": "#cdW_code_kind_screen._text",
+          "code_kind_app": "#cdW_code_kind_app._text",
+          "code_kind_appLogic": "#cdW_code_kind_appLogic._text",
+          "code_kind_module": "#cdW_code_kind_module._text",
+          "code_kind_theme": "#cdW_code_kind_theme._text",
+          "code_kind_model": "#cdW_code_kind_model._text",
+          "code_loadFailed": "#cdW_code_loadFailed._text",
+          "code_readonly": "#cdW_code_readonly._text",
+          "code_changedElsewhere": "#cdW_code_changedElsewhere._text",
+          "code_notJson": "#cdW_code_notJson._text",
+          "code_notObject": "#cdW_code_notObject._text",
+          "code_saving": "#cdW_code_saving._text",
+          "code_saved": "#cdW_code_saved._text",
+          "code_unchanged": "#cdW_code_unchanged._text",
+          "code_unreachable": "#cdW_code_unreachable._text",
+          "code_refused": "#cdW_code_refused._text",
+          "code_refusedOne": "#cdW_code_refusedOne._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.code.codeWords"
+        },
+        "runs": "browser"
+      },
+      "codeStep": {
+        "inputs": {
+          "held": "$.data.code.codeHeld",
+          "event": "$.data.code.codeEvent",
+          "words": "$.data.code.codeWords"
+        },
+        "run": "$.components.embeddedApp.functions.codeStep",
+        "outputs": {
+          "next": "$.data.code.codeNext"
+        },
+        "runs": "browser"
+      },
+      "codeShown": {
+        "inputs": {
+          "held": "$.data.code.codeHeld",
+          "app": "$.data.app.appId",
+          "words": "$.data.code.codeWords"
+        },
+        "run": "$.components.embeddedApp.functions.codeShown",
+        "outputs": {
+          "parts": "$.data.code.codeParts",
+          "part": "$.data.code.codePart",
+          "shown": "$.data.code.codeShown",
+          "text": "$.data.code.codeText",
+          "path": "$.data.code.codePath",
+          "readonly": "$.data.code.codeReadonly",
+          "problems": "$.data.code.codeProblems",
+          "status": "$.data.code.codeStatus",
+          "noStatus": "$.data.code.noCodeStatus",
+          "list": "$.data.code.codeList.request",
+          "read": "$.data.code.codeRead.request",
+          "write": "$.data.code.codeWrite.request",
+          "revision": "$.data.code.codeRevision",
+          "inspect": "$.data.code.codeInspect"
+        },
         "runs": "browser"
       }
     }

@@ -148,6 +148,36 @@ export const EDITOR_TEXTS = {
         "fr": "Supprimer",
         "es": "Eliminar"
     },
+    "inspect.app": {
+        "en": "App",
+        "de": "App",
+        "fr": "Application",
+        "es": "Aplicación"
+    },
+    "inspect.slotRow": {
+        "en": "Row",
+        "de": "Zeile",
+        "fr": "Ligne",
+        "es": "Fila"
+    },
+    "inspect.slotEmpty": {
+        "en": "Empty",
+        "de": "Leer",
+        "fr": "Vide",
+        "es": "Vacío"
+    },
+    "inspect.slotCell": {
+        "en": "Cell of {column}",
+        "de": "Zelle von {column}",
+        "fr": "Cellule de {column}",
+        "es": "Celda de {column}"
+    },
+    "inspect.pressS": {
+        "en": "Press S, then click a part of the app to see its properties.",
+        "de": "Drück S und klick dann auf einen Teil der App, um seine Eigenschaften zu sehen.",
+        "fr": "Appuyez sur S, puis cliquez sur une partie de l’application pour voir ses propriétés.",
+        "es": "Pulsa S y luego haz clic en una parte de la aplicación para ver sus propiedades."
+    },
     "views.xrayAdd": {
         "en": "Add a part",
         "de": "Teil hinzufügen",

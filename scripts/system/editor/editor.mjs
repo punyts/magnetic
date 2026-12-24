@@ -35,7 +35,6 @@ const KEPT = ['frame', 'layers', 'model', 'mode', 'board'];
  * node's id is mostly that name; the narrow rail's copies of the wide rail's buttons end in `Top`
  */
 export const EDITOR_HEARING = {
-    'crumb.select': { name: 'crumb' },
     'category.change': { name: 'category' },
     'views.change': { name: 'view' },
     'viewMenu.change': { name: 'view' },
@@ -92,8 +91,11 @@ const RECORDS = {
     ],
     // The inspector: what it is doing, the selection's breadcrumb and heading, the open tab, and the state path chosen
     inspector: [
-        ...texts('inspectorStatus', 'heading', 'crumb'),
+        ...texts('inspectorStatus', 'heading'),
         { op: 'set', field: 'crumbs', type: 'object', default: {} },
+        // A crumb pressed (its key, as the breadcrumb raises it) and the part it selects
+        { op: 'set', field: 'crumbPressed', type: 'any' },
+        { op: 'set', field: 'crumbAsk', type: 'any' },
         { op: 'set', field: 'tab', type: 'string', default: 'properties' },
         ...flags('noSelection', 'noCrumbs', 'hasSelection')
     ],
@@ -289,6 +291,14 @@ const RECORDS = {
     inspect: [
         { op: 'set', field: 'nodeInfo', type: 'any' },
         { op: 'set', field: 'nodeScope', type: 'any' },
+        // The selection (INSPECT_READ_LOGIC, docs/design/editor-all-stateui.md 6i): the part asked for and the part selected,
+        // what the live app shows (its document and part revision, which the page hands over), the reads of the app's source
+        // and the editor library, and a stamp that reads the part again
+        ...texts('inspectPath', 'inspectSelected'),
+        { op: 'set', field: 'inspectLive', type: 'any' },
+        { op: 'set', field: 'inspectSource', type: 'object', default: {} },
+        { op: 'set', field: 'inspectLibrary', type: 'object', default: {} },
+        { op: 'set', field: 'inspectAgain', type: 'number', default: 0 },
         // A part a section names, to select (a place that names the selected part)
         { op: 'set', field: 'goTo', type: 'string', default: '' },
         ...sectionFields('name'),
@@ -1107,7 +1117,7 @@ function propertiesTab(t) {
         layout: { type: 'column', gap: 'sm' },
         children: {
             // How to select, while nothing is: a selected node shows its name and fields instead
-            hint: bound(e('heading'), { textRole: 'label', 'own:hidden': e('hasSelection'), '@id': 'selectHint' }),
+            hint: bound(e('heading'), { textRole: 'label', '<-hidden': e('hasSelection'), '@id': 'selectHint' }),
             [EDITOR_KEYS.propertyFields]: propertiesSection(t),
             layout: layoutSection(t),
             data: dataSection(t),
@@ -1199,8 +1209,8 @@ function styleTab(t) {
         layout: { type: 'column', gap: 'sm' },
         children: {
             heading: bound(e('heading'), { textRole: 'label' }),
-            style: { component: 'propertyInspector', show: 'style', '@id': 'styleProps', 'own:hidden': e('noSelection'), '<-tokens': e('styleTokens'), '<-overrides': e('styleTheme') },
-            styleNote: { component: 'text', muted: true, textRole: 'caption', _text: t['inspector.noStyle'], 'own:hidden': e('styleNoteHidden') }
+            style: { component: 'propertyInspector', show: 'style', '@id': 'styleProps', '<-hidden': e('noSelection'), '<-tokens': e('styleTokens'), '<-overrides': e('styleTheme') },
+            styleNote: { component: 'text', muted: true, textRole: 'caption', _text: t['inspector.noStyle'], '<-hidden': e('styleNoteHidden') }
         }
     };
 }
@@ -1234,7 +1244,7 @@ function nameSection(t) {
         component: 'panel',
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
-        'own:hidden': e('noSelection'),
+        '<-hidden': e('noSelection'),
         children: {
             // The places that name the part, folded away like the sections above it
             used: {
@@ -1290,7 +1300,7 @@ function layoutSection(t) {
         component: 'panel',
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
-        'own:hidden': e('noSelection'),
+        '<-hidden': e('noSelection'),
         children: {
             notSet: { component: 'text', hidden: true, _text: t['inspector.notSet'], '@id': 'layoutNotSet' },
             layout: group(t['inspector.layout'], 'layoutGroup', {
@@ -1376,7 +1386,7 @@ function eventsSection(t) {
         component: 'panel',
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
-        'own:hidden': e('noSelection'),
+        '<-hidden': e('noSelection'),
         children: {
             words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(EVENTS_WORDS.map((word) => [word, { component: 'text', _text: t[`events.${word}`], '@id': `evW_${word}` }])) },
             lines: { component: 'repeat', '@id': 'eventLines', direction: 'column', gap: 'sm', hidden: true, row: line },
@@ -1783,9 +1793,10 @@ function inspector(t) {
             padding: 'none',
             layout: { type: 'column', gap: 'sm' },
             children: {
-                crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), allLinks: true, 'own:hidden': e('noCrumbs'), '@id': 'crumb' },
+                crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), allLinks: true, '<-hidden': e('noCrumbs'), '@id': 'crumb', on: { select: [{ command: 'set', target: e('crumbPressed'), value: '$event' }] } },
+                words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(INSPECT_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `inW_${word}` }])) },
                 // A line between where the part is and what it is called; neither shows for a screen or the app, which have no parent
-                crumbLine: { component: 'divider', orientation: 'horizontal', 'own:hidden': e('noCrumbs'), '@id': 'crumbLine' },
+                crumbLine: { component: 'divider', orientation: 'horizontal', '<-hidden': e('noCrumbs'), '@id': 'crumbLine' },
                 // The selected part's name, edited in place: a press turns it into a field, Enter or leaving it saves (the name
                 // section's intent, which its compute makes the node write of), Escape keeps the name; empty for a part with no name
                 title: {
@@ -1794,7 +1805,7 @@ function inspector(t) {
                     _label: t['inspector.rename'],
                     _placeholder: t['inspector.nameIt'],
                     '<-value': e('nameValues.name'),
-                    'own:hidden': e('noSelection'),
+                    '<-hidden': e('noSelection'),
                     '@id': 'nameInline',
                     on: { change: [setFrom('nameIntent', '#nameInline.value')] }
                 }
@@ -2134,6 +2145,46 @@ const WRITES_LOGIC = Object.fromEntries(
 );
 /** A function of embeddedApp's, which the Themes panel's computes run */
 const fn = (name) => `$.components.embeddedApp.functions.${name}`;
+/** The words of the inspector's selection (stateui-components' `INSPECT_WORDS`), each a hidden text of the inspector (`inW_<word>`) */
+const INSPECT_WORDS = { app: 'inspect.app', row: 'inspect.slotRow', empty: 'inspect.slotEmpty', cell: 'inspect.slotCell', pressS: 'inspect.pressS' };
+const SOURCE_READ = e('inspectSource');
+const LIBRARY_READ = e('inspectLibrary');
+/** Reads the app's source again: with each document the live app gets while a part is asked for */
+const SOURCE_ASK = [{ command: 'set', target: `${SOURCE_READ}.request`, value: { app: '{{ $.data.app.appId }}', at: '{{ nowMs() }}' } }];
+/**
+ * The inspector's selection (docs/design/editor-all-stateui.md, 6i): `inspectRead` reads the part asked for
+ * (`inspectPath`) from what the browser holds, the live app's document (`inspectLive`, which the page hands over with
+ * each document), the app's source and the editor library, each a request effect read when a part is asked for. It
+ * writes the node and what it may name, which the sections' computes read, the breadcrumb, the heading, the Style tab's
+ * tokens and the part outlined on the live card. A part asked for opens the inspector on its Properties tab; another
+ * side panel opened in its place lets the selection go. A part the document does not hold shows as no selection, and
+ * is selected once the document holds it (a part added, Undo of a remove)
+ */
+const INSPECT_READ_LOGIC = {
+    'rules.inspectSourceLive': { when: { path: e('inspectLive'), if: `${e('inspectPath')} != ''` }, do: SOURCE_ASK, runs: 'browser' },
+    'rules.inspectSourceAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${SOURCE_READ}.status.state != 'ready'` }, do: SOURCE_ASK, runs: 'browser' },
+    'effects.inspectSource': { request: `${SOURCE_READ}.request`, method: 'GET', route: '/edit/{app}/source', status: `${SOURCE_READ}.status`, value: `${SOURCE_READ}.value`, error: `${SOURCE_READ}.error` },
+    'rules.inspectLibraryAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` }, do: [{ command: 'set', target: `${LIBRARY_READ}.request`, value: { at: '{{ nowMs() }}' } }], runs: 'browser' },
+    'effects.inspectLibrary': { request: `${LIBRARY_READ}.request`, method: 'GET', route: '/assets/editor-library.json', status: `${LIBRARY_READ}.status`, value: `${LIBRARY_READ}.value`, error: `${LIBRARY_READ}.error` },
+    'computes.inspectRead': {
+        inputs: { asked: e('inspectPath'), live: e('inspectLive'), source: `${SOURCE_READ}.value`, library: `${LIBRARY_READ}.value`, again: e('inspectAgain'), ...Object.fromEntries(Object.keys(INSPECT_WORDS).map((word) => [word, `#inW_${word}._text`])) },
+        run: fn('inspectRead'),
+        outputs: {
+            selected: e('inspectSelected'), info: e('nodeInfo'), scope: e('nodeScope'), crumbs: e('crumbs'), noCrumbs: e('noCrumbs'), noSelection: e('noSelection'), hasSelection: e('hasSelection'),
+            heading: e('heading'), styleTokens: e('styleTokens'), styleTheme: e('styleTheme'), styleNoteHidden: e('styleNoteHidden'), mark: e('boardMark')
+        },
+        runs: 'browser'
+    },
+    'computes.inspectCrumb': { inputs: { pressed: e('crumbPressed'), crumbs: e('crumbs'), at: e('inspectAgain') }, run: fn('inspectCrumb'), outputs: { ask: e('crumbAsk') }, runs: 'browser' },
+    // A crumb pressed selects its part, and is let go of
+    'rules.inspectCrumb': { when: { path: e('crumbAsk'), if: `${e('crumbAsk')} != null` }, do: [{ command: 'set', target: e('inspectPath'), value: `{{ ${e('crumbAsk')}.path }}` }, { command: 'set', target: e('crumbPressed'), value: null }], runs: 'browser' },
+    // A part a section names (a list's row) is selected
+    'rules.inspectGoTo': { when: { path: e('goTo'), if: `${e('goTo')} != ''` }, do: [{ command: 'set', target: e('inspectPath'), value: `{{ ${e('goTo')} }}` }, { command: 'set', target: e('goTo'), value: '' }], runs: 'browser' },
+    // A part asked for opens the inspector on its Properties tab
+    'rules.inspectAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != ''` }, do: [{ command: 'set', target: e('sidePanel'), value: 'inspector' }, { command: 'set', target: e('tab'), value: '' }, { command: 'set', target: e('tab'), value: 'properties' }], runs: 'browser' },
+    // Another side panel in the inspector's place, or the inspector closed, lets the selection go
+    'rules.inspectClosed': { when: { path: e('sidePanel'), if: `${e('sidePanel')} != 'inspector' && ${e('inspectPath')} != ''` }, do: [{ command: 'set', target: e('inspectPath'), value: '' }], runs: 'browser' }
+};
 /**
  * The Themes panel's logic: it reads the theme view of the app (`viewRead`), again whenever the revision the editor holds
  * moves and after a write refused; makes the rows and choices of it (`appThemes`); and sends a theme taken in or out or
@@ -2950,7 +3001,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

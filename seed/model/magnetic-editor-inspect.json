@@ -11,6 +11,29 @@
     "nodeScope": {
       "type": "any"
     },
+    "inspectPath": {
+      "type": "string",
+      "default": ""
+    },
+    "inspectSelected": {
+      "type": "string",
+      "default": ""
+    },
+    "inspectLive": {
+      "type": "any"
+    },
+    "inspectSource": {
+      "type": "object",
+      "default": {}
+    },
+    "inspectLibrary": {
+      "type": "object",
+      "default": {}
+    },
+    "inspectAgain": {
+      "type": "number",
+      "default": 0
+    },
     "goTo": {
       "type": "string",
       "default": ""
@@ -87,6 +110,10 @@
     "styleTheme": {
       "type": "object",
       "default": {}
+    },
+    "styleNoteHidden": {
+      "type": "boolean",
+      "default": true
     },
     "makeOpen": {
       "type": "boolean",

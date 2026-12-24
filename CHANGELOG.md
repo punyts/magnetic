@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The inspector's selection is the editor's logic.** `INSPECT_READ_LOGIC` reads the source and the editor library
+  as request effects while a part is asked for, runs `inspectRead` over the live app's document, selects a crumb pressed
+  or a part a section names, opens the inspector on Properties for a part asked for, and lets the selection go when
+  another side panel takes its place. The breadcrumb, the heading, the hint and the sections' hidden states are links
+  now. Test: `test/systemSeed.test.ts`.
+
 - **The screens board has its own logic.** `BOARD_LOGIC` in the board page folds what its nodes raise and what the
   editor hands it through `boardStep`, draws it with `boardShown`, opens the menu and keeps the view on the server.
   The editor binds it (`BOARD_BOUND`); the Screens panel's presses are asks of the board and its settings are kept in

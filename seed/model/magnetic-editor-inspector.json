@@ -13,17 +13,31 @@
       "type": "string",
       "default": ""
     },
-    "crumb": {
-      "type": "string",
-      "default": ""
-    },
     "crumbs": {
       "type": "object",
       "default": {}
     },
+    "crumbPressed": {
+      "type": "any"
+    },
+    "crumbAsk": {
+      "type": "any"
+    },
     "tab": {
       "type": "string",
       "default": "properties"
+    },
+    "noSelection": {
+      "type": "boolean",
+      "default": true
+    },
+    "noCrumbs": {
+      "type": "boolean",
+      "default": true
+    },
+    "hasSelection": {
+      "type": "boolean",
+      "default": false
     }
   }
 }
