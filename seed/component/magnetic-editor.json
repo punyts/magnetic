@@ -394,7 +394,15 @@
                         "placement": {
                           "height": "28px"
                         },
-                        "@id": "home"
+                        "@id": "home",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "navigate",
+                              "target": "/"
+                            }
+                          ]
+                        }
                       },
                       "name": {
                         "component": "text",
@@ -420,7 +428,15 @@
                         "variant": "soft",
                         "_title": "Open",
                         "@id": "open",
-                        "tone": "accent"
+                        "tone": "accent",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "toggle",
+                              "target": "$.data.place.appOpen"
+                            }
+                          ]
+                        }
                       }
                     }
                   }
@@ -12681,6 +12697,78 @@
         "error": "$.data.choices.settingsWrite.error",
         "method": "POST",
         "route": "/settings/person"
+      },
+      "copyLink": {
+        "request": "$.data.place.copyLink.request",
+        "status": "$.data.place.copyLink.status",
+        "value": "$.data.place.copyLink.value",
+        "error": "$.data.place.copyLink.error",
+        "browser": "clipboard",
+        "runs": "browser"
+      },
+      "frameKept": {
+        "request": "$.data.place.frameKept.request",
+        "status": "$.data.place.frameKept.status",
+        "value": "$.data.place.frameKept.value",
+        "error": "$.data.place.frameKept.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "frameKeep": {
+        "request": "$.data.place.frameKeep.request",
+        "status": "$.data.place.frameKeep.status",
+        "value": "$.data.place.frameKeep.value",
+        "error": "$.data.place.frameKeep.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "layersKept": {
+        "request": "$.data.place.layersKept.request",
+        "status": "$.data.place.layersKept.status",
+        "value": "$.data.place.layersKept.value",
+        "error": "$.data.place.layersKept.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "layersKeep": {
+        "request": "$.data.place.layersKeep.request",
+        "status": "$.data.place.layersKeep.status",
+        "value": "$.data.place.layersKeep.value",
+        "error": "$.data.place.layersKeep.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "modelKept": {
+        "request": "$.data.place.modelKept.request",
+        "status": "$.data.place.modelKept.status",
+        "value": "$.data.place.modelKept.value",
+        "error": "$.data.place.modelKept.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "modelKeep": {
+        "request": "$.data.place.modelKeep.request",
+        "status": "$.data.place.modelKeep.status",
+        "value": "$.data.place.modelKeep.value",
+        "error": "$.data.place.modelKeep.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "modeKept": {
+        "request": "$.data.place.modeKept.request",
+        "status": "$.data.place.modeKept.status",
+        "value": "$.data.place.modeKept.value",
+        "error": "$.data.place.modeKept.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "modeKeep": {
+        "request": "$.data.place.modeKeep.request",
+        "status": "$.data.place.modeKeep.status",
+        "value": "$.data.place.modeKeep.value",
+        "error": "$.data.place.modeKeep.error",
+        "browser": "kept",
+        "runs": "browser"
       }
     },
     "computes": {
@@ -13288,6 +13376,31 @@
         "run": "$.components.embeddedApp.functions.openShown",
         "outputs": {
           "open": "$.data.place.openNow"
+        },
+        "runs": "browser"
+      },
+      "keptReads": {
+        "inputs": {
+          "app": "$.data.app.appId",
+          "narrow": "$.data.app.isNarrow"
+        },
+        "run": "$.components.embeddedApp.functions.keptReads",
+        "outputs": {
+          "frame": "$.data.place.frameKept.request",
+          "layers": "$.data.place.layersKept.request",
+          "model": "$.data.place.modelKept.request",
+          "mode": "$.data.place.modeKept.request"
+        },
+        "runs": "browser"
+      },
+      "modelKept": {
+        "inputs": {
+          "kept": "$.data.place.modelKept.value",
+          "models": "$.data.chat.models"
+        },
+        "run": "$.components.embeddedApp.functions.keptModel",
+        "outputs": {
+          "model": "$.data.place.modelKeptShown"
         },
         "runs": "browser"
       }
@@ -16502,6 +16615,285 @@
             "command": "set",
             "target": "$.data.sheets.feedbackHidden",
             "value": "{{ $.data.place.openAsked.feedback != true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "appOpen": {
+        "when": {
+          "path": "$.data.place.appOpen"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ '/apps/' + $.data.app.appId + ($.data.place.screenAt != '' ? '/screens/' + $.data.place.screenAt : '') }}",
+            "tab": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "shellGo_copy": {
+        "when": {
+          "path": "$.data.sheets.shellGo",
+          "if": "$.data.sheets.shellGo.go == 'copy' && $.data.sheets.shellGo.value != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.copyLink.request",
+            "value": {
+              "text": "{{ $.data.sheets.shellGo.value }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "copyLink_ready": {
+        "when": {
+          "path": "$.data.place.copyLink.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sharing.shareStatus",
+            "value": "{{ $.data.sheets.sheetsWords.share_copied }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "copyLink_refused": {
+        "when": {
+          "path": "$.data.place.copyLink.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sharing.shareStatus",
+            "value": "{{ $.data.place.copyLink.request.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shellGo_open": {
+        "when": {
+          "path": "$.data.sheets.shellGo",
+          "if": "$.data.sheets.shellGo.go == 'open' && $.data.sheets.shellGo.value != ''"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ $.data.sheets.shellGo.value }}",
+            "tab": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "shellGo_leave": {
+        "when": {
+          "path": "$.data.sheets.shellGo",
+          "if": "$.data.sheets.shellGo.go == 'leave' && $.data.sheets.shellGo.value != ''"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ $.data.sheets.shellGo.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "frameKept": {
+        "when": {
+          "path": "$.data.place.frameKept.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.size",
+            "value": "{{ $.data.place.frameKept.value.size ?? ($.data.app.isNarrow ? 'phone' : 'desktop') }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.frame",
+            "value": "{{ $.data.place.frameKept.value.frame ?? ($.data.app.isNarrow ? '390x844' : '1280x800') }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.choices.turned",
+            "value": "{{ $.data.place.frameKept.value.turned == true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "frameKeep_size": {
+        "when": {
+          "path": "$.data.canvas.size",
+          "if": "$.data.place.frameKept.status.state == 'ready' || $.data.place.frameKept.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.frameKeep.request",
+            "value": {
+              "key": "{{ 'magnetic.frame.' + $.data.app.appId }}",
+              "value": {
+                "size": "{{ $.data.canvas.size }}",
+                "frame": "{{ $.data.canvas.frame }}",
+                "turned": "{{ $.data.choices.turned }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "frameKeep_frame": {
+        "when": {
+          "path": "$.data.canvas.frame",
+          "if": "$.data.place.frameKept.status.state == 'ready' || $.data.place.frameKept.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.frameKeep.request",
+            "value": {
+              "key": "{{ 'magnetic.frame.' + $.data.app.appId }}",
+              "value": {
+                "size": "{{ $.data.canvas.size }}",
+                "frame": "{{ $.data.canvas.frame }}",
+                "turned": "{{ $.data.choices.turned }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "frameKeep_turned": {
+        "when": {
+          "path": "$.data.choices.turned",
+          "if": "$.data.place.frameKept.status.state == 'ready' || $.data.place.frameKept.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.frameKeep.request",
+            "value": {
+              "key": "{{ 'magnetic.frame.' + $.data.app.appId }}",
+              "value": {
+                "size": "{{ $.data.canvas.size }}",
+                "frame": "{{ $.data.canvas.frame }}",
+                "turned": "{{ $.data.choices.turned }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "layersKept": {
+        "when": {
+          "path": "$.data.place.layersKept.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.rail.layers.layout",
+            "value": "{{ $.data.place.layersKept.value.layout == true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.rail.layers.data",
+            "value": "{{ $.data.place.layersKept.value.data == true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.rail.layers.logic",
+            "value": "{{ $.data.place.layersKept.value.logic == true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.rail.layers.boxes",
+            "value": "{{ $.data.place.layersKept.value.boxes == true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "layersKeep_layers": {
+        "when": {
+          "path": "$.data.rail.layers",
+          "if": "$.data.place.layersKept.status.state == 'ready' || $.data.place.layersKept.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.layersKeep.request",
+            "value": {
+              "key": "magnetic.layers",
+              "value": "{{ $.data.rail.layers }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "modelKept": {
+        "when": {
+          "path": "$.data.place.modelKeptShown"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.chat.model",
+            "value": "{{ $.data.place.modelKeptShown }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "modelKeep_model": {
+        "when": {
+          "path": "$.data.chat.model",
+          "if": "$.data.place.modelKept.status.state == 'ready' || $.data.place.modelKept.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.modelKeep.request",
+            "value": {
+              "key": "magnetic.model",
+              "value": "{{ $.data.chat.model }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "modeKept": {
+        "when": {
+          "path": "$.data.place.modeKept.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.themesPanel.themesShownMode",
+            "value": "{{ $.data.place.modeKept.value ?? 'system' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "modeKeep_themesShownMode": {
+        "when": {
+          "path": "$.data.themesPanel.themesShownMode",
+          "if": "$.data.place.modeKept.status.state == 'ready' || $.data.place.modeKept.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.modeKeep.request",
+            "value": {
+              "key": "{{ 'magnetic.screensMode.' + $.data.app.appId }}",
+              "value": "{{ $.data.themesPanel.themesShownMode }}"
+            }
           }
         ],
         "runs": "browser"

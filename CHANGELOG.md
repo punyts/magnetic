@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The editor's window has its own logic.** `WINDOW_LOGIC` copies Share's links through the clipboard (showing a
+  link the clipboard refused), opens the running app on the address's screen and a page in a new tab, leaves for the
+  board of apps and the team defaults, and keeps the frame, the layers, the agent's model and the screens' mode in this
+  browser as browser effects. Fix: the layers kept in this browser were drawn on the board but not on their buttons.
+  Test in `test/systemSeed.test.ts`.
 - **The editor's keys and what is open have their own logic.** `PLACE_LOGIC` opens a sheet from its button (one at
   a time, pressed again it closes), names what is open as the address does (`openShown`), opens what the address asks,
   carries out the editor's keys (the tools, the zoom, the side panels, the Blocks modal, Escape) and closes the Blocks

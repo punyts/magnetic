@@ -20,6 +20,14 @@
       "type": "string",
       "default": ""
     },
+    "screenAt": {
+      "type": "string",
+      "default": ""
+    },
+    "modelKeptShown": {
+      "type": "string",
+      "default": ""
+    },
     "openAsked": {
       "type": "object",
       "default": {
@@ -30,6 +38,46 @@
     "escapeAt": {
       "type": "number",
       "default": 0
+    },
+    "appOpen": {
+      "type": "boolean",
+      "default": false
+    },
+    "copyLink": {
+      "type": "object",
+      "default": {}
+    },
+    "frameKept": {
+      "type": "object",
+      "default": {}
+    },
+    "frameKeep": {
+      "type": "object",
+      "default": {}
+    },
+    "layersKept": {
+      "type": "object",
+      "default": {}
+    },
+    "layersKeep": {
+      "type": "object",
+      "default": {}
+    },
+    "modelKept": {
+      "type": "object",
+      "default": {}
+    },
+    "modelKeep": {
+      "type": "object",
+      "default": {}
+    },
+    "modeKept": {
+      "type": "object",
+      "default": {}
+    },
+    "modeKeep": {
+      "type": "object",
+      "default": {}
     }
   }
 }

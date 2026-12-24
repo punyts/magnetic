@@ -28,12 +28,13 @@ export const EDITOR_APP = 'magnetic-editor';
  *   inspector's tabs follow `$.data.inspector.tab`.
  */
 export const EDITOR_KEYS = { stage: 'stage', propertyFields: 'propertyFields' };
+/** What the editor keeps in this browser (WINDOW_LOGIC): the frame per app, the layers, the agent's model, the screens' mode per app */
+const KEPT = ['frame', 'layers', 'model', 'mode'];
 /**
  * What the page's script hears of the editor (src/http/raised.ts): `<id>.<event>` to the name its code acts on. A
  * node's id is mostly that name; the narrow rail's copies of the wide rail's buttons end in `Top`
  */
 export const EDITOR_HEARING = {
-    'home.press': { name: 'home' },
     'crumb.select': { name: 'crumb' },
     'screenColumns.change': { name: 'screenColumns' },
     'screenNamesBelow.change': { name: 'screenNamesBelow' },
@@ -50,7 +51,6 @@ export const EDITOR_HEARING = {
     'codeEditor.input': { name: 'codeInput' },
     'codeEditor.pathChange': { name: 'codeCursor' },
     'viewMenu.change': { name: 'view' },
-    'open.press': { name: 'open' },
     'previewBack.press': { name: 'previewBack' },
     'blockLayer.change': { name: 'blockLayer' },
     'screenNew.change': { name: 'screenNew' },
@@ -190,12 +190,16 @@ const RECORDS = {
         ...['settingsWrite', 'frameWords'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
     ],
     // The address's and the keys' logic (PLACE_LOGIC): a key the page heard, a sheet's button pressed, what is open as the
-    // address names it, what the address asked to open (Back, Forward, a link), and Escape passed on to the page
+    // address names it, what the address asked to open (Back, Forward, a link), and Escape passed on to the page. What
+    // only a window does (WINDOW_LOGIC): the screen the address shows, the running app asked for, the link copied, and
+    // what is kept in this browser (each read and each write a browser effect's holder)
     place: [
         { op: 'set', field: 'keyHeard', type: 'object', default: { key: '', at: 0 } },
-        ...texts('sheetAsk', 'openNow'),
+        ...texts('sheetAsk', 'openNow', 'screenAt', 'modelKeptShown'),
         { op: 'set', field: 'openAsked', type: 'object', default: { side: '', at: 0 } },
-        { op: 'set', field: 'escapeAt', type: 'number', default: 0 }
+        { op: 'set', field: 'escapeAt', type: 'number', default: 0 },
+        { op: 'set', field: 'appOpen', type: 'boolean', default: false },
+        ...['copyLink', ...KEPT.flatMap((name) => [`${name}Kept`, `${name}Keep`])].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
     ],
     // The canvas: the view it shows (Screens, Statenet, Theme, Logic, Locale), the frame's device and size, the zoom, and
     // the language the board shows the app in while it is not the default (the line over the board and its way back)
@@ -733,13 +737,13 @@ function nameCorner(t) {
     // bug, appearance, mounts and Share buttons, about 176px, and the gaps)
     return float({ x: '12px', y: '12px', maxWidth: 'clamp(calc(100% - 212px), (100vw - 760px) * 1000, max(calc(50% - 32px), calc(100% - 120px)))' }, {
         bar: row({
-            home: { component: 'image', src: LOGO, _alt: t['shell.allApps'], interactive: true, backdrop: false, ratio: '1:1', fit: 'contain', placement: { height: '28px' }, '@id': 'home' },
+            home: { component: 'image', src: LOGO, _alt: t['shell.allApps'], interactive: true, backdrop: false, ratio: '1:1', fit: 'contain', placement: { height: '28px' }, '@id': 'home', on: { press: [{ command: 'navigate', target: '/' }] } },
             name: bound(e('appName'), { textRole: 'heading', truncate: 1, placement: { grow: 1 } }),
             // The workspace the app is in: the person's own, or an org's. Below 760px the corner has room only for the logo, the
             // name and Open, all on one line: the workspace is on the top rail
             workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1, 'own:hidden': e('isNarrow') }),
             // Soft, so its box shows: every part of the bar is then a box with the same space either side
-            open: button(t['shell.open'], 'open', { tone: 'accent', variant: 'soft' })
+            open: button(t['shell.open'], 'open', { tone: 'accent', variant: 'soft', on: { press: [{ command: 'toggle', target: e('appOpen') }] } })
         }, { layout: { ...CORNER_ROW.layout, wrap: false } })
     });
 }
@@ -2293,7 +2297,7 @@ const SHEET_WORDS = Object.fromEntries([
     'share.revokeConfirm', 'share.revokedDone', 'share.loadFailed', 'branch.shared', 'branch.revoked', 'branch.revokeConfirm', 'branch.loadFailed',
     'mounts.someone', 'mounts.write', 'mounts.read', 'mounts.from', 'mounts.ended', 'mounts.definition', 'mounts.defaults', 'mounts.settings', 'mounts.own',
     'mounts.definitionNote', 'mounts.defaultsNote', 'mounts.settingsNote', 'mounts.ownNote', 'mounts.added', 'mounts.removed', 'mounts.moved', 'mounts.loadFailed',
-    'feedback.empty', 'feedback.sending', 'feedback.thanks', 'feedback.failed', 'chat.requestRefused',
+    'share.copied', 'feedback.empty', 'feedback.sending', 'feedback.thanks', 'feedback.failed', 'chat.requestRefused',
     'connectionsPanel.askText', 'connectionsPanel.off', 'connectionsPanel.none', 'sharedPanel.askText', 'sharedPanel.none', 'sharedPanel.by'
 ].filter((key) => EDITOR_TEXTS[key] !== undefined).map((key) => [key.replace(/[.-]/g, '_'), key]));
 const setAt = (target, value) => ({ command: 'set', target, value });
@@ -2589,6 +2593,68 @@ const keyIs = (key) => `${e('keyHeard')}.key == '${key}'`;
  * chat when nothing there took it. The Blocks modal marks its buttons, and a view other than Screens closes it and the
  * side panel
  */
+/** A value kept in this browser, read: what a read's answer holds */
+const keptValue = (name) => `${e(`${name}Kept`)}.value`;
+/** A rule that keeps a value in this browser when one of its fields changes, once what was kept is read (or could not be) */
+const keepRules = (name, fields, key, value) => Object.fromEntries(fields.map((field) => [
+    `rules.${name}Keep_${field}`,
+    {
+        when: { path: e(field), if: `${e(`${name}Kept`)}.status.state == 'ready' || ${e(`${name}Kept`)}.status.state == 'error'` },
+        do: [setAt(`${e(`${name}Keep`)}.request`, { key, value })],
+        runs: 'browser'
+    }
+]));
+const keptReady = (name) => ({ path: `${e(`${name}Kept`)}.status.state`, is: 'ready' });
+/**
+ * What only a window does, as the editor's logic (docs/design/editor-all-stateui.md, 6f): the logo leaves for the board
+ * of apps; Open shows the running app in a new tab, on the screen the address shows; the sheets' `shellGo` copies a link
+ * (the clipboard, a browser effect: Share says it is copied, or shows the link to copy by hand), opens a page of the
+ * origin in a new tab or leaves for one. What the editor keeps in this browser are browser effects too (`kept`): read
+ * once the app is known (`keptReads`), then each change kept
+ */
+const WINDOW_LOGIC = {
+    'rules.appOpen': {
+        when: { path: e('appOpen') },
+        do: [{ command: 'navigate', target: `{{ '/apps/' + ${e('appId')} + (${e('screenAt')} != '' ? '/screens/' + ${e('screenAt')} : '') }}`, tab: true }],
+        runs: 'browser'
+    },
+    'effects.copyLink': { ...holder('copyLink'), browser: 'clipboard', runs: 'browser' },
+    'rules.shellGo_copy': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'copy' && ${e('shellGo')}.value != ''` }, do: [setAt(`${e('copyLink')}.request`, { text: `{{ ${e('shellGo')}.value }}`, at: NOW })], runs: 'browser' },
+    'rules.copyLink_ready': { when: { path: `${e('copyLink')}.status.state`, is: 'ready' }, do: [setAt(e('shareStatus'), `{{ ${e('sheetsWords')}.share_copied }}`)], runs: 'browser' },
+    // The clipboard refused: the link shows, to copy by hand
+    'rules.copyLink_refused': { when: { path: `${e('copyLink')}.status.state`, is: 'error' }, do: [setAt(e('shareStatus'), `{{ ${e('copyLink')}.request.text }}`)], runs: 'browser' },
+    'rules.shellGo_open': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'open' && ${e('shellGo')}.value != ''` }, do: [{ command: 'navigate', target: `{{ ${e('shellGo')}.value }}`, tab: true }], runs: 'browser' },
+    'rules.shellGo_leave': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'leave' && ${e('shellGo')}.value != ''` }, do: [{ command: 'navigate', target: `{{ ${e('shellGo')}.value }}` }], runs: 'browser' },
+    'computes.keptReads': {
+        inputs: { app: e('appId'), narrow: e('isNarrow') },
+        run: fn('keptReads'),
+        outputs: Object.fromEntries(KEPT.map((name) => [name, `${e(`${name}Kept`)}.request`])),
+        runs: 'browser'
+    },
+    ...Object.assign({}, ...KEPT.flatMap((name) => [
+        { [`effects.${name}Kept`]: { ...holder(`${name}Kept`), browser: 'kept', runs: 'browser' } },
+        { [`effects.${name}Keep`]: { ...holder(`${name}Keep`), browser: 'kept', runs: 'browser' } }
+    ])),
+    // The frame kept for the app, else the device the window suits and its default size
+    'rules.frameKept': {
+        when: keptReady('frame'),
+        do: [
+            setAt(e('size'), `{{ ${keptValue('frame')}.size ?? (${e('isNarrow')} ? 'phone' : 'desktop') }}`),
+            setAt(e('frame'), `{{ ${keptValue('frame')}.frame ?? (${e('isNarrow')} ? '390x844' : '1280x800') }}`),
+            setAt(e('turned'), `{{ ${keptValue('frame')}.turned == true }}`)
+        ],
+        runs: 'browser'
+    },
+    ...keepRules('frame', ['size', 'frame', 'turned'], `{{ 'magnetic.frame.' + ${e('appId')} }}`, { size: `{{ ${e('size')} }}`, frame: `{{ ${e('frame')} }}`, turned: `{{ ${e('turned')} }}` }),
+    'rules.layersKept': { when: keptReady('layers'), do: LAYER_NAMES.map((name) => setAt(`${e('layers')}.${name}`, `{{ ${keptValue('layers')}.${name} == true }}`)), runs: 'browser' },
+    ...keepRules('layers', ['layers'], 'magnetic.layers', `{{ ${e('layers')} }}`),
+    // The model kept while it is still offered, else the first
+    'computes.modelKept': { inputs: { kept: keptValue('model'), models: e('models') }, run: fn('keptModel'), outputs: { model: e('modelKeptShown') }, runs: 'browser' },
+    'rules.modelKept': { when: { path: e('modelKeptShown') }, do: [setAt(e('model'), `{{ ${e('modelKeptShown')} }}`)], runs: 'browser' },
+    ...keepRules('model', ['model'], 'magnetic.model', `{{ ${e('model')} }}`),
+    'rules.modeKept': { when: keptReady('mode'), do: [setAt(e('themesShownMode'), `{{ ${keptValue('mode')} ?? 'system' }}`)], runs: 'browser' },
+    ...keepRules('mode', ['themesShownMode'], `{{ 'magnetic.screensMode.' + ${e('appId')} }}`, `{{ ${e('themesShownMode')} }}`)
+};
 const PLACE_LOGIC = {
     ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'browser' }])),
     'rules.key_library': { when: { path: e('keyHeard'), if: keyIs('a') }, do: [setAt(e('libraryOpen'), `{{ ${e('libraryOpen')} != true }}`)], runs: 'browser' },
@@ -2726,7 +2792,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */
