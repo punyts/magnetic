@@ -7549,6 +7549,11 @@
                     "_text": "The request was refused.",
                     "@id": "chW_chat_requestRefused"
                   },
+                  "chat_disconnected": {
+                    "component": "text",
+                    "_text": "Disconnected. Reconnecting…",
+                    "@id": "chW_chat_disconnected"
+                  },
                   "shell_idea1": {
                     "component": "text",
                     "_text": "A reading list: each book with a title, an author and a status, and a filter by status",
@@ -9792,6 +9797,9 @@
                     "chat_requestRefused": {
                       "_text": "Die Anfrage wurde abgelehnt."
                     },
+                    "chat_disconnected": {
+                      "_text": "Verbindung getrennt. Verbinde neu…"
+                    },
                     "shell_idea1": {
                       "_text": "Eine Leseliste: jedes Buch mit Titel, Autor und Status, und ein Filter nach Status"
                     },
@@ -11954,6 +11962,9 @@
                     },
                     "chat_requestRefused": {
                       "_text": "La demande a été refusée."
+                    },
+                    "chat_disconnected": {
+                      "_text": "Déconnecté. Reconnexion…"
                     },
                     "shell_idea1": {
                       "_text": "Une liste de lecture : chaque livre avec un titre, un auteur et un statut, et un filtre par statut"
@@ -14118,6 +14129,9 @@
                     "chat_requestRefused": {
                       "_text": "La petición se rechazó."
                     },
+                    "chat_disconnected": {
+                      "_text": "Desconectado. Reconectando…"
+                    },
                     "shell_idea1": {
                       "_text": "Una lista de lectura: cada libro con un título, un autor y un estado, y un filtro por estado"
                     },
@@ -14427,6 +14441,14 @@
         "error": "$.data.sheets.feedbackWrite.error",
         "method": "POST",
         "route": "/edit/{app}/feedback"
+      },
+      "agentEvents": {
+        "request": "$.data.talk.agentEvents.request",
+        "status": "$.data.talk.agentEvents.status",
+        "value": "$.data.talk.agentEvents.value",
+        "error": "$.data.talk.agentEvents.error",
+        "route": "/edit/{app}/events",
+        "stream": true
       },
       "turnsWrite": {
         "request": "$.data.talk.turnsWrite.request",
@@ -17131,6 +17153,68 @@
           {
             "command": "set",
             "target": "$.data.feedback.feedbackText",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "agentEvents_open": {
+        "when": {
+          "path": "$.data.app.appId"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.agentEvents.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "agentEvents_lost": {
+        "when": {
+          "path": "$.data.talk.agentEvents.status.state",
+          "if": "$.data.talk.agentEvents.status.state == 'ready' || $.data.talk.agentEvents.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSaid",
+            "value": "{{ $.data.talk.chatWords.chat_disconnected }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "agentEvents_again": {
+        "when": {
+          "path": "$.data.talk.agentEvents.status.state",
+          "debounce": 3000,
+          "if": "$.data.talk.agentEvents.status.state == 'ready' || $.data.talk.agentEvents.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.agentEvents.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "agentEvents_back": {
+        "when": {
+          "path": "$.data.talk.agentEvents.value",
+          "if": "$.data.talk.chatSaid == $.data.talk.chatWords.chat_disconnected"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSaid",
             "value": ""
           }
         ],
@@ -19940,6 +20024,7 @@
           "chat_budgetLine": "#chW_chat_budgetLine._text",
           "chat_continueRequest": "#chW_chat_continueRequest._text",
           "chat_requestRefused": "#chW_chat_requestRefused._text",
+          "chat_disconnected": "#chW_chat_disconnected._text",
           "shell_idea1": "#chW_shell_idea1._text",
           "shell_idea2": "#chW_shell_idea2._text",
           "shell_idea3": "#chW_shell_idea3._text"
@@ -19953,7 +20038,7 @@
       "chatFold": {
         "inputs": {
           "held": "$.data.talk.chatHeld",
-          "inbox": "$.data.talk.chatInbox"
+          "inbox": "$.data.talk.agentEvents.value"
         },
         "run": "$.components.embeddedApp.functions.chatFold",
         "outputs": {

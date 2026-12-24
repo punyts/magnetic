@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The editor reads the agent's events itself.** `CHAT_LOGIC` opens a streaming read of `/edit/<id>/events`
+  (`agentEvents`) with the app, folds the events it hears, says the chat is disconnected when the stream ends and
+  opens it again 3 seconds later; the text now says it reconnects. Covered by `test/systemSeed.test.ts`.
 - **The Blocks and placing are the editor's logic.** `BLOCKS_LOGIC` reads the component catalog and each library layer,
   makes the cards' press, drag, drag's end and Cancel asks, runs `blocksStep` and `blocksShown` over two new write
   effects (`placeWrite`, `blocksWrite` in `WRITE_ROUTES`), and carries out what they ask: the cards, the tool, the

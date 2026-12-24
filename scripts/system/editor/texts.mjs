@@ -5567,10 +5567,10 @@ export const EDITOR_TEXTS = {
         "es": "Uso del agente: {used} de {total} usados, quedan {left}"
     },
     "chat.disconnected": {
-        "en": "Disconnected. Reload the page.",
-        "de": "Verbindung getrennt. Lade die Seite neu.",
-        "fr": "Déconnecté. Rechargez la page.",
-        "es": "Desconectado. Recarga la página."
+        "en": "Disconnected. Reconnecting…",
+        "de": "Verbindung getrennt. Verbinde neu…",
+        "fr": "Déconnecté. Reconnexion…",
+        "es": "Desconectado. Reconectando…"
     },
     "chat.continueRequest": {
         "en": "Carry on where you stopped: finish what is left of my last request.",

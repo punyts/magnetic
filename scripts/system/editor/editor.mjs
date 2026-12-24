@@ -141,12 +141,11 @@ const RECORDS = {
     // and what the editor held then, a press, the last line said of a request, what the next request is about and the
     // chip removed from it, the chat's words, and the agent's routes (a turn, stop, the agent use)
     talk: [
-        { op: 'set', field: 'chatInbox', type: 'array', default: [] },
         ...['chatHeld', 'chatNext', 'chatAsk'].map((field) => ({ op: 'set', field, type: 'any' })),
         ...texts('chatSent', 'chatPress', 'chatSaid', 'chatFocusOut'),
         ...['chatFocus', 'chatFocusNext'].map((field) => ({ op: 'set', field, type: 'array', default: [] })),
         { op: 'set', field: 'chatWords', type: 'object', default: {} },
-        ...['turnsWrite', 'stopWrite', 'budgetRead'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
+        ...['agentEvents', 'turnsWrite', 'stopWrite', 'budgetRead'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
     ],
     // The frame's logic (FRAME_LOGIC): the frame turned and the size it takes, a press of the zoom and the zoom it asks of
     // the board, the tool in use (placing too), a layer's press, the chat, the agent's activity and the blank app's hint
@@ -2665,15 +2664,19 @@ const CODE_LOGIC = {
 };
 const CHAT_WORDS = Object.fromEntries([
     'editor.you', 'editor.agent', 'chat.oneStep', 'chat.steps', 'chat.done', 'chat.working', 'chat.stopped', 'chat.limit', 'chat.refused', 'chat.failed',
-    'chat.budget', 'chat.spentByHand', 'chat.budgetLine', 'chat.continueRequest', 'chat.requestRefused', 'shell.idea1', 'shell.idea2', 'shell.idea3'
+    'chat.budget', 'chat.spentByHand', 'chat.budgetLine', 'chat.continueRequest', 'chat.requestRefused', 'chat.disconnected', 'shell.idea1', 'shell.idea2', 'shell.idea3'
 ].map((key) => [key.replace(/[.-]/g, '_'), key]));
 const word = (key) => `${e('chatWords')}.${key.replace(/[.-]/g, '_')}`;
 /** A press of the chat that sends a fixed request: Continue, and the blank app's ideas */
 const CHAT_ASKS = { continue: 'chat.continueRequest', idea1: 'shell.idea1', idea2: 'shell.idea2', idea3: 'shell.idea3' };
 const TURNS = e('turnsWrite');
+const EVENTS = e('agentEvents');
+/** True once the agent's events stream ended, or could not be opened */
+const LOST = `${EVENTS}.status.state == 'ready' || ${EVENTS}.status.state == 'error'`;
 /**
- * The editor's chat as its own logic (docs/design/editor-all-stateui.md, 6c). The page hands the agent's events it
- * hears, numbered, to `chatInbox`; `chatFold` folds them into the conversation (`chatHeld`), and `chatShown` draws it:
+ * The editor's chat as its own logic (docs/design/editor-all-stateui.md, 6c and 6l). A streaming read of the agent's
+ * events (`agentEvents`), opened with the app and again 3 seconds after it ends, keeps the events it heard, numbered and
+ * timed; `chatFold` folds them into the conversation (`chatHeld`), and `chatShown` draws it:
  * the messages, the agent's calls, whether a turn runs, Continue, what the agent notes and the chat bar's line. A request
  * typed and sent, Continue, an idea of the blank app, or a row of a panel beside the rail asking the agent, is
  * `chatSent`: what the editor holds then (the view, its layers, the language translated into, the model, what the
@@ -2683,7 +2686,17 @@ const TURNS = e('turnsWrite');
  */
 const CHAT_LOGIC = {
     'computes.chatWords': { inputs: Object.fromEntries(Object.keys(CHAT_WORDS).map((each) => [each, `#chW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('chatWords') }, runs: 'browser' },
-    'computes.chatFold': { inputs: { held: e('chatHeld'), inbox: e('chatInbox') }, run: fn('chatFold'), outputs: { next: e('chatNext') }, runs: 'browser' },
+    // The agent's events: the stream opens with the conversation so far, which chatFold folds in afresh
+    'effects.agentEvents': { ...holder('agentEvents'), route: '/edit/{app}/events', stream: true },
+    'rules.agentEvents_open': { when: { path: e('appId') }, do: [readNow('agentEvents')], runs: 'browser' },
+    'rules.agentEvents_lost': { when: { path: `${EVENTS}.status.state`, if: LOST }, do: [setAt(e('chatSaid'), `{{ ${word('chat.disconnected')} }}`)], runs: 'browser' },
+    'rules.agentEvents_again': { when: { path: `${EVENTS}.status.state`, debounce: 3000, if: LOST }, do: [readNow('agentEvents')], runs: 'browser' },
+    'rules.agentEvents_back': {
+        when: { path: `${EVENTS}.value`, if: `${e('chatSaid')} == ${word('chat.disconnected')}` },
+        do: [setAt(e('chatSaid'), '')],
+        runs: 'browser'
+    },
+    'computes.chatFold': { inputs: { held: e('chatHeld'), inbox: `${EVENTS}.value` }, run: fn('chatFold'), outputs: { next: e('chatNext') }, runs: 'browser' },
     'rules.chatNext': { when: { path: e('chatNext') }, do: [setAt(e('chatHeld'), `{{ ${e('chatNext')} }}`)], runs: 'browser' },
     'computes.chatShown': {
         inputs: { held: e('chatHeld'), said: e('chatSaid'), words: e('chatWords') },
