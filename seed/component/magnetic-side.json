@@ -5529,7 +5529,7 @@
                   "_text": "Esto cambió en otro lugar. Se leyó de nuevo; inténtalo otra vez."
                 },
                 "views_refused": {
-                  "_text": "El cambio fue rechazado."
+                  "_text": "El cambio se rechazó."
                 },
                 "views_themeTaken": {
                   "_text": "Ya hay un tema llamado {name}. Elige otro nombre o añade ese tema a la app."

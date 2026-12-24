@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The screens board has its own logic.** `BOARD_LOGIC` in the board page folds what its nodes raise and what the
+  editor hands it through `boardStep`, draws it with `boardShown`, opens the menu and keeps the view on the server.
+  The editor binds it (`BOARD_BOUND`); the Screens panel's presses are asks of the board and its settings are kept in
+  this browser (`BOARD_PANEL_LOGIC`). Test: `test/systemSeed.test.ts`.
+
 - **Code mode has its own logic.** `CODE_LOGIC` folds the Code pane's events through `codeStep`, sends the view
   route's list, read and write, formats through the code editor's command, focuses it on entering, selects the node
   at the cursor on leaving, and moves the editor's revision with a write. Its texts moved into `texts.mjs`. Covered

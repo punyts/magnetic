@@ -28,29 +28,19 @@ export const EDITOR_APP = 'magnetic-editor';
  *   inspector's tabs follow `$.data.inspector.tab`.
  */
 export const EDITOR_KEYS = { stage: 'stage', propertyFields: 'propertyFields' };
-/** What the editor keeps in this browser (WINDOW_LOGIC): the frame per app, the layers, the agent's model, the screens' mode per app */
-const KEPT = ['frame', 'layers', 'model', 'mode'];
+/** What the editor keeps in this browser (WINDOW_LOGIC): the frame per app, the layers, the agent's model, the screens' mode per app, the board's settings */
+const KEPT = ['frame', 'layers', 'model', 'mode', 'board'];
 /**
  * What the page's script hears of the editor (src/http/raised.ts): `<id>.<event>` to the name its code acts on. A
  * node's id is mostly that name; the narrow rail's copies of the wide rail's buttons end in `Top`
  */
 export const EDITOR_HEARING = {
     'crumb.select': { name: 'crumb' },
-    'screenColumns.change': { name: 'screenColumns' },
-    'screenNamesBelow.change': { name: 'screenNamesBelow' },
-    'screenGo.press': { name: 'screenGo', from: 'row.name' },
     'category.change': { name: 'category' },
     'views.change': { name: 'view' },
     'viewMenu.change': { name: 'view' },
     'previewBack.press': { name: 'previewBack' },
     'blockLayer.change': { name: 'blockLayer' },
-    'screenNew.change': { name: 'screenNew' },
-    'screenRenameText.change': { name: 'screenRenameText' },
-    'screenAdd.press': { name: 'screenAdd' },
-    'screenRename.press': { name: 'screenRename' },
-    'screenCopy.press': { name: 'screenCopy' },
-    'screenHome.press': { name: 'screenHome' },
-    'screenDelete.press': { name: 'screenDelete' },
     'search.input': { name: 'search' },
     'search.change': { name: 'search' },
     'libraryCard.press': { name: 'place', from: 'row.name' },
@@ -256,7 +246,18 @@ const RECORDS = {
     ],
     // The Screens panel: the screen worked on, the names typed, what the last change said, and how many screens the
     // canvas lays side by side before it starts a new row
-    screensPanel: [...texts('screenName', 'screenRename', 'screenNew', 'screensStatus'), { op: 'set', field: 'screenColumns', type: 'number', default: 5 }, { op: 'set', field: 'screenNamesBelow', type: 'number', default: 0.4 }, ...flags('isHome', 'notHome', 'noScreensStatus')],
+    screensPanel: [
+        ...texts('screenName', 'screenRename', 'screenNew', 'screensStatus', 'screenPress', 'screenGoTo', 'boardPick'),
+        { op: 'set', field: 'screenColumns', type: 'number', default: 5 },
+        { op: 'set', field: 'screenNamesBelow', type: 'number', default: 0.4 },
+        ...flags('isHome', 'notHome', 'noScreensStatus', 'screenNamesChosen', 'boardHand'),
+        // The screens board's page (BOARD_BOUND): what the page script hands it until 6i, and what it hands back
+        { op: 'set', field: 'boardEditing', type: 'boolean', default: true },
+        ...['boardList', 'boardFrame', 'boardArea', 'boardInset', 'boardAddress', 'boardAsk', 'boardPan', 'boardPlaces'].map((field) => ({ op: 'set', field, type: 'object', default: {} })),
+        ...['boardMark', 'boardDropping', 'boardGo', 'boardRelay', 'boardCodeAsk'].map((field) => ({ op: 'set', field, type: 'any' })),
+        { op: 'set', field: 'boardZoom', type: 'number', default: 1 },
+        { op: 'set', field: 'boardClearNew', type: 'number', default: 0 }
+    ],
     // The Connections panel: what it says of the workspace's connections, and whether the person may manage them
     connectionsPanel: [...texts('connectionsStatus'), ...flags('noConnectionsStatus', 'cannotManage')],
     // The Blocks modal (docs/design/magnetic-editor-blocks.md): whether it is open, the layer shown (components,
@@ -549,6 +550,57 @@ const STATENET_BOUND = {
     }
 };
 /**
+ * What the screens board's page is handed and what it keeps in the editor (docs/design/editor-all-stateui.md, 6h): the
+ * app, whether the editor shows, the tool, layers, selection and Code mode, the screens listed, the frame, the areas the
+ * panels leave, the address, the board's settings, the Screens panel's asks, a pan, what is placed, Escape and how the
+ * screens write stands; and back from it the panel's rows and status, the screen worked on, where the address goes, the
+ * zoom, the screen to zoom into, the cards' places, whether the hand pans, the write (sent by `screensWrite`), the Code
+ * mode asked and the inspector's presses
+ */
+const BOARD_BOUND = {
+    inputs: {
+        '$.data.screens.app': '$.data.app.appId',
+        '$.data.screens.editing': e('boardEditing'),
+        '$.data.screens.tool': e('tool'),
+        '$.data.screens.layers': e('layers'),
+        '$.data.screens.mark': e('boardMark'),
+        '$.data.screens.codeMode': '$.data.code.codeMode',
+        '$.data.screens.list': e('boardList'),
+        '$.data.screens.frame': e('boardFrame'),
+        '$.data.screens.area': e('boardArea'),
+        '$.data.screens.inset': e('boardInset'),
+        '$.data.screens.address': e('boardAddress'),
+        '$.data.screens.settings.columns': e('screenColumns'),
+        '$.data.screens.settings.namesBelow': e('screenNamesBelow'),
+        '$.data.screens.settings.chosen': e('screenNamesChosen'),
+        '$.data.screens.ask': e('boardAsk'),
+        '$.data.screens.pan': e('boardPan'),
+        '$.data.screens.dropping': e('boardDropping'),
+        '$.data.screens.escape': e('escapeAt'),
+        '$.data.screens.writeStatus': '$.data.writes.screensWrite.status',
+        '$.data.screens.writeValue': '$.data.writes.screensWrite.value',
+        '$.data.screens.writeError': '$.data.writes.screensWrite.error'
+    },
+    outputs: {
+        '$.data.screens.rows': '$.data.screens',
+        '$.data.screens.current': e('screenName'),
+        '$.data.screens.isHome': e('isHome'),
+        '$.data.screens.notHome': e('notHome'),
+        '$.data.screens.status': e('screensStatus'),
+        '$.data.screens.noStatus': e('noScreensStatus'),
+        '$.data.screens.noScreens': e('noScreens'),
+        '$.data.screens.clearNew': e('boardClearNew'),
+        '$.data.screens.go': e('boardGo'),
+        '$.data.screens.zoom': e('boardZoom'),
+        '$.data.screens.pick': e('boardPick'),
+        '$.data.screens.places': e('boardPlaces'),
+        '$.data.screens.hand': e('boardHand'),
+        '$.data.screens.write': '$.data.writes.screensWrite.request',
+        '$.data.screens.codeAsk': e('boardCodeAsk'),
+        '$.data.screens.relay': e('boardRelay')
+    }
+};
+/**
  * What the Logic view's page is handed and what it keeps in the editor: the app and the revision the editor holds; the
  * view shown, whether it offers the way back and the unit open at the side; how the editor's
  * `logicWrite` stands; and back from it, the write it asks for (sent by `logicWrite` as a step of the Undo history)
@@ -581,7 +633,7 @@ function canvasPages(t) {
         component: 'embeddedApp', app, live: true, fill: true, _label: label, placement: { ...placement, z: 0 }, theme: CANVAS_FRAME, hidden: pane !== 'boardPane', '@id': pane, ...bound
     });
     return {
-        board: page(SCREENS_APP, t['screens.board'], WHOLE, 'boardPane'),
+        board: page(SCREENS_APP, t['screens.board'], WHOLE, 'boardPane', BOARD_BOUND),
         statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane', STATENET_BOUND),
         theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane', THEME_BOUND),
         components: page(COMPONENTS_APP, t['shell.view.components'], WHOLE, 'componentsPane'),
@@ -724,7 +776,7 @@ function boardSettings(t) {
             children: {
                 heading: { component: 'text', textRole: 'label', _text: t['screens.settings'] },
                 columns: { component: 'sliderField', _label: t['screens.columns'], min: 1, max: SCREEN_COLUMNS_MOST, step: 1, showValue: true, '<-value': e('screenColumns'), '@id': 'screenColumns' },
-                names: { component: 'sliderField', _label: t['screens.namesBelow'], min: 0.1, max: 0.8, step: 0.05, format: 'percent', showValue: true, '<-value': e('screenNamesBelow'), '@id': 'screenNamesBelow' }
+                names: { component: 'sliderField', _label: t['screens.namesBelow'], min: 0.1, max: 0.8, step: 0.05, format: 'percent', showValue: true, '<-value': e('screenNamesBelow'), '@id': 'screenNamesBelow', on: { change: [{ command: 'set', target: e('screenNamesChosen'), value: true }] } }
             }
         }
     };
@@ -1578,18 +1630,18 @@ function screensPanel(t) {
             '<-items': '$.data.screens',
             rowHeight: 'xl',
             placement: { grow: 1 },
-            row: { component: 'card', elevation: 'flat', padding: 'sm', interactive: true, '<-selected': '$row.current', '<-_title': '$row.title', '<-_subtitle': '$row.note', '@id': 'screenGo' }
+            row: { component: 'card', elevation: 'flat', padding: 'sm', interactive: true, '<-selected': '$row.current', '<-_title': '$row.title', '<-_subtitle': '$row.note', '@id': 'screenGo', on: { press: [{ command: 'set', target: e('screenGoTo'), value: '$row.name' }] } }
         },
-        add: row({ name: name('screenNew', t['screens.new'], e('screenNew'), { _placeholder: t['screens.newPlaceholder'] }), go: button(t['screens.add'], 'screenAdd', { variant: 'soft', tone: 'accent' }) }, { layout: { type: 'row', gap: 'sm', align: 'end' } }),
+        add: row({ name: name('screenNew', t['screens.new'], e('screenNew'), { _placeholder: t['screens.newPlaceholder'] }), go: button(t['screens.add'], 'screenAdd', { on: { press: [{ command: 'set', target: e('screenPress'), value: 'add' }] }, variant: 'soft', tone: 'accent' }) }, { layout: { type: 'row', gap: 'sm', align: 'end' } }),
         thisTitle: { component: 'text', textRole: 'label', _text: t['screens.this'] },
-        rename: row({ name: name('screenRenameText', t['screens.rename'], e('screenRename')), go: button(t['screens.rename'], 'screenRename', { variant: 'soft' }) }, { layout: { type: 'row', gap: 'sm', align: 'end' } }),
+        rename: row({ name: name('screenRenameText', t['screens.rename'], e('screenRename')), go: button(t['screens.rename'], 'screenRename', { on: { press: [{ command: 'set', target: e('screenPress'), value: 'rename' }] }, variant: 'soft' }) }, { layout: { type: 'row', gap: 'sm', align: 'end' } }),
         actions: row({
-            copy: button(t['screens.copy'], 'screenCopy', { variant: 'soft' }),
-            home: button(t['screens.makeHome'], 'screenHome', { variant: 'soft', 'own:hidden': e('isHome') }),
-            isHome: caption(t['screens.isHome'], { muted: true, 'own:hidden': e('notHome') }),
-            remove: button(t['screens.delete'], 'screenDelete', { variant: 'soft', tone: 'danger' })
+            copy: button(t['screens.copy'], 'screenCopy', { on: { press: [{ command: 'set', target: e('screenPress'), value: 'copy' }] }, variant: 'soft' }),
+            home: button(t['screens.makeHome'], 'screenHome', { on: { press: [{ command: 'set', target: e('screenPress'), value: 'home' }] }, variant: 'soft', '<-hidden': e('isHome') }),
+            isHome: caption(t['screens.isHome'], { muted: true, '<-hidden': e('notHome') }),
+            remove: button(t['screens.delete'], 'screenDelete', { on: { press: [{ command: 'set', target: e('screenPress'), value: 'delete' }] }, variant: 'soft', tone: 'danger' })
         }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true } }),
-        status: bound(e('screensStatus'), { textRole: 'caption', tone: 'danger', 'own:hidden': e('noScreensStatus') })
+        status: bound(e('screensStatus'), { textRole: 'caption', tone: 'danger', '<-hidden': e('noScreensStatus') })
     }, { hidden: true, '@id': 'screensPane' });
 }
 function libraryBody(t) {
@@ -2726,6 +2778,41 @@ const WINDOW_LOGIC = {
     'rules.modeKept': { when: keptReady('mode'), do: [setAt(e('themesShownMode'), `{{ ${keptValue('mode')} ?? 'system' }}`)], runs: 'browser' },
     ...keepRules('mode', ['themesShownMode'], `{{ 'magnetic.screensMode.' + ${e('appId')} }}`, `{{ ${e('themesShownMode')} }}`)
 };
+/**
+ * The Screens panel and the board's settings (docs/design/editor-all-stateui.md, 6h): a screen pressed in the list or a
+ * button pressed is an ask of the board's page (`boardAsk`), which does it; the rename field follows the screen worked
+ * on, the new name clears once it is added, and the live card's Preview and Code are the editor's Code mode. Screens in
+ * a row and names below a zoom are kept in this browser
+ */
+const BOARD_PANEL_LOGIC = {
+    'rules.screenGoTo': {
+        when: { path: e('screenGoTo'), if: `${e('screenGoTo')} != ''` },
+        do: [setAt(e('boardAsk'), { ask: 'go', value: `{{ ${e('screenGoTo')} }}`, at: NOW }), setAt(e('screenGoTo'), '')],
+        runs: 'browser'
+    },
+    'rules.screenPress': {
+        when: { path: e('screenPress'), if: `${e('screenPress')} != ''` },
+        do: [setAt(e('boardAsk'), { ask: `{{ ${e('screenPress')} }}`, value: `{{ ${e('screenPress')} == 'add' ? ${e('screenNew')} : ${e('screenRename')} }}`, at: NOW }), setAt(e('screenPress'), '')],
+        runs: 'browser'
+    },
+    'rules.screenNewCleared': { when: { path: e('boardClearNew') }, do: [setAt(e('screenNew'), '')], runs: 'browser' },
+    'rules.screenRenameFollows': { when: { path: e('screenName') }, do: [setAt(e('screenRename'), `{{ ${e('screenName')} }}`)], runs: 'browser' },
+    'rules.boardCodeAsk': {
+        when: { path: e('boardCodeAsk'), if: `${e('boardCodeAsk')}.mode == 'code' || ${e('boardCodeAsk')}.mode == 'preview'` },
+        do: [setAt('$.data.code.codeMode', `{{ ${e('boardCodeAsk')}.mode }}`)],
+        runs: 'browser'
+    },
+    'rules.boardKept': {
+        when: keptReady('board'),
+        do: [
+            setAt(e('screenColumns'), `{{ ${keptValue('board')}.columns ?? 5 }}`),
+            setAt(e('screenNamesBelow'), `{{ ${keptValue('board')}.namesBelow ?? 0.4 }}`),
+            setAt(e('screenNamesChosen'), `{{ ${keptValue('board')}.namesBelow != null }}`)
+        ],
+        runs: 'browser'
+    },
+    ...keepRules('board', ['screenColumns', 'screenNamesBelow'], 'magnetic.board', { columns: `{{ ${e('screenColumns')} }}`, namesBelow: `{{ ${e('screenNamesChosen')} == true ? ${e('screenNamesBelow')} : null }}` })
+};
 const PLACE_LOGIC = {
     ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'browser' }])),
     'rules.key_library': { when: { path: e('keyHeard'), if: keyIs('a') }, do: [setAt(e('libraryOpen'), `{{ ${e('libraryOpen')} != true }}`)], runs: 'browser' },
@@ -2863,7 +2950,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

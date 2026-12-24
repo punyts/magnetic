@@ -78,6 +78,14 @@
     "modeKeep": {
       "type": "object",
       "default": {}
+    },
+    "boardKept": {
+      "type": "object",
+      "default": {}
+    },
+    "boardKeep": {
+      "type": "object",
+      "default": {}
     }
   }
 }

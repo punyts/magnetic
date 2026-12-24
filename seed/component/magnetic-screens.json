@@ -8,7 +8,13 @@
   "uses": {
     "themes": [
       "magnetic"
-    ]
+    ],
+    "data": {
+      "screens": {
+        "model": "magnetic-screens",
+        "scope": "person"
+      }
+    }
   },
   "start": "home",
   "app": {
@@ -33,27 +39,34 @@
               "height": "calc(100vh - 7px)"
             },
             "_label": "The screens canvas",
-            "x": 0,
-            "y": 0,
-            "zoom": 1,
-            "inset": {
-              "top": 0,
-              "right": 0,
-              "bottom": 0,
-              "left": 0
-            },
-            "hand": false,
+            "<-x": "$.data.screens.view.x",
+            "<-y": "$.data.screens.view.y",
+            "<-zoom": "$.data.screens.view.zoom",
+            "<-inset": "$.data.screens.inset",
+            "<-hand": "$.data.screens.hand",
+            "<-hidden": "$.data.screens.unplaced",
             "on": {
-              "key.space": {
-                "command": "set",
-                "target": "$.screens.home.children.canvas.hand",
-                "value": true
-              },
-              "keyup.space": {
-                "command": "set",
-                "target": "$.screens.home.children.canvas.hand",
-                "value": false
-              }
+              "key.space": [
+                {
+                  "command": "set",
+                  "target": "$.data.screens.space",
+                  "value": true
+                }
+              ],
+              "keyup.space": [
+                {
+                  "command": "set",
+                  "target": "$.data.screens.space",
+                  "value": false
+                }
+              ],
+              "press": [
+                {
+                  "command": "set",
+                  "target": "$.data.screens.on.canvas",
+                  "value": true
+                }
+              ]
             },
             "@id": "canvas",
             "content": {
@@ -63,9 +76,18 @@
               "orderField": "row",
               "labelField": "title",
               "bare": true,
-              "columns": {},
-              "records": [],
-              "movable": false,
+              "<-columns": "$.data.screens.lanes",
+              "<-records": "$.data.screens.tiles",
+              "<-movable": "$.data.screens.names",
+              "on": {
+                "move": [
+                  {
+                    "command": "set",
+                    "target": "$.data.screens.on.move",
+                    "value": "$event"
+                  }
+                ]
+              },
               "card": {
                 "component": "panel",
                 "padding": "none",
@@ -125,7 +147,16 @@
                             },
                             "<-value": "$row.mode",
                             "<-hidden": "$row.noCode",
-                            "@id": "headCode"
+                            "@id": "headCode",
+                            "on": {
+                              "change": [
+                                {
+                                  "command": "set",
+                                  "target": "$.data.screens.on.codeMode",
+                                  "value": "$event"
+                                }
+                              ]
+                            }
                           },
                           "more": {
                             "component": "button",
@@ -135,7 +166,16 @@
                             "variant": "ghost",
                             "tone": "neutral",
                             "<-_title": "$row.moreLabel",
-                            "@id": "headMore"
+                            "@id": "headMore",
+                            "on": {
+                              "press": [
+                                {
+                                  "command": "set",
+                                  "target": "$.data.screens.on.menu",
+                                  "value": "$row.id"
+                                }
+                              ]
+                            }
                           }
                         }
                       },
@@ -156,6 +196,29 @@
                         "<-overlayZoom": "$row.overlayZoom",
                         "<-drop": "$row.drop",
                         "<-dropAt": "$row.dropAt",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.screens.on.press",
+                              "value": "$event"
+                            }
+                          ],
+                          "menu": [
+                            {
+                              "command": "set",
+                              "target": "$.data.screens.on.menu",
+                              "value": "$event"
+                            }
+                          ],
+                          "navigated": [
+                            {
+                              "command": "set",
+                              "target": "$.data.screens.on.navigated",
+                              "value": "$event"
+                            }
+                          ]
+                        },
                         "overlay": {
                           "component": "panel",
                           "padding": "none",
@@ -209,7 +272,16 @@
                                     "strokeWidth": 1,
                                     "interactive": true,
                                     "<-_label": "$row.path",
-                                    "@id": "box"
+                                    "@id": "box",
+                                    "on": {
+                                      "press": [
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.screens.on.box",
+                                          "value": "$row.path"
+                                        }
+                                      ]
+                                    }
                                   }
                                 },
                                 "tags": {
@@ -258,7 +330,23 @@
                                     "fill": "transparent",
                                     "interactive": true,
                                     "<-_label": "$row.path",
-                                    "@id": "pick"
+                                    "@id": "pick",
+                                    "on": {
+                                      "press": [
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.screens.on.box",
+                                          "value": "$row.path"
+                                        }
+                                      ],
+                                      "hover": [
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.screens.on.hover",
+                                          "value": "$row"
+                                        }
+                                      ]
+                                    }
                                   }
                                 },
                                 "layout": {
@@ -399,7 +487,40 @@
                                     "fill": "transparent",
                                     "interactive": true,
                                     "<-_label": "$row.label",
-                                    "@id": "dropZone"
+                                    "@id": "dropZone",
+                                    "on": {
+                                      "hover": [
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.screens.on.dropHover",
+                                          "value": "$row.key"
+                                        }
+                                      ],
+                                      "press": [
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.screens.on.point",
+                                          "value": "$event"
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.screens.on.dropZone",
+                                          "value": "$row"
+                                        }
+                                      ],
+                                      "drop": [
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.screens.on.point",
+                                          "value": "$event"
+                                        },
+                                        {
+                                          "command": "set",
+                                          "target": "$.data.screens.on.dropZone",
+                                          "value": "$row"
+                                        }
+                                      ]
+                                    }
                                   }
                                 }
                               }
@@ -521,7 +642,16 @@
                                                   "size": "sm",
                                                   "<-_title": "$row.key",
                                                   "<-hidden": "$row.hideLink",
-                                                  "@id": "xcrumb"
+                                                  "@id": "xcrumb",
+                                                  "on": {
+                                                    "press": [
+                                                      {
+                                                        "command": "set",
+                                                        "target": "$.data.screens.on.xray",
+                                                        "value": "$row.path"
+                                                      }
+                                                    ]
+                                                  }
                                                 },
                                                 "next": {
                                                   "component": "text",
@@ -554,7 +684,16 @@
                                             "size": "sm",
                                             "tone": "neutral",
                                             "_title": "Properties",
-                                            "@id": "xhprops"
+                                            "@id": "xhprops",
+                                            "on": {
+                                              "press": [
+                                                {
+                                                  "command": "set",
+                                                  "target": "$.data.screens.on.box",
+                                                  "value": "$row.path"
+                                                }
+                                              ]
+                                            }
                                           },
                                           "remove": {
                                             "component": "button",
@@ -565,7 +704,16 @@
                                             "tone": "neutral",
                                             "_title": "Delete",
                                             "<-hidden": "$row.hideRemove",
-                                            "@id": "xhremove"
+                                            "@id": "xhremove",
+                                            "on": {
+                                              "press": [
+                                                {
+                                                  "command": "set",
+                                                  "target": "$.data.screens.on.xrayRemove",
+                                                  "value": "$row.path"
+                                                }
+                                              ]
+                                            }
                                           }
                                         }
                                       },
@@ -626,7 +774,16 @@
                                                   "size": "sm",
                                                   "<-_title": "$row.text",
                                                   "<-hidden": "$row.hideUnit",
-                                                  "@id": "xhunit"
+                                                  "@id": "xhunit",
+                                                  "on": {
+                                                    "press": [
+                                                      {
+                                                        "command": "set",
+                                                        "target": "$.data.screens.on.xrayUnit",
+                                                        "value": "$row.unit"
+                                                      }
+                                                    ]
+                                                  }
                                                 }
                                               }
                                             },
@@ -684,7 +841,16 @@
                                                   "truncate": 1,
                                                   "<-_title": "$row.label",
                                                   "<-hidden": "$row.hideCard",
-                                                  "@id": "xifocus"
+                                                  "@id": "xifocus",
+                                                  "on": {
+                                                    "press": [
+                                                      {
+                                                        "command": "set",
+                                                        "target": "$.data.screens.on.xray",
+                                                        "value": "$row.path"
+                                                      }
+                                                    ]
+                                                  }
                                                 },
                                                 "part": {
                                                   "component": "button",
@@ -693,7 +859,16 @@
                                                   "truncate": 1,
                                                   "<-_title": "$row.label",
                                                   "<-hidden": "$row.hidePart",
-                                                  "@id": "xipart"
+                                                  "@id": "xipart",
+                                                  "on": {
+                                                    "press": [
+                                                      {
+                                                        "command": "set",
+                                                        "target": "$.data.screens.on.box",
+                                                        "value": "$row.path"
+                                                      }
+                                                    ]
+                                                  }
                                                 },
                                                 "gap": {
                                                   "component": "panel",
@@ -711,7 +886,16 @@
                                                   "size": "sm",
                                                   "tone": "neutral",
                                                   "_title": "Properties",
-                                                  "@id": "xiprops"
+                                                  "@id": "xiprops",
+                                                  "on": {
+                                                    "press": [
+                                                      {
+                                                        "command": "set",
+                                                        "target": "$.data.screens.on.box",
+                                                        "value": "$row.path"
+                                                      }
+                                                    ]
+                                                  }
                                                 },
                                                 "remove": {
                                                   "component": "button",
@@ -722,7 +906,16 @@
                                                   "tone": "neutral",
                                                   "_title": "Delete",
                                                   "<-hidden": "$row.hideRemove",
-                                                  "@id": "xiremove"
+                                                  "@id": "xiremove",
+                                                  "on": {
+                                                    "press": [
+                                                      {
+                                                        "command": "set",
+                                                        "target": "$.data.screens.on.xrayRemove",
+                                                        "value": "$row.path"
+                                                      }
+                                                    ]
+                                                  }
                                                 }
                                               }
                                             },
@@ -783,7 +976,16 @@
                                                         "size": "sm",
                                                         "<-_title": "$row.text",
                                                         "<-hidden": "$row.hideUnit",
-                                                        "@id": "xiunit"
+                                                        "@id": "xiunit",
+                                                        "on": {
+                                                          "press": [
+                                                            {
+                                                              "command": "set",
+                                                              "target": "$.data.screens.on.xrayUnit",
+                                                              "value": "$row.unit"
+                                                            }
+                                                          ]
+                                                        }
                                                       }
                                                     }
                                                   },
@@ -867,7 +1069,16 @@
                                                             "truncate": 1,
                                                             "<-_title": "$row.label",
                                                             "<-hidden": "$row.hideCard",
-                                                            "@id": "xcfocus"
+                                                            "@id": "xcfocus",
+                                                            "on": {
+                                                              "press": [
+                                                                {
+                                                                  "command": "set",
+                                                                  "target": "$.data.screens.on.xray",
+                                                                  "value": "$row.path"
+                                                                }
+                                                              ]
+                                                            }
                                                           },
                                                           "part": {
                                                             "component": "button",
@@ -876,7 +1087,16 @@
                                                             "truncate": 1,
                                                             "<-_title": "$row.label",
                                                             "<-hidden": "$row.hidePart",
-                                                            "@id": "xcpart"
+                                                            "@id": "xcpart",
+                                                            "on": {
+                                                              "press": [
+                                                                {
+                                                                  "command": "set",
+                                                                  "target": "$.data.screens.on.box",
+                                                                  "value": "$row.path"
+                                                                }
+                                                              ]
+                                                            }
                                                           },
                                                           "gap": {
                                                             "component": "panel",
@@ -894,7 +1114,16 @@
                                                             "size": "sm",
                                                             "tone": "neutral",
                                                             "_title": "Properties",
-                                                            "@id": "xcprops"
+                                                            "@id": "xcprops",
+                                                            "on": {
+                                                              "press": [
+                                                                {
+                                                                  "command": "set",
+                                                                  "target": "$.data.screens.on.box",
+                                                                  "value": "$row.path"
+                                                                }
+                                                              ]
+                                                            }
                                                           },
                                                           "remove": {
                                                             "component": "button",
@@ -905,7 +1134,16 @@
                                                             "tone": "neutral",
                                                             "_title": "Delete",
                                                             "<-hidden": "$row.hideRemove",
-                                                            "@id": "xcremove"
+                                                            "@id": "xcremove",
+                                                            "on": {
+                                                              "press": [
+                                                                {
+                                                                  "command": "set",
+                                                                  "target": "$.data.screens.on.xrayRemove",
+                                                                  "value": "$row.path"
+                                                                }
+                                                              ]
+                                                            }
                                                           }
                                                         }
                                                       },
@@ -966,7 +1204,16 @@
                                                                   "size": "sm",
                                                                   "<-_title": "$row.text",
                                                                   "<-hidden": "$row.hideUnit",
-                                                                  "@id": "xcunit"
+                                                                  "@id": "xcunit",
+                                                                  "on": {
+                                                                    "press": [
+                                                                      {
+                                                                        "command": "set",
+                                                                        "target": "$.data.screens.on.xrayUnit",
+                                                                        "value": "$row.unit"
+                                                                      }
+                                                                    ]
+                                                                  }
                                                                 }
                                                               }
                                                             },
@@ -1027,7 +1274,16 @@
                                                   "corners": "pill",
                                                   "_title": "Add a part",
                                                   "<-hidden": "$row.hideAdd",
-                                                  "@id": "xiadd"
+                                                  "@id": "xiadd",
+                                                  "on": {
+                                                    "press": [
+                                                      {
+                                                        "command": "set",
+                                                        "target": "$.data.screens.on.xrayAdd",
+                                                        "value": "$row"
+                                                      }
+                                                    ]
+                                                  }
                                                 }
                                               }
                                             }
@@ -1050,7 +1306,16 @@
                                         "corners": "pill",
                                         "_title": "Add a part",
                                         "<-hidden": "$row.hideAdd",
-                                        "@id": "xhadd"
+                                        "@id": "xhadd",
+                                        "on": {
+                                          "press": [
+                                            {
+                                              "command": "set",
+                                              "target": "$.data.screens.on.xrayAdd",
+                                              "value": "$row"
+                                            }
+                                          ]
+                                        }
                                       },
                                       "chips": {
                                         "component": "repeat",
@@ -1081,7 +1346,16 @@
                                               "size": "sm",
                                               "<-_title": "$row.label",
                                               "<-hidden": "$row.hidePath",
-                                              "@id": "xask"
+                                              "@id": "xask",
+                                              "on": {
+                                                "press": [
+                                                  {
+                                                    "command": "set",
+                                                    "target": "$.data.screens.on.xrayAsk",
+                                                    "value": "$row.path"
+                                                  }
+                                                ]
+                                              }
                                             },
                                             "unit": {
                                               "component": "button",
@@ -1089,7 +1363,16 @@
                                               "size": "sm",
                                               "<-_title": "$row.label",
                                               "<-hidden": "$row.hideUnit",
-                                              "@id": "xlogic"
+                                              "@id": "xlogic",
+                                              "on": {
+                                                "press": [
+                                                  {
+                                                    "command": "set",
+                                                    "target": "$.data.screens.on.xrayUnit",
+                                                    "value": "$row.path"
+                                                  }
+                                                ]
+                                              }
                                             }
                                           }
                                         }
@@ -1109,7 +1392,16 @@
                         "variant": "outline",
                         "_title": "Add a screen",
                         "<-hidden": "$row.noAdd",
-                        "@id": "add"
+                        "@id": "add",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.screens.on.add",
+                              "value": true
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -1137,7 +1429,16 @@
                         "tone": "neutral",
                         "<-_title": "$row.moreLabel",
                         "<-hidden": "$row.noMore",
-                        "@id": "cornerMore"
+                        "@id": "cornerMore",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.screens.on.menu",
+                              "value": "$row.id"
+                            }
+                          ]
+                        }
                       },
                       "close": {
                         "component": "button",
@@ -1148,7 +1449,16 @@
                         "tone": "neutral",
                         "<-_title": "$row.closeLabel",
                         "<-hidden": "$row.noClose",
-                        "@id": "close"
+                        "@id": "close",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.screens.on.deselect",
+                              "value": "$row.id"
+                            }
+                          ]
+                        }
                       }
                     }
                   }
@@ -1160,10 +1470,18 @@
           "menu": {
             "component": "modal",
             "width": "sm",
-            "open": false,
-            "_title": "",
+            "<-_title": "$.data.screens.menu.label",
             "_closeLabel": "Cancel",
             "@id": "screenMenu",
+            "on": {
+              "close": [
+                {
+                  "command": "set",
+                  "target": "$.data.screens.on.menuClosed",
+                  "value": true
+                }
+              ]
+            },
             "body": {
               "component": "panel",
               "padding": "none",
@@ -1175,7 +1493,7 @@
                 "actions": {
                   "component": "panel",
                   "padding": "none",
-                  "hidden": false,
+                  "<-hidden": "$.data.screens.menu.confirming",
                   "layout": {
                     "type": "column",
                     "gap": "md"
@@ -1184,9 +1502,18 @@
                     "workOn": {
                       "component": "button",
                       "variant": "soft",
-                      "_title": "",
+                      "<-_title": "$.data.screens.menu.workOn",
                       "tone": "accent",
-                      "@id": "menuWorkOn"
+                      "@id": "menuWorkOn",
+                      "on": {
+                        "press": [
+                          {
+                            "command": "set",
+                            "target": "$.data.screens.on.menuWorkOn",
+                            "value": true
+                          }
+                        ]
+                      }
                     },
                     "title": {
                       "component": "panel",
@@ -1201,17 +1528,35 @@
                         "field": {
                           "component": "textField",
                           "_label": "Title",
-                          "value": "",
+                          "<-value": "$.data.screens.menu.title",
                           "placement": {
                             "grow": 1
                           },
-                          "@id": "menuTitle"
+                          "@id": "menuTitle",
+                          "on": {
+                            "change": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuTitleText",
+                                "value": "$event"
+                              }
+                            ]
+                          }
                         },
                         "save": {
                           "component": "button",
                           "variant": "soft",
                           "_title": "Save",
-                          "@id": "menuTitleSave"
+                          "@id": "menuTitleSave",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuTitle",
+                                "value": true
+                              }
+                            ]
+                          }
                         }
                       }
                     },
@@ -1228,17 +1573,35 @@
                         "field": {
                           "component": "textField",
                           "_label": "Name",
-                          "value": "",
+                          "<-value": "$.data.screens.menu.name",
                           "placement": {
                             "grow": 1
                           },
-                          "@id": "menuName"
+                          "@id": "menuName",
+                          "on": {
+                            "change": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuNameText",
+                                "value": "$event"
+                              }
+                            ]
+                          }
                         },
                         "save": {
                           "component": "button",
                           "variant": "soft",
                           "_title": "Save",
-                          "@id": "menuNameSave"
+                          "@id": "menuNameSave",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuName",
+                                "value": true
+                              }
+                            ]
+                          }
                         }
                       }
                     },
@@ -1256,15 +1619,33 @@
                           "component": "button",
                           "variant": "soft",
                           "_title": "Move earlier",
-                          "hidden": true,
-                          "@id": "menuEarlier"
+                          "<-hidden": "$.data.screens.menu.noEarlier",
+                          "@id": "menuEarlier",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuEarlier",
+                                "value": true
+                              }
+                            ]
+                          }
                         },
                         "later": {
                           "component": "button",
                           "variant": "soft",
                           "_title": "Move later",
-                          "hidden": true,
-                          "@id": "menuLater"
+                          "<-hidden": "$.data.screens.menu.noLater",
+                          "@id": "menuLater",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuLater",
+                                "value": true
+                              }
+                            ]
+                          }
                         }
                       }
                     },
@@ -1282,31 +1663,57 @@
                           "component": "button",
                           "variant": "soft",
                           "_title": "Open on it",
-                          "hidden": true,
-                          "@id": "menuHome"
+                          "<-hidden": "$.data.screens.menu.noHome",
+                          "@id": "menuHome",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuHome",
+                                "value": true
+                              }
+                            ]
+                          }
                         },
                         "copy": {
                           "component": "button",
                           "variant": "soft",
                           "_title": "Copy",
-                          "@id": "menuCopy"
+                          "@id": "menuCopy",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuCopy",
+                                "value": true
+                              }
+                            ]
+                          }
                         },
                         "remove": {
                           "component": "button",
                           "variant": "soft",
                           "_title": "Delete",
                           "tone": "danger",
-                          "@id": "menuDelete"
+                          "@id": "menuDelete",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuDelete",
+                                "value": true
+                              }
+                            ]
+                          }
                         }
                       }
                     }
-                  },
-                  "@id": "actionsPart"
+                  }
                 },
                 "confirm": {
                   "component": "panel",
                   "padding": "none",
-                  "hidden": true,
+                  "<-hidden": "$.data.screens.menu.notConfirming",
                   "layout": {
                     "type": "column",
                     "gap": "md"
@@ -1314,8 +1721,7 @@
                   "children": {
                     "question": {
                       "component": "text",
-                      "_text": "",
-                      "@id": "questionPart"
+                      "<-_text": "$.data.screens.menu.question"
                     },
                     "answer": {
                       "component": "panel",
@@ -1332,27 +1738,110 @@
                           "variant": "solid",
                           "_title": "Delete",
                           "tone": "danger",
-                          "@id": "menuConfirm"
+                          "@id": "menuConfirm",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuConfirm",
+                                "value": true
+                              }
+                            ]
+                          }
                         },
                         "cancel": {
                           "component": "button",
                           "variant": "ghost",
                           "_title": "Cancel",
-                          "@id": "menuCancel"
+                          "@id": "menuCancel",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.screens.on.menuCancel",
+                                "value": true
+                              }
+                            ]
+                          }
                         }
                       }
                     }
-                  },
-                  "@id": "confirmPart"
+                  }
                 },
                 "status": {
                   "component": "text",
                   "textRole": "caption",
                   "tone": "danger",
-                  "_text": "",
-                  "hidden": true,
-                  "@id": "statusPart"
+                  "<-_text": "$.data.screens.menu.status",
+                  "<-hidden": "$.data.screens.menu.noStatus"
                 }
+              }
+            }
+          },
+          "words": {
+            "component": "panel",
+            "padding": "none",
+            "hidden": true,
+            "children": {
+              "screens_addFirst": {
+                "component": "text",
+                "_text": "Add a screen",
+                "@id": "bdW_screens_addFirst"
+              },
+              "screens_more": {
+                "component": "text",
+                "_text": "More for {name}",
+                "@id": "bdW_screens_more"
+              },
+              "screens_namesOnly": {
+                "component": "text",
+                "_text": "Show only its name",
+                "@id": "bdW_screens_namesOnly"
+              },
+              "screens_menu": {
+                "component": "text",
+                "_text": "Screen {name}",
+                "@id": "bdW_screens_menu"
+              },
+              "screens_workOn": {
+                "component": "text",
+                "_text": "Work on {name}",
+                "@id": "bdW_screens_workOn"
+              },
+              "screens_deleteConfirm": {
+                "component": "text",
+                "_text": "Delete the screen {name}? It cannot be brought back.",
+                "@id": "bdW_screens_deleteConfirm"
+              },
+              "screens_titleRule": {
+                "component": "text",
+                "_text": "A screen title is some text.",
+                "@id": "bdW_screens_titleRule"
+              },
+              "screens_nameRule": {
+                "component": "text",
+                "_text": "A screen name is lower-case letters, digits and dashes, starting with a letter.",
+                "@id": "bdW_screens_nameRule"
+              },
+              "screens_isHome": {
+                "component": "text",
+                "_text": "The app opens on it",
+                "@id": "bdW_screens_isHome"
+              },
+              "views_changedElsewhere": {
+                "component": "text",
+                "_text": "This changed somewhere else. It was read again; try once more.",
+                "@id": "bdW_views_changedElsewhere"
+              },
+              "inspect_changeRefused": {
+                "component": "text",
+                "_text": "The change was refused.",
+                "@id": "bdW_inspect_changeRefused"
+              },
+              "inspect_requestFailed": {
+                "component": "text",
+                "_text": "The request failed.",
+                "@id": "bdW_inspect_requestFailed"
               }
             }
           }
@@ -1489,15 +1978,11 @@
               }
             },
             "menu": {
-              "_title": "",
               "_closeLabel": "Abbrechen",
               "body": {
                 "children": {
                   "actions": {
                     "children": {
-                      "workOn": {
-                        "_title": ""
-                      },
                       "title": {
                         "children": {
                           "field": {
@@ -1545,9 +2030,6 @@
                   },
                   "confirm": {
                     "children": {
-                      "question": {
-                        "_text": ""
-                      },
                       "answer": {
                         "children": {
                           "remove": {
@@ -1559,10 +2041,47 @@
                         }
                       }
                     }
-                  },
-                  "status": {
-                    "_text": ""
                   }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "screens_addFirst": {
+                  "_text": "Eine Seite hinzufügen"
+                },
+                "screens_more": {
+                  "_text": "Mehr zu {name}"
+                },
+                "screens_namesOnly": {
+                  "_text": "Nur den Namen zeigen"
+                },
+                "screens_menu": {
+                  "_text": "Seite {name}"
+                },
+                "screens_workOn": {
+                  "_text": "An {name} arbeiten"
+                },
+                "screens_deleteConfirm": {
+                  "_text": "Die Seite {name} löschen? Sie lässt sich nicht wiederherstellen."
+                },
+                "screens_titleRule": {
+                  "_text": "Ein Seitentitel ist etwas Text."
+                },
+                "screens_nameRule": {
+                  "_text": "Ein Seitenname besteht aus Kleinbuchstaben, Ziffern und Bindestrichen und beginnt mit einem Buchstaben."
+                },
+                "screens_isHome": {
+                  "_text": "Die App öffnet sich damit"
+                },
+                "views_changedElsewhere": {
+                  "_text": "Das wurde woanders geändert. Es wurde neu gelesen; versuche es noch einmal."
+                },
+                "inspect_changeRefused": {
+                  "_text": "Die Änderung wurde abgelehnt."
+                },
+                "inspect_requestFailed": {
+                  "_text": "Die Anfrage ist fehlgeschlagen."
                 }
               }
             }
@@ -1698,15 +2217,11 @@
               }
             },
             "menu": {
-              "_title": "",
               "_closeLabel": "Annuler",
               "body": {
                 "children": {
                   "actions": {
                     "children": {
-                      "workOn": {
-                        "_title": ""
-                      },
                       "title": {
                         "children": {
                           "field": {
@@ -1754,9 +2269,6 @@
                   },
                   "confirm": {
                     "children": {
-                      "question": {
-                        "_text": ""
-                      },
                       "answer": {
                         "children": {
                           "remove": {
@@ -1768,10 +2280,47 @@
                         }
                       }
                     }
-                  },
-                  "status": {
-                    "_text": ""
                   }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "screens_addFirst": {
+                  "_text": "Ajouter un écran"
+                },
+                "screens_more": {
+                  "_text": "Plus pour {name}"
+                },
+                "screens_namesOnly": {
+                  "_text": "Afficher seulement son nom"
+                },
+                "screens_menu": {
+                  "_text": "Écran {name}"
+                },
+                "screens_workOn": {
+                  "_text": "Travailler sur {name}"
+                },
+                "screens_deleteConfirm": {
+                  "_text": "Supprimer l’écran {name} ? Il ne pourra pas être récupéré."
+                },
+                "screens_titleRule": {
+                  "_text": "Un titre d’écran est un texte."
+                },
+                "screens_nameRule": {
+                  "_text": "Un nom d’écran se compose de minuscules, de chiffres et de tirets, et commence par une lettre."
+                },
+                "screens_isHome": {
+                  "_text": "L’application s’ouvre dessus"
+                },
+                "views_changedElsewhere": {
+                  "_text": "Cela a été modifié ailleurs. C’est relu ; réessayez."
+                },
+                "inspect_changeRefused": {
+                  "_text": "La modification a été refusée."
+                },
+                "inspect_requestFailed": {
+                  "_text": "La demande a échoué."
                 }
               }
             }
@@ -1907,15 +2456,11 @@
               }
             },
             "menu": {
-              "_title": "",
               "_closeLabel": "Cancelar",
               "body": {
                 "children": {
                   "actions": {
                     "children": {
-                      "workOn": {
-                        "_title": ""
-                      },
                       "title": {
                         "children": {
                           "field": {
@@ -1963,9 +2508,6 @@
                   },
                   "confirm": {
                     "children": {
-                      "question": {
-                        "_text": ""
-                      },
                       "answer": {
                         "children": {
                           "remove": {
@@ -1977,15 +2519,989 @@
                         }
                       }
                     }
-                  },
-                  "status": {
-                    "_text": ""
                   }
+                }
+              }
+            },
+            "words": {
+              "children": {
+                "screens_addFirst": {
+                  "_text": "Añadir una pantalla"
+                },
+                "screens_more": {
+                  "_text": "Más para {name}"
+                },
+                "screens_namesOnly": {
+                  "_text": "Mostrar solo su nombre"
+                },
+                "screens_menu": {
+                  "_text": "Pantalla {name}"
+                },
+                "screens_workOn": {
+                  "_text": "Trabajar en {name}"
+                },
+                "screens_deleteConfirm": {
+                  "_text": "¿Eliminar la pantalla {name}? No se podrá recuperar."
+                },
+                "screens_titleRule": {
+                  "_text": "El título de una pantalla es un texto."
+                },
+                "screens_nameRule": {
+                  "_text": "Un nombre de pantalla tiene minúsculas, dígitos y guiones, y empieza por una letra."
+                },
+                "screens_isHome": {
+                  "_text": "La aplicación se abre en ella"
+                },
+                "views_changedElsewhere": {
+                  "_text": "Esto cambió en otro lugar. Se leyó de nuevo; inténtalo otra vez."
+                },
+                "inspect_changeRefused": {
+                  "_text": "El cambio se rechazó."
+                },
+                "inspect_requestFailed": {
+                  "_text": "La petición falló."
                 }
               }
             }
           }
         }
+      }
+    }
+  },
+  "logic": {
+    "computes": {
+      "boardWords": {
+        "inputs": {
+          "screens_addFirst": "#bdW_screens_addFirst._text",
+          "screens_more": "#bdW_screens_more._text",
+          "screens_namesOnly": "#bdW_screens_namesOnly._text",
+          "screens_menu": "#bdW_screens_menu._text",
+          "screens_workOn": "#bdW_screens_workOn._text",
+          "screens_deleteConfirm": "#bdW_screens_deleteConfirm._text",
+          "screens_titleRule": "#bdW_screens_titleRule._text",
+          "screens_nameRule": "#bdW_screens_nameRule._text",
+          "screens_isHome": "#bdW_screens_isHome._text",
+          "views_changedElsewhere": "#bdW_views_changedElsewhere._text",
+          "inspect_changeRefused": "#bdW_inspect_changeRefused._text",
+          "inspect_requestFailed": "#bdW_inspect_requestFailed._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.screens.words"
+        },
+        "runs": "browser"
+      },
+      "boardStep": {
+        "inputs": {
+          "held": "$.data.screens.held",
+          "frame": "$.data.screens.frame",
+          "settings": "$.data.screens.settings",
+          "area": "$.data.screens.area",
+          "address": "$.data.screens.address",
+          "kept": "$.data.screens.kept",
+          "list": "$.data.screens.list",
+          "written": "$.data.screens.written",
+          "dropping": "$.data.screens.dropping",
+          "tool": "$.data.screens.tool",
+          "view": "$.data.screens.view",
+          "pan": "$.data.screens.pan",
+          "escape": "$.data.screens.escape",
+          "ask": "$.data.screens.ask",
+          "got": "$.data.screens.got",
+          "words": "$.data.screens.words"
+        },
+        "run": "$.components.embeddedApp.functions.boardStep",
+        "outputs": {
+          "next": "$.data.screens.next"
+        },
+        "runs": "browser"
+      },
+      "boardShown": {
+        "inputs": {
+          "held": "$.data.screens.held",
+          "app": "$.data.screens.app",
+          "editing": "$.data.screens.editing",
+          "tool": "$.data.screens.tool",
+          "layers": "$.data.screens.layers",
+          "mark": "$.data.screens.mark",
+          "codeMode": "$.data.screens.codeMode",
+          "space": "$.data.screens.space",
+          "words": "$.data.screens.words"
+        },
+        "run": "$.components.embeddedApp.functions.boardShown",
+        "outputs": {
+          "tiles": "$.data.screens.tiles",
+          "lanes": "$.data.screens.lanes",
+          "names": "$.data.screens.names",
+          "view": "$.data.screens.shownView",
+          "hand": "$.data.screens.hand",
+          "menu": "$.data.screens.menu",
+          "rows": "$.data.screens.rows",
+          "current": "$.data.screens.current",
+          "isHome": "$.data.screens.isHome",
+          "notHome": "$.data.screens.notHome",
+          "status": "$.data.screens.status",
+          "noStatus": "$.data.screens.noStatus",
+          "noScreens": "$.data.screens.noScreens",
+          "clearNew": "$.data.screens.clearNew",
+          "go": "$.data.screens.go",
+          "zoom": "$.data.screens.zoom",
+          "pick": "$.data.screens.pick",
+          "places": "$.data.screens.places",
+          "write": "$.data.screens.write",
+          "keep": "$.data.screens.keep",
+          "unplaced": "$.data.screens.unplaced",
+          "theme": "#board.theme"
+        },
+        "runs": "browser"
+      }
+    },
+    "rules": {
+      "raised_press": {
+        "when": {
+          "path": "$.data.screens.on.press",
+          "if": "$.data.screens.on.press != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.press",
+            "value": {
+              "value": "{{ $.data.screens.on.press }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.press",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menu": {
+        "when": {
+          "path": "$.data.screens.on.menu",
+          "if": "$.data.screens.on.menu != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menu",
+            "value": {
+              "value": "{{ $.data.screens.on.menu }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menu",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_navigated": {
+        "when": {
+          "path": "$.data.screens.on.navigated",
+          "if": "$.data.screens.on.navigated != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.navigated",
+            "value": {
+              "value": "{{ $.data.screens.on.navigated }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.navigated",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_deselect": {
+        "when": {
+          "path": "$.data.screens.on.deselect",
+          "if": "$.data.screens.on.deselect != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.deselect",
+            "value": {
+              "value": "{{ $.data.screens.on.deselect }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.deselect",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_canvas": {
+        "when": {
+          "path": "$.data.screens.on.canvas",
+          "if": "$.data.screens.on.canvas != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.canvas",
+            "value": {
+              "value": "{{ $.data.screens.on.canvas }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.canvas",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_add": {
+        "when": {
+          "path": "$.data.screens.on.add",
+          "if": "$.data.screens.on.add != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.add",
+            "value": {
+              "value": "{{ $.data.screens.on.add }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.add",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_move": {
+        "when": {
+          "path": "$.data.screens.on.move",
+          "if": "$.data.screens.on.move != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.move",
+            "value": {
+              "value": "{{ $.data.screens.on.move }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.move",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_hover": {
+        "when": {
+          "path": "$.data.screens.on.hover",
+          "if": "$.data.screens.on.hover != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.hover",
+            "value": {
+              "value": "{{ $.data.screens.on.hover }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.hover",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_dropHover": {
+        "when": {
+          "path": "$.data.screens.on.dropHover",
+          "if": "$.data.screens.on.dropHover != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.dropHover",
+            "value": {
+              "value": "{{ $.data.screens.on.dropHover }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.dropHover",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_xray": {
+        "when": {
+          "path": "$.data.screens.on.xray",
+          "if": "$.data.screens.on.xray != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.xray",
+            "value": {
+              "value": "{{ $.data.screens.on.xray }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.xray",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_codeMode": {
+        "when": {
+          "path": "$.data.screens.on.codeMode",
+          "if": "$.data.screens.on.codeMode != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.codeMode",
+            "value": {
+              "value": "{{ $.data.screens.on.codeMode }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.codeMode",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuClosed": {
+        "when": {
+          "path": "$.data.screens.on.menuClosed",
+          "if": "$.data.screens.on.menuClosed != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuClosed",
+            "value": {
+              "value": "{{ $.data.screens.on.menuClosed }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuClosed",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuWorkOn": {
+        "when": {
+          "path": "$.data.screens.on.menuWorkOn",
+          "if": "$.data.screens.on.menuWorkOn != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuWorkOn",
+            "value": {
+              "value": "{{ $.data.screens.on.menuWorkOn }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuWorkOn",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuTitleText": {
+        "when": {
+          "path": "$.data.screens.on.menuTitleText",
+          "if": "$.data.screens.on.menuTitleText != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuTitleText",
+            "value": {
+              "value": "{{ $.data.screens.on.menuTitleText }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuTitleText",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuTitle": {
+        "when": {
+          "path": "$.data.screens.on.menuTitle",
+          "if": "$.data.screens.on.menuTitle != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuTitle",
+            "value": {
+              "value": "{{ $.data.screens.on.menuTitle }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuTitle",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuNameText": {
+        "when": {
+          "path": "$.data.screens.on.menuNameText",
+          "if": "$.data.screens.on.menuNameText != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuNameText",
+            "value": {
+              "value": "{{ $.data.screens.on.menuNameText }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuNameText",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuName": {
+        "when": {
+          "path": "$.data.screens.on.menuName",
+          "if": "$.data.screens.on.menuName != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuName",
+            "value": {
+              "value": "{{ $.data.screens.on.menuName }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuName",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuEarlier": {
+        "when": {
+          "path": "$.data.screens.on.menuEarlier",
+          "if": "$.data.screens.on.menuEarlier != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuEarlier",
+            "value": {
+              "value": "{{ $.data.screens.on.menuEarlier }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuEarlier",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuLater": {
+        "when": {
+          "path": "$.data.screens.on.menuLater",
+          "if": "$.data.screens.on.menuLater != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuLater",
+            "value": {
+              "value": "{{ $.data.screens.on.menuLater }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuLater",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuHome": {
+        "when": {
+          "path": "$.data.screens.on.menuHome",
+          "if": "$.data.screens.on.menuHome != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuHome",
+            "value": {
+              "value": "{{ $.data.screens.on.menuHome }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuHome",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuCopy": {
+        "when": {
+          "path": "$.data.screens.on.menuCopy",
+          "if": "$.data.screens.on.menuCopy != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuCopy",
+            "value": {
+              "value": "{{ $.data.screens.on.menuCopy }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuCopy",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuDelete": {
+        "when": {
+          "path": "$.data.screens.on.menuDelete",
+          "if": "$.data.screens.on.menuDelete != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuDelete",
+            "value": {
+              "value": "{{ $.data.screens.on.menuDelete }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuDelete",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuConfirm": {
+        "when": {
+          "path": "$.data.screens.on.menuConfirm",
+          "if": "$.data.screens.on.menuConfirm != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuConfirm",
+            "value": {
+              "value": "{{ $.data.screens.on.menuConfirm }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuConfirm",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "raised_menuCancel": {
+        "when": {
+          "path": "$.data.screens.on.menuCancel",
+          "if": "$.data.screens.on.menuCancel != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.got.menuCancel",
+            "value": {
+              "value": "{{ $.data.screens.on.menuCancel }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.menuCancel",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "relayed_box": {
+        "when": {
+          "path": "$.data.screens.on.box",
+          "if": "$.data.screens.on.box != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.relay",
+            "value": {
+              "kind": "box",
+              "value": "{{ $.data.screens.on.box }}",
+              "point": "{{ $.data.screens.on.point }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.box",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "relayed_xrayRemove": {
+        "when": {
+          "path": "$.data.screens.on.xrayRemove",
+          "if": "$.data.screens.on.xrayRemove != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.relay",
+            "value": {
+              "kind": "xrayRemove",
+              "value": "{{ $.data.screens.on.xrayRemove }}",
+              "point": "{{ $.data.screens.on.point }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.xrayRemove",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "relayed_xrayAdd": {
+        "when": {
+          "path": "$.data.screens.on.xrayAdd",
+          "if": "$.data.screens.on.xrayAdd != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.relay",
+            "value": {
+              "kind": "xrayAdd",
+              "value": "{{ $.data.screens.on.xrayAdd }}",
+              "point": "{{ $.data.screens.on.point }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.xrayAdd",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "relayed_xrayUnit": {
+        "when": {
+          "path": "$.data.screens.on.xrayUnit",
+          "if": "$.data.screens.on.xrayUnit != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.relay",
+            "value": {
+              "kind": "xrayUnit",
+              "value": "{{ $.data.screens.on.xrayUnit }}",
+              "point": "{{ $.data.screens.on.point }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.xrayUnit",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "relayed_xrayAsk": {
+        "when": {
+          "path": "$.data.screens.on.xrayAsk",
+          "if": "$.data.screens.on.xrayAsk != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.relay",
+            "value": {
+              "kind": "xrayAsk",
+              "value": "{{ $.data.screens.on.xrayAsk }}",
+              "point": "{{ $.data.screens.on.point }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.xrayAsk",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "relayed_dropZone": {
+        "when": {
+          "path": "$.data.screens.on.dropZone",
+          "if": "$.data.screens.on.dropZone != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.relay",
+            "value": {
+              "kind": "dropZone",
+              "value": "{{ $.data.screens.on.dropZone }}",
+              "point": "{{ $.data.screens.on.point }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.dropZone",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "codeMode": {
+        "when": {
+          "path": "$.data.screens.got.codeMode"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.codeAsk",
+            "value": {
+              "mode": "{{ $.data.screens.got.codeMode.value.value ?? $.data.screens.got.codeMode.value }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "written": {
+        "when": {
+          "path": "$.data.screens.writeStatus.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.written",
+            "value": {
+              "state": "ready",
+              "value": "{{ $.data.screens.writeValue }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "refused": {
+        "when": {
+          "path": "$.data.screens.writeStatus.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.written",
+            "value": {
+              "state": "error",
+              "error": "{{ $.data.screens.writeError }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "boardNext": {
+        "when": {
+          "path": "$.data.screens.next"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.held",
+            "value": "{{ $.data.screens.next }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "boardMenu": {
+        "when": {
+          "path": "$.data.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#screenMenu.open",
+            "value": "{{ $.data.screens.menu.open }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "boardView": {
+        "when": {
+          "path": "$.data.screens.shownView"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.view",
+            "value": "{{ $.data.screens.shownView }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "place": {
+        "when": {
+          "path": "$.data.screens.app",
+          "if": "$.data.screens.app != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.keptRead.request",
+            "value": {
+              "app": "{{ $.data.screens.app }}",
+              "view": "screens"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "placed": {
+        "when": {
+          "path": "$.data.screens.keptRead.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.kept",
+            "value": {
+              "value": "{{ $.data.screens.keptRead.value.place ?? null }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "notPlaced": {
+        "when": {
+          "path": "$.data.screens.keptRead.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.kept",
+            "value": {
+              "value": null,
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "keep": {
+        "when": {
+          "path": "$.data.screens.keep",
+          "debounce": 600,
+          "if": "$.data.screens.keep != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.keepWrite.request",
+            "value": "{{ $.data.screens.keep }}"
+          }
+        ],
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "boardKept": {
+        "request": "$.data.screens.keptRead.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/kept",
+        "status": "$.data.screens.keptRead.status",
+        "value": "$.data.screens.keptRead.value",
+        "error": "$.data.screens.keptRead.error"
+      },
+      "boardKeep": {
+        "request": "$.data.screens.keepWrite.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/kept",
+        "status": "$.data.screens.keepWrite.status",
+        "error": "$.data.screens.keepWrite.error"
       }
     }
   }

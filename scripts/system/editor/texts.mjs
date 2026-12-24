@@ -5571,5 +5571,59 @@ export const EDITOR_TEXTS = {
         "de": "Nicht gespeichert.",
         "fr": "Non enregistré.",
         "es": "No guardado."
+    },
+    "screens.more": {
+        "en": "More for {name}",
+        "de": "Mehr zu {name}",
+        "fr": "Plus pour {name}",
+        "es": "Más para {name}"
+    },
+    "screens.namesOnly": {
+        "en": "Show only its name",
+        "de": "Nur den Namen zeigen",
+        "fr": "Afficher seulement son nom",
+        "es": "Mostrar solo su nombre"
+    },
+    "screens.menu": {
+        "en": "Screen {name}",
+        "de": "Seite {name}",
+        "fr": "Écran {name}",
+        "es": "Pantalla {name}"
+    },
+    "screens.workOn": {
+        "en": "Work on {name}",
+        "de": "An {name} arbeiten",
+        "fr": "Travailler sur {name}",
+        "es": "Trabajar en {name}"
+    },
+    "screens.deleteConfirm": {
+        "en": "Delete the screen {name}? It cannot be brought back.",
+        "de": "Die Seite {name} löschen? Sie lässt sich nicht wiederherstellen.",
+        "fr": "Supprimer l’écran {name} ? Il ne pourra pas être récupéré.",
+        "es": "¿Eliminar la pantalla {name}? No se podrá recuperar."
+    },
+    "screens.titleRule": {
+        "en": "A screen title is some text.",
+        "de": "Ein Seitentitel ist etwas Text.",
+        "fr": "Un titre d’écran est un texte.",
+        "es": "El título de una pantalla es un texto."
+    },
+    "screens.nameRule": {
+        "en": "A screen name is lower-case letters, digits and dashes, starting with a letter.",
+        "de": "Ein Seitenname besteht aus Kleinbuchstaben, Ziffern und Bindestrichen und beginnt mit einem Buchstaben.",
+        "fr": "Un nom d’écran se compose de minuscules, de chiffres et de tirets, et commence par une lettre.",
+        "es": "Un nombre de pantalla tiene minúsculas, dígitos y guiones, y empieza por una letra."
+    },
+    "inspect.changeRefused": {
+        "en": "The change was refused.",
+        "de": "Die Änderung wurde abgelehnt.",
+        "fr": "La modification a été refusée.",
+        "es": "El cambio se rechazó."
+    },
+    "inspect.requestFailed": {
+        "en": "The request failed.",
+        "de": "Die Anfrage ist fehlgeschlagen.",
+        "fr": "La demande a échoué.",
+        "es": "La petición falló."
     }
 };

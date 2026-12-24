@@ -1,4 +1,4 @@
-import { hearingIds, hiddenBy, pageSpec, textsOf } from './common.mjs';
+import { hearingIds, pageSpec, textsOf } from './common.mjs';
 /** The app name of the screens board's page, in every workspace that has it */
 export const SCREENS_APP = 'magnetic-screens';
 /**
@@ -7,61 +7,102 @@ export const SCREENS_APP = 'magnetic-screens';
  */
 export const SCREENS_KEYS = { canvas: 'canvas' };
 const S = '$.data.screens';
-/** The canvas's state path: its Space binding sets its own `hand` */
-const CANVAS = `$.screens.home.children.${SCREENS_KEYS.canvas}`;
-/** What the page script hears of the screens board (src/http/raised.ts) */
-export const SCREENS_HEARING = {
-    'headMore.press': { name: 'menu', from: 'row.id' },
-    // the live card's Preview and Code, heard as the editor's own switch (src/http/code.ts)
-    'headCode.change': { name: 'codeMode' },
-    'cornerMore.press': { name: 'menu', from: 'row.id' },
-    'close.press': { name: 'deselect', from: 'row.id' },
-    'app.press': { name: 'press' },
-    'app.menu': { name: 'menu' },
-    'app.navigated': { name: 'navigated' },
-    'box.press': { name: 'box', from: 'row.path' },
-    'pick.press': { name: 'box', from: 'row.path' },
-    'pick.hover': { name: 'pickHover', from: 'row' },
-    'dropZone.hover': { name: 'dropHover', from: 'row.key' },
-    'dropZone.press': { name: 'dropZone', from: 'row', merge: 'at' },
-    'dropZone.drop': { name: 'dropZone', from: 'row', merge: 'at' },
-    'xcrumb.press': { name: 'xrayFocus', from: 'row.path' },
-    'xifocus.press': { name: 'xrayFocus', from: 'row.path' },
-    'xcfocus.press': { name: 'xrayFocus', from: 'row.path' },
-    'xipart.press': { name: 'box', from: 'row.path' },
-    'xcpart.press': { name: 'box', from: 'row.path' },
-    'xhprops.press': { name: 'box', from: 'row.path' },
-    'xiprops.press': { name: 'box', from: 'row.path' },
-    'xcprops.press': { name: 'box', from: 'row.path' },
-    'xhremove.press': { name: 'xrayRemove', from: 'row.path' },
-    'xiremove.press': { name: 'xrayRemove', from: 'row.path' },
-    'xcremove.press': { name: 'xrayRemove', from: 'row.path' },
-    'xhadd.press': { name: 'xrayAdd', from: 'row' },
-    'xiadd.press': { name: 'xrayAdd', from: 'row' },
-    'xhunit.press': { name: 'xrayUnit', from: 'row.unit' },
-    'xiunit.press': { name: 'xrayUnit', from: 'row.unit' },
-    'xcunit.press': { name: 'xrayUnit', from: 'row.unit' },
-    'xlogic.press': { name: 'xrayUnit', from: 'row.path' },
-    'xask.press': { name: 'xrayAsk', from: 'row.path' },
-    'add.press': { name: 'add' },
-    'canvas.change': { name: 'view' },
-    'canvas.press': { name: 'canvas' },
-    'board.move': { name: 'move' },
-    'canvas.key.space': { name: 'hand', send: 'on' },
-    'canvas.keyup.space': { name: 'hand', send: 'off' },
-    'screenMenu.close': { name: 'menuClosed' },
-    'menuWorkOn.press': { name: 'menuWorkOn' },
-    'menuTitle.change': { name: 'menuTitleText' },
-    'menuTitleSave.press': { name: 'menuTitle' },
-    'menuName.change': { name: 'menuNameText' },
-    'menuNameSave.press': { name: 'menuName' },
-    'menuEarlier.press': { name: 'menuEarlier' },
-    'menuLater.press': { name: 'menuLater' },
-    'menuHome.press': { name: 'menuHome' },
-    'menuCopy.press': { name: 'menuCopy' },
-    'menuDelete.press': { name: 'menuDelete' },
-    'menuConfirm.press': { name: 'menuConfirm' },
-    'menuCancel.press': { name: 'menuCancel' }
+/** What the page script hears of the screens board: nothing; the page folds what its nodes raise in its own logic */
+export const SCREENS_HEARING = {};
+/** The page's functions, embeddedApp's (stateui-components `src/functions/embeddedApp.ts`) */
+const fn = (name) => `$.components.embeddedApp.functions.${name}`;
+const set = (target, value) => ({ command: 'set', target, value });
+const now = '{{ nowMs() }}';
+/** What a node raised, kept at `on.<kind>` until the board's logic takes it (stateui-components' `BOARD_RAISED`) */
+const raise = (kind, value = '$event') => set(`${S}.on.${kind}`, value);
+/** A press for the inspector, which the editor's page script still does (6i): `relay` */
+const relay = (kind, value) => set(`${S}.on.${kind}`, value);
+const RAISED = ['press', 'menu', 'navigated', 'deselect', 'canvas', 'add', 'move', 'hover', 'dropHover', 'xray', 'codeMode', 'menuClosed', 'menuWorkOn', 'menuTitleText', 'menuTitle', 'menuNameText', 'menuName', 'menuEarlier', 'menuLater', 'menuHome', 'menuCopy', 'menuDelete', 'menuConfirm', 'menuCancel'];
+const RELAYED = ['box', 'xrayRemove', 'xrayAdd', 'xrayUnit', 'xrayAsk', 'dropZone'];
+/** The words the board's computes read, each a hidden text of the page (`bdW_<word>`), so the page's locale translates them */
+const WORDS = {
+    screens_addFirst: 'screens.addFirst',
+    screens_more: 'screens.more',
+    screens_namesOnly: 'screens.namesOnly',
+    screens_menu: 'screens.menu',
+    screens_workOn: 'screens.workOn',
+    screens_deleteConfirm: 'screens.deleteConfirm',
+    screens_titleRule: 'screens.titleRule',
+    screens_nameRule: 'screens.nameRule',
+    screens_isHome: 'screens.isHome',
+    views_changedElsewhere: 'views.changedElsewhere',
+    inspect_changeRefused: 'inspect.changeRefused',
+    inspect_requestFailed: 'inspect.requestFailed'
+};
+/** What the board shows, from what it holds (`boardShown`), at the page's fields; its sizes are the board's own theme */
+const SHOWN = ['tiles', 'lanes', 'names', 'view', 'hand', 'menu', 'rows', 'current', 'isHome', 'notHome', 'status', 'noStatus', 'noScreens', 'clearNew', 'go', 'zoom', 'pick', 'places', 'write', 'keep', 'unplaced'];
+/**
+ * The board's logic (docs/design/editor-all-stateui.md, 6h). `boardStep` folds into what the board holds (`held`)
+ * every source that changed: what the editor hands the page (the screens listed, the frame, the free and stage areas,
+ * the address, the settings, the Screens panel's asks, a pan, what is placed, the tool, Escape and the screens write's
+ * answer), the view kept on the server, the canvas's view and what the page's nodes raised (`got`). `boardShown`
+ * draws it: the cards, the board's sizes, the view, the menu, and what goes back to the editor (the panel's rows and
+ * status, where the address goes, the zoom, the screen to zoom into, the cards' places, the write to send). The view
+ * is read from the server once the app is known, and kept there once a run of pans and zooms rests
+ */
+const BOARD_LOGIC = {
+    'computes.boardWords': { inputs: Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#bdW_${word}._text`])), run: fn('sideWords'), outputs: { words: `${S}.words` }, runs: 'browser' },
+    ...Object.fromEntries(RAISED.map((kind) => [`rules.raised_${kind}`, {
+        when: { path: `${S}.on.${kind}`, if: `${S}.on.${kind} != null` },
+        do: [set(`${S}.got.${kind}`, { value: `{{ ${S}.on.${kind} }}`, at: now }), set(`${S}.on.${kind}`, null)],
+        runs: 'browser'
+    }])),
+    ...Object.fromEntries(RELAYED.map((kind) => [`rules.relayed_${kind}`, {
+        when: { path: `${S}.on.${kind}`, if: `${S}.on.${kind} != null` },
+        do: [set(`${S}.relay`, { kind, value: `{{ ${S}.on.${kind} }}`, point: `{{ ${S}.on.point }}`, at: now }), set(`${S}.on.${kind}`, null)],
+        runs: 'browser'
+    }])),
+    // Preview and Code of the live card: the editor's Code mode
+    'rules.codeMode': {
+        when: { path: `${S}.got.codeMode` },
+        do: [set(`${S}.codeAsk`, { mode: `{{ ${S}.got.codeMode.value.value ?? ${S}.got.codeMode.value }}`, at: now })],
+        runs: 'browser'
+    },
+    'rules.written': {
+        when: { path: `${S}.writeStatus.state`, is: 'ready' },
+        do: [set(`${S}.written`, { state: 'ready', value: `{{ ${S}.writeValue }}`, at: now })],
+        runs: 'browser'
+    },
+    'rules.refused': {
+        when: { path: `${S}.writeStatus.state`, is: 'error' },
+        do: [set(`${S}.written`, { state: 'error', error: `{{ ${S}.writeError }}`, at: now })],
+        runs: 'browser'
+    },
+    'computes.boardStep': {
+        inputs: {
+            held: `${S}.held`,
+            ...Object.fromEntries(['frame', 'settings', 'area', 'address', 'kept', 'list', 'written', 'dropping', 'tool', 'view', 'pan', 'escape', 'ask', 'got', 'words'].map((name) => [name, `${S}.${name}`]))
+        },
+        run: fn('boardStep'),
+        outputs: { next: `${S}.next` },
+        runs: 'browser'
+    },
+    // What the step folded is what the board holds; the step reads it with the next event
+    'rules.boardNext': { when: { path: `${S}.next` }, do: [set(`${S}.held`, `{{ ${S}.next }}`)], runs: 'browser' },
+    'computes.boardShown': {
+        inputs: Object.fromEntries(['held', 'app', 'editing', 'tool', 'layers', 'mark', 'codeMode', 'space', 'words'].map((name) => [name, `${S}.${name}`])),
+        run: fn('boardShown'),
+        outputs: { ...Object.fromEntries(SHOWN.map((name) => [name, `${S}.${name === 'view' ? 'shownView' : name}`])), theme: '#board.theme' },
+        runs: 'browser'
+    },
+    // The view the board sets goes to the canvas, which the step then hears as its own view and lets be
+    // The menu's dialog is open by its own state: the board opens and closes it
+    'rules.boardMenu': { when: { path: `${S}.menu` }, do: [set('#screenMenu.open', `{{ ${S}.menu.open }}`)], runs: 'browser' },
+    'rules.boardView': { when: { path: `${S}.shownView` }, do: [set(`${S}.view`, `{{ ${S}.shownView }}`)], runs: 'browser' },
+    // Where the person left the view is theirs on the server, so it follows them to any browser: read once the app is known
+    'rules.place': { when: { path: `${S}.app`, if: `${S}.app != ''` }, do: [set(`${S}.keptRead.request`, { app: `{{ ${S}.app }}`, view: 'screens' })], runs: 'browser' },
+    'effects.boardKept': { request: `${S}.keptRead.request`, method: 'GET', route: '/edit/{app}/views/kept', status: `${S}.keptRead.status`, value: `${S}.keptRead.value`, error: `${S}.keptRead.error` },
+    'rules.placed': { when: { path: `${S}.keptRead.status.state`, is: 'ready' }, do: [set(`${S}.kept`, { value: `{{ ${S}.keptRead.value.place ?? null }}`, at: now })], runs: 'browser' },
+    // A refused read opens on the fit
+    'rules.notPlaced': { when: { path: `${S}.keptRead.status.state`, is: 'error' }, do: [set(`${S}.kept`, { value: null, at: now })], runs: 'browser' },
+    // Kept once a run of pans and zooms rests; a refusal only loses the place
+    'rules.keep': { when: { path: `${S}.keep`, debounce: 600, if: `${S}.keep != null` }, do: [set(`${S}.keepWrite.request`, `{{ ${S}.keep }}`)], runs: 'browser' },
+    'effects.boardKeep': { request: `${S}.keepWrite.request`, method: 'POST', route: '/edit/{app}/views/kept', status: `${S}.keepWrite.status`, error: `${S}.keepWrite.error` }
 };
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });
 /**
@@ -83,10 +124,13 @@ const field = (name, type, value) => ({ op: 'set', field: name, type, default: v
  * of the app's pixels and drawn back up (`overlayZoom`), so it is half as large again and scales with the board's zoom
  * as the screen does
  */
+/** What each press of the x-ray does: a container to show, a part to open, delete or add into, a unit to open, a path to ask about */
+const XRAY_PRESSES = {"xcrumb":["xray","$row.path"],"xifocus":["xray","$row.path"],"xcfocus":["xray","$row.path"],"xipart":["box","$row.path"],"xcpart":["box","$row.path"],"xhprops":["box","$row.path"],"xiprops":["box","$row.path"],"xcprops":["box","$row.path"],"xhremove":["xrayRemove","$row.path"],"xiremove":["xrayRemove","$row.path"],"xcremove":["xrayRemove","$row.path"],"xhadd":["xrayAdd","$row"],"xiadd":["xrayAdd","$row"],"xhunit":["xrayUnit","$row.unit"],"xiunit":["xrayUnit","$row.unit"],"xcunit":["xrayUnit","$row.unit"],"xlogic":["xrayUnit","$row.path"],"xask":["xrayAsk","$row.path"]};
+const xrayPress = (id) => ({ on: { press: [(XRAY_PRESSES[id][0] === 'xray' ? raise : relay)(XRAY_PRESSES[id][0], XRAY_PRESSES[id][1])] } });
 function xray(t) {
-    const tool = (icon, title, hidden, id) => ({ component: 'button', icon, iconPosition: 'only', variant: 'ghost', size: 'sm', tone: 'neutral', _title: title, ...(hidden !== undefined && { '<-hidden': hidden }), '@id': id });
+    const tool = (icon, title, hidden, id) => ({ component: 'button', icon, iconPosition: 'only', variant: 'ghost', size: 'sm', tone: 'neutral', _title: title, ...(hidden !== undefined && { '<-hidden': hidden }), '@id': id, ...xrayPress(id) });
     const note = (text, hidden) => ({ component: 'text', muted: true, textRole: 'caption', _text: text, '<-hidden': hidden });
-    const add = (id) => ({ component: 'button', icon: 'plus', iconPosition: 'only', variant: 'outline', size: 'sm', corners: 'pill', _title: t['views.xrayAdd'], '<-hidden': '$row.hideAdd', '@id': id });
+    const add = (id) => ({ component: 'button', icon: 'plus', iconPosition: 'only', variant: 'outline', size: 'sm', corners: 'pill', _title: t['views.xrayAdd'], '<-hidden': '$row.hideAdd', '@id': id, ...xrayPress(id) });
     // A row draws no border: the cards' border width would otherwise reach it and its own rows, a pixel above and below each
     const row = (children, more = {}) => ({ component: 'panel', padding: 'none', theme: { panel: { border: { width: '0px' } } }, layout: { type: 'row', gap: 'sm', align: 'center' }, children, ...more });
     const grow = { component: 'panel', padding: 'none', passThrough: true, placement: { grow: 1 } };
@@ -101,13 +145,13 @@ function xray(t) {
         gap: 'none',
         row: row({
             text: { component: 'text', textRole: 'caption', truncate: 1, '<-_text': '$row.text', '<-hidden': '$row.hideText' },
-            unit: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.text', '<-hidden': '$row.hideUnit', '@id': unit }
+            unit: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.text', '<-hidden': '$row.hideUnit', '@id': unit, ...xrayPress(unit) }
         })
     }, '$row.hideLines');
     // A node on one line: a container focuses (›), a part opens in the inspector; its tools at the end
     const line = (ids, look) => row({
-        focus: { component: 'button', variant: look, size: 'sm', truncate: 1, '<-_title': '$row.label', '<-hidden': '$row.hideCard', '@id': ids.focus },
-        part: { component: 'button', variant: look, size: 'sm', truncate: 1, '<-_title': '$row.label', '<-hidden': '$row.hidePart', '@id': ids.part },
+        focus: { component: 'button', variant: look, size: 'sm', truncate: 1, '<-_title': '$row.label', '<-hidden': '$row.hideCard', '@id': ids.focus, ...xrayPress(ids.focus) },
+        part: { component: 'button', variant: look, size: 'sm', truncate: 1, '<-_title': '$row.label', '<-hidden': '$row.hidePart', '@id': ids.part, ...xrayPress(ids.part) },
         gap: grow,
         props: tool('pencil', t['views.xrayProperties'], undefined, ids.props),
         remove: tool('x', t['views.xrayDelete'], '$row.hideRemove', ids.remove)
@@ -168,7 +212,7 @@ function xray(t) {
                     gap: 'sm',
                     align: 'start',
                     row: row({
-                        link: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.key', '<-hidden': '$row.hideLink', '@id': 'xcrumb' },
+                        link: { component: 'button', variant: 'link', size: 'sm', '<-_title': '$row.key', '<-hidden': '$row.hideLink', '@id': 'xcrumb', ...xrayPress('xcrumb') },
                         next: { component: 'text', muted: true, _text: '›', '<-hidden': '$row.hideLink' },
                         now: { component: 'text', textRole: 'label', '<-_text': '$row.key', '<-hidden': '$row.hideNow' }
                     })
@@ -189,8 +233,8 @@ function xray(t) {
                 align: 'start',
                 gap: 'sm',
                 row: row({
-                    path: { component: 'button', variant: 'outline', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.hidePath', '@id': 'xask' },
-                    unit: { component: 'button', variant: 'outline', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.hideUnit', '@id': 'xlogic' }
+                    path: { component: 'button', variant: 'outline', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.hidePath', '@id': 'xask', ...xrayPress('xask') },
+                    unit: { component: 'button', variant: 'outline', size: 'sm', '<-_title': '$row.label', '<-hidden': '$row.hideUnit', '@id': 'xlogic', ...xrayPress('xlogic') }
                 })
             }
         }
@@ -213,7 +257,7 @@ function xray(t) {
 }
 
 function tile(addFirst, t) {
-    const tool = (icon, label, size, hidden, id) => ({
+    const tool = (icon, label, size, hidden, id, press) => ({
         component: 'button',
         icon,
         iconPosition: 'only',
@@ -221,8 +265,9 @@ function tile(addFirst, t) {
         variant: size === 'lg' ? 'soft' : 'ghost',
         tone: 'neutral',
         '<-_title': label,
-        ...(hidden !== undefined && hiddenBy(hidden)),
-        '@id': id
+        ...(hidden !== undefined && { '<-hidden': hidden }),
+        '@id': id,
+        on: { press }
     });
     return {
         component: 'panel',
@@ -245,8 +290,8 @@ function tile(addFirst, t) {
                         children: {
                             title: { component: 'text', textRole: 'title', '<-_text': '$row.title' },
                             note: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, '<-_text': '$row.note' },
-                            code: { component: 'segmented', size: 'sm', _label: t['code.mode'], options: { preview: { _label: t['code.preview'] }, code: { _label: t['code.code'] } }, '<-value': '$row.mode', '<-hidden': '$row.noCode', '@id': 'headCode' },
-                            more: tool('dots', '$row.moreLabel', 'md', undefined, 'headMore')
+                            code: { component: 'segmented', size: 'sm', _label: t['code.mode'], options: { preview: { _label: t['code.preview'] }, code: { _label: t['code.code'] } }, '<-value': '$row.mode', '<-hidden': '$row.noCode', '@id': 'headCode', on: { change: [raise('codeMode')] } },
+                            more: tool('dots', '$row.moreLabel', 'md', undefined, 'headMore', [raise('menu', '$row.id')])
                         }
                     },
                     app: {
@@ -266,6 +311,7 @@ function tile(addFirst, t) {
                         '<-overlayZoom': '$row.overlayZoom',
                         '<-drop': '$row.drop',
                         '<-dropAt': '$row.dropAt',
+                        on: { press: [raise('press')], menu: [raise('menu')], navigated: [raise('navigated')] },
                         // The Boxes layer: the live app's real layout drawn over it in its own pixels, each node's content box
                         // shaded, its box outlined and its component named; a press on a box raises its path
                         overlay: {
@@ -292,7 +338,7 @@ function tile(addFirst, t) {
                                         outline: {
                                             component: 'drawRepeat',
                                             '<-records': '#app.boxes',
-                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', stroke: '{color.accent.base}', strokeWidth: 1, interactive: true, '<-_label': '$row.path', '@id': 'box' }
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', stroke: '{color.accent.base}', strokeWidth: 1, interactive: true, '<-_label': '$row.path', '@id': 'box', on: { press: [relay('box', '$row.path')] } }
                                         },
                                         tags: {
                                             component: 'drawRepeat',
@@ -321,7 +367,7 @@ function tile(addFirst, t) {
                                         pick: {
                                             component: 'drawRepeat',
                                             '<-records': '#app.boxes',
-                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', interactive: true, '<-_label': '$row.path', '@id': 'pick' }
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', interactive: true, '<-_label': '$row.path', '@id': 'pick', on: { press: [relay('box', '$row.path')], hover: [raise('hover', '$row')] } }
                                         },
                                         layout: {
                                             component: 'drawRepeat',
@@ -374,7 +420,7 @@ function tile(addFirst, t) {
                                         zones: {
                                             component: 'drawRepeat',
                                             '<-records': '#app.dropZones',
-                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', interactive: true, '<-_label': '$row.label', '@id': 'dropZone' }
+                                            row: { component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: 'transparent', interactive: true, '<-_label': '$row.label', '@id': 'dropZone', on: { hover: [raise('dropHover', '$row.key')], press: [set(`${S}.on.point`, '$event'), relay('dropZone', '$row')], drop: [set(`${S}.on.point`, '$event'), relay('dropZone', '$row')] } }
                                         }
                                     }
                                 },
@@ -389,7 +435,8 @@ function tile(addFirst, t) {
                         variant: 'outline',
                         _title: addFirst,
                         '<-hidden': '$row.noAdd',
-                        '@id': 'add'
+                        '@id': 'add',
+                        on: { press: [raise('add', true)] }
                     }
                 }
             },
@@ -403,8 +450,8 @@ function tile(addFirst, t) {
                 placement: { right: '24px', y: '24px' },
                 layout: { type: 'row', gap: 'sm', align: 'center' },
                 children: {
-                    more: tool('dots', '$row.moreLabel', 'lg', '$row.noMore', 'cornerMore'),
-                    close: tool('x', '$row.closeLabel', 'lg', '$row.noClose', 'close')
+                    more: tool('dots', '$row.moreLabel', 'lg', '$row.noMore', 'cornerMore', [raise('menu', '$row.id')]),
+                    close: tool('x', '$row.closeLabel', 'lg', '$row.noClose', 'close', [raise('deselect', '$row.id')])
                 }
             }
         }
@@ -418,20 +465,20 @@ const MENU = { open: false, label: '', workOn: '', title: '', name: '', question
  * state) and does what is pressed
  */
 function menuDialog(t) {
-    const m = (field) => `menu.${field}`;
-    const button = (id, title, more = {}) => ({ component: 'button', variant: 'soft', ...(typeof title === 'string' ? { _title: title } : title), ...more, '@id': id });
+    const m = (field) => `${S}.menu.${field}`;
+    const button = (id, title, more = {}) => ({ component: 'button', variant: 'soft', ...(typeof title === 'string' ? { _title: title } : title), ...more, '@id': id, on: { press: [raise(id, true)] } });
     const row = (children) => ({ component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'end', wrap: true }, children });
     const field = (id, label, value, save) => row({
-        field: { component: 'textField', _label: label, 'own:value': m(value), placement: { grow: 1 }, '@id': id },
-        save: button(save, t['screens.save'])
+        field: { component: 'textField', _label: label, '<-value': m(value), placement: { grow: 1 }, '@id': id, on: { change: [raise(`${id}Text`)] } },
+        save: { ...button(save, t['screens.save']), on: { press: [raise(id, true)] } }
     });
     return {
         component: 'modal',
         width: 'sm',
-        'own:open': m('open'),
-        'own:_title': m('label'),
+        '<-_title': m('label'),
         _closeLabel: t['screens.cancel'],
         '@id': 'screenMenu',
+        on: { close: [raise('menuClosed', true)] },
         body: {
             component: 'panel',
             padding: 'none',
@@ -440,18 +487,18 @@ function menuDialog(t) {
                 actions: {
                     component: 'panel',
                     padding: 'none',
-                    'own:hidden': m('confirming'),
+                    '<-hidden': m('confirming'),
                     layout: { type: 'column', gap: 'md' },
                     children: {
-                        workOn: button('menuWorkOn', { 'own:_title': m('workOn') }, { tone: 'accent' }),
+                        workOn: button('menuWorkOn', { '<-_title': m('workOn') }, { tone: 'accent' }),
                         title: field('menuTitle', t['screens.titleLabel'], 'title', 'menuTitleSave'),
                         name: field('menuName', t['screens.nameLabel'], 'name', 'menuNameSave'),
                         order: row({
-                            earlier: button('menuEarlier', t['screens.earlier'], { 'own:hidden': m('noEarlier') }),
-                            later: button('menuLater', t['screens.later'], { 'own:hidden': m('noLater') })
+                            earlier: button('menuEarlier', t['screens.earlier'], { '<-hidden': m('noEarlier') }),
+                            later: button('menuLater', t['screens.later'], { '<-hidden': m('noLater') })
                         }),
                         more: row({
-                            home: button('menuHome', t['screens.makeHome'], { 'own:hidden': m('noHome') }),
+                            home: button('menuHome', t['screens.makeHome'], { '<-hidden': m('noHome') }),
                             copy: button('menuCopy', t['screens.copy']),
                             remove: button('menuDelete', t['screens.delete'], { tone: 'danger' })
                         })
@@ -460,37 +507,37 @@ function menuDialog(t) {
                 confirm: {
                     component: 'panel',
                     padding: 'none',
-                    'own:hidden': m('notConfirming'),
+                    '<-hidden': m('notConfirming'),
                     layout: { type: 'column', gap: 'md' },
                     children: {
-                        question: { component: 'text', 'own:_text': m('question') },
+                        question: { component: 'text', '<-_text': m('question') },
                         answer: row({
                             remove: button('menuConfirm', t['screens.delete'], { variant: 'solid', tone: 'danger' }),
                             cancel: button('menuCancel', t['screens.cancel'], { variant: 'ghost' })
                         })
                     }
                 },
-                status: { component: 'text', textRole: 'caption', tone: 'danger', 'own:_text': m('status'), 'own:hidden': m('noStatus') }
+                status: { component: 'text', textRole: 'caption', tone: 'danger', '<-_text': m('status'), '<-hidden': m('noStatus') }
             }
         }
     };
 }
 /**
  * The screens board as a page of Magnetic's (docs/design/magnetic-screens-board.md): every screen of the app on a canvas
- * that pans and zooms, in rows, the screen worked on live and the others previews of it. The page script
- * (`screens.ts`) writes its nodes' own state, named by the fields of `$.data.screens`, and hears it through the ids of its nodes only (`SCREENS_HEARING`):
+ * that pans and zooms, in rows, the screen worked on live and the others previews of it, drawn and changed through its
+ * own logic (`BOARD_LOGIC`). The editor hands it, through its embeddedApp's inputs (`BOARD_BOUND` in editor.mjs), the
+ * app, whether the editor shows, its tool, layers, selection and Code mode, the screens listed, the frame, the areas its
+ * panels leave, the address, the board's settings, the Screens panel's asks, a pan, what is placed, Escape and how the
+ * screens write stands; and takes back the panel's rows and status, the screen worked on, where the address goes, the
+ * zoom, the screen to zoom into, the cards' places, the write to send, the Code mode asked and the inspector's presses
+ * (`relay`: a box, the x-ray's parts and units, a drop zone).
  *
- * - It writes `tiles` (one record per screen: `id` the screen's name, `app`, `title`, `note`, `live`, `active`, `width`,
- *   `height`, its place in the rows as `column` and `row`, and the look of its head), `lanes` (the board's columns, one
- *   per place in a row), `view` ({ x, y, zoom }, the viewport's own), `names` (the cards show only their names and
- *   can be dragged) and `inset` (what the editor's panels cover). It writes the theme of the viewport's `content`, the board, with the tile size.
- * - It hears `press` and `menu` for a tile ({ app, screen }, or the screen's name from its ⋯), `navigated` when the
- *   live app moves itself ({ screen }), `move` when a card is dragged to another place ({ key, from, to, index }),
- *   `deselect` from the × of the screen chosen in names, `add` from Add a screen, `view` with the view once a pan or
- *   zoom ends, `canvas` for a press on the empty canvas, and `hand` (`on`, `off`) when Space is pressed and released
- *   on the canvas, whose own bindings set `hand`: while it is held every press pans the canvas.
- * - A screen's menu is the dialog `screenMenu` (`menuDialog`): the script writes `menu`, whose fields are its nodes'
- *   own state, and hears its buttons and fields (`menu<Action>`) and `menuClosed` when Escape or its × closes it.
+ * - Each card is a record of `tiles` (`id` the screen's name, `app`, `title`, `note`, `live`, `active`, `width`,
+ *   `height`, its place in the rows as `column` and `row`, and the look of its head); `lanes` are the board's columns;
+ *   `view` is the viewport's; `names` makes every card show only its name and lets it be dragged.
+ * - What a node raises (a card pressed, its ⋯, the live app moving, a card dragged, Add a screen, the menu's buttons and
+ *   fields) is kept at `on.<kind>` and taken as `got.<kind>`, stamped, so the same press again is a change.
+ * - A screen's menu is the dialog `screenMenu`, whose nodes link the fields of `menu`.
  * - The editor's zoom runs the commands of the node keyed `canvas` (`SCREENS_KEYS`), wherever it is.
  */
 export const SCREENS = pageSpec({
@@ -499,6 +546,7 @@ export const SCREENS = pageSpec({
     title: 'Screens',
     themed: true,
     required: hearingIds(SCREENS_HEARING),
+    logic: BOARD_LOGIC,
     keys: [SCREENS_KEYS.canvas],
     sample: {
         [S]: {
@@ -511,19 +559,69 @@ export const SCREENS = pageSpec({
     },
     models: {
         [SCREENS_APP]: [
+            // What the editor hands the page
+            field('app', 'string', ''),
+            field('editing', 'boolean', true),
+            field('tool', 'string', 'use'),
+            field('layers', 'object', {}),
+            field('mark', 'any', null),
+            field('codeMode', 'string', ''),
+            field('list', 'object', {}),
+            field('frame', 'object', {}),
+            field('area', 'object', {}),
+            field('inset', 'object', { top: 0, right: 0, bottom: 0, left: 0 }),
+            field('address', 'object', {}),
+            field('settings', 'object', {}),
+            field('ask', 'object', {}),
+            field('pan', 'object', {}),
+            field('dropping', 'any', null),
+            field('escape', 'number', 0),
+            field('writeStatus', 'object', {}),
+            field('writeValue', 'any', null),
+            field('writeError', 'any', null),
+            // What the board holds and folds
+            field('held', 'any', null),
+            field('next', 'any', null),
+            field('shownView', 'object', { x: 0, y: 0, zoom: 1 }),
+            field('words', 'object', {}),
+            field('on', 'object', {}),
+            field('got', 'object', {}),
+            field('written', 'object', {}),
+            field('kept', 'object', {}),
+            field('keptRead', 'object', {}),
+            field('keepWrite', 'object', {}),
+            field('space', 'boolean', false),
+            // What it shows, and hands back to the editor
             field('tiles', 'array', []),
             field('lanes', 'object', {}),
             field('view', 'object', { x: 0, y: 0, zoom: 1 }),
             field('names', 'boolean', false),
-            field('inset', 'object', { top: 0, right: 0, bottom: 0, left: 0 }),
             field('hand', 'boolean', false),
-            field('menu', 'object', MENU)
+            field('unplaced', 'boolean', true),
+            field('menu', 'object', MENU),
+            field('rows', 'object', {}),
+            field('current', 'string', ''),
+            field('isHome', 'boolean', false),
+            field('notHome', 'boolean', true),
+            field('status', 'string', ''),
+            field('noStatus', 'boolean', true),
+            field('noScreens', 'boolean', false),
+            field('clearNew', 'number', 0),
+            field('go', 'any', null),
+            field('zoom', 'number', 1),
+            field('pick', 'string', ''),
+            field('places', 'object', {}),
+            field('write', 'any', null),
+            field('keep', 'any', null),
+            field('relay', 'any', null),
+            field('codeAsk', 'any', null)
         ]
     },
     definition: () => {
         const t = textsOf('en');
         return {
             title: t['screens.board'],
+            data: { screens: { model: SCREENS_APP, scope: 'person' } },
             home: {
                 component: 'panel',
                 padding: 'none',
@@ -535,16 +633,15 @@ export const SCREENS = pageSpec({
                         // The window less the borders around it: the editor's stage, the page's frame and its own panel
                         placement: { height: 'calc(100vh - 7px)' },
                         _label: t['screens.canvas'],
-                        'own:x': 'view.x',
-                        'own:y': 'view.y',
-                        'own:zoom': 'view.zoom',
-                        'own:inset': 'inset',
-                        // Space held pans: every press on the canvas drags it, the live app and the cards included
-                        'own:hand': 'hand',
-                        on: {
-                            'key.space': { command: 'set', target: `${CANVAS}.hand`, value: true },
-                            'keyup.space': { command: 'set', target: `${CANVAS}.hand`, value: false }
-                        },
+                        '<-x': `${S}.view.x`,
+                        '<-y': `${S}.view.y`,
+                        '<-zoom': `${S}.view.zoom`,
+                        '<-inset': `${S}.inset`,
+                        // Space held pans: every press on the canvas drags it, the live app and the cards included; so does the Move tool
+                        '<-hand': `${S}.hand`,
+                        // Out of sight until it has its view, rather than show at the wrong place
+                        '<-hidden': `${S}.unplaced`,
+                        on: { 'key.space': [set(`${S}.space`, true)], 'keyup.space': [set(`${S}.space`, false)], press: [raise('canvas', true)] },
                         '@id': 'canvas',
                         content: {
                             component: 'board',
@@ -553,14 +650,16 @@ export const SCREENS = pageSpec({
                             orderField: 'row',
                             labelField: 'title',
                             bare: true,
-                            'own:columns': 'lanes',
-                            'own:records': 'tiles',
-                            'own:movable': 'names',
+                            '<-columns': `${S}.lanes`,
+                            '<-records': `${S}.tiles`,
+                            '<-movable': `${S}.names`,
+                            on: { move: [raise('move')] },
                             card: tile(t['screens.addFirst'], t),
                             '@id': 'board'
                         }
                     },
-                    menu: menuDialog(t)
+                    menu: menuDialog(t),
+                    words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `bdW_${word}` }])) }
                 }
             }
         };
