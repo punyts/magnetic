@@ -41,15 +41,6 @@ export const EDITOR_HEARING = {
     'screenGo.press': { name: 'screenGo', from: 'row.name' },
     'category.change': { name: 'category' },
     'views.change': { name: 'view' },
-    'codePreview.press': { name: 'codeMode', send: 'preview' },
-    'codePart.change': { name: 'codePart' },
-    'codeShown.change': { name: 'codeShown' },
-    'codeFormat.press': { name: 'codeFormat' },
-    'codeReload.press': { name: 'codeReload' },
-    'codeSave.press': { name: 'codeSave' },
-    'codeEditor.save': { name: 'codeSave' },
-    'codeEditor.input': { name: 'codeInput' },
-    'codeEditor.pathChange': { name: 'codeCursor' },
     'viewMenu.change': { name: 'view' },
     'previewBack.press': { name: 'previewBack' },
     'blockLayer.change': { name: 'blockLayer' },
@@ -246,7 +237,14 @@ const RECORDS = {
         { op: 'set', field: 'codeParts', type: 'object', default: {} },
         { op: 'set', field: 'codeShown', type: 'string', default: 'stored' },
         { op: 'set', field: 'codeProblems', type: 'object', default: {} },
-        ...flags('codeReadonly', 'noCodeStatus')
+        ...flags('codeReadonly', 'noCodeStatus'),
+        // What Code mode holds (codeStep: the drafts, the part read or written), the event folded into it, a press of
+        // its head, its words, the revision a write answered, the part the cursor names on leaving, and the view route's
+        // list, read and write
+        ...['codeHeld', 'codeNext', 'codeEvent', 'codeWords', 'codeInspect'].map((field) => ({ op: 'set', field, type: 'any' })),
+        { op: 'set', field: 'codePress', type: 'string', default: '' },
+        { op: 'set', field: 'codeRevision', type: 'number', default: 0 },
+        ...['codeList', 'codeRead', 'codeWrite'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
     ],
     // The rail: the pointer tool, the layers on the screen tiles, and how its buttons look: solid while on, ghost while
     // off, the accent while on, the ink while off (the page writes the looks with the tool, the layers and the panels)
@@ -777,14 +775,14 @@ function codePanel(t) {
             part: { component: 'selectField', size: 'sm', variant: 'soft', width: '24ch', titlePosition: 'hidden', _label: t['code.part'], '<-options': e('codeParts'), '<-value': e('codePart'), '@id': 'codePart' },
             shown: { component: 'segmented', size: 'sm', _label: t['code.shown'], options: { stored: { _label: t['code.stored'] }, expanded: { _label: t['code.expanded'] } }, '<-value': e('codeShown'), '@id': 'codeShown' },
             gap: spacer(),
-            format: button(t['code.format'], 'codeFormat'),
-            reload: button(t['code.reload'], 'codeReload'),
-            save: button(t['code.save'], 'codeSave', { variant: 'solid', tone: 'accent', '<-disabled': e('codeReadonly') }),
+            format: button(t['code.format'], 'codeFormat', { on: { press: { command: 'set', target: e('codePress'), value: 'format' } } }),
+            reload: button(t['code.reload'], 'codeReload', { on: { press: { command: 'set', target: e('codePress'), value: 'reload' } } }),
+            save: button(t['code.save'], 'codeSave', { variant: 'solid', tone: 'accent', '<-disabled': e('codeReadonly'), on: { press: { command: 'set', target: e('codePress'), value: 'save' } } }),
             // back to the screens: Code is entered from the live screen card's switch, which this pane covers
-            preview: button(t['code.preview'], 'codePreview', { variant: 'soft' })
+            preview: button(t['code.preview'], 'codePreview', { variant: 'soft', on: { press: { command: 'set', target: e('codeMode'), value: 'preview' } } })
         }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true } }),
         status: bound(e('codeStatus'), { textRole: 'caption', 'own:hidden': e('noCodeStatus') }),
-        codeEditor: { component: 'codeEditor', fill: true, _label: t['code.editor'], '<-value': e('codeText'), '<-path': e('codePath'), '<-problems': e('codeProblems'), '<-readonly': e('codeReadonly'), placement: { grow: 1 }, '@id': 'codeEditor' }
+        codeEditor: { component: 'codeEditor', fill: true, _label: t['code.editor'], '<-value': e('codeText'), '<-path': e('codePath'), '<-problems': e('codeProblems'), '<-readonly': e('codeReadonly'), placement: { grow: 1 }, '@id': 'codeEditor', on: { save: { command: 'set', target: e('codePress'), value: 'save' } } }
     }, { hidden: true, '@id': 'codePane', padding: 'sm' });
 }
 /** The views by name, for the selector */
@@ -1983,6 +1981,10 @@ function chatWords(t) {
     return { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(CHAT_WORDS).map(([each, key]) => [each, { component: 'text', _text: t[key], '@id': `chW_${each}` }])) };
 }
 /** The words the sheets' functions say, each a hidden text (`shW_<word>`), so the editor's locale translates them */
+/** The words Code mode's functions say, each a hidden text (`cdW_<word>`), so the editor's locale translates them */
+function codeWords(t) {
+    return { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(CODE_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `cdW_${word}` }])) };
+}
 function sheetsWords(t) {
     return { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(SHEET_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `shW_${word}` }])) };
 }
@@ -2030,6 +2032,7 @@ function editorScreen(t) {
                     feedback: feedbackSheet(t),
                     sheetsConfirm: sheetsConfirm(t),
                     sheetsWords: sheetsWords(t),
+                    codeWords: codeWords(t),
                     chatWords: chatWords(t),
                     frameWords: frameWords(t),
                     // While a component is being placed: what to do with it, and a way out; above the chat bar, and above the zoom
@@ -2457,6 +2460,74 @@ const SHEETS_LOGIC = {
  * The words of the chat's functions (stateui-components' `CHAT_WORDS`), by the page's word: the key with `_` for each
  * `.`, each a hidden text of the editor (`chatWords`)
  */
+const CODE_WORDS = Object.fromEntries([
+    'code.kind.screen', 'code.kind.app', 'code.kind.appLogic', 'code.kind.module', 'code.kind.theme', 'code.kind.model', 'code.loadFailed', 'code.readonly',
+    'code.changedElsewhere', 'code.notJson', 'code.notObject', 'code.saving', 'code.saved', 'code.unchanged', 'code.unreachable', 'code.refused', 'code.refusedOne'
+].map((key) => [key.replace(/[.-]/g, '_'), key]));
+/** A Code mode event, stamped so that the same one twice is two */
+const codeEvent = (fields) => setAt(e('codeEvent'), { ...fields, at: NOW });
+const CODE_HELD = e('codeHeld');
+const SELECTED = `{{ ${e('nodeInfo')}.path ?? '' }}`;
+/**
+ * Code mode as the editor's logic (docs/design/editor-all-stateui.md, 6g). Each thing a person does in the pane, and each
+ * answer of the view route, is an event (`codeEvent`) that `codeStep` folds into what the pane holds (`codeHeld`): the
+ * parts listed, a draft per part read this visit, the part read or written now. `codeShown` draws it, and makes the
+ * requests of the view route the list, read and write effects send. Entering (the board's Code switch, which writes
+ * `codeMode`) opens the part the view was about; leaving selects the node at the cursor (goTo). A write's revision is
+ * the editor's (heldRevision), and the app's revision moving reads a part of the app shown here again
+ */
+const CODE_LOGIC = {
+    'computes.codeWords': { inputs: Object.fromEntries(Object.keys(CODE_WORDS).map((word) => [word, `#cdW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('codeWords') }, runs: 'browser' },
+    'computes.codeStep': { inputs: { held: CODE_HELD, event: e('codeEvent'), words: e('codeWords') }, run: fn('codeStep'), outputs: { next: e('codeNext') }, runs: 'browser' },
+    'rules.codeNext': { when: { path: e('codeNext') }, do: [setAt(CODE_HELD, `{{ ${e('codeNext')} }}`)], runs: 'browser' },
+    'computes.codeShown': {
+        inputs: { held: CODE_HELD, app: e('appId'), words: e('codeWords') },
+        run: fn('codeShown'),
+        outputs: {
+            parts: e('codeParts'), part: e('codePart'), shown: e('codeShown'), text: e('codeText'), path: e('codePath'), readonly: e('codeReadonly'), problems: e('codeProblems'),
+            status: e('codeStatus'), noStatus: e('noCodeStatus'), list: `${e('codeList')}.request`, read: `${e('codeRead')}.request`, write: `${e('codeWrite')}.request`,
+            revision: e('codeRevision'), inspect: e('codeInspect')
+        },
+        runs: 'browser'
+    },
+    // Entering and leaving: the pane shown over the board, what the view was about, the editor focused
+    'rules.code_enter': {
+        when: { path: e('codeMode'), is: 'code' },
+        do: [
+            { command: 'set', target: '#codePane.hidden', value: false },
+            codeEvent({ kind: 'enter', view: `{{ ${e('view')} }}`, theme: `{{ ${e('themeChosen')} }}`, selected: SELECTED, screen: `{{ ${e('screenAt')} }}` }),
+            { command: 'node-command', target: '#codeEditor', name: 'focus' }
+        ],
+        runs: 'browser'
+    },
+    'rules.code_leave': { when: { path: e('codeMode'), is: 'preview' }, do: [{ command: 'set', target: '#codePane.hidden', value: true }, codeEvent({ kind: 'leave', selected: SELECTED })], runs: 'browser' },
+    // What a person does in the pane: the controls write their fields, the head's buttons a press
+    'rules.code_part': { when: { path: e('codePart') }, do: [codeEvent({ kind: 'part', value: `{{ ${e('codePart')} }}` })], runs: 'browser' },
+    'rules.code_shown': { when: { path: e('codeShown') }, do: [codeEvent({ kind: 'shown', value: `{{ ${e('codeShown')} }}` })], runs: 'browser' },
+    'rules.code_input': { when: { path: e('codeText') }, do: [codeEvent({ kind: 'input', value: `{{ ${e('codeText')} }}` })], runs: 'browser' },
+    'rules.code_cursor': { when: { path: e('codePath') }, do: [codeEvent({ kind: 'cursor', value: `{{ ${e('codePath')} }}` })], runs: 'browser' },
+    'rules.code_format': { when: { path: e('codePress'), is: 'format' }, do: [{ command: 'node-command', target: '#codeEditor', name: 'format' }, setAt(e('codePress'), '')], runs: 'browser' },
+    ...Object.fromEntries(['reload', 'save'].map((what) => [`rules.code_${what}`, { when: { path: e('codePress'), is: what }, do: [codeEvent({ kind: what }), setAt(e('codePress'), '')], runs: 'browser' }])),
+    // The view route: the parts, one part, a part written
+    'effects.codeList': { ...holder('codeList'), method: 'GET', route: '/edit/{app}/views/code' },
+    'effects.codeRead': { ...holder('codeRead'), method: 'GET', route: '/edit/{app}/views/code' },
+    'effects.codeWrite': { ...holder('codeWrite'), method: 'POST', route: '/edit/{app}/views/code' },
+    'rules.codeList_ready': { when: { path: `${e('codeList')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'listed', seq: `{{ ${CODE_HELD}.listing }}`, parts: `{{ ${e('codeList')}.value.parts }}` })], runs: 'browser' },
+    'rules.codeList_error': { when: { path: `${e('codeList')}.status.state`, is: 'error' }, do: [codeEvent({ kind: 'listed', seq: `{{ ${CODE_HELD}.listing }}`, failed: `{{ ${e('codeList')}.error.value.message ?? '' }}` })], runs: 'browser' },
+    'rules.codeRead_ready': { when: { path: `${e('codeRead')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'read', seq: `{{ ${CODE_HELD}.reading.seq }}`, answer: `{{ ${e('codeRead')}.value }}` })], runs: 'browser' },
+    'rules.codeRead_error': { when: { path: `${e('codeRead')}.status.state`, is: 'error' }, do: [codeEvent({ kind: 'read', seq: `{{ ${CODE_HELD}.reading.seq }}`, failed: `{{ ${e('codeRead')}.error.value.message ?? '' }}` })], runs: 'browser' },
+    'rules.codeWrite_ready': { when: { path: `${e('codeWrite')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'saved', seq: `{{ ${CODE_HELD}.writing.seq }}`, answer: `{{ ${e('codeWrite')}.value }}` })], runs: 'browser' },
+    'rules.codeWrite_error': {
+        when: { path: `${e('codeWrite')}.status.state`, is: 'error' },
+        do: [codeEvent({ kind: 'refused', seq: `{{ ${CODE_HELD}.writing.seq }}`, status: `{{ ${e('codeWrite')}.error.status }}`, value: `{{ ${e('codeWrite')}.error.value }}`, reason: `{{ ${e('codeWrite')}.error.reason }}` })],
+        runs: 'browser'
+    },
+    // The app's revision: a write here moves the editor's, and the editor's moving reads the app's parts again
+    'rules.code_revised': { when: { path: e('codeRevision'), if: `${e('codeRevision')} > ${e('heldRevision')}` }, do: [setAt(e('heldRevision'), `{{ ${e('codeRevision')} }}`)], runs: 'browser' },
+    'rules.code_revision': { when: { path: e('heldRevision') }, do: [codeEvent({ kind: 'revision', revision: `{{ ${e('heldRevision')} }}` })], runs: 'browser' },
+    // Leaving selects the node at the cursor
+    'rules.code_inspect': { when: { path: e('codeInspect'), if: `${e('codeInspect')}.path != ''` }, do: [setAt(e('goTo'), `{{ ${e('codeInspect')}.path }}`)], runs: 'browser' }
+};
 const CHAT_WORDS = Object.fromEntries([
     'editor.you', 'editor.agent', 'chat.oneStep', 'chat.steps', 'chat.done', 'chat.working', 'chat.stopped', 'chat.limit', 'chat.refused', 'chat.failed',
     'chat.budget', 'chat.spentByHand', 'chat.budgetLine', 'chat.continueRequest', 'chat.requestRefused', 'shell.idea1', 'shell.idea2', 'shell.idea3'
@@ -2792,7 +2863,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

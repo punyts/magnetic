@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Code mode has its own logic.** `CODE_LOGIC` folds the Code pane's events through `codeStep`, sends the view
+  route's list, read and write, formats through the code editor's command, focuses it on entering, selects the node
+  at the cursor on leaving, and moves the editor's revision with a write. Its texts moved into `texts.mjs`. Covered
+  by `test/systemSeed.test.ts`.
 - **The editor's window has its own logic.** `WINDOW_LOGIC` copies Share's links through the clipboard (showing a
   link the clipboard refused), opens the running app on the address's screen and a page in a new tab, leaves for the
   board of apps and the team defaults, and keeps the frame, the layers, the agent's model and the screens' mode in this

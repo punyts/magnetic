@@ -40,6 +40,41 @@
     "codeReadonly": {
       "type": "boolean",
       "default": false
+    },
+    "codeHeld": {
+      "type": "any"
+    },
+    "codeNext": {
+      "type": "any"
+    },
+    "codeEvent": {
+      "type": "any"
+    },
+    "codeWords": {
+      "type": "any"
+    },
+    "codeInspect": {
+      "type": "any"
+    },
+    "codePress": {
+      "type": "string",
+      "default": ""
+    },
+    "codeRevision": {
+      "type": "number",
+      "default": 0
+    },
+    "codeList": {
+      "type": "object",
+      "default": {}
+    },
+    "codeRead": {
+      "type": "object",
+      "default": {}
+    },
+    "codeWrite": {
+      "type": "object",
+      "default": {}
     }
   }
 }

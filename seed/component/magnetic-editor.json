@@ -5454,14 +5454,28 @@
                         "size": "sm",
                         "variant": "ghost",
                         "_title": "Format",
-                        "@id": "codeFormat"
+                        "@id": "codeFormat",
+                        "on": {
+                          "press": {
+                            "command": "set",
+                            "target": "$.data.code.codePress",
+                            "value": "format"
+                          }
+                        }
                       },
                       "reload": {
                         "component": "button",
                         "size": "sm",
                         "variant": "ghost",
                         "_title": "Reload",
-                        "@id": "codeReload"
+                        "@id": "codeReload",
+                        "on": {
+                          "press": {
+                            "command": "set",
+                            "target": "$.data.code.codePress",
+                            "value": "reload"
+                          }
+                        }
                       },
                       "save": {
                         "component": "button",
@@ -5470,14 +5484,28 @@
                         "_title": "Save",
                         "@id": "codeSave",
                         "tone": "accent",
-                        "<-disabled": "$.data.code.codeReadonly"
+                        "<-disabled": "$.data.code.codeReadonly",
+                        "on": {
+                          "press": {
+                            "command": "set",
+                            "target": "$.data.code.codePress",
+                            "value": "save"
+                          }
+                        }
                       },
                       "preview": {
                         "component": "button",
                         "size": "sm",
                         "variant": "soft",
                         "_title": "Preview",
-                        "@id": "codePreview"
+                        "@id": "codePreview",
+                        "on": {
+                          "press": {
+                            "command": "set",
+                            "target": "$.data.code.codeMode",
+                            "value": "preview"
+                          }
+                        }
                       }
                     }
                   },
@@ -5499,7 +5527,14 @@
                     "placement": {
                       "grow": 1
                     },
-                    "@id": "codeEditor"
+                    "@id": "codeEditor",
+                    "on": {
+                      "save": {
+                        "command": "set",
+                        "target": "$.data.code.codePress",
+                        "value": "save"
+                      }
+                    }
                   }
                 },
                 "hidden": true,
@@ -6742,6 +6777,98 @@
                     "component": "text",
                     "_text": "shared by {name}",
                     "@id": "shW_sharedPanel_by"
+                  }
+                }
+              },
+              "codeWords": {
+                "component": "panel",
+                "padding": "none",
+                "hidden": true,
+                "children": {
+                  "code_kind_screen": {
+                    "component": "text",
+                    "_text": "Screen",
+                    "@id": "cdW_code_kind_screen"
+                  },
+                  "code_kind_app": {
+                    "component": "text",
+                    "_text": "App node",
+                    "@id": "cdW_code_kind_app"
+                  },
+                  "code_kind_appLogic": {
+                    "component": "text",
+                    "_text": "App logic",
+                    "@id": "cdW_code_kind_appLogic"
+                  },
+                  "code_kind_module": {
+                    "component": "text",
+                    "_text": "Logic module",
+                    "@id": "cdW_code_kind_module"
+                  },
+                  "code_kind_theme": {
+                    "component": "text",
+                    "_text": "Theme",
+                    "@id": "cdW_code_kind_theme"
+                  },
+                  "code_kind_model": {
+                    "component": "text",
+                    "_text": "Model",
+                    "@id": "cdW_code_kind_model"
+                  },
+                  "code_loadFailed": {
+                    "component": "text",
+                    "_text": "The code could not be read.",
+                    "@id": "cdW_code_loadFailed"
+                  },
+                  "code_readonly": {
+                    "component": "text",
+                    "_text": "Expanded: what the app runs, read only.",
+                    "@id": "cdW_code_readonly"
+                  },
+                  "code_changedElsewhere": {
+                    "component": "text",
+                    "_text": "This part was changed elsewhere. Reload to see it; your edits are dropped.",
+                    "@id": "cdW_code_changedElsewhere"
+                  },
+                  "code_notJson": {
+                    "component": "text",
+                    "_text": "This is not JSON yet: fix the marked line first.",
+                    "@id": "cdW_code_notJson"
+                  },
+                  "code_notObject": {
+                    "component": "text",
+                    "_text": "The code must be a JSON object.",
+                    "@id": "cdW_code_notObject"
+                  },
+                  "code_saving": {
+                    "component": "text",
+                    "_text": "Saving…",
+                    "@id": "cdW_code_saving"
+                  },
+                  "code_saved": {
+                    "component": "text",
+                    "_text": "Saved.",
+                    "@id": "cdW_code_saved"
+                  },
+                  "code_unchanged": {
+                    "component": "text",
+                    "_text": "Nothing changed.",
+                    "@id": "cdW_code_unchanged"
+                  },
+                  "code_unreachable": {
+                    "component": "text",
+                    "_text": "The server could not be reached. Try again.",
+                    "@id": "cdW_code_unreachable"
+                  },
+                  "code_refused": {
+                    "component": "text",
+                    "_text": "Not saved: {count} problems, marked on their lines.",
+                    "@id": "cdW_code_refused"
+                  },
+                  "code_refusedOne": {
+                    "component": "text",
+                    "_text": "Not saved.",
+                    "@id": "cdW_code_refusedOne"
                   }
                 }
               },
@@ -8693,6 +8820,61 @@
                     }
                   }
                 },
+                "codeWords": {
+                  "children": {
+                    "code_kind_screen": {
+                      "_text": "Bildschirm"
+                    },
+                    "code_kind_app": {
+                      "_text": "App-Knoten"
+                    },
+                    "code_kind_appLogic": {
+                      "_text": "App-Logik"
+                    },
+                    "code_kind_module": {
+                      "_text": "Logikmodul"
+                    },
+                    "code_kind_theme": {
+                      "_text": "Design"
+                    },
+                    "code_kind_model": {
+                      "_text": "Modell"
+                    },
+                    "code_loadFailed": {
+                      "_text": "Der Code konnte nicht gelesen werden."
+                    },
+                    "code_readonly": {
+                      "_text": "Erweitert: was die App ausführt, nur lesbar."
+                    },
+                    "code_changedElsewhere": {
+                      "_text": "Dieser Teil wurde anderswo geändert. Neu laden zeigt ihn; Ihre Änderungen gehen verloren."
+                    },
+                    "code_notJson": {
+                      "_text": "Das ist noch kein JSON: zuerst die markierte Zeile korrigieren."
+                    },
+                    "code_notObject": {
+                      "_text": "Der Code muss ein JSON-Objekt sein."
+                    },
+                    "code_saving": {
+                      "_text": "Wird gespeichert…"
+                    },
+                    "code_saved": {
+                      "_text": "Gespeichert."
+                    },
+                    "code_unchanged": {
+                      "_text": "Nichts geändert."
+                    },
+                    "code_unreachable": {
+                      "_text": "Der Server war nicht erreichbar. Erneut versuchen."
+                    },
+                    "code_refused": {
+                      "_text": "Nicht gespeichert: {count} Probleme, an ihren Zeilen markiert."
+                    },
+                    "code_refusedOne": {
+                      "_text": "Nicht gespeichert."
+                    }
+                  }
+                },
                 "chatWords": {
                   "children": {
                     "editor_you": {
@@ -10534,6 +10716,61 @@
                     },
                     "sharedPanel_by": {
                       "_text": "partagé par {name}"
+                    }
+                  }
+                },
+                "codeWords": {
+                  "children": {
+                    "code_kind_screen": {
+                      "_text": "Écran"
+                    },
+                    "code_kind_app": {
+                      "_text": "Nœud de l’application"
+                    },
+                    "code_kind_appLogic": {
+                      "_text": "Logique de l’application"
+                    },
+                    "code_kind_module": {
+                      "_text": "Module de logique"
+                    },
+                    "code_kind_theme": {
+                      "_text": "Thème"
+                    },
+                    "code_kind_model": {
+                      "_text": "Modèle"
+                    },
+                    "code_loadFailed": {
+                      "_text": "Le code n’a pas pu être lu."
+                    },
+                    "code_readonly": {
+                      "_text": "Développé : ce que l’application exécute, en lecture seule."
+                    },
+                    "code_changedElsewhere": {
+                      "_text": "Cette partie a été modifiée ailleurs. Rechargez pour la voir ; vos modifications seront perdues."
+                    },
+                    "code_notJson": {
+                      "_text": "Ce n’est pas encore du JSON : corrigez d’abord la ligne marquée."
+                    },
+                    "code_notObject": {
+                      "_text": "Le code doit être un objet JSON."
+                    },
+                    "code_saving": {
+                      "_text": "Enregistrement…"
+                    },
+                    "code_saved": {
+                      "_text": "Enregistré."
+                    },
+                    "code_unchanged": {
+                      "_text": "Rien n’a changé."
+                    },
+                    "code_unreachable": {
+                      "_text": "Le serveur est injoignable. Réessayez."
+                    },
+                    "code_refused": {
+                      "_text": "Non enregistré : {count} problèmes, marqués sur leurs lignes."
+                    },
+                    "code_refusedOne": {
+                      "_text": "Non enregistré."
                     }
                   }
                 },
@@ -12381,6 +12618,61 @@
                     }
                   }
                 },
+                "codeWords": {
+                  "children": {
+                    "code_kind_screen": {
+                      "_text": "Pantalla"
+                    },
+                    "code_kind_app": {
+                      "_text": "Nodo de la aplicación"
+                    },
+                    "code_kind_appLogic": {
+                      "_text": "Lógica de la aplicación"
+                    },
+                    "code_kind_module": {
+                      "_text": "Módulo de lógica"
+                    },
+                    "code_kind_theme": {
+                      "_text": "Tema"
+                    },
+                    "code_kind_model": {
+                      "_text": "Modelo"
+                    },
+                    "code_loadFailed": {
+                      "_text": "No se pudo leer el código."
+                    },
+                    "code_readonly": {
+                      "_text": "Expandido: lo que ejecuta la aplicación, solo lectura."
+                    },
+                    "code_changedElsewhere": {
+                      "_text": "Esta parte se cambió en otro lugar. Recargue para verla; sus cambios se descartan."
+                    },
+                    "code_notJson": {
+                      "_text": "Esto aún no es JSON: corrija primero la línea marcada."
+                    },
+                    "code_notObject": {
+                      "_text": "El código debe ser un objeto JSON."
+                    },
+                    "code_saving": {
+                      "_text": "Guardando…"
+                    },
+                    "code_saved": {
+                      "_text": "Guardado."
+                    },
+                    "code_unchanged": {
+                      "_text": "Nada cambió."
+                    },
+                    "code_unreachable": {
+                      "_text": "No se pudo contactar con el servidor. Inténtelo de nuevo."
+                    },
+                    "code_refused": {
+                      "_text": "No guardado: {count} problemas, marcados en sus líneas."
+                    },
+                    "code_refusedOne": {
+                      "_text": "No guardado."
+                    }
+                  }
+                },
                 "chatWords": {
                   "children": {
                     "editor_you": {
@@ -12769,6 +13061,30 @@
         "error": "$.data.place.modeKeep.error",
         "browser": "kept",
         "runs": "browser"
+      },
+      "codeList": {
+        "request": "$.data.code.codeList.request",
+        "status": "$.data.code.codeList.status",
+        "value": "$.data.code.codeList.value",
+        "error": "$.data.code.codeList.error",
+        "method": "GET",
+        "route": "/edit/{app}/views/code"
+      },
+      "codeRead": {
+        "request": "$.data.code.codeRead.request",
+        "status": "$.data.code.codeRead.status",
+        "value": "$.data.code.codeRead.value",
+        "error": "$.data.code.codeRead.error",
+        "method": "GET",
+        "route": "/edit/{app}/views/code"
+      },
+      "codeWrite": {
+        "request": "$.data.code.codeWrite.request",
+        "status": "$.data.code.codeWrite.status",
+        "value": "$.data.code.codeWrite.value",
+        "error": "$.data.code.codeWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/views/code"
       }
     },
     "computes": {
@@ -13401,6 +13717,69 @@
         "run": "$.components.embeddedApp.functions.keptModel",
         "outputs": {
           "model": "$.data.place.modelKeptShown"
+        },
+        "runs": "browser"
+      },
+      "codeWords": {
+        "inputs": {
+          "code_kind_screen": "#cdW_code_kind_screen._text",
+          "code_kind_app": "#cdW_code_kind_app._text",
+          "code_kind_appLogic": "#cdW_code_kind_appLogic._text",
+          "code_kind_module": "#cdW_code_kind_module._text",
+          "code_kind_theme": "#cdW_code_kind_theme._text",
+          "code_kind_model": "#cdW_code_kind_model._text",
+          "code_loadFailed": "#cdW_code_loadFailed._text",
+          "code_readonly": "#cdW_code_readonly._text",
+          "code_changedElsewhere": "#cdW_code_changedElsewhere._text",
+          "code_notJson": "#cdW_code_notJson._text",
+          "code_notObject": "#cdW_code_notObject._text",
+          "code_saving": "#cdW_code_saving._text",
+          "code_saved": "#cdW_code_saved._text",
+          "code_unchanged": "#cdW_code_unchanged._text",
+          "code_unreachable": "#cdW_code_unreachable._text",
+          "code_refused": "#cdW_code_refused._text",
+          "code_refusedOne": "#cdW_code_refusedOne._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.code.codeWords"
+        },
+        "runs": "browser"
+      },
+      "codeStep": {
+        "inputs": {
+          "held": "$.data.code.codeHeld",
+          "event": "$.data.code.codeEvent",
+          "words": "$.data.code.codeWords"
+        },
+        "run": "$.components.embeddedApp.functions.codeStep",
+        "outputs": {
+          "next": "$.data.code.codeNext"
+        },
+        "runs": "browser"
+      },
+      "codeShown": {
+        "inputs": {
+          "held": "$.data.code.codeHeld",
+          "app": "$.data.app.appId",
+          "words": "$.data.code.codeWords"
+        },
+        "run": "$.components.embeddedApp.functions.codeShown",
+        "outputs": {
+          "parts": "$.data.code.codeParts",
+          "part": "$.data.code.codePart",
+          "shown": "$.data.code.codeShown",
+          "text": "$.data.code.codeText",
+          "path": "$.data.code.codePath",
+          "readonly": "$.data.code.codeReadonly",
+          "problems": "$.data.code.codeProblems",
+          "status": "$.data.code.codeStatus",
+          "noStatus": "$.data.code.noCodeStatus",
+          "list": "$.data.code.codeList.request",
+          "read": "$.data.code.codeRead.request",
+          "write": "$.data.code.codeWrite.request",
+          "revision": "$.data.code.codeRevision",
+          "inspect": "$.data.code.codeInspect"
         },
         "runs": "browser"
       }
@@ -16894,6 +17273,365 @@
               "key": "{{ 'magnetic.screensMode.' + $.data.app.appId }}",
               "value": "{{ $.data.themesPanel.themesShownMode }}"
             }
+          }
+        ],
+        "runs": "browser"
+      },
+      "codeNext": {
+        "when": {
+          "path": "$.data.code.codeNext"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeHeld",
+            "value": "{{ $.data.code.codeNext }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_enter": {
+        "when": {
+          "path": "$.data.code.codeMode",
+          "is": "code"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#codePane.hidden",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "enter",
+              "view": "{{ $.data.canvas.view }}",
+              "theme": "{{ $.data.canvas.themeChosen }}",
+              "selected": "{{ $.data.inspect.nodeInfo.path ?? '' }}",
+              "screen": "{{ $.data.place.screenAt }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "node-command",
+            "target": "#codeEditor",
+            "name": "focus"
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_leave": {
+        "when": {
+          "path": "$.data.code.codeMode",
+          "is": "preview"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#codePane.hidden",
+            "value": true
+          },
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "leave",
+              "selected": "{{ $.data.inspect.nodeInfo.path ?? '' }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_part": {
+        "when": {
+          "path": "$.data.code.codePart"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "part",
+              "value": "{{ $.data.code.codePart }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_shown": {
+        "when": {
+          "path": "$.data.code.codeShown"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "shown",
+              "value": "{{ $.data.code.codeShown }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_input": {
+        "when": {
+          "path": "$.data.code.codeText"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "input",
+              "value": "{{ $.data.code.codeText }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_cursor": {
+        "when": {
+          "path": "$.data.code.codePath"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "cursor",
+              "value": "{{ $.data.code.codePath }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_format": {
+        "when": {
+          "path": "$.data.code.codePress",
+          "is": "format"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#codeEditor",
+            "name": "format"
+          },
+          {
+            "command": "set",
+            "target": "$.data.code.codePress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_reload": {
+        "when": {
+          "path": "$.data.code.codePress",
+          "is": "reload"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "reload",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.code.codePress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_save": {
+        "when": {
+          "path": "$.data.code.codePress",
+          "is": "save"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "save",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.code.codePress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "codeList_ready": {
+        "when": {
+          "path": "$.data.code.codeList.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "listed",
+              "seq": "{{ $.data.code.codeHeld.listing }}",
+              "parts": "{{ $.data.code.codeList.value.parts }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "codeList_error": {
+        "when": {
+          "path": "$.data.code.codeList.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "listed",
+              "seq": "{{ $.data.code.codeHeld.listing }}",
+              "failed": "{{ $.data.code.codeList.error.value.message ?? '' }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "codeRead_ready": {
+        "when": {
+          "path": "$.data.code.codeRead.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "read",
+              "seq": "{{ $.data.code.codeHeld.reading.seq }}",
+              "answer": "{{ $.data.code.codeRead.value }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "codeRead_error": {
+        "when": {
+          "path": "$.data.code.codeRead.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "read",
+              "seq": "{{ $.data.code.codeHeld.reading.seq }}",
+              "failed": "{{ $.data.code.codeRead.error.value.message ?? '' }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "codeWrite_ready": {
+        "when": {
+          "path": "$.data.code.codeWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "saved",
+              "seq": "{{ $.data.code.codeHeld.writing.seq }}",
+              "answer": "{{ $.data.code.codeWrite.value }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "codeWrite_error": {
+        "when": {
+          "path": "$.data.code.codeWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "refused",
+              "seq": "{{ $.data.code.codeHeld.writing.seq }}",
+              "status": "{{ $.data.code.codeWrite.error.status }}",
+              "value": "{{ $.data.code.codeWrite.error.value }}",
+              "reason": "{{ $.data.code.codeWrite.error.reason }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_revised": {
+        "when": {
+          "path": "$.data.code.codeRevision",
+          "if": "$.data.code.codeRevision > $.data.writes.heldRevision"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.writes.heldRevision",
+            "value": "{{ $.data.code.codeRevision }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_revision": {
+        "when": {
+          "path": "$.data.writes.heldRevision"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.code.codeEvent",
+            "value": {
+              "kind": "revision",
+              "revision": "{{ $.data.writes.heldRevision }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "code_inspect": {
+        "when": {
+          "path": "$.data.code.codeInspect",
+          "if": "$.data.code.codeInspect.path != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.goTo",
+            "value": "{{ $.data.code.codeInspect.path }}"
           }
         ],
         "runs": "browser"

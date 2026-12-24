@@ -5469,5 +5469,107 @@ export const EDITOR_TEXTS = {
         "de": "Die Auswahl konnte nicht gespeichert werden.",
         "fr": "Le choix n’a pas pu être enregistré.",
         "es": "No se pudo guardar la elección."
+    },
+    "code.kind.screen": {
+        "en": "Screen",
+        "de": "Bildschirm",
+        "fr": "Écran",
+        "es": "Pantalla"
+    },
+    "code.kind.app": {
+        "en": "App node",
+        "de": "App-Knoten",
+        "fr": "Nœud de l’application",
+        "es": "Nodo de la aplicación"
+    },
+    "code.kind.appLogic": {
+        "en": "App logic",
+        "de": "App-Logik",
+        "fr": "Logique de l’application",
+        "es": "Lógica de la aplicación"
+    },
+    "code.kind.module": {
+        "en": "Logic module",
+        "de": "Logikmodul",
+        "fr": "Module de logique",
+        "es": "Módulo de lógica"
+    },
+    "code.kind.theme": {
+        "en": "Theme",
+        "de": "Design",
+        "fr": "Thème",
+        "es": "Tema"
+    },
+    "code.kind.model": {
+        "en": "Model",
+        "de": "Modell",
+        "fr": "Modèle",
+        "es": "Modelo"
+    },
+    "code.loadFailed": {
+        "en": "The code could not be read.",
+        "de": "Der Code konnte nicht gelesen werden.",
+        "fr": "Le code n’a pas pu être lu.",
+        "es": "No se pudo leer el código."
+    },
+    "code.readonly": {
+        "en": "Expanded: what the app runs, read only.",
+        "de": "Erweitert: was die App ausführt, nur lesbar.",
+        "fr": "Développé : ce que l’application exécute, en lecture seule.",
+        "es": "Expandido: lo que ejecuta la aplicación, solo lectura."
+    },
+    "code.changedElsewhere": {
+        "en": "This part was changed elsewhere. Reload to see it; your edits are dropped.",
+        "de": "Dieser Teil wurde anderswo geändert. Neu laden zeigt ihn; Ihre Änderungen gehen verloren.",
+        "fr": "Cette partie a été modifiée ailleurs. Rechargez pour la voir ; vos modifications seront perdues.",
+        "es": "Esta parte se cambió en otro lugar. Recargue para verla; sus cambios se descartan."
+    },
+    "code.notJson": {
+        "en": "This is not JSON yet: fix the marked line first.",
+        "de": "Das ist noch kein JSON: zuerst die markierte Zeile korrigieren.",
+        "fr": "Ce n’est pas encore du JSON : corrigez d’abord la ligne marquée.",
+        "es": "Esto aún no es JSON: corrija primero la línea marcada."
+    },
+    "code.notObject": {
+        "en": "The code must be a JSON object.",
+        "de": "Der Code muss ein JSON-Objekt sein.",
+        "fr": "Le code doit être un objet JSON.",
+        "es": "El código debe ser un objeto JSON."
+    },
+    "code.saving": {
+        "en": "Saving…",
+        "de": "Wird gespeichert…",
+        "fr": "Enregistrement…",
+        "es": "Guardando…"
+    },
+    "code.saved": {
+        "en": "Saved.",
+        "de": "Gespeichert.",
+        "fr": "Enregistré.",
+        "es": "Guardado."
+    },
+    "code.unchanged": {
+        "en": "Nothing changed.",
+        "de": "Nichts geändert.",
+        "fr": "Rien n’a changé.",
+        "es": "Nada cambió."
+    },
+    "code.unreachable": {
+        "en": "The server could not be reached. Try again.",
+        "de": "Der Server war nicht erreichbar. Erneut versuchen.",
+        "fr": "Le serveur est injoignable. Réessayez.",
+        "es": "No se pudo contactar con el servidor. Inténtelo de nuevo."
+    },
+    "code.refused": {
+        "en": "Not saved: {count} problems, marked on their lines.",
+        "de": "Nicht gespeichert: {count} Probleme, an ihren Zeilen markiert.",
+        "fr": "Non enregistré : {count} problèmes, marqués sur leurs lignes.",
+        "es": "No guardado: {count} problemas, marcados en sus líneas."
+    },
+    "code.refusedOne": {
+        "en": "Not saved.",
+        "de": "Nicht gespeichert.",
+        "fr": "Non enregistré.",
+        "es": "No guardado."
     }
 };
