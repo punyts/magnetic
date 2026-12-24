@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The editor's chat has its own logic.** `CHAT_LOGIC` folds the agent's events into the conversation and
+  draws it, sends a request typed, Continue, an idea of the blank app or a row's ask with the view's context, the model
+  and what it is about (POST `/edit/{app}/turns`), says why a request was refused, stops a turn, keeps the chips of
+  what the next request is about and reads the agent use when the editor opens, after a turn and after a refusal. The
+  chat's controls press through `on` handlers (`'$event'` for the text sent and the chip removed); the record
+  `talk` holds its fields and `chW_` texts its words. Test in `test/systemSeed.test.ts`.
 - **The editor's sheets have their own logic.** `SHEETS_LOGIC` reads the Share sheet's links and branches, the
   Mounts sheet's layers and the Connections and Shared data panels' lists when each shows, as request effects; their
   buttons press through `on` handlers rather than the shell's hearing table, a revoke asks in a dialog (`shConfirm`),

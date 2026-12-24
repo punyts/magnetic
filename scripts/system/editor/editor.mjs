@@ -36,11 +36,6 @@ export const EDITOR_HEARING = {
     'home.press': { name: 'home' },
     'share.press': { name: 'share' },
     'zoomReset.press': { name: 'zoomReset' },
-    'focusRemove.remove': { name: 'focusRemove' },
-    'model.change': { name: 'model' },
-    'keepOpen.change': { name: 'keepOpen' },
-    'stop.press': { name: 'stop' },
-    'continue.press': { name: 'continue' },
     'crumb.select': { name: 'crumb' },
     'screenColumns.change': { name: 'screenColumns' },
     'screenNamesBelow.change': { name: 'screenNamesBelow' },
@@ -88,9 +83,6 @@ export const EDITOR_HEARING = {
     'layerLogicMenu.press': { name: 'layerLogic' },
     'layerBoxesMenu.press': { name: 'layerBoxes' },
     'libraryTop.press': { name: 'library' },
-    'idea1.press': { name: 'idea1' },
-    'idea2.press': { name: 'idea2' },
-    'idea3.press': { name: 'idea3' },
     'turn.press': { name: 'turn' },
     'open.press': { name: 'open' },
     'feedback.press': { name: 'feedback' },
@@ -98,9 +90,7 @@ export const EDITOR_HEARING = {
     'zoomOut.press': { name: 'zoomOut' },
     'zoomIn.press': { name: 'zoomIn' },
     'zoomFit.press': { name: 'zoomFit' },
-    'focusClear.press': { name: 'focusClear' },
     'chatToggle.press': { name: 'chatToggle' },
-    'request.send': { name: 'chat.send' },
     'chatClose.press': { name: 'chatClose' },
     'hintClose.press': { name: 'hintClose' },
     'previewBack.press': { name: 'previewBack' },
@@ -154,7 +144,7 @@ const RECORDS = {
     // activity and the person's agent use
     chat: [
         ...texts('status', 'dataLine', 'note', 'budgetLine'),
-        // What the next request is about: a chip per thing, keyed by an id the page gives it
+        // What the next request is about: a chip per thing, keyed by its place (chatFocusShown)
         { op: 'set', field: 'focusItems', type: 'object', default: {} },
         // What the view shown sends the agent: a fixed chip per part (the view, and in Screens each layer that is on)
         { op: 'set', field: 'contextItems', type: 'object', default: {} },
@@ -218,6 +208,17 @@ const RECORDS = {
             'mountAddWrite', 'mountRemoveWrite', 'mountOrderWrite', 'feedbackWrite'].map((field) => ({ op: 'set', field, type: 'object', default: {} })),
         // What only the page can do, which the shell carries out: copy a link, open a page in a new tab, leave for another, ask the agent
         { op: 'set', field: 'shellGo', type: 'object', default: { go: '', value: '', at: 0 } }
+    ],
+    // The chat's logic (CHAT_LOGIC): the agent's events the page heard, the conversation they fold into, a request sent
+    // and what the editor held then, a press, the last line said of a request, what the next request is about and the
+    // chip removed from it, the chat's words, and the agent's routes (a turn, stop, the agent use)
+    talk: [
+        { op: 'set', field: 'chatInbox', type: 'array', default: [] },
+        ...['chatHeld', 'chatNext', 'chatAsk'].map((field) => ({ op: 'set', field, type: 'any' })),
+        ...texts('chatSent', 'chatPress', 'chatSaid', 'chatFocusOut'),
+        ...['chatFocus', 'chatFocusNext'].map((field) => ({ op: 'set', field, type: 'array', default: [] })),
+        { op: 'set', field: 'chatWords', type: 'object', default: {} },
+        ...['turnsWrite', 'stopWrite', 'budgetRead'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
     ],
     // The canvas: the view it shows (Screens, Statenet, Theme, Logic, Locale), the frame's device and size, the zoom, and
     // the language the board shows the app in while it is not the default (the line over the board and its way back)
@@ -937,8 +938,8 @@ function chatBar(t) {
         // Each thing the next request is about is a chip with its own ×; Clear takes them all
         focus: line({
             about: { component: 'text', textRole: 'caption', _text: t['chat.about'] },
-            chips: { component: 'chipList', size: 'sm', placement: { grow: 1 }, _label: t['chat.about'], '<-items': e('focusItems'), '@id': 'focusRemove' },
-            clear: button(t['chat.clear'], 'focusClear')
+            chips: { component: 'chipList', size: 'sm', placement: { grow: 1 }, _label: t['chat.about'], '<-items': e('focusItems'), '@id': 'focusRemove', on: { remove: { command: 'set', target: e('chatFocusOut'), value: '$event' } } },
+            clear: button(t['chat.clear'], 'focusClear', { on: { press: { command: 'set', target: e('chatFocus'), value: [] } } })
         }, e('noFocus')),
         dataLine: line({ text: bound(e('dataLine'), { textRole: 'caption', placement: { grow: 1 } }) }, e('noDataLine')),
         bar: {
@@ -970,7 +971,8 @@ function chatBar(t) {
                     // Off while the person may not ask the agent (their agent use is spent); the agent-use ring's tip says why
                     '<-disabled': e('chatOff'),
                     '@id': 'request',
-                    on: { send: { command: 'clear' } }
+                    // The text sent is the chat's request (CHAT_LOGIC)
+                    on: { send: [{ command: 'set', target: e('chatSent'), value: '$event' }, { command: 'clear' }] }
                 },
                 // The person's agent use as a ring, used against the whole budget; its tip says what is used and left, or,
                 // once it is spent, that they can carry on by hand
@@ -1039,7 +1041,7 @@ function chatPanel(t) {
         empty: caption(t['chat.empty'], { 'own:hidden': e('hasMessages') }),
         messages: { component: 'messageList', '<-records': '$.data.messages', 'own:hidden': e('noMessages'), placement: { grow: 1 } },
         // After a turn that reached a limit, while no turn runs: sends a fixed request to carry on
-        continue: { component: 'button', size: 'sm', variant: 'soft', _title: t['shell.continue'], 'own:hidden': e('noContinue'), '<-disabled': e('chatOff'), '@id': 'continue' },
+        continue: { component: 'button', size: 'sm', variant: 'soft', _title: t['shell.continue'], 'own:hidden': e('noContinue'), '<-disabled': e('chatOff'), '@id': 'continue', on: { press: { command: 'set', target: e('chatPress'), value: 'continue' } } },
         drawer: {
             component: 'panel',
             padding: 'none',
@@ -1049,7 +1051,7 @@ function chatPanel(t) {
                 head: row({
                     title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.activity'] },
                     keep: { component: 'switchField', size: 'sm', _label: t['shell.keepOpen'], '<-checked': e('keepOpen'), '@id': 'keepOpen' },
-                    stop: { component: 'button', size: 'sm', variant: 'soft', tone: 'danger', _title: t['shell.stop'], 'own:hidden': e('notWorking'), '@id': 'stop' }
+                    stop: { component: 'button', size: 'sm', variant: 'soft', tone: 'danger', _title: t['shell.stop'], 'own:hidden': e('notWorking'), '@id': 'stop', on: { press: { command: 'set', target: e('chatPress'), value: 'stop' } } }
                 }),
                 note: bound(e('note'), { textRole: 'caption', truncate: 2 }),
                 calls: { component: 'list', '<-items': '$.data.calls', density: 'compact', placement: { height: '120px' }, row: { component: 'text', truncate: 1, textRole: 'caption', '<-_text': '$row.line' } }
@@ -1059,7 +1061,7 @@ function chatPanel(t) {
 }
 /** Over a blank app's frame: what to do first, and ideas to start from */
 function blankHint(t) {
-    const idea = (n) => ({ component: 'card', elevation: 'flat', padding: 'sm', interactive: true, _title: t[`shell.idea${n}`], '@id': `idea${n}` });
+    const idea = (n) => ({ component: 'card', elevation: 'flat', padding: 'sm', interactive: true, _title: t[`shell.idea${n}`], '@id': `idea${n}`, on: { press: { command: 'set', target: e('chatPress'), value: `idea${n}` } } });
     return float({ center: 'both', width: fit('480px') }, {
         head: row({
             title: { component: 'text', textRole: 'heading', placement: { grow: 1 }, _text: t['shell.blankTitle'] },
@@ -1995,6 +1997,10 @@ function sheetsConfirm(t) {
         }
     };
 }
+/** The words the chat's functions say, each a hidden text (`chW_<word>`), so the editor's locale translates them */
+function chatWords(t) {
+    return { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(CHAT_WORDS).map(([each, key]) => [each, { component: 'text', _text: t[key], '@id': `chW_${each}` }])) };
+}
 /** The words the sheets' functions say, each a hidden text (`shW_<word>`), so the editor's locale translates them */
 function sheetsWords(t) {
     return { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(SHEET_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `shW_${word}` }])) };
@@ -2043,6 +2049,7 @@ function editorScreen(t) {
                     feedback: feedbackSheet(t),
                     sheetsConfirm: sheetsConfirm(t),
                     sheetsWords: sheetsWords(t),
+                    chatWords: chatWords(t),
                     // While a component is being placed: what to do with it, and a way out; above the chat bar, and above the zoom
                     // where the zoom sits over the chat bar (below 1120px)
                     placing: float({ center: 'x', bottom: 'clamp(100px, (1120px - 100vw) * 1000, 168px)', width: fit('520px') }, {
@@ -2462,6 +2469,99 @@ const SHEETS_LOGIC = {
     ...Object.assign({}, ...['mountAddWrite', 'mountRemoveWrite', 'mountOrderWrite'].map((name) => afterReady(name, [setAt(e('mountsShown'), `{{ ${e(name)}.value }}`)]))),
     ...afterReady('feedbackWrite', [setAt(e('feedbackText'), '')])
 };
+/**
+ * The words of the chat's functions (stateui-components' `CHAT_WORDS`), by the page's word: the key with `_` for each
+ * `.`, each a hidden text of the editor (`chatWords`)
+ */
+const CHAT_WORDS = Object.fromEntries([
+    'editor.you', 'editor.agent', 'chat.oneStep', 'chat.steps', 'chat.done', 'chat.working', 'chat.stopped', 'chat.limit', 'chat.refused', 'chat.failed',
+    'chat.budget', 'chat.spentByHand', 'chat.budgetLine', 'chat.continueRequest', 'chat.requestRefused', 'shell.idea1', 'shell.idea2', 'shell.idea3'
+].map((key) => [key.replace(/[.-]/g, '_'), key]));
+const word = (key) => `${e('chatWords')}.${key.replace(/[.-]/g, '_')}`;
+/** A press of the chat that sends a fixed request: Continue, and the blank app's ideas */
+const CHAT_ASKS = { continue: 'chat.continueRequest', idea1: 'shell.idea1', idea2: 'shell.idea2', idea3: 'shell.idea3' };
+const TURNS = e('turnsWrite');
+/**
+ * The editor's chat as its own logic (docs/design/editor-all-stateui.md, 6c). The page hands the agent's events it
+ * hears, numbered, to `chatInbox`; `chatFold` folds them into the conversation (`chatHeld`), and `chatShown` draws it:
+ * the messages, the agent's calls, whether a turn runs, Continue, what the agent notes and the chat bar's line. A request
+ * typed and sent, Continue, an idea of the blank app, or a row of a panel beside the rail asking the agent, is
+ * `chatSent`: what the editor holds then (the view, its layers, the language translated into, the model, what the
+ * request is about) is kept with it, and `chatSend` makes the request of the agent's route. The chips of what the next
+ * request is about are `chatFocus`; the person's agent use is read when the editor opens, after a turn and after a
+ * refused request
+ */
+const CHAT_LOGIC = {
+    'computes.chatWords': { inputs: Object.fromEntries(Object.keys(CHAT_WORDS).map((each) => [each, `#chW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('chatWords') }, runs: 'browser' },
+    'computes.chatFold': { inputs: { held: e('chatHeld'), inbox: e('chatInbox') }, run: fn('chatFold'), outputs: { next: e('chatNext') }, runs: 'browser' },
+    'rules.chatNext': { when: { path: e('chatNext') }, do: [setAt(e('chatHeld'), `{{ ${e('chatNext')} }}`)], runs: 'browser' },
+    'computes.chatShown': {
+        inputs: { held: e('chatHeld'), said: e('chatSaid'), words: e('chatWords') },
+        run: fn('chatShown'),
+        outputs: {
+            messages: '$.data.messages', calls: '$.data.calls', hasMessages: e('hasMessages'), noMessages: e('noMessages'), working: e('working'), notWorking: e('notWorking'),
+            noContinue: e('noContinue'), note: e('note'), status: e('status'), noStatus: e('noStatus')
+        },
+        runs: 'browser'
+    },
+    // A turn starting says no more what was said of the last request; one ending reads the agent use again
+    'rules.chatStarted': { when: { path: e('working'), is: true }, do: [setAt(e('chatSaid'), '')], runs: 'browser' },
+    'rules.chatEnded': { when: { path: e('working'), is: false }, do: [readNow('budgetRead')], runs: 'browser' },
+    // A request sent, with what the editor holds now
+    'rules.chatSent': {
+        when: { path: e('chatSent'), if: `${e('chatSent')} != ''` },
+        do: [
+            setAt(e('chatAsk'), {
+                text: `{{ ${e('chatSent')} }}`,
+                app: `{{ ${e('appId')} }}`,
+                view: `{{ ${e('view')} }}`,
+                layers: `{{ ${e('layers')} }}`,
+                translating: `{{ ${e('translating')} }}`,
+                model: `{{ ${e('model')} }}`,
+                models: `{{ ${e('models')} }}`,
+                focus: `{{ ${e('chatFocus')} }}`,
+                running: `{{ ${e('working')} }}`,
+                at: NOW
+            }),
+            setAt(e('chatSent'), '')
+        ],
+        runs: 'browser'
+    },
+    ...Object.fromEntries(Object.entries(CHAT_ASKS).map(([press, key]) => [
+        `rules.chat_${press}`,
+        { when: { path: e('chatPress'), is: press }, do: [setAt(e('chatSent'), `{{ ${word(key)} }}`), setAt(e('chatPress'), '')], runs: 'browser' }
+    ])),
+    // A row of the Connections or Shared data panel asks the agent (sheetAct)
+    'rules.chat_sheetAsk': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'ask'` }, do: [setAt(e('chatSent'), `{{ ${e('shellGo')}.value }}`)], runs: 'browser' },
+    'computes.chatSend': { inputs: { ask: e('chatAsk') }, run: fn('chatSend'), outputs: { request: `${TURNS}.request` }, runs: 'browser' },
+    'effects.turnsWrite': { ...holder('turnsWrite'), method: 'POST', route: '/edit/{app}/turns' },
+    // Sent: what it was about is let go of, and the app is no longer blank, so its hint goes; refused: the chat bar says why
+    'rules.turnsWrite_ready': {
+        when: { path: `${TURNS}.status.state`, is: 'ready' },
+        do: [setAt(e('chatFocus'), []), setAt(e('blank'), false), setAt(e('notBlank'), true), setAt('#hintPane.hidden', true)],
+        runs: 'browser'
+    },
+    'rules.turnsWrite_refused': {
+        when: { path: `${TURNS}.status.state`, is: 'error' },
+        do: [setAt(e('chatSaid'), `{{ ${TURNS}.error.value.message != null && ${TURNS}.error.value.message != '' ? ${TURNS}.error.value.message : ${word('chat.requestRefused')} }}`), readNow('budgetRead')],
+        runs: 'browser'
+    },
+    'rules.chat_stop': { when: { path: e('chatPress'), is: 'stop' }, do: [readNow('stopWrite'), setAt(e('chatPress'), '')], runs: 'browser' },
+    'effects.stopWrite': { ...holder('stopWrite'), method: 'POST', route: '/edit/{app}/stop' },
+    // What the next request is about: a chip each, and the one removed let go of
+    'computes.chatFocusShown': { inputs: { focus: e('chatFocus') }, run: fn('chatFocusShown'), outputs: { items: e('focusItems'), noFocus: e('noFocus') }, runs: 'browser' },
+    'computes.chatFocusOut': { inputs: { focus: e('chatFocus'), out: e('chatFocusOut') }, run: fn('chatFocusOut'), outputs: { next: e('chatFocusNext') }, runs: 'browser' },
+    'rules.chatFocusNext': { when: { path: e('chatFocusNext') }, do: [setAt(e('chatFocus'), `{{ ${e('chatFocusNext')} }}`), setAt(e('chatFocusOut'), '')], runs: 'browser' },
+    // The person's agent use
+    'rules.budget_open': { when: { path: e('appId') }, do: [readNow('budgetRead')], runs: 'browser' },
+    'effects.budgetRead': { ...holder('budgetRead'), method: 'GET', route: '/edit/{app}/budget' },
+    'computes.budgetShown': {
+        inputs: { read: `${e('budgetRead')}.value`, words: e('chatWords') },
+        run: fn('budgetShown'),
+        outputs: { line: e('budgetLine'), noBudget: e('noBudget'), chatOff: e('chatOff'), used: e('budgetUsed'), total: e('budgetTotal'), tone: e('budgetTone') },
+        runs: 'browser'
+    }
+};
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
 const SPEC = pageSpec({
     records: Object.keys(RECORDS).map((namespace) => ({ path: `$.data.${namespace}`, model: modelOf(namespace) })),
@@ -2471,7 +2571,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

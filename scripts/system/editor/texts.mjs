@@ -5373,5 +5373,95 @@ export const EDITOR_TEXTS = {
         "de": "geteilt von {name}",
         "fr": "partagé par {name}",
         "es": "compartido por {name}"
+    },
+    "editor.you": {
+        "en": "You",
+        "de": "Du",
+        "fr": "Vous",
+        "es": "Tú"
+    },
+    "editor.agent": {
+        "en": "Agent",
+        "de": "Agent",
+        "fr": "Agent",
+        "es": "Agente"
+    },
+    "chat.oneStep": {
+        "en": "1 step",
+        "de": "1 Schritt",
+        "fr": "1 étape",
+        "es": "1 paso"
+    },
+    "chat.steps": {
+        "en": "{count} steps",
+        "de": "{count} Schritte",
+        "fr": "{count} étapes",
+        "es": "{count} pasos"
+    },
+    "chat.done": {
+        "en": "(done)",
+        "de": "(fertig)",
+        "fr": "(terminé)",
+        "es": "(hecho)"
+    },
+    "chat.working": {
+        "en": "Working…",
+        "de": "Wird bearbeitet…",
+        "fr": "En cours…",
+        "es": "Trabajando…"
+    },
+    "chat.stopped": {
+        "en": "Stopped.",
+        "de": "Gestoppt.",
+        "fr": "Arrêté.",
+        "es": "Detenido."
+    },
+    "chat.limit": {
+        "en": "Reached a limit.",
+        "de": "Ein Limit wurde erreicht.",
+        "fr": "Une limite a été atteinte.",
+        "es": "Se alcanzó un límite."
+    },
+    "chat.refused": {
+        "en": "The model declined.",
+        "de": "Das Modell hat abgelehnt.",
+        "fr": "Le modèle a refusé.",
+        "es": "El modelo se negó."
+    },
+    "chat.failed": {
+        "en": "Something went wrong.",
+        "de": "Etwas ist schiefgegangen.",
+        "fr": "Une erreur s’est produite.",
+        "es": "Algo salió mal."
+    },
+    "chat.budget": {
+        "en": "Out of budget.",
+        "de": "Das Budget ist aufgebraucht.",
+        "fr": "Budget épuisé.",
+        "es": "Sin presupuesto."
+    },
+    "chat.spentByHand": {
+        "en": "You have used your {total} of agent use. You can carry on building by hand: select anything in your app to change it.",
+        "de": "Du hast deine {total} Agentennutzung aufgebraucht. Du kannst von Hand weiterbauen: wähle etwas in deiner App aus, um es zu ändern.",
+        "fr": "Vous avez utilisé vos {total} d’utilisation de l’agent. Vous pouvez continuer à la main : sélectionnez un élément de votre application pour le modifier.",
+        "es": "Has usado tus {total} de uso del agente. Puedes seguir construyendo a mano: selecciona cualquier cosa de tu aplicación para cambiarla."
+    },
+    "chat.budgetLine": {
+        "en": "Agent use: {used} of {total} used, {left} left",
+        "de": "Agentennutzung: {used} von {total} verbraucht, {left} übrig",
+        "fr": "Utilisation de l’agent : {used} sur {total}, il reste {left}",
+        "es": "Uso del agente: {used} de {total} usados, quedan {left}"
+    },
+    "chat.disconnected": {
+        "en": "Disconnected. Reload the page.",
+        "de": "Verbindung getrennt. Lade die Seite neu.",
+        "fr": "Déconnecté. Rechargez la page.",
+        "es": "Desconectado. Recarga la página."
+    },
+    "chat.continueRequest": {
+        "en": "Carry on where you stopped: finish what is left of my last request.",
+        "de": "Mach dort weiter, wo du aufgehört hast: erledige, was von meiner letzten Bitte noch fehlt.",
+        "fr": "Reprenez là où vous vous êtes arrêté : terminez ce qui reste de ma dernière demande.",
+        "es": "Sigue donde lo dejaste: termina lo que falta de mi última petición."
     }
 };

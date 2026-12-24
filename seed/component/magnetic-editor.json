@@ -42,6 +42,10 @@
         "model": "magnetic-editor-sheets",
         "scope": "person"
       },
+      "talk": {
+        "model": "magnetic-editor-talk",
+        "scope": "person"
+      },
       "canvas": {
         "model": "magnetic-editor-canvas",
         "scope": "person"
@@ -1402,7 +1406,14 @@
                     "padding": "sm",
                     "interactive": true,
                     "_title": "A reading list: each book with a title, an author and a status, and a filter by status",
-                    "@id": "idea1"
+                    "@id": "idea1",
+                    "on": {
+                      "press": {
+                        "command": "set",
+                        "target": "$.data.talk.chatPress",
+                        "value": "idea1"
+                      }
+                    }
                   },
                   "idea2": {
                     "component": "card",
@@ -1410,7 +1421,14 @@
                     "padding": "sm",
                     "interactive": true,
                     "_title": "A habit tracker: a few daily habits to tick off, and a streak for each",
-                    "@id": "idea2"
+                    "@id": "idea2",
+                    "on": {
+                      "press": {
+                        "command": "set",
+                        "target": "$.data.talk.chatPress",
+                        "value": "idea2"
+                      }
+                    }
                   },
                   "idea3": {
                     "component": "card",
@@ -1418,7 +1436,14 @@
                     "padding": "sm",
                     "interactive": true,
                     "_title": "A booking form for a small studio: name, email, a date and a time slot, and a thank-you screen",
-                    "@id": "idea3"
+                    "@id": "idea3",
+                    "on": {
+                      "press": {
+                        "command": "set",
+                        "target": "$.data.talk.chatPress",
+                        "value": "idea3"
+                      }
+                    }
                   }
                 },
                 "hidden": true,
@@ -1494,7 +1519,14 @@
                     "_title": "Continue",
                     "hidden": true,
                     "<-disabled": "$.data.chat.chatOff",
-                    "@id": "continue"
+                    "@id": "continue",
+                    "on": {
+                      "press": {
+                        "command": "set",
+                        "target": "$.data.talk.chatPress",
+                        "value": "continue"
+                      }
+                    }
                   },
                   "drawer": {
                     "component": "panel",
@@ -1537,7 +1569,14 @@
                             "tone": "danger",
                             "_title": "Stop",
                             "hidden": true,
-                            "@id": "stop"
+                            "@id": "stop",
+                            "on": {
+                              "press": {
+                                "command": "set",
+                                "target": "$.data.talk.chatPress",
+                                "value": "stop"
+                              }
+                            }
                           }
                         }
                       },
@@ -1669,14 +1708,28 @@
                         },
                         "_label": "About:",
                         "<-items": "$.data.chat.focusItems",
-                        "@id": "focusRemove"
+                        "@id": "focusRemove",
+                        "on": {
+                          "remove": {
+                            "command": "set",
+                            "target": "$.data.talk.chatFocusOut",
+                            "value": "$event"
+                          }
+                        }
                       },
                       "clear": {
                         "component": "button",
                         "size": "sm",
                         "variant": "ghost",
                         "_title": "Clear",
-                        "@id": "focusClear"
+                        "@id": "focusClear",
+                        "on": {
+                          "press": {
+                            "command": "set",
+                            "target": "$.data.talk.chatFocus",
+                            "value": []
+                          }
+                        }
                       }
                     },
                     "theme": {
@@ -1782,9 +1835,16 @@
                         "<-disabled": "$.data.chat.chatOff",
                         "@id": "request",
                         "on": {
-                          "send": {
-                            "command": "clear"
-                          }
+                          "send": [
+                            {
+                              "command": "set",
+                              "target": "$.data.talk.chatSent",
+                              "value": "$event"
+                            },
+                            {
+                              "command": "clear"
+                            }
+                          ]
                         }
                       },
                       "budget": {
@@ -6384,6 +6444,103 @@
                   }
                 }
               },
+              "chatWords": {
+                "component": "panel",
+                "padding": "none",
+                "hidden": true,
+                "children": {
+                  "editor_you": {
+                    "component": "text",
+                    "_text": "You",
+                    "@id": "chW_editor_you"
+                  },
+                  "editor_agent": {
+                    "component": "text",
+                    "_text": "Agent",
+                    "@id": "chW_editor_agent"
+                  },
+                  "chat_oneStep": {
+                    "component": "text",
+                    "_text": "1 step",
+                    "@id": "chW_chat_oneStep"
+                  },
+                  "chat_steps": {
+                    "component": "text",
+                    "_text": "{count} steps",
+                    "@id": "chW_chat_steps"
+                  },
+                  "chat_done": {
+                    "component": "text",
+                    "_text": "(done)",
+                    "@id": "chW_chat_done"
+                  },
+                  "chat_working": {
+                    "component": "text",
+                    "_text": "Working…",
+                    "@id": "chW_chat_working"
+                  },
+                  "chat_stopped": {
+                    "component": "text",
+                    "_text": "Stopped.",
+                    "@id": "chW_chat_stopped"
+                  },
+                  "chat_limit": {
+                    "component": "text",
+                    "_text": "Reached a limit.",
+                    "@id": "chW_chat_limit"
+                  },
+                  "chat_refused": {
+                    "component": "text",
+                    "_text": "The model declined.",
+                    "@id": "chW_chat_refused"
+                  },
+                  "chat_failed": {
+                    "component": "text",
+                    "_text": "Something went wrong.",
+                    "@id": "chW_chat_failed"
+                  },
+                  "chat_budget": {
+                    "component": "text",
+                    "_text": "Out of budget.",
+                    "@id": "chW_chat_budget"
+                  },
+                  "chat_spentByHand": {
+                    "component": "text",
+                    "_text": "You have used your {total} of agent use. You can carry on building by hand: select anything in your app to change it.",
+                    "@id": "chW_chat_spentByHand"
+                  },
+                  "chat_budgetLine": {
+                    "component": "text",
+                    "_text": "Agent use: {used} of {total} used, {left} left",
+                    "@id": "chW_chat_budgetLine"
+                  },
+                  "chat_continueRequest": {
+                    "component": "text",
+                    "_text": "Carry on where you stopped: finish what is left of my last request.",
+                    "@id": "chW_chat_continueRequest"
+                  },
+                  "chat_requestRefused": {
+                    "component": "text",
+                    "_text": "The request was refused.",
+                    "@id": "chW_chat_requestRefused"
+                  },
+                  "shell_idea1": {
+                    "component": "text",
+                    "_text": "A reading list: each book with a title, an author and a status, and a filter by status",
+                    "@id": "chW_shell_idea1"
+                  },
+                  "shell_idea2": {
+                    "component": "text",
+                    "_text": "A habit tracker: a few daily habits to tick off, and a streak for each",
+                    "@id": "chW_shell_idea2"
+                  },
+                  "shell_idea3": {
+                    "component": "text",
+                    "_text": "A booking form for a small studio: name, email, a date and a time slot, and a thank-you screen",
+                    "@id": "chW_shell_idea3"
+                  }
+                }
+              },
               "placing": {
                 "component": "panel",
                 "elevation": "overlay",
@@ -8223,6 +8380,64 @@
                     }
                   }
                 },
+                "chatWords": {
+                  "children": {
+                    "editor_you": {
+                      "_text": "Du"
+                    },
+                    "editor_agent": {
+                      "_text": "Agent"
+                    },
+                    "chat_oneStep": {
+                      "_text": "1 Schritt"
+                    },
+                    "chat_steps": {
+                      "_text": "{count} Schritte"
+                    },
+                    "chat_done": {
+                      "_text": "(fertig)"
+                    },
+                    "chat_working": {
+                      "_text": "Wird bearbeitet…"
+                    },
+                    "chat_stopped": {
+                      "_text": "Gestoppt."
+                    },
+                    "chat_limit": {
+                      "_text": "Ein Limit wurde erreicht."
+                    },
+                    "chat_refused": {
+                      "_text": "Das Modell hat abgelehnt."
+                    },
+                    "chat_failed": {
+                      "_text": "Etwas ist schiefgegangen."
+                    },
+                    "chat_budget": {
+                      "_text": "Das Budget ist aufgebraucht."
+                    },
+                    "chat_spentByHand": {
+                      "_text": "Du hast deine {total} Agentennutzung aufgebraucht. Du kannst von Hand weiterbauen: wähle etwas in deiner App aus, um es zu ändern."
+                    },
+                    "chat_budgetLine": {
+                      "_text": "Agentennutzung: {used} von {total} verbraucht, {left} übrig"
+                    },
+                    "chat_continueRequest": {
+                      "_text": "Mach dort weiter, wo du aufgehört hast: erledige, was von meiner letzten Bitte noch fehlt."
+                    },
+                    "chat_requestRefused": {
+                      "_text": "Die Anfrage wurde abgelehnt."
+                    },
+                    "shell_idea1": {
+                      "_text": "Eine Leseliste: jedes Buch mit Titel, Autor und Status, und ein Filter nach Status"
+                    },
+                    "shell_idea2": {
+                      "_text": "Ein Gewohnheits-Tracker: ein paar tägliche Gewohnheiten zum Abhaken, mit einer Serie für jede"
+                    },
+                    "shell_idea3": {
+                      "_text": "Ein Buchungsformular für ein kleines Studio: Name, E-Mail, ein Datum und ein Zeitfenster, und eine Dankesseite"
+                    }
+                  }
+                },
                 "placing": {
                   "children": {
                     "line": {
@@ -9999,6 +10214,64 @@
                     },
                     "sharedPanel_by": {
                       "_text": "partagé par {name}"
+                    }
+                  }
+                },
+                "chatWords": {
+                  "children": {
+                    "editor_you": {
+                      "_text": "Vous"
+                    },
+                    "editor_agent": {
+                      "_text": "Agent"
+                    },
+                    "chat_oneStep": {
+                      "_text": "1 étape"
+                    },
+                    "chat_steps": {
+                      "_text": "{count} étapes"
+                    },
+                    "chat_done": {
+                      "_text": "(terminé)"
+                    },
+                    "chat_working": {
+                      "_text": "En cours…"
+                    },
+                    "chat_stopped": {
+                      "_text": "Arrêté."
+                    },
+                    "chat_limit": {
+                      "_text": "Une limite a été atteinte."
+                    },
+                    "chat_refused": {
+                      "_text": "Le modèle a refusé."
+                    },
+                    "chat_failed": {
+                      "_text": "Une erreur s’est produite."
+                    },
+                    "chat_budget": {
+                      "_text": "Budget épuisé."
+                    },
+                    "chat_spentByHand": {
+                      "_text": "Vous avez utilisé vos {total} d’utilisation de l’agent. Vous pouvez continuer à la main : sélectionnez un élément de votre application pour le modifier."
+                    },
+                    "chat_budgetLine": {
+                      "_text": "Utilisation de l’agent : {used} sur {total}, il reste {left}"
+                    },
+                    "chat_continueRequest": {
+                      "_text": "Reprenez là où vous vous êtes arrêté : terminez ce qui reste de ma dernière demande."
+                    },
+                    "chat_requestRefused": {
+                      "_text": "La demande a été refusée."
+                    },
+                    "shell_idea1": {
+                      "_text": "Une liste de lecture : chaque livre avec un titre, un auteur et un statut, et un filtre par statut"
+                    },
+                    "shell_idea2": {
+                      "_text": "Un suivi d’habitudes : quelques habitudes quotidiennes à cocher, et une série pour chacune"
+                    },
+                    "shell_idea3": {
+                      "_text": "Un formulaire de réservation pour un petit studio : nom, e-mail, une date et un créneau, et un écran de remerciement"
                     }
                   }
                 },
@@ -11781,6 +12054,64 @@
                     }
                   }
                 },
+                "chatWords": {
+                  "children": {
+                    "editor_you": {
+                      "_text": "Tú"
+                    },
+                    "editor_agent": {
+                      "_text": "Agente"
+                    },
+                    "chat_oneStep": {
+                      "_text": "1 paso"
+                    },
+                    "chat_steps": {
+                      "_text": "{count} pasos"
+                    },
+                    "chat_done": {
+                      "_text": "(hecho)"
+                    },
+                    "chat_working": {
+                      "_text": "Trabajando…"
+                    },
+                    "chat_stopped": {
+                      "_text": "Detenido."
+                    },
+                    "chat_limit": {
+                      "_text": "Se alcanzó un límite."
+                    },
+                    "chat_refused": {
+                      "_text": "El modelo se negó."
+                    },
+                    "chat_failed": {
+                      "_text": "Algo salió mal."
+                    },
+                    "chat_budget": {
+                      "_text": "Sin presupuesto."
+                    },
+                    "chat_spentByHand": {
+                      "_text": "Has usado tus {total} de uso del agente. Puedes seguir construyendo a mano: selecciona cualquier cosa de tu aplicación para cambiarla."
+                    },
+                    "chat_budgetLine": {
+                      "_text": "Uso del agente: {used} de {total} usados, quedan {left}"
+                    },
+                    "chat_continueRequest": {
+                      "_text": "Sigue donde lo dejaste: termina lo que falta de mi última petición."
+                    },
+                    "chat_requestRefused": {
+                      "_text": "La petición se rechazó."
+                    },
+                    "shell_idea1": {
+                      "_text": "Una lista de lectura: cada libro con un título, un autor y un estado, y un filtro por estado"
+                    },
+                    "shell_idea2": {
+                      "_text": "Un registro de hábitos: unos cuantos hábitos diarios para marcar, y una racha para cada uno"
+                    },
+                    "shell_idea3": {
+                      "_text": "Un formulario de reservas para un pequeño estudio: nombre, correo, una fecha y una franja horaria, y una pantalla de agradecimiento"
+                    }
+                  }
+                },
                 "placing": {
                   "children": {
                     "line": {
@@ -12000,6 +12331,30 @@
         "error": "$.data.sheets.feedbackWrite.error",
         "method": "POST",
         "route": "/edit/{app}/feedback"
+      },
+      "turnsWrite": {
+        "request": "$.data.talk.turnsWrite.request",
+        "status": "$.data.talk.turnsWrite.status",
+        "value": "$.data.talk.turnsWrite.value",
+        "error": "$.data.talk.turnsWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/turns"
+      },
+      "stopWrite": {
+        "request": "$.data.talk.stopWrite.request",
+        "status": "$.data.talk.stopWrite.status",
+        "value": "$.data.talk.stopWrite.value",
+        "error": "$.data.talk.stopWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/stop"
+      },
+      "budgetRead": {
+        "request": "$.data.talk.budgetRead.request",
+        "status": "$.data.talk.budgetRead.status",
+        "value": "$.data.talk.budgetRead.value",
+        "error": "$.data.talk.budgetRead.error",
+        "method": "GET",
+        "route": "/edit/{app}/budget"
       }
     },
     "computes": {
@@ -12449,6 +12804,113 @@
         "run": "$.components.embeddedApp.functions.sheetSaid",
         "outputs": {
           "said": "$.data.sheets.sheetsAsked.said"
+        },
+        "runs": "browser"
+      },
+      "chatWords": {
+        "inputs": {
+          "editor_you": "#chW_editor_you._text",
+          "editor_agent": "#chW_editor_agent._text",
+          "chat_oneStep": "#chW_chat_oneStep._text",
+          "chat_steps": "#chW_chat_steps._text",
+          "chat_done": "#chW_chat_done._text",
+          "chat_working": "#chW_chat_working._text",
+          "chat_stopped": "#chW_chat_stopped._text",
+          "chat_limit": "#chW_chat_limit._text",
+          "chat_refused": "#chW_chat_refused._text",
+          "chat_failed": "#chW_chat_failed._text",
+          "chat_budget": "#chW_chat_budget._text",
+          "chat_spentByHand": "#chW_chat_spentByHand._text",
+          "chat_budgetLine": "#chW_chat_budgetLine._text",
+          "chat_continueRequest": "#chW_chat_continueRequest._text",
+          "chat_requestRefused": "#chW_chat_requestRefused._text",
+          "shell_idea1": "#chW_shell_idea1._text",
+          "shell_idea2": "#chW_shell_idea2._text",
+          "shell_idea3": "#chW_shell_idea3._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.talk.chatWords"
+        },
+        "runs": "browser"
+      },
+      "chatFold": {
+        "inputs": {
+          "held": "$.data.talk.chatHeld",
+          "inbox": "$.data.talk.chatInbox"
+        },
+        "run": "$.components.embeddedApp.functions.chatFold",
+        "outputs": {
+          "next": "$.data.talk.chatNext"
+        },
+        "runs": "browser"
+      },
+      "chatShown": {
+        "inputs": {
+          "held": "$.data.talk.chatHeld",
+          "said": "$.data.talk.chatSaid",
+          "words": "$.data.talk.chatWords"
+        },
+        "run": "$.components.embeddedApp.functions.chatShown",
+        "outputs": {
+          "messages": "$.data.messages",
+          "calls": "$.data.calls",
+          "hasMessages": "$.data.chat.hasMessages",
+          "noMessages": "$.data.chat.noMessages",
+          "working": "$.data.chat.working",
+          "notWorking": "$.data.chat.notWorking",
+          "noContinue": "$.data.chat.noContinue",
+          "note": "$.data.chat.note",
+          "status": "$.data.chat.status",
+          "noStatus": "$.data.chat.noStatus"
+        },
+        "runs": "browser"
+      },
+      "chatSend": {
+        "inputs": {
+          "ask": "$.data.talk.chatAsk"
+        },
+        "run": "$.components.embeddedApp.functions.chatSend",
+        "outputs": {
+          "request": "$.data.talk.turnsWrite.request"
+        },
+        "runs": "browser"
+      },
+      "chatFocusShown": {
+        "inputs": {
+          "focus": "$.data.talk.chatFocus"
+        },
+        "run": "$.components.embeddedApp.functions.chatFocusShown",
+        "outputs": {
+          "items": "$.data.chat.focusItems",
+          "noFocus": "$.data.chat.noFocus"
+        },
+        "runs": "browser"
+      },
+      "chatFocusOut": {
+        "inputs": {
+          "focus": "$.data.talk.chatFocus",
+          "out": "$.data.talk.chatFocusOut"
+        },
+        "run": "$.components.embeddedApp.functions.chatFocusOut",
+        "outputs": {
+          "next": "$.data.talk.chatFocusNext"
+        },
+        "runs": "browser"
+      },
+      "budgetShown": {
+        "inputs": {
+          "read": "$.data.talk.budgetRead.value",
+          "words": "$.data.talk.chatWords"
+        },
+        "run": "$.components.embeddedApp.functions.budgetShown",
+        "outputs": {
+          "line": "$.data.chat.budgetLine",
+          "noBudget": "$.data.chat.noBudget",
+          "chatOff": "$.data.chat.chatOff",
+          "used": "$.data.chat.budgetUsed",
+          "total": "$.data.chat.budgetTotal",
+          "tone": "$.data.chat.budgetTone"
         },
         "runs": "browser"
       }
@@ -14454,6 +14916,277 @@
             "command": "set",
             "target": "$.data.feedback.feedbackText",
             "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "chatNext": {
+        "when": {
+          "path": "$.data.talk.chatNext"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatHeld",
+            "value": "{{ $.data.talk.chatNext }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "chatStarted": {
+        "when": {
+          "path": "$.data.chat.working",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSaid",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "chatEnded": {
+        "when": {
+          "path": "$.data.chat.working",
+          "is": false
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.budgetRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "chatSent": {
+        "when": {
+          "path": "$.data.talk.chatSent",
+          "if": "$.data.talk.chatSent != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatAsk",
+            "value": {
+              "text": "{{ $.data.talk.chatSent }}",
+              "app": "{{ $.data.app.appId }}",
+              "view": "{{ $.data.canvas.view }}",
+              "layers": "{{ $.data.rail.layers }}",
+              "translating": "{{ $.data.canvas.translating }}",
+              "model": "{{ $.data.chat.model }}",
+              "models": "{{ $.data.chat.models }}",
+              "focus": "{{ $.data.talk.chatFocus }}",
+              "running": "{{ $.data.chat.working }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSent",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "chat_continue": {
+        "when": {
+          "path": "$.data.talk.chatPress",
+          "is": "continue"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSent",
+            "value": "{{ $.data.talk.chatWords.chat_continueRequest }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.chatPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "chat_idea1": {
+        "when": {
+          "path": "$.data.talk.chatPress",
+          "is": "idea1"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSent",
+            "value": "{{ $.data.talk.chatWords.shell_idea1 }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.chatPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "chat_idea2": {
+        "when": {
+          "path": "$.data.talk.chatPress",
+          "is": "idea2"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSent",
+            "value": "{{ $.data.talk.chatWords.shell_idea2 }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.chatPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "chat_idea3": {
+        "when": {
+          "path": "$.data.talk.chatPress",
+          "is": "idea3"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSent",
+            "value": "{{ $.data.talk.chatWords.shell_idea3 }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.chatPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "chat_sheetAsk": {
+        "when": {
+          "path": "$.data.sheets.shellGo",
+          "if": "$.data.sheets.shellGo.go == 'ask'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSent",
+            "value": "{{ $.data.sheets.shellGo.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "turnsWrite_ready": {
+        "when": {
+          "path": "$.data.talk.turnsWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatFocus",
+            "value": []
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.blank",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.notBlank",
+            "value": true
+          },
+          {
+            "command": "set",
+            "target": "#hintPane.hidden",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "turnsWrite_refused": {
+        "when": {
+          "path": "$.data.talk.turnsWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSaid",
+            "value": "{{ $.data.talk.turnsWrite.error.value.message != null && $.data.talk.turnsWrite.error.value.message != '' ? $.data.talk.turnsWrite.error.value.message : $.data.talk.chatWords.chat_requestRefused }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.budgetRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "chat_stop": {
+        "when": {
+          "path": "$.data.talk.chatPress",
+          "is": "stop"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.stopWrite.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.chatPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "chatFocusNext": {
+        "when": {
+          "path": "$.data.talk.chatFocusNext"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatFocus",
+            "value": "{{ $.data.talk.chatFocusNext }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.chatFocusOut",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "budget_open": {
+        "when": {
+          "path": "$.data.app.appId"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.budgetRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
           }
         ],
         "runs": "browser"
