@@ -1,0 +1,35 @@
+{
+  "@part": {
+    "id": "59720451-4807-5862-8619-3a7d09a3f362",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "keyHeard": {
+      "type": "object",
+      "default": {
+        "key": "",
+        "at": 0
+      }
+    },
+    "sheetAsk": {
+      "type": "string",
+      "default": ""
+    },
+    "openNow": {
+      "type": "string",
+      "default": ""
+    },
+    "openAsked": {
+      "type": "object",
+      "default": {
+        "side": "",
+        "at": 0
+      }
+    },
+    "escapeAt": {
+      "type": "number",
+      "default": 0
+    }
+  }
+}

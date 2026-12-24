@@ -9,6 +9,10 @@
       "type": "boolean",
       "default": true
     },
+    "prefsHidden": {
+      "type": "boolean",
+      "default": true
+    },
     "mountsHidden": {
       "type": "boolean",
       "default": true

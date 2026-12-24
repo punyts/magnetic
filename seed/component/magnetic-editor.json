@@ -50,6 +50,10 @@
         "model": "magnetic-editor-choices",
         "scope": "person"
       },
+      "place": {
+        "model": "magnetic-editor-place",
+        "scope": "person"
+      },
       "canvas": {
         "model": "magnetic-editor-canvas",
         "scope": "person"
@@ -483,7 +487,16 @@
                         "icon": "bug",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.place.sheetAsk",
+                              "value": "feedback"
+                            }
+                          ]
+                        }
                       },
                       "prefs": {
                         "component": "button",
@@ -494,7 +507,16 @@
                         "icon": "prefs",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.place.sheetAsk",
+                              "value": "prefs"
+                            }
+                          ]
+                        }
                       },
                       "mounts": {
                         "component": "button",
@@ -505,13 +527,31 @@
                         "icon": "mounts",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.place.sheetAsk",
+                              "value": "mounts"
+                            }
+                          ]
+                        }
                       },
                       "share": {
                         "component": "button",
                         "size": "sm",
                         "_title": "Share",
-                        "@id": "share"
+                        "@id": "share",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.place.sheetAsk",
+                              "value": "share"
+                            }
+                          ]
+                        }
                       }
                     }
                   }
@@ -668,7 +708,15 @@
                         "_title": "Blocks (A)",
                         "variant": "ghost",
                         "tone": "neutral",
-                        "@id": "library"
+                        "@id": "library",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "toggle",
+                              "target": "$.data.blocks.libraryOpen"
+                            }
+                          ]
+                        }
                       },
                       "screens": {
                         "component": "button",
@@ -1177,7 +1225,15 @@
                         "_title": "Blocks (A)",
                         "variant": "ghost",
                         "tone": "neutral",
-                        "@id": "libraryTop"
+                        "@id": "libraryTop",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "toggle",
+                              "target": "$.data.blocks.libraryOpen"
+                            }
+                          ]
+                        }
                       },
                       "screens": {
                         "component": "button",
@@ -2203,6 +2259,15 @@
                 "_title": "Blocks",
                 "_closeLabel": "Close the blocks",
                 "@id": "libraryPane",
+                "on": {
+                  "close": [
+                    {
+                      "command": "set",
+                      "target": "$.data.blocks.libraryOpen",
+                      "value": false
+                    }
+                  ]
+                },
                 "body": {
                   "component": "panel",
                   "padding": "none",
@@ -5466,7 +5531,16 @@
                         "icon": "x",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.sheets.shareHidden",
+                              "value": true
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -5884,7 +5958,16 @@
                         "icon": "x",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.sheets.prefsHidden",
+                              "value": true
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -6013,7 +6096,16 @@
                         "icon": "x",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.sheets.mountsHidden",
+                              "value": true
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -6271,7 +6363,16 @@
                         "icon": "x",
                         "iconPosition": "only",
                         "corners": "pill",
-                        "tone": "neutral"
+                        "tone": "neutral",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.sheets.feedbackHidden",
+                              "value": true
+                            }
+                          ]
+                        }
                       }
                     }
                   },
@@ -13175,6 +13276,20 @@
           "hidden": "$.data.choices.hintHidden"
         },
         "runs": "browser"
+      },
+      "openShown": {
+        "inputs": {
+          "side": "$.data.rail.sidePanel",
+          "share": "$.data.sheets.shareHidden",
+          "prefs": "$.data.sheets.prefsHidden",
+          "mounts": "$.data.sheets.mountsHidden",
+          "feedback": "$.data.sheets.feedbackHidden"
+        },
+        "run": "$.components.embeddedApp.functions.openShown",
+        "outputs": {
+          "open": "$.data.place.openNow"
+        },
+        "runs": "browser"
       }
     },
     "rules": {
@@ -14226,19 +14341,34 @@
       },
       "sheetAsk": {
         "when": {
-          "path": "$.data.sheets.sheetsAsked.ask",
-          "if": "$.data.sheets.sheetsAsked.ask != null"
+          "path": "$.data.place.sheetAsk",
+          "if": "$.data.place.sheetAsk != ''"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.sheets.sheetsQuestion",
-            "value": "{{ $.data.sheets.sheetsAsked.ask.question }}"
+            "target": "$.data.sheets.shareHidden",
+            "value": "{{ $.data.place.sheetAsk == 'share' ? ($.data.sheets.shareHidden == false) : true }}"
           },
           {
             "command": "set",
-            "target": "#shConfirm.open",
-            "value": true
+            "target": "$.data.sheets.prefsHidden",
+            "value": "{{ $.data.place.sheetAsk == 'prefs' ? ($.data.sheets.prefsHidden == false) : true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.mountsHidden",
+            "value": "{{ $.data.place.sheetAsk == 'mounts' ? ($.data.sheets.mountsHidden == false) : true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.feedbackHidden",
+            "value": "{{ $.data.place.sheetAsk == 'feedback' ? ($.data.sheets.feedbackHidden == false) : true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.place.sheetAsk",
+            "value": ""
           }
         ],
         "runs": "browser"
@@ -15501,32 +15631,62 @@
           },
           {
             "command": "set",
-            "target": "$.data.rail.toolLook.use",
+            "target": "#toolUse.variant",
             "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'use' ? 'solid' : 'ghost' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.toolTone.use",
+            "target": "#toolUse.tone",
             "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'use' ? 'accent' : 'neutral' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.toolLook.move",
+            "target": "#toolUseTop.variant",
+            "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'use' ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#toolUseTop.tone",
+            "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'use' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#toolMove.variant",
             "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'move' ? 'solid' : 'ghost' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.toolTone.move",
+            "target": "#toolMove.tone",
             "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'move' ? 'accent' : 'neutral' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.toolLook.select",
+            "target": "#toolMoveTop.variant",
+            "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'move' ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#toolMoveTop.tone",
+            "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'move' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#toolSelect.variant",
             "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'select' ? 'solid' : 'ghost' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.toolTone.select",
+            "target": "#toolSelect.tone",
+            "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'select' ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#toolSelectTop.variant",
+            "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'select' ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#toolSelectTop.tone",
             "value": "{{ ($.data.choices.toolNow == 'place' ? 'select' : $.data.choices.toolNow) == 'select' ? 'accent' : 'neutral' }}"
           }
         ],
@@ -15675,42 +15835,122 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.rail.layerLook.layout",
+            "target": "#layerLayout.variant",
             "value": "{{ $.data.rail.layers.layout == true ? 'solid' : 'ghost' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.layerTone.layout",
+            "target": "#layerLayout.tone",
             "value": "{{ $.data.rail.layers.layout == true ? 'accent' : 'neutral' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.layerLook.data",
+            "target": "#layerLayoutMenu.variant",
+            "value": "{{ $.data.rail.layers.layout == true ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerLayoutMenu.tone",
+            "value": "{{ $.data.rail.layers.layout == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerLayoutTop.variant",
+            "value": "{{ $.data.rail.layers.layout == true ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerLayoutTop.tone",
+            "value": "{{ $.data.rail.layers.layout == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerData.variant",
             "value": "{{ $.data.rail.layers.data == true ? 'solid' : 'ghost' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.layerTone.data",
+            "target": "#layerData.tone",
             "value": "{{ $.data.rail.layers.data == true ? 'accent' : 'neutral' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.layerLook.logic",
+            "target": "#layerDataMenu.variant",
+            "value": "{{ $.data.rail.layers.data == true ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerDataMenu.tone",
+            "value": "{{ $.data.rail.layers.data == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerDataTop.variant",
+            "value": "{{ $.data.rail.layers.data == true ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerDataTop.tone",
+            "value": "{{ $.data.rail.layers.data == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerLogic.variant",
             "value": "{{ $.data.rail.layers.logic == true ? 'solid' : 'ghost' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.layerTone.logic",
+            "target": "#layerLogic.tone",
             "value": "{{ $.data.rail.layers.logic == true ? 'accent' : 'neutral' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.layerLook.boxes",
+            "target": "#layerLogicMenu.variant",
+            "value": "{{ $.data.rail.layers.logic == true ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerLogicMenu.tone",
+            "value": "{{ $.data.rail.layers.logic == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerLogicTop.variant",
+            "value": "{{ $.data.rail.layers.logic == true ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerLogicTop.tone",
+            "value": "{{ $.data.rail.layers.logic == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerBoxes.variant",
             "value": "{{ $.data.rail.layers.boxes == true ? 'solid' : 'ghost' }}"
           },
           {
             "command": "set",
-            "target": "$.data.rail.layerTone.boxes",
+            "target": "#layerBoxes.tone",
+            "value": "{{ $.data.rail.layers.boxes == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerBoxesMenu.variant",
+            "value": "{{ $.data.rail.layers.boxes == true ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerBoxesMenu.tone",
+            "value": "{{ $.data.rail.layers.boxes == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerBoxesTop.variant",
+            "value": "{{ $.data.rail.layers.boxes == true ? 'solid' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#layerBoxesTop.tone",
             "value": "{{ $.data.rail.layers.boxes == true ? 'accent' : 'neutral' }}"
           }
         ],
@@ -15976,6 +16216,292 @@
             "command": "set",
             "target": "$.data.appearance.persona",
             "value": "{{ $.data.choices.personaApplied }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_use": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'v'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.toolNow",
+            "value": "use"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_move": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'h'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.toolNow",
+            "value": "move"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_select": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 's'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.toolNow",
+            "value": "select"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_zoomIn": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == '='"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.framePress",
+            "value": "zoomIn"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_zoomOut": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == '-'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.framePress",
+            "value": "zoomOut"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_zoomReset": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == '0'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.framePress",
+            "value": "zoomReset"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_zoomFit": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == '1'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.framePress",
+            "value": "zoomFit"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_screens": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'p'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanelAsk",
+            "value": "screens"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_connections": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'c'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanelAsk",
+            "value": "connections"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_shared": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'd'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanelAsk",
+            "value": "shared"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_library": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'a'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.libraryOpen",
+            "value": "{{ $.data.blocks.libraryOpen != true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_escape": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'escape'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.escapeAt",
+            "value": "{{ $.data.blocks.libraryOpen == true ? $.data.place.escapeAt : nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.blocks.libraryOpen",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "libraryOpen": {
+        "when": {
+          "path": "$.data.blocks.libraryOpen"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#libraryPane.open",
+            "value": "{{ $.data.blocks.libraryOpen }}"
+          },
+          {
+            "command": "set",
+            "target": "#library.variant",
+            "value": "{{ $.data.blocks.libraryOpen == true ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#library.tone",
+            "value": "{{ $.data.blocks.libraryOpen == true ? 'accent' : 'neutral' }}"
+          },
+          {
+            "command": "set",
+            "target": "#libraryTop.variant",
+            "value": "{{ $.data.blocks.libraryOpen == true ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#libraryTop.tone",
+            "value": "{{ $.data.blocks.libraryOpen == true ? 'accent' : 'neutral' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "appView_closes": {
+        "when": {
+          "path": "$.data.choices.appView",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.libraryOpen",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanel",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "prefsHidden": {
+        "when": {
+          "path": "$.data.sheets.prefsHidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#prefsPane.hidden",
+            "value": "{{ $.data.sheets.prefsHidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "prefsHidden_read": {
+        "when": {
+          "path": "$.data.sheets.prefsHidden",
+          "if": "$.data.sheets.prefsHidden == false"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.appearance.prefsStatus",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "openAsked": {
+        "when": {
+          "path": "$.data.place.openAsked",
+          "if": "$.data.place.openAsked.at > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanel",
+            "value": "{{ $.data.place.openAsked.side != '' ? $.data.place.openAsked.side : $.data.rail.sidePanel == 'inspector' ? 'inspector' : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.shareHidden",
+            "value": "{{ $.data.place.openAsked.share != true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.prefsHidden",
+            "value": "{{ $.data.place.openAsked.prefs != true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.mountsHidden",
+            "value": "{{ $.data.place.openAsked.mounts != true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.feedbackHidden",
+            "value": "{{ $.data.place.openAsked.feedback != true }}"
           }
         ],
         "runs": "browser"

@@ -34,15 +34,11 @@ export const EDITOR_KEYS = { stage: 'stage', propertyFields: 'propertyFields' };
  */
 export const EDITOR_HEARING = {
     'home.press': { name: 'home' },
-    'share.press': { name: 'share' },
     'crumb.select': { name: 'crumb' },
     'screenColumns.change': { name: 'screenColumns' },
     'screenNamesBelow.change': { name: 'screenNamesBelow' },
     'screenGo.press': { name: 'screenGo', from: 'row.name' },
     'category.change': { name: 'category' },
-    'tab.change': { name: 'tab' },
-    'mounts.press': { name: 'mounts' },
-    'mountsClose.press': { name: 'mountsClose' },
     'views.change': { name: 'view' },
     'codePreview.press': { name: 'codeMode', send: 'preview' },
     'codePart.change': { name: 'codePart' },
@@ -54,14 +50,8 @@ export const EDITOR_HEARING = {
     'codeEditor.input': { name: 'codeInput' },
     'codeEditor.pathChange': { name: 'codeCursor' },
     'viewMenu.change': { name: 'view' },
-    'library.press': { name: 'library' },
-    'libraryTop.press': { name: 'library' },
     'open.press': { name: 'open' },
-    'feedback.press': { name: 'feedback' },
-    'prefs.press': { name: 'prefs' },
     'previewBack.press': { name: 'previewBack' },
-    // The Blocks modal's own close (its button, Escape, the backdrop): the page keeps its flag in step
-    'libraryPane.close': { name: 'libraryClose' },
     'blockLayer.change': { name: 'blockLayer' },
     'screenNew.change': { name: 'screenNew' },
     'screenRenameText.change': { name: 'screenRenameText' },
@@ -76,9 +66,6 @@ export const EDITOR_HEARING = {
     'libraryCard.dragStart': { name: 'grab', from: 'row.name' },
     'libraryCard.dragEnd': { name: 'dragEnd' },
     'inspectorClose.press': { name: 'inspectorClose' },
-    'shareClose.press': { name: 'shareClose' },
-    'prefsClose.press': { name: 'prefsClose' },
-    'feedbackClose.press': { name: 'feedbackClose' },
     'placingCancel.press': { name: 'placingCancel' }
 };
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
@@ -92,7 +79,7 @@ const HIDDEN_AT_FIRST = [
  * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
-export const EDITOR_PANES = Object.fromEntries(['prefs', 'narrow', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+export const EDITOR_PANES = Object.fromEntries(['narrow', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 /** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
 const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
@@ -161,7 +148,7 @@ const RECORDS = {
     // The sheets' logic (SHEETS_LOGIC): whether each sheet shows, its words, what a press asked and the question a revoke
     // asks first, each route's read and write (request, status, value, error), the lists shown and where the editor goes
     sheets: [
-        ...['shareHidden', 'mountsHidden', 'feedbackHidden'].map((field) => ({ op: 'set', field, type: 'boolean', default: true })),
+        ...['shareHidden', 'prefsHidden', 'mountsHidden', 'feedbackHidden'].map((field) => ({ op: 'set', field, type: 'boolean', default: true })),
         ...texts('sheetsPress', 'sheetsRow', 'sheetsQuestion', 'branchFirst', 'connectionsManageUrl', 'sharedManageUrl'),
         { op: 'set', field: 'sheetsWords', type: 'object', default: {} },
         { op: 'set', field: 'sheetsAct', type: 'any' },
@@ -201,6 +188,14 @@ const RECORDS = {
         { op: 'set', field: 'personaApplied', type: 'string', default: '-' },
         { op: 'set', field: 'lookGo', type: 'object', default: { change: {}, look: {}, at: 0 } },
         ...['settingsWrite', 'frameWords'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
+    ],
+    // The address's and the keys' logic (PLACE_LOGIC): a key the page heard, a sheet's button pressed, what is open as the
+    // address names it, what the address asked to open (Back, Forward, a link), and Escape passed on to the page
+    place: [
+        { op: 'set', field: 'keyHeard', type: 'object', default: { key: '', at: 0 } },
+        ...texts('sheetAsk', 'openNow'),
+        { op: 'set', field: 'openAsked', type: 'object', default: { side: '', at: 0 } },
+        { op: 'set', field: 'escapeAt', type: 'number', default: 0 }
     ],
     // The canvas: the view it shows (Screens, Statenet, Theme, Logic, Locale), the frame's device and size, the zoom, and
     // the language the board shows the app in while it is not the default (the line over the board and its way back)
@@ -254,16 +249,8 @@ const RECORDS = {
     rail: [
         { op: 'set', field: 'tool', type: 'string', default: 'use' },
         { op: 'set', field: 'layers', type: 'object', default: { layout: false, data: false, logic: false, boxes: false } },
-        { op: 'set', field: 'toolLook', type: 'object', default: { use: 'solid', move: 'ghost', select: 'ghost' } },
-        { op: 'set', field: 'toolTone', type: 'object', default: { use: 'accent', move: 'neutral', select: 'neutral' } },
-        { op: 'set', field: 'layerLook', type: 'object', default: { layout: 'ghost', data: 'ghost', logic: 'ghost', boxes: 'ghost' } },
-        { op: 'set', field: 'layerTone', type: 'object', default: { layout: 'neutral', data: 'neutral', logic: 'neutral', boxes: 'neutral' } },
         { op: 'set', field: 'sidePanel', type: 'string', default: '' },
-        { op: 'set', field: 'sidePanelAsk', type: 'string', default: '' },
-        ...['library'].flatMap((panel) => [
-            { op: 'set', field: `${panel}Look`, type: 'string', default: 'ghost' },
-            { op: 'set', field: `${panel}Tone`, type: 'string', default: 'neutral' }
-        ])
+        { op: 'set', field: 'sidePanelAsk', type: 'string', default: '' }
     ],
     // The Screens panel: the screen worked on, the names typed, what the last change said, and how many screens the
     // canvas lays side by side before it starts a new row
@@ -364,7 +351,7 @@ export const EDITOR_FIELDS = (() => {
         add(flag, `$.data.panes.${flag}`);
     return paths;
 })();
-/** The data path of a field of the editor, or of a part of one (`toolLook.use`) */
+/** The data path of a field of the editor, or of a part of one (`layers.data`) */
 function e(field) {
     const [name, ...rest] = field.split('.');
     const path = EDITOR_FIELDS[name];
@@ -766,10 +753,10 @@ function shareCorner(t) {
     return float({ right: '12px', y: '12px' }, {
         bar: row({
             views: { component: 'segmented', size: 'sm', _label: t['shell.view'], options: viewOptions(t), '<-value': e('view'), 'own:hidden': e('isNarrow'), '@id': 'views' },
-            feedback: icon(t['feedback.open'], 'feedback', 'bug'),
-            prefs: icon(t['prefs.open'], 'prefs', 'prefs'),
-            mounts: icon(t['mounts.open'], 'mounts', 'mounts'),
-            share: { component: 'button', size: 'sm', _title: t['shell.share'], '@id': 'share' }
+            feedback: icon(t['feedback.open'], 'feedback', 'bug', SHEET_ASK('feedback')),
+            prefs: icon(t['prefs.open'], 'prefs', 'prefs', SHEET_ASK('prefs')),
+            mounts: icon(t['mounts.open'], 'mounts', 'mounts', SHEET_ASK('mounts')),
+            share: { component: 'button', size: 'sm', _title: t['shell.share'], '@id': 'share', ...SHEET_ASK('share') }
         }, CORNER_ROW)
     });
 }
@@ -800,9 +787,9 @@ function codePanel(t) {
 const viewOptions = (t) => Object.fromEntries(EDITOR_VIEWS.map((name) => [name, { _label: t[`shell.view.${name}`] }]));
 /**
  * The rail at the left, in the Screens view: the board's settings ("..."), the pointer tools and panels, one above the other, a line, then the layers
- * the screen tiles show (layout, data, logic, boxes). Each is a button that is solid while on (`toolLook`, `layerLook`); a
- * press is heard as `tool` with the tool's name, or as the layer's `layer…` (ids `toolUse`…, `layerLayout`…, the narrow
- * rail's with `Top` after them, `EDITOR_HEARING`). Below 760px the page shows the same rail along the top
+ * the screen tiles show (layout, data, logic, boxes). Each is a button that is solid while on, which the frame's
+ * logic draws (FRAME_LOGIC); a press sets the tool (`toolNow`) or presses the layer (`layerPress`) (ids `toolUse`…,
+ * `layerLayout`…, the narrow rail's with `Top` after them). Below 760px the page shows the same rail along the top
  * instead (`narrow`), led by the view menu, which stays there in the other views when the tools hide
  */
 function rail(t, narrow = false) {
@@ -813,8 +800,8 @@ function rail(t, narrow = false) {
         icon: glyph,
         iconPosition: 'only',
         _title: t[key],
-        'own:variant': e(`toolLook.${name}`),
-        'own:tone': e(`toolTone.${name}`),
+        variant: name === 'use' ? 'solid' : 'ghost',
+        tone: name === 'use' ? 'accent' : 'neutral',
         '@id': `tool${name.charAt(0).toUpperCase()}${name.slice(1)}${top}`,
         on: { press: { command: 'set', target: e('toolNow'), value: name } }
     });
@@ -823,8 +810,8 @@ function rail(t, narrow = false) {
         size: 'sm',
         width: narrow ? 'auto' : 'fill',
         _title: t[`shell.layer.${name}`],
-        'own:variant': e(`layerLook.${name}`),
-        'own:tone': e(`layerTone.${name}`),
+        variant: 'ghost',
+        tone: 'neutral',
         '@id': id + end,
         on: { press: { command: 'set', target: e('layerPress'), value: name } }
     });
@@ -851,7 +838,7 @@ function rail(t, narrow = false) {
                 move: tool('move', 'shell.moveKey', 'hand'),
                 select: tool('select', 'shell.selectKey', 'select'),
                 // Solid while the library shows, as a tool is while it is on
-                library: { component: 'button', size: 'sm', icon: 'components', iconPosition: 'only', _title: t['library.open'], 'own:variant': e('libraryLook'), 'own:tone': e('libraryTone'), '@id': 'library' + top },
+                library: { component: 'button', size: 'sm', icon: 'components', iconPosition: 'only', _title: t['library.open'], variant: 'ghost', tone: 'neutral', '@id': 'library' + top, on: { press: [{ command: 'toggle', target: e('libraryOpen') }] } },
                 // the side panels' buttons ask the page's logic for their panel (SIDE_LOGIC): pressed again, it closes
                 screens: { component: 'button', size: 'sm', icon: 'screens', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['screens.open'], '@id': 'screensPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'screens' }] } },
                 connections: { component: 'button', size: 'sm', icon: 'connections', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['connectionsPanel.open'], '@id': 'connectionsPanel' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'connections' }] } },
@@ -1552,10 +1539,12 @@ function library(t) {
     return {
         component: 'modal',
         width: 'lg',
-        'own:open': e('libraryOpen'),
+        open: false,
         _title: t['library.title'],
         _closeLabel: t['library.close'],
         '@id': 'libraryPane',
+        // Its own close (its button, Escape, the backdrop)
+        on: { close: [{ command: 'set', target: e('libraryOpen'), value: false }] },
         body: libraryBody(t)
     };
 }
@@ -1769,7 +1758,7 @@ function inspector(t) {
  */
 function shareSheet(t) {
     return float({ right: '12px', y: BELOW_RAIL, width: fit('352px') }, {
-        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.shareThis'] }, close: icon(t['editor.close'], 'shareClose', 'x') }),
+        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.shareThis'] }, close: icon(t['editor.close'], 'shareClose', 'x', { on: { press: [{ command: 'set', target: e('shareHidden'), value: true }] } }) }),
         org: { component: 'switchField', size: 'sm', _label: t['shell.orgOpen'], '<-checked': e('orgOpen'), 'own:hidden': e('notInOrg'), '@id': 'orgOpen', on: { change: [sheetPress('orgOpen')] } },
         // The org's team defaults: the preview runs them, and what it changes is every member's starting value
         defaults: { component: 'switchField', size: 'sm', _label: t['shell.teamDefaults'], '<-checked': e('teamDefaults'), 'own:hidden': e('notInOrg'), '@id': 'teamDefaults', on: { change: [sheetPress('teamDefaults')] } },
@@ -1886,7 +1875,7 @@ const MOTIONS = ['system', 'reduced', 'full'];
  */
 function prefsSheet(t) {
     return float({ right: '12px', y: BELOW_RAIL, width: fit('240px') }, {
-        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['prefs.title'] }, close: icon(t['editor.close'], 'prefsClose', 'x') }),
+        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['prefs.title'] }, close: icon(t['editor.close'], 'prefsClose', 'x', { on: { press: [{ command: 'set', target: e('prefsHidden'), value: true }] } }) }),
         mode: { component: 'selectField', size: 'sm', _label: t['prefs.mode'], options: Object.fromEntries(MODES.map((mode) => [mode, { _label: t[`prefs.${mode}`] }])), '<-value': e('lookMode'), '@id': 'mode' },
         motion: { component: 'selectField', size: 'sm', _label: t['prefs.motion'], options: Object.fromEntries(MOTIONS.map((motion) => [motion, { _label: t[`prefs.${motion}`] }])), '<-value': e('lookMotion'), '@id': 'motion' },
         language: { component: 'selectField', size: 'sm', _label: t['prefs.language'], options: Object.fromEntries(LANGUAGES.map((language) => [language, { _label: LANGUAGE_NAMES[language] }])), '<-value': e('lookLanguage'), '@id': 'language' },
@@ -1904,7 +1893,7 @@ function prefsSheet(t) {
 function mountsSheet(t) {
     const text = { component: 'panel', padding: 'none', placement: { grow: 1 }, layout: { type: 'column', gap: 'none' }, children: { title: { component: 'text', textRole: 'label', truncate: 1, '<-_text': '$row.title' }, note: { component: 'text', textRole: 'caption', truncate: 1, muted: true, '<-_text': '$row.note' } } };
     return float({ right: '12px', y: BELOW_RAIL, width: fit('352px') }, {
-        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['mounts.title'] }, close: icon(t['editor.close'], 'mountsClose', 'x') }),
+        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['mounts.title'] }, close: icon(t['editor.close'], 'mountsClose', 'x', { on: { press: [{ command: 'set', target: e('mountsHidden'), value: true }] } }) }),
         note: caption(t['mounts.note'], { muted: true }),
         layers: {
             component: 'list',
@@ -1938,7 +1927,7 @@ function mountsSheet(t) {
  */
 function feedbackSheet(t) {
     return float({ right: '12px', y: BELOW_RAIL, width: fit('352px') }, {
-        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['feedback.title'] }, close: icon(t['editor.close'], 'feedbackClose', 'x') }),
+        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['feedback.title'] }, close: icon(t['editor.close'], 'feedbackClose', 'x', { on: { press: [{ command: 'set', target: e('feedbackHidden'), value: true }] } }) }),
         kind: {
             component: 'selectField',
             size: 'sm',
@@ -2133,6 +2122,8 @@ const THEMES_LOGIC = {
     // Any write of the app (this panel's, the agent's, another view's) reads the themes again
     'rules.themesRevised': { when: { path: '$.data.writes.heldRevision' }, do: [{ command: 'set', target: e('themesStale'), value: '{{ nowMs() }}' }], runs: 'browser' }
 };
+/** A sheet's button asks the address's logic for its sheet (PLACE_LOGIC): pressed again, it closes */
+const SHEET_ASK = (name) => ({ on: { press: [{ command: 'set', target: e('sheetAsk'), value: name }] } });
 /** The side panels beside the rail, by sidePanel's value: each panel's pane and its buttons on the rail and the top rail */
 const SIDE_PANELS = { screens: ['screensPane', 'screensPanel'], connections: ['connectionsPane', 'connectionsPanel'], shared: ['sharedPane', 'sharedPanel'], themes: ['themesPane', 'themesRail'], inspector: ['inspectorPane', 'inspectorRail'] };
 /**
@@ -2574,6 +2565,74 @@ const drawerClose = (path) => ({ when: { path, debounce: 4000, if: `${e('working
  * applies (`lookGo`). The page tells it the look in use (`lookApplied`, `personaApplied`), whether the app has screens
  * and whether a view other than Screens shows
  */
+/** The editor's keys (pressed on the page while not typing, or named by an app in it): each to the field it sets */
+const KEY_SETS = {
+    use: ['v', 'toolNow', 'use'],
+    move: ['h', 'toolNow', 'move'],
+    select: ['s', 'toolNow', 'select'],
+    zoomIn: ['=', 'framePress', 'zoomIn'],
+    zoomOut: ['-', 'framePress', 'zoomOut'],
+    zoomReset: ['0', 'framePress', 'zoomReset'],
+    zoomFit: ['1', 'framePress', 'zoomFit'],
+    screens: ['p', 'sidePanelAsk', 'screens'],
+    connections: ['c', 'sidePanelAsk', 'connections'],
+    shared: ['d', 'sidePanelAsk', 'shared']
+};
+const SHEET_NAMES = ['share', 'prefs', 'mounts', 'feedback'];
+const keyIs = (key) => `${e('keyHeard')}.key == '${key}'`;
+/**
+ * Where the person is and the editor's keys as its own logic (docs/design/editor-all-stateui.md, 6e): a sheet's button
+ * opens its sheet, or closes it when it shows, one sheet at a time; Prefs shown empties its line. `openShown` names what
+ * is open as the address does, which the page keeps in the address and history; what the address asks to open (Back,
+ * Forward, a link) opens it, the inspector kept. A key the page hears picks a tool, zooms, opens a side panel or the
+ * Blocks modal; Escape closes the Blocks modal, else is passed on to the page (placing, the selection), which closes the
+ * chat when nothing there took it. The Blocks modal marks its buttons, and a view other than Screens closes it and the
+ * side panel
+ */
+const PLACE_LOGIC = {
+    ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'browser' }])),
+    'rules.key_library': { when: { path: e('keyHeard'), if: keyIs('a') }, do: [setAt(e('libraryOpen'), `{{ ${e('libraryOpen')} != true }}`)], runs: 'browser' },
+    'rules.key_escape': {
+        when: { path: e('keyHeard'), if: keyIs('escape') },
+        do: [setAt(e('escapeAt'), `{{ ${e('libraryOpen')} == true ? ${e('escapeAt')} : nowMs() }}`), setAt(e('libraryOpen'), false)],
+        runs: 'browser'
+    },
+    'rules.libraryOpen': {
+        when: { path: e('libraryOpen') },
+        do: [
+            setAt('#libraryPane.open', `{{ ${e('libraryOpen')} }}`),
+            ...['library', 'libraryTop'].flatMap((id) => [
+                setAt(`#${id}.variant`, `{{ ${e('libraryOpen')} == true ? 'soft' : 'ghost' }}`),
+                setAt(`#${id}.tone`, `{{ ${e('libraryOpen')} == true ? 'accent' : 'neutral' }}`)
+            ])
+        ],
+        runs: 'browser'
+    },
+    'rules.appView_closes': { when: { path: e('appView'), is: true }, do: [setAt(e('libraryOpen'), false), setAt(e('sidePanel'), '')], runs: 'browser' },
+    'rules.sheetAsk': {
+        when: { path: e('sheetAsk'), if: `${e('sheetAsk')} != ''` },
+        do: [
+            ...SHEET_NAMES.map((name) => setAt(e(`${name}Hidden`), `{{ ${e('sheetAsk')} == '${name}' ? (${e(`${name}Hidden`)} == false) : true }}`)),
+            setAt(e('sheetAsk'), '')
+        ],
+        runs: 'browser'
+    },
+    ...shownRules('prefsHidden', 'prefsPane', 'prefsStatus', []),
+    'computes.openShown': {
+        inputs: { side: e('sidePanel'), ...Object.fromEntries(SHEET_NAMES.map((name) => [name, e(`${name}Hidden`)])) },
+        run: fn('openShown'),
+        outputs: { open: e('openNow') },
+        runs: 'browser'
+    },
+    'rules.openAsked': {
+        when: { path: e('openAsked'), if: `${e('openAsked')}.at > 0` },
+        do: [
+            setAt(e('sidePanel'), `{{ ${e('openAsked')}.side != '' ? ${e('openAsked')}.side : ${e('sidePanel')} == 'inspector' ? 'inspector' : '' }}`),
+            ...SHEET_NAMES.map((name) => setAt(e(`${name}Hidden`), `{{ ${e('openAsked')}.${name} != true }}`))
+        ],
+        runs: 'browser'
+    }
+};
 const FRAME_LOGIC = {
     'computes.frameWords': { inputs: Object.fromEntries(Object.keys(FRAME_WORDS).map((each) => [each, `#frW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('frameWords') }, runs: 'browser' },
     'computes.frameShown': { inputs: { size: e('size'), frame: e('frame') }, run: fn('frameShown'), outputs: { frames: e('frames'), next: e('frameNext') }, runs: 'browser' },
@@ -2583,10 +2642,10 @@ const FRAME_LOGIC = {
         when: { path: e('toolNow') },
         do: [
             setAt(e('tool'), `{{ ${TOOL_SHOWN} }}`),
-            ...TOOLS.flatMap((name) => [
-                setAt(`${e('toolLook')}.${name}`, `{{ ${TOOL_SHOWN} == '${name}' ? 'solid' : 'ghost' }}`),
-                setAt(`${e('toolTone')}.${name}`, `{{ ${TOOL_SHOWN} == '${name}' ? 'accent' : 'neutral' }}`)
-            ])
+            ...TOOLS.flatMap((name) => ['', 'Top'].map((end) => `tool${name.charAt(0).toUpperCase()}${name.slice(1)}${end}`).flatMap((id) => [
+                setAt(`#${id}.variant`, `{{ ${TOOL_SHOWN} == '${name}' ? 'solid' : 'ghost' }}`),
+                setAt(`#${id}.tone`, `{{ ${TOOL_SHOWN} == '${name}' ? 'accent' : 'neutral' }}`)
+            ]))
         ],
         runs: 'browser'
     },
@@ -2605,10 +2664,10 @@ const FRAME_LOGIC = {
     ])),
     'rules.layers': {
         when: { path: e('layers') },
-        do: LAYER_NAMES.flatMap((name) => [
-            setAt(`${e('layerLook')}.${name}`, `{{ ${e('layers')}.${name} == true ? 'solid' : 'ghost' }}`),
-            setAt(`${e('layerTone')}.${name}`, `{{ ${e('layers')}.${name} == true ? 'accent' : 'neutral' }}`)
-        ]),
+        do: LAYER_NAMES.flatMap((name) => ['', 'Menu', 'Top'].map((end) => `layer${name.charAt(0).toUpperCase()}${name.slice(1)}${end}`).flatMap((id) => [
+            setAt(`#${id}.variant`, `{{ ${e('layers')}.${name} == true ? 'solid' : 'ghost' }}`),
+            setAt(`#${id}.tone`, `{{ ${e('layers')}.${name} == true ? 'accent' : 'neutral' }}`)
+        ])),
         runs: 'browser'
     },
     ...paneRule('chatHidden', 'chatPane'),
@@ -2667,7 +2726,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The editor's keys and what is open have their own logic.** `PLACE_LOGIC` opens a sheet from its button (one at
+  a time, pressed again it closes), names what is open as the address does (`openShown`), opens what the address asks,
+  carries out the editor's keys (the tools, the zoom, the side panels, the Blocks modal, Escape) and closes the Blocks
+  modal and the side panel in a view other than Screens. Fix: the tool and layer buttons, whose look `FRAME_LOGIC` wrote
+  to fields the page no longer drew, are drawn by node id, as the Blocks buttons and modal now are. Test in
+  `test/systemSeed.test.ts`.
 - **The editor's frame and choices have their own logic.** `FRAME_LOGIC` settles the frame on a size its device
   has and turns it, asks the board for a zoom, draws the tools and the one layer on, opens the chat on the agent's
   activity and closes the activity a moment after it stops unless kept open, shows the blank app's hint, and writes the
