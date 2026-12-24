@@ -62,6 +62,10 @@
       "type": "object",
       "default": {}
     },
+    "zoomGo": {
+      "type": "object",
+      "default": {}
+    },
     "pan": {
       "type": "object",
       "default": {}

@@ -28,8 +28,8 @@ export const EDITOR_APP = 'magnetic-editor';
  *   inspector's tabs follow `$.data.inspector.tab`.
  */
 export const EDITOR_KEYS = { stage: 'stage', propertyFields: 'propertyFields' };
-/** What the editor keeps in this browser (WINDOW_LOGIC): the frame per app, the layers, the agent's model, the screens' mode per app, the board's settings */
-const KEPT = ['frame', 'layers', 'model', 'mode', 'board'];
+/** What the editor keeps in this browser (WINDOW_LOGIC): the frame per app, the layers, the agent's model, the screens' mode per app, the board's settings, the view per app */
+const KEPT = ['frame', 'layers', 'model', 'mode', 'board', 'view'];
 /**
  * What the page's script hears of the editor (src/http/raised.ts): `<id>.<event>` to the name its code acts on. A
  * node's id is mostly that name; the narrow rail's copies of the wide rail's buttons end in `Top`
@@ -47,15 +47,23 @@ const HIDDEN_AT_FIRST = [
     'noPersonas', 'noPersonaNote', 'noBranchPeople', 'hasBranchPeople', 'noCodeStatus', 'notPlacing', 'notShort'
 ];
 /**
- * The editor's panes, each shown and hidden by its own `hidden` (docs/design/state-definitions-and-instances.md, the
- * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
- * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
+ * The nodes the canvas's flags show and hide (CANVAS_LOGIC, 6o): each node holds its own `hidden`
+ * (docs/design/state-definitions-and-instances.md), which a rule writes by its `@id` when the flag changes
  */
-export const EDITOR_PANES = Object.fromEntries(['narrow', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+const SHOWN_BY = {
+    isNarrow: ['workspacePart', 'views'],
+    isShort: ['railLayersLabelPart', 'railLayersPart'],
+    notShort: ['layersMenuPart'],
+    notScreensView: ['toolsPart', 'linePart', 'railTopLayersLabelPart', 'railTopLayersPart', 'sizeTop', 'frameTop'],
+    noBoard: ['zoomPart'],
+    noModels: ['model']
+};
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 /** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
 const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
 const flags = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'boolean', default: HIDDEN_AT_FIRST.includes(field) }));
+/** A node one of the canvas's flags shows (`SHOWN_BY`): hidden as the flag starts, by its id */
+const shownBy = (flag, id) => ({ hidden: HIDDEN_AT_FIRST.includes(flag), ...(id !== undefined && { '@id': id }) });
 /**
  * The editor's data by namespace: each is one record at `$.data.<namespace>` with a model of its own
  * (`magnetic-editor-<namespace>`, `magnetic-editor-screens-panel`), named for the part of the editor its fields are about. A field's name is unique
@@ -155,7 +163,7 @@ const RECORDS = {
         { op: 'set', field: 'turned', type: 'boolean', default: false },
         ...texts('frameNext', 'framePress', 'layerPress'),
         { op: 'set', field: 'toolNow', type: 'string', default: 'use' },
-        { op: 'set', field: 'zoomGo', type: 'object', default: { kind: '', at: 0 } },
+        { op: 'set', field: 'zoomGo', type: 'object', default: { kind: '', view: '', at: 0 } },
         ...['hintClosed', 'noScreens', 'appView'].map((field) => ({ op: 'set', field, type: 'boolean', default: false })),
         ...['chatHidden', 'drawerHidden', 'hintHidden'].map((field) => ({ op: 'set', field, type: 'boolean', default: true })),
         { op: 'set', field: 'lookApplied', type: 'object', default: {} },
@@ -210,7 +218,13 @@ const RECORDS = {
         // the forms), and where it asks the editor to go
         { op: 'set', field: 'sideHidden', type: 'boolean', default: true },
         { op: 'set', field: 'sideUnitAsk', type: 'object', default: { go: '', unit: '', group: '', name: '', scope: {}, at: 0 } },
-        { op: 'set', field: 'sideGo', type: 'object', default: { to: '', at: 0 } }
+        { op: 'set', field: 'sideGo', type: 'object', default: { to: '', at: 0 } },
+        // The views' logic (CANVAS_LOGIC): the view a card of Statenet led to, Back pressed in a view, where the Components
+        // view's board is and how its write stands
+        ...texts('viewLed'),
+        { op: 'set', field: 'viewBack', type: 'number', default: 0 },
+        { op: 'set', field: 'componentsLook', type: 'object', default: { x: 0, y: 0, zoom: 1 } },
+        { op: 'set', field: 'componentsWritten', type: 'any' }
     ],
     // Code mode (docs/design/magnetic-code-mode.md): Preview or Code, the part shown ("<kind>:<name>") among the app's
     // parts, Stored or Expanded, the text, the path at the cursor, the problems of the last refused write, and what the
@@ -376,8 +390,6 @@ export const EDITOR_FIELDS = (() => {
     for (const [namespace, operations] of Object.entries(RECORDS))
         for (const operation of operations)
             add(String(operation['field']), `$.data.${namespace}.${String(operation['field'])}`);
-    for (const flag of Object.keys(EDITOR_PANES))
-        add(flag, `$.data.panes.${flag}`);
     return paths;
 })();
 /** The data path of a field of the editor, or of a part of one (`layers.data`) */
@@ -533,7 +545,7 @@ const THEME_BOUND = {
         '$.data.theme.noBack': '$.data.canvas.noBack',
         '$.data.theme.mapSelected': '$.data.canvas.themeOpen'
     },
-    outputs: { '$.data.theme.chosen': '$.data.canvas.themeChosen' }
+    outputs: { '$.data.theme.chosen': '$.data.canvas.themeChosen', '$.data.theme.goBack': e('viewBack') }
 };
 /**
  * What the Locale view's page is handed and what it keeps in the editor: the app and the revision the editor holds,
@@ -552,7 +564,8 @@ const LOCALE_BOUND = {
         '$.data.locale.appRevision': '$.data.writes.heldRevision',
         '$.data.locale.choice.language': '$.data.canvas.translating',
         '$.data.locale.act.held': '$.data.canvas.languagesHeld',
-        '$.data.locale.ask': '$.data.canvas.localeAsk'
+        '$.data.locale.ask': '$.data.canvas.localeAsk',
+        '$.data.locale.goBack': e('viewBack')
     }
 };
 /**
@@ -568,7 +581,8 @@ const STATENET_BOUND = {
         '$.data.statenet.side': '$.data.canvas.statenetSide',
         '$.data.statenet.made': '$.data.canvas.statenetMade',
         '$.data.statenet.again': '$.data.canvas.statenetAgain',
-        '$.data.statenet.inset': '$.data.canvas.statenetInset'
+        '$.data.statenet.inset': '$.data.canvas.statenetInset',
+        '$.data.statenet.zoomGo': e('zoomGo')
     },
     outputs: {
         '$.data.statenet.view': '$.data.canvas.statenetLook',
@@ -600,6 +614,7 @@ const BOARD_BOUND = {
         '$.data.screens.settings.namesBelow': e('screenNamesBelow'),
         '$.data.screens.settings.chosen': e('screenNamesChosen'),
         '$.data.screens.ask': e('boardAsk'),
+        '$.data.screens.zoomGo': e('zoomGo'),
         '$.data.screens.pan': e('boardPan'),
         '$.data.screens.dropping': e('boardDropping'),
         '$.data.screens.blockZones': e('boardBlockZones'),
@@ -645,14 +660,32 @@ const LOGIC_BOUND = {
     },
     outputs: {
         '$.data.logic.write.request': '$.data.writes.logicWrite.request',
-        '$.data.logic.ask': '$.data.canvas.logicAsk'
+        '$.data.logic.ask': '$.data.canvas.logicAsk',
+        '$.data.logic.goBack': e('viewBack')
+    }
+};
+/**
+ * What the Components view's page is handed and what it keeps in the editor: the app, the revision the editor holds and
+ * the view shown, which read the components again, and the zoom asked; and back from it, where its board is (the
+ * editor's zoom shows it) and how its write stands
+ */
+const COMPONENTS_BOUND = {
+    inputs: {
+        '$.data.components.app': '$.data.app.appId',
+        '$.data.components.appRevision': '$.data.writes.heldRevision',
+        '$.data.components.shown': '$.data.canvas.view',
+        '$.data.components.zoomGo': e('zoomGo')
+    },
+    outputs: {
+        '$.data.components.view': e('componentsLook'),
+        '$.data.components.write.status': e('componentsWritten')
     }
 };
 /**
  * The canvas: Magnetic's pages the view selector shows (`$.data.canvas.view`), each a live embeddedApp the page's app
  * host opens by name, first on the stage so every panel lies over it. The screens board and Statenet take the whole
  * window, Logic and Locale the area the panels leave. Each stays mounted while hidden, so it keeps where the person left
- * it; the page script shows one at a time through their own `hidden` (`boardPane`, `statenetPane`, `themePane`, `componentsPane`, `logicPane`, `localePane`). Each is
+ * it; the editor's logic shows one at a time through their own `hidden` (`boardPane`, `statenetPane`, `themePane`, `componentsPane`, `logicPane`, `localePane`). Each is
  * a stack of its own (`z: 0`), so what is drawn over a page's app, such as the inspector's layer, stays under the panels
  */
 function canvasPages(t) {
@@ -663,7 +696,7 @@ function canvasPages(t) {
         board: page(SCREENS_APP, t['screens.board'], WHOLE, 'boardPane', BOARD_BOUND),
         statenet: page(STATENET_APP, t['shell.view.statenet'], WHOLE, 'statenetPane', STATENET_BOUND),
         theme: page(THEME_APP, t['shell.view.theme'], WHOLE, 'themePane', THEME_BOUND),
-        components: page(COMPONENTS_APP, t['shell.view.components'], WHOLE, 'componentsPane'),
+        components: page(COMPONENTS_APP, t['shell.view.components'], WHOLE, 'componentsPane', COMPONENTS_BOUND),
         logic: page(LOGIC_APP, t['shell.view.logic'], VIEW_PLACEMENT, 'logicPane', LOGIC_BOUND),
         locale: page(LOCALE_APP, t['shell.view.locale'], VIEW_PLACEMENT, 'localePane', LOCALE_BOUND)
     };
@@ -818,7 +851,7 @@ function nameCorner(t) {
             name: bound(e('appName'), { textRole: 'heading', truncate: 1, placement: { grow: 1 } }),
             // The workspace the app is in: the person's own, or an org's. Below 760px the corner has room only for the logo, the
             // name and Open, all on one line: the workspace is on the top rail
-            workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1, 'own:hidden': e('isNarrow') }),
+            workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1, ...shownBy('isNarrow', 'workspacePart') }),
             // Soft, so its box shows: every part of the bar is then a box with the same space either side
             open: button(t['shell.open'], 'open', { tone: 'accent', variant: 'soft', on: { press: [{ command: 'toggle', target: e('appOpen') }] } })
         }, { layout: { ...CORNER_ROW.layout, wrap: false } })
@@ -833,7 +866,7 @@ export const EDITOR_VIEWS = ['screens', 'statenet', 'theme', 'components', 'logi
 function shareCorner(t) {
     return float({ right: '12px', y: '12px' }, {
         bar: row({
-            views: { component: 'segmented', size: 'sm', _label: t['shell.view'], options: viewOptions(t), '<-value': e('view'), 'own:hidden': e('isNarrow'), '@id': 'views' },
+            views: { component: 'segmented', size: 'sm', _label: t['shell.view'], options: viewOptions(t), '<-value': e('view'), ...shownBy('isNarrow', 'views') },
             feedback: icon(t['feedback.open'], 'feedback', 'bug', SHEET_ASK('feedback')),
             prefs: icon(t['prefs.open'], 'prefs', 'prefs', SHEET_ASK('prefs')),
             mounts: icon(t['mounts.open'], 'mounts', 'mounts', SHEET_ASK('mounts')),
@@ -898,10 +931,10 @@ function rail(t, narrow = false) {
     });
     const layers = (end) => ({ layerLayout: layer('layout', 'layerLayout', end), layerData: layer('data', 'layerData', end), layerLogic: layer('logic', 'layerLogic', end), layerBoxes: layer('boxes', 'layerBoxes', end) });
     // On a short window the wide rail's layers fold into a menu, whose copies of the buttons end in `Menu`
-    const fold = narrow ? {} : { 'own:hidden': e('isShort') };
+    const fold = (id) => (narrow ? {} : shownBy('isShort', id));
     const line = narrow ? 'row' : 'column';
     // Below 760px, the rail's tools are the Screens view's; the view menu shows in every view
-    const screensOnly = narrow ? { 'own:hidden': e('notScreensView') } : {};
+    const screensOnly = (id) => (narrow ? shownBy('notScreensView', id) : {});
     // Centred on a short window, the rail keeps clear of the top corners and the chat bar and scrolls with arrows, as a row of tabs does
     return float(narrow ? { x: '12px', y: '64px', maxWidth: 'calc(100% - 24px)' } : { x: '12px', center: 'y', maxHeight: 'calc(100% - 148px)' }, {
         // The board's settings at the top, as in the Components view
@@ -910,7 +943,7 @@ function rail(t, narrow = false) {
             viewMenu: { component: 'selectField', size: 'sm', variant: 'soft', width: 'auto', titlePosition: 'hidden', _label: t['shell.view'], options: viewOptions(t), '<-value': e('view'), '@id': 'viewMenu' }
         }),
         tools: {
-            ...screensOnly,
+            ...screensOnly('toolsPart'),
             component: 'panel',
             padding: 'none',
             layout: { type: line, gap: 'sm', align: 'center' },
@@ -928,11 +961,11 @@ function rail(t, narrow = false) {
                 themes: { component: 'button', size: 'sm', icon: 'palette', iconPosition: 'only', variant: 'ghost', tone: 'neutral', _title: t['themesPanel.open'], '@id': 'themesRail' + top, on: { press: [{ command: 'set', target: e('sidePanelAsk'), value: 'themes' }] } }
             }
         },
-        line: { component: 'divider', orientation: narrow ? 'vertical' : 'horizontal', ...screensOnly },
-        layersLabel: caption(t['shell.layers'], { caps: true, muted: true, align: 'center', ...screensOnly, ...fold }),
+        line: { component: 'divider', orientation: narrow ? 'vertical' : 'horizontal', ...screensOnly('linePart') },
+        layersLabel: caption(t['shell.layers'], { caps: true, muted: true, align: 'center', ...screensOnly('railTopLayersLabelPart'), ...fold('railLayersLabelPart') }),
         layers: {
-            ...screensOnly,
-            ...fold,
+            ...screensOnly('railTopLayersPart'),
+            ...fold('railLayersPart'),
             component: 'panel',
             padding: 'none',
             layout: { type: line, gap: 'sm', align: 'stretch' },
@@ -943,7 +976,7 @@ function rail(t, narrow = false) {
                 component: 'panel',
                 padding: 'none',
                 layout: { type: 'column', align: 'center' },
-                'own:hidden': e('notShort'),
+                ...shownBy('notShort', 'layersMenuPart'),
                 children: {
                     menu: {
                         component: 'popover',
@@ -959,7 +992,7 @@ function rail(t, narrow = false) {
         // The screen's device, its size among the device's common sizes and its turn, in a popover beside the rail
         ...(!narrow && { screenLine: { component: 'divider', orientation: 'horizontal' }, screen: { component: 'panel', padding: 'none', layout: { type: 'column', align: 'center' }, children: { size: screenSize(t) } } }),
         // Below 760px the name corner has no room for the workspace and the frame size
-        ...(narrow && { workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1 }), size: frameSize(t, 'sizeTop', screensOnly), frame: frameDimensions(t, 'frameTop', screensOnly) })
+        ...(narrow && { workspace: bound(e('workspaceName'), { textRole: 'caption', muted: true, truncate: 1 }), size: frameSize(t, 'sizeTop', shownBy('notScreensView')), frame: frameDimensions(t, 'frameTop', shownBy('notScreensView')) })
         // The divider and the Layers label get the room the buttons' own padding gives their icons, not the tools' tight gap
     }, narrow ? { hidden: true, '@id': 'narrowPane', layout: { type: 'row', gap: 'sm', align: 'center' } } : { hidden: false, overflow: 'steps', '@id': 'widePane', layout: { type: 'column', gap: 'md' } });
 }
@@ -972,7 +1005,7 @@ function zoom(t) {
             in: icon(t['shell.zoomInKey'], 'zoomIn', 'plus', { on: { press: { command: 'set', target: e('framePress'), value: 'zoomIn' } } }),
             fit: icon(t['shell.fitKey'], 'zoomFit', 'fit', { on: { press: { command: 'set', target: e('framePress'), value: 'zoomFit' } } })
         }, { layout: { type: 'row', gap: 'none', align: 'center' } })
-    }, { 'own:hidden': e('noBoard') });
+    }, shownBy('noBoard', 'zoomPart'));
 }
 /** The chat bar at the bottom: what the next request is about, the request, the model and Send */
 function chatBar(t) {
@@ -1038,7 +1071,7 @@ function chatBar(t) {
                     placement: { height: '36px' },
                     trigger: { component: 'progress', shape: 'ring', size: 'sm', theme: { size: { icon: { sm: '9.6px' } } }, _label: t['chat.budgetRing'], '<-value': e('budgetUsed'), '<-max': e('budgetTotal'), 'own:tone': e('budgetTone') }
                 },
-                model: { component: 'selectField', size: 'sm', variant: 'soft', corners: 'pill', width: '20ch', titlePosition: 'hidden', _label: t['shell.model'], '<-options': e('models'), '<-value': e('model'), 'own:hidden': e('noModels'), '@id': 'model' },
+                model: { component: 'selectField', size: 'sm', variant: 'soft', corners: 'pill', width: '20ch', titlePosition: 'hidden', _label: t['shell.model'], '<-options': e('models'), '<-value': e('model'), ...shownBy('noModels', 'model') },
                 send: { component: 'button', size: 'sm', corners: 'pill', _title: t['shell.send'], icon: 'send', iconPosition: 'only', '<-disabled': e('chatOff'), on: { press: { command: 'send', target: '#bar.children.input' } } }
             }
         }
@@ -2106,10 +2139,13 @@ function editorScreen(t) {
         layout: { type: 'column', gap: 'none' },
         on: KEY_ON,
         children: {
+            // The stage keeps where its children are (`measure`), which the canvas's logic places the board and Statenet by
             [EDITOR_KEYS.stage]: {
                 component: 'panel',
                 padding: 'none',
                 passThrough: true,
+                measure: true,
+                '@id': 'stage',
                 placement: { height: 'calc(100vh - 2px)' },
                 layout: { type: 'adhoc' },
                 children: {
@@ -2786,7 +2822,11 @@ const CHAT_LOGIC = {
     }
 };
 /** The words the frame's logic says, each a hidden text of the editor (`frameWords`) */
-const FRAME_WORDS = { prefs_failed: 'prefs.failed' };
+const FRAME_WORDS = {
+    prefs_failed: 'prefs.failed',
+    ...Object.fromEntries(EDITOR_VIEWS.map((view) => [`view_${view}`, `shell.view.${view}`])),
+    ...Object.fromEntries(['layout', 'data', 'logic', 'boxes'].map((layer) => [`layer_${layer}`, `shell.layer.${layer}`]))
+};
 /** The zoom control's buttons, each a press of the frame that the page carries out on the board (`zoomGo`) */
 const ZOOMS = ['zoomIn', 'zoomOut', 'zoomReset', 'zoomFit'];
 const TOOLS = ['use', 'move', 'select'];
@@ -3177,11 +3217,106 @@ const PLACE_LOGIC = {
         runs: 'browser'
     }
 };
+/** Each view's page on the canvas */
+const VIEW_PANES = { screens: 'boardPane', statenet: 'statenetPane', theme: 'themePane', components: 'componentsPane', logic: 'logicPane', locale: 'localePane' };
+const GO = e('sideGo');
+const goTo = (to, also = '') => ({ path: GO, if: `${GO}.to == '${to}' && ${GO}.at > 0${also}` });
+const LOCALE_ASK = e('localeAsk');
+/**
+ * The canvas and the views as the editor's logic (docs/design/editor-all-stateui.md, 6o). The stage measures its
+ * children (a panel's `boxes`), and `canvasShown` gives from them and the view what the board and Statenet are
+ * handed (the areas the panels leave, the inset), the frame the board draws, the zoom shown, the view's page alone,
+ * the chips, the way back and the window's room; each flag shows its nodes (`SHOWN_BY`). The view is kept in this
+ * browser per app; changing it closes the side, and a view other than Screens takes the Use tool. Back in a view goes
+ * to Statenet; where the side panel asks to go (`sideGo`) and what the Locale view asks (`localeAsk`) are done here
+ */
+const CANVAS_LOGIC = {
+    'computes.canvasShown': {
+        inputs: {
+            boxes: '#stage.boxes',
+            sidePanel: e('sidePanel'),
+            sideHidden: e('sideHidden'),
+            view: e('view'),
+            frame: e('frame'),
+            turned: e('turned'),
+            boardZoom: e('boardZoom'),
+            statenetLook: e('statenetLook'),
+            componentsLook: e('componentsLook'),
+            led: e('viewLed'),
+            words: e('frameWords'),
+            layers: e('layers'),
+            models: e('models')
+        },
+        run: fn('canvasShown'),
+        outputs: {
+            area: e('boardArea'),
+            inset: e('boardInset'),
+            statenetInset: e('statenetInset'),
+            boardFrame: e('boardFrame'),
+            zoom: e('zoom'),
+            ...Object.fromEntries(Object.entries(VIEW_PANES).map(([view, pane]) => [`${view === 'screens' ? 'board' : view}Hidden`, `#${pane}.hidden`])),
+            notScreensView: e('notScreensView'),
+            noBoard: e('noBoard'),
+            appView: e('appView'),
+            noBack: e('noBack'),
+            contextItems: e('contextItems'),
+            isNarrow: e('isNarrow'),
+            isShort: e('isShort'),
+            notShort: e('notShort'),
+            narrowHidden: '#narrowPane.hidden',
+            wideHidden: '#widePane.hidden',
+            noModels: e('noModels')
+        },
+        runs: 'browser'
+    },
+    ...Object.fromEntries(Object.entries(SHOWN_BY).map(([flag, ids]) => [
+        `rules.${flag}_shown`,
+        { when: { path: e(flag) }, do: ids.map((id) => setAt(`#${id}.hidden`, `{{ ${e(flag)} }}`)), runs: 'browser' }
+    ])),
+    'rules.view': { when: { path: e('view') }, do: [setAt(e('sideHidden'), true)], runs: 'browser' },
+    'rules.view_use': { when: { path: e('view'), if: `${e('view')} != 'screens'` }, do: [setAt(e('toolNow'), 'use')], runs: 'browser' },
+    'rules.view_led': { when: { path: e('view'), if: `${e('viewLed')} != ${e('view')}` }, do: [setAt(e('viewLed'), '')], runs: 'browser' },
+    'rules.viewBack': { when: { path: e('viewBack'), if: `${e('viewBack')} > 0` }, do: [setAt(e('view'), 'statenet')], runs: 'browser' },
+    // The view kept for the app, while it is one of the views
+    'rules.viewKept': {
+        when: keptReady('view'),
+        do: [setAt(e('view'), `{{ ${EDITOR_VIEWS.map((view) => `${keptValue('view')} == '${view}'`).join(' || ')} ? ${keptValue('view')} : 'screens' }}`)],
+        runs: 'browser'
+    },
+    ...keepRules('view', ['view'], `{{ 'magnetic.editorView.' + ${e('appId')} }}`, `{{ ${e('view')} }}`),
+    'rules.sideGo_screen': { when: goTo('screen'), do: [setAt(e('view'), 'screens'), setAt(e('boardAsk'), { ask: 'go', value: `{{ ${GO}.name }}`, at: NOW })], runs: 'browser' },
+    'rules.sideGo_theme': {
+        when: goTo('theme'),
+        do: [setAt(e('themeOpen'), `{{ ${GO}.name ?? '' }}`), setAt(e('viewLed'), `{{ ${e('view')} == 'statenet' ? 'theme' : '' }}`), setAt(e('view'), 'theme')],
+        runs: 'browser'
+    },
+    'rules.sideGo_logic': { when: goTo('logic'), do: [setAt(e('viewLed'), `{{ ${e('view')} == 'statenet' ? 'logic' : '' }}`), setAt(e('view'), 'logic')], runs: 'browser' },
+    'rules.sideGo_app': { when: goTo('app', ` && ${GO}.id != null`), do: [{ command: 'navigate', target: `{{ '/edit/' + ${GO}.id }}` }], runs: 'browser' },
+    'rules.sideGo_connections': { when: goTo('connections'), do: [{ command: 'navigate', target: '/settings/connections' }], runs: 'browser' },
+    'rules.sideGo_url': { when: goTo('url', ` && ${GO}.url != null`), do: [{ command: 'navigate', target: `{{ ${GO}.url }}`, tab: true }], runs: 'browser' },
+    'rules.sideGo_inspect': {
+        when: goTo('inspect', ` && ${GO}.path != null`),
+        do: [setAt(e('view'), 'screens'), setAt(e('sideHidden'), true), setAt(e('inspectPath'), `{{ ${GO}.path }}`)],
+        runs: 'browser'
+    },
+    'rules.sideGo_inspectScreen': {
+        when: goTo('inspect', ` && ${GO}.screen != null && ${GO}.screen != ''`),
+        do: [setAt(e('boardAsk'), { ask: 'go', value: `{{ ${GO}.screen }}`, at: NOW })],
+        runs: 'browser'
+    },
+    // Show on the board shows the Screens view (the board's language is the page's until 6p); Open the run page opens the app in it in a new tab
+    'rules.localeAsk_board': { when: { path: LOCALE_ASK, if: `${LOCALE_ASK}.go == 'board' && ${LOCALE_ASK}.locale != ''` }, do: [setAt(e('view'), 'screens')], runs: 'browser' },
+    'rules.localeAsk_run': {
+        when: { path: LOCALE_ASK, if: `${LOCALE_ASK}.go == 'run' && ${LOCALE_ASK}.locale != ''` },
+        do: [{ command: 'navigate', target: `{{ '/apps/' + ${e('appId')} + '?locale=' + ${LOCALE_ASK}.locale }}`, tab: true }],
+        runs: 'browser'
+    }
+};
 const FRAME_LOGIC = {
     'computes.frameWords': { inputs: Object.fromEntries(Object.keys(FRAME_WORDS).map((each) => [each, `#frW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('frameWords') }, runs: 'browser' },
     'computes.frameShown': { inputs: { size: e('size'), frame: e('frame') }, run: fn('frameShown'), outputs: { frames: e('frames'), next: e('frameNext') }, runs: 'browser' },
     'rules.frameNext': { when: { path: e('frameNext'), if: `${e('frameNext')} != ${e('frame')}` }, do: [setAt(e('frame'), `{{ ${e('frameNext')} }}`)], runs: 'browser' },
-    'rules.zoom': { when: { path: e('framePress'), is: ZOOMS }, do: [setAt(e('zoomGo'), { kind: `{{ ${e('framePress')} }}`, at: NOW }), setAt(e('framePress'), '')], runs: 'browser' },
+    'rules.zoom': { when: { path: e('framePress'), is: ZOOMS }, do: [setAt(e('zoomGo'), { kind: `{{ ${e('framePress')} }}`, view: `{{ ${e('view')} }}`, at: NOW }), setAt(e('framePress'), '')], runs: 'browser' },
     'rules.toolNow': {
         when: { path: e('toolNow') },
         do: [
@@ -3270,11 +3405,8 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...ADDRESS_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...CANVAS_LOGIC, ...PLACE_LOGIC, ...ADDRESS_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
     definition
 });
-/** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */
-export const EDITOR = {
-    ...SPEC,
-    own: { ...SPEC.own, ...Object.fromEntries(Object.entries(EDITOR_PANES).map(([flag, id]) => [e(flag), [`${id}.hidden`]])) }
-};
+/** The editor */
+export const EDITOR = SPEC;

@@ -29,6 +29,18 @@
       "type": "string",
       "default": ""
     },
+    "isNarrow": {
+      "type": "boolean",
+      "default": false
+    },
+    "isShort": {
+      "type": "boolean",
+      "default": false
+    },
+    "notShort": {
+      "type": "boolean",
+      "default": true
+    },
     "blank": {
       "type": "boolean",
       "default": false

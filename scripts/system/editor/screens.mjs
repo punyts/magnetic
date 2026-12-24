@@ -1,4 +1,4 @@
-import { hearingIds, pageSpec, textsOf } from './common.mjs';
+import { hearingIds, pageSpec, textsOf, zoomRules } from './common.mjs';
 /** The app name of the screens board's page, in every workspace that has it */
 export const SCREENS_APP = 'magnetic-screens';
 /**
@@ -49,6 +49,7 @@ const SHOWN = ['tiles', 'lanes', 'names', 'view', 'hand', 'menu', 'rows', 'curre
  * is read from the server once the app is known, and kept there once a run of pans and zooms rests
  */
 const BOARD_LOGIC = {
+    ...zoomRules(S, 'screens', [set(`${S}.ask`, { ask: 'fit', at: now })]),
     'computes.boardWords': { inputs: Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#bdW_${word}._text`])), run: fn('sideWords'), outputs: { words: `${S}.words` }, runs: 'browser' },
     ...Object.fromEntries(RAISED.map((kind) => [`rules.raised_${kind}`, {
         when: { path: `${S}.on.${kind}`, if: `${S}.on.${kind} != null` },
@@ -583,6 +584,7 @@ export const SCREENS = pageSpec({
             field('address', 'object', {}),
             field('settings', 'object', {}),
             field('ask', 'object', {}),
+            field('zoomGo', 'object', {}),
             field('pan', 'object', {}),
             field('dropping', 'any', null),
             field('escape', 'number', 0),

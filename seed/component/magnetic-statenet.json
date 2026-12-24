@@ -1121,209 +1121,63 @@
     }
   },
   "logic": {
-    "computes": {
-      "statenetRead": {
-        "inputs": {
-          "app": "$.data.statenet.app",
-          "stale": "$.data.statenet.stale"
-        },
-        "run": "$.components.embeddedApp.functions.viewRead",
-        "outputs": {
-          "request": "$.data.statenet.read.request"
-        },
-        "runs": "browser"
-      },
-      "statenetView": {
-        "inputs": {
-          "read": "$.data.statenet.read.value",
-          "opened": "$.data.statenet.opened",
-          "made": "$.data.statenet.made",
-          "kind_app": "#snW_kind_app._text",
-          "kind_state": "#snW_kind_state._text",
-          "kind_dataset": "#snW_kind_dataset._text",
-          "kind_personal": "#snW_kind_personal._text",
-          "kind_model": "#snW_kind_model._text",
-          "kind_theme": "#snW_kind_theme._text",
-          "kind_module": "#snW_kind_module._text",
-          "kind_component": "#snW_kind_component._text",
-          "kind_connection": "#snW_kind_connection._text",
-          "kind_endpoint": "#snW_kind_endpoint._text",
-          "kind_shared": "#snW_kind_shared._text",
-          "kind_otherApp": "#snW_kind_otherApp._text",
-          "kind_screen": "#snW_kind_screen._text",
-          "kind_binding": "#snW_kind_binding._text",
-          "kind_record": "#snW_kind_record._text",
-          "kind_field": "#snW_kind_field._text",
-          "kind_unit": "#snW_kind_unit._text",
-          "kind_pattern": "#snW_kind_pattern._text",
-          "kind_person": "#snW_kind_person._text",
-          "kind_instance": "#snW_kind_instance._text",
-          "kind_node": "#snW_kind_node._text",
-          "kind_index": "#snW_kind_index._text",
-          "kind_token": "#snW_kind_token._text",
-          "kind_overlay": "#snW_kind_overlay._text",
-          "kind_function": "#snW_kind_function._text",
-          "kind_library": "#snW_kind_library._text",
-          "note_unused": "#snW_note_unused._text",
-          "note_anotherApp": "#snW_note_anotherApp._text",
-          "note_more": "#snW_note_more._text",
-          "note_person": "#snW_note_person._text",
-          "note_lastUsed": "#snW_note_lastUsed._text",
-          "note_entries": "#snW_note_entries._text",
-          "note_token": "#snW_note_token._text",
-          "note_fenced": "#snW_note_fenced._text",
-          "note_away": "#snW_note_away._text",
-          "note_revision": "#snW_note_revision._text",
-          "note_orderedBy": "#snW_note_orderedBy._text",
-          "note_held": "#snW_note_held._text",
-          "note_overlaid": "#snW_note_overlaid._text",
-          "note_function": "#snW_note_function._text",
-          "note_ofModel": "#snW_note_ofModel._text",
-          "note_authority": "#snW_note_authority._text",
-          "note_shared": "#snW_note_shared._text",
-          "note_defaultTheme": "#snW_note_defaultTheme._text",
-          "note_personal": "#snW_note_personal._text",
-          "note_sharedBy": "#snW_note_sharedBy._text",
-          "note_anotherOwner": "#snW_note_anotherOwner._text",
-          "note_otherApp": "#snW_note_otherApp._text",
-          "note_missing": "#snW_note_missing._text",
-          "fn_compute": "#snW_fn_compute._text",
-          "fn_effect": "#snW_fn_effect._text",
-          "fn_expression": "#snW_fn_expression._text",
-          "fn_server": "#snW_fn_server._text",
-          "fn_browser": "#snW_fn_browser._text",
-          "unit_machine": "#snW_unit_machine._text",
-          "unit_rule": "#snW_unit_rule._text",
-          "unit_table": "#snW_unit_table._text",
-          "unit_compute": "#snW_unit_compute._text",
-          "unit_effect": "#snW_unit_effect._text",
-          "addTo": "#snW_addTo._text",
-          "showFewer": "#snW_showFewer._text",
-          "refused": "#snW_refused._text"
-        },
-        "run": "$.components.embeddedApp.functions.statenetView",
-        "outputs": {
-          "nodes": "$.data.statenet.nodes",
-          "links": "$.data.statenet.links"
-        },
-        "runs": "browser"
-      },
-      "statenetPick": {
-        "inputs": {
-          "selected": "$.data.statenet.selected",
-          "opened": "$.data.statenet.opened"
-        },
-        "run": "$.components.embeddedApp.functions.statenetPick",
-        "outputs": {
-          "open": "$.data.statenet.pick.open",
-          "toggle": "$.data.statenet.pick.toggle"
-        },
-        "runs": "browser"
-      },
-      "statenetSaid": {
-        "inputs": {
-          "readStatus": "$.data.statenet.read.status",
-          "readError": "$.data.statenet.read.error",
-          "kind_app": "#snW_kind_app._text",
-          "kind_state": "#snW_kind_state._text",
-          "kind_dataset": "#snW_kind_dataset._text",
-          "kind_personal": "#snW_kind_personal._text",
-          "kind_model": "#snW_kind_model._text",
-          "kind_theme": "#snW_kind_theme._text",
-          "kind_module": "#snW_kind_module._text",
-          "kind_component": "#snW_kind_component._text",
-          "kind_connection": "#snW_kind_connection._text",
-          "kind_endpoint": "#snW_kind_endpoint._text",
-          "kind_shared": "#snW_kind_shared._text",
-          "kind_otherApp": "#snW_kind_otherApp._text",
-          "kind_screen": "#snW_kind_screen._text",
-          "kind_binding": "#snW_kind_binding._text",
-          "kind_record": "#snW_kind_record._text",
-          "kind_field": "#snW_kind_field._text",
-          "kind_unit": "#snW_kind_unit._text",
-          "kind_pattern": "#snW_kind_pattern._text",
-          "kind_person": "#snW_kind_person._text",
-          "kind_instance": "#snW_kind_instance._text",
-          "kind_node": "#snW_kind_node._text",
-          "kind_index": "#snW_kind_index._text",
-          "kind_token": "#snW_kind_token._text",
-          "kind_overlay": "#snW_kind_overlay._text",
-          "kind_function": "#snW_kind_function._text",
-          "kind_library": "#snW_kind_library._text",
-          "note_unused": "#snW_note_unused._text",
-          "note_anotherApp": "#snW_note_anotherApp._text",
-          "note_more": "#snW_note_more._text",
-          "note_person": "#snW_note_person._text",
-          "note_lastUsed": "#snW_note_lastUsed._text",
-          "note_entries": "#snW_note_entries._text",
-          "note_token": "#snW_note_token._text",
-          "note_fenced": "#snW_note_fenced._text",
-          "note_away": "#snW_note_away._text",
-          "note_revision": "#snW_note_revision._text",
-          "note_orderedBy": "#snW_note_orderedBy._text",
-          "note_held": "#snW_note_held._text",
-          "note_overlaid": "#snW_note_overlaid._text",
-          "note_function": "#snW_note_function._text",
-          "note_ofModel": "#snW_note_ofModel._text",
-          "note_authority": "#snW_note_authority._text",
-          "note_shared": "#snW_note_shared._text",
-          "note_defaultTheme": "#snW_note_defaultTheme._text",
-          "note_personal": "#snW_note_personal._text",
-          "note_sharedBy": "#snW_note_sharedBy._text",
-          "note_anotherOwner": "#snW_note_anotherOwner._text",
-          "note_otherApp": "#snW_note_otherApp._text",
-          "note_missing": "#snW_note_missing._text",
-          "fn_compute": "#snW_fn_compute._text",
-          "fn_effect": "#snW_fn_effect._text",
-          "fn_expression": "#snW_fn_expression._text",
-          "fn_server": "#snW_fn_server._text",
-          "fn_browser": "#snW_fn_browser._text",
-          "unit_machine": "#snW_unit_machine._text",
-          "unit_rule": "#snW_unit_rule._text",
-          "unit_table": "#snW_unit_table._text",
-          "unit_compute": "#snW_unit_compute._text",
-          "unit_effect": "#snW_unit_effect._text",
-          "addTo": "#snW_addTo._text",
-          "showFewer": "#snW_showFewer._text",
-          "refused": "#snW_refused._text"
-        },
-        "run": "$.components.embeddedApp.functions.statenetSaid",
-        "outputs": {
-          "status": "$.data.statenet.said.status",
-          "noStatus": "$.data.statenet.said.noStatus",
-          "refusal": "$.data.statenet.said.refusal",
-          "noRefusal": "$.data.statenet.said.noRefusal",
-          "refusalOpen": "$.data.statenet.said.refusalOpen"
-        },
-        "runs": "browser"
-      }
-    },
-    "effects": {
-      "statenetRead": {
-        "request": "$.data.statenet.read.request",
-        "method": "GET",
-        "route": "/edit/{app}/views/graph",
-        "status": "$.data.statenet.read.status",
-        "value": "$.data.statenet.read.value",
-        "error": "$.data.statenet.read.error"
-      },
-      "statenetKept": {
-        "request": "$.data.statenet.kept.request",
-        "method": "GET",
-        "route": "/edit/{app}/views/kept",
-        "status": "$.data.statenet.kept.status",
-        "value": "$.data.statenet.kept.value",
-        "error": "$.data.statenet.kept.error"
-      },
-      "statenetKeep": {
-        "request": "$.data.statenet.keep.request",
-        "method": "POST",
-        "route": "/edit/{app}/views/kept",
-        "status": "$.data.statenet.keep.status",
-        "error": "$.data.statenet.keep.error"
-      }
-    },
     "rules": {
+      "zoom_zoomIn": {
+        "when": {
+          "path": "$.data.statenet.zoomGo",
+          "if": "$.data.statenet.zoomGo.view == 'statenet' && $.data.statenet.zoomGo.kind == 'zoomIn'"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "zoomIn"
+          }
+        ],
+        "runs": "browser"
+      },
+      "zoom_zoomOut": {
+        "when": {
+          "path": "$.data.statenet.zoomGo",
+          "if": "$.data.statenet.zoomGo.view == 'statenet' && $.data.statenet.zoomGo.kind == 'zoomOut'"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "zoomOut"
+          }
+        ],
+        "runs": "browser"
+      },
+      "zoom_zoomReset": {
+        "when": {
+          "path": "$.data.statenet.zoomGo",
+          "if": "$.data.statenet.zoomGo.view == 'statenet' && $.data.statenet.zoomGo.kind == 'zoomReset'"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "zoomReset"
+          }
+        ],
+        "runs": "browser"
+      },
+      "zoom_zoomFit": {
+        "when": {
+          "path": "$.data.statenet.zoomGo",
+          "if": "$.data.statenet.zoomGo.view == 'statenet' && $.data.statenet.zoomGo.kind == 'zoomFit'"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "fit"
+          }
+        ],
+        "runs": "browser"
+      },
       "shown": {
         "when": {
           "path": "$.data.statenet.shown",
@@ -1582,6 +1436,208 @@
           }
         ],
         "runs": "browser"
+      }
+    },
+    "computes": {
+      "statenetRead": {
+        "inputs": {
+          "app": "$.data.statenet.app",
+          "stale": "$.data.statenet.stale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.statenet.read.request"
+        },
+        "runs": "browser"
+      },
+      "statenetView": {
+        "inputs": {
+          "read": "$.data.statenet.read.value",
+          "opened": "$.data.statenet.opened",
+          "made": "$.data.statenet.made",
+          "kind_app": "#snW_kind_app._text",
+          "kind_state": "#snW_kind_state._text",
+          "kind_dataset": "#snW_kind_dataset._text",
+          "kind_personal": "#snW_kind_personal._text",
+          "kind_model": "#snW_kind_model._text",
+          "kind_theme": "#snW_kind_theme._text",
+          "kind_module": "#snW_kind_module._text",
+          "kind_component": "#snW_kind_component._text",
+          "kind_connection": "#snW_kind_connection._text",
+          "kind_endpoint": "#snW_kind_endpoint._text",
+          "kind_shared": "#snW_kind_shared._text",
+          "kind_otherApp": "#snW_kind_otherApp._text",
+          "kind_screen": "#snW_kind_screen._text",
+          "kind_binding": "#snW_kind_binding._text",
+          "kind_record": "#snW_kind_record._text",
+          "kind_field": "#snW_kind_field._text",
+          "kind_unit": "#snW_kind_unit._text",
+          "kind_pattern": "#snW_kind_pattern._text",
+          "kind_person": "#snW_kind_person._text",
+          "kind_instance": "#snW_kind_instance._text",
+          "kind_node": "#snW_kind_node._text",
+          "kind_index": "#snW_kind_index._text",
+          "kind_token": "#snW_kind_token._text",
+          "kind_overlay": "#snW_kind_overlay._text",
+          "kind_function": "#snW_kind_function._text",
+          "kind_library": "#snW_kind_library._text",
+          "note_unused": "#snW_note_unused._text",
+          "note_anotherApp": "#snW_note_anotherApp._text",
+          "note_more": "#snW_note_more._text",
+          "note_person": "#snW_note_person._text",
+          "note_lastUsed": "#snW_note_lastUsed._text",
+          "note_entries": "#snW_note_entries._text",
+          "note_token": "#snW_note_token._text",
+          "note_fenced": "#snW_note_fenced._text",
+          "note_away": "#snW_note_away._text",
+          "note_revision": "#snW_note_revision._text",
+          "note_orderedBy": "#snW_note_orderedBy._text",
+          "note_held": "#snW_note_held._text",
+          "note_overlaid": "#snW_note_overlaid._text",
+          "note_function": "#snW_note_function._text",
+          "note_ofModel": "#snW_note_ofModel._text",
+          "note_authority": "#snW_note_authority._text",
+          "note_shared": "#snW_note_shared._text",
+          "note_defaultTheme": "#snW_note_defaultTheme._text",
+          "note_personal": "#snW_note_personal._text",
+          "note_sharedBy": "#snW_note_sharedBy._text",
+          "note_anotherOwner": "#snW_note_anotherOwner._text",
+          "note_otherApp": "#snW_note_otherApp._text",
+          "note_missing": "#snW_note_missing._text",
+          "fn_compute": "#snW_fn_compute._text",
+          "fn_effect": "#snW_fn_effect._text",
+          "fn_expression": "#snW_fn_expression._text",
+          "fn_server": "#snW_fn_server._text",
+          "fn_browser": "#snW_fn_browser._text",
+          "unit_machine": "#snW_unit_machine._text",
+          "unit_rule": "#snW_unit_rule._text",
+          "unit_table": "#snW_unit_table._text",
+          "unit_compute": "#snW_unit_compute._text",
+          "unit_effect": "#snW_unit_effect._text",
+          "addTo": "#snW_addTo._text",
+          "showFewer": "#snW_showFewer._text",
+          "refused": "#snW_refused._text"
+        },
+        "run": "$.components.embeddedApp.functions.statenetView",
+        "outputs": {
+          "nodes": "$.data.statenet.nodes",
+          "links": "$.data.statenet.links"
+        },
+        "runs": "browser"
+      },
+      "statenetPick": {
+        "inputs": {
+          "selected": "$.data.statenet.selected",
+          "opened": "$.data.statenet.opened"
+        },
+        "run": "$.components.embeddedApp.functions.statenetPick",
+        "outputs": {
+          "open": "$.data.statenet.pick.open",
+          "toggle": "$.data.statenet.pick.toggle"
+        },
+        "runs": "browser"
+      },
+      "statenetSaid": {
+        "inputs": {
+          "readStatus": "$.data.statenet.read.status",
+          "readError": "$.data.statenet.read.error",
+          "kind_app": "#snW_kind_app._text",
+          "kind_state": "#snW_kind_state._text",
+          "kind_dataset": "#snW_kind_dataset._text",
+          "kind_personal": "#snW_kind_personal._text",
+          "kind_model": "#snW_kind_model._text",
+          "kind_theme": "#snW_kind_theme._text",
+          "kind_module": "#snW_kind_module._text",
+          "kind_component": "#snW_kind_component._text",
+          "kind_connection": "#snW_kind_connection._text",
+          "kind_endpoint": "#snW_kind_endpoint._text",
+          "kind_shared": "#snW_kind_shared._text",
+          "kind_otherApp": "#snW_kind_otherApp._text",
+          "kind_screen": "#snW_kind_screen._text",
+          "kind_binding": "#snW_kind_binding._text",
+          "kind_record": "#snW_kind_record._text",
+          "kind_field": "#snW_kind_field._text",
+          "kind_unit": "#snW_kind_unit._text",
+          "kind_pattern": "#snW_kind_pattern._text",
+          "kind_person": "#snW_kind_person._text",
+          "kind_instance": "#snW_kind_instance._text",
+          "kind_node": "#snW_kind_node._text",
+          "kind_index": "#snW_kind_index._text",
+          "kind_token": "#snW_kind_token._text",
+          "kind_overlay": "#snW_kind_overlay._text",
+          "kind_function": "#snW_kind_function._text",
+          "kind_library": "#snW_kind_library._text",
+          "note_unused": "#snW_note_unused._text",
+          "note_anotherApp": "#snW_note_anotherApp._text",
+          "note_more": "#snW_note_more._text",
+          "note_person": "#snW_note_person._text",
+          "note_lastUsed": "#snW_note_lastUsed._text",
+          "note_entries": "#snW_note_entries._text",
+          "note_token": "#snW_note_token._text",
+          "note_fenced": "#snW_note_fenced._text",
+          "note_away": "#snW_note_away._text",
+          "note_revision": "#snW_note_revision._text",
+          "note_orderedBy": "#snW_note_orderedBy._text",
+          "note_held": "#snW_note_held._text",
+          "note_overlaid": "#snW_note_overlaid._text",
+          "note_function": "#snW_note_function._text",
+          "note_ofModel": "#snW_note_ofModel._text",
+          "note_authority": "#snW_note_authority._text",
+          "note_shared": "#snW_note_shared._text",
+          "note_defaultTheme": "#snW_note_defaultTheme._text",
+          "note_personal": "#snW_note_personal._text",
+          "note_sharedBy": "#snW_note_sharedBy._text",
+          "note_anotherOwner": "#snW_note_anotherOwner._text",
+          "note_otherApp": "#snW_note_otherApp._text",
+          "note_missing": "#snW_note_missing._text",
+          "fn_compute": "#snW_fn_compute._text",
+          "fn_effect": "#snW_fn_effect._text",
+          "fn_expression": "#snW_fn_expression._text",
+          "fn_server": "#snW_fn_server._text",
+          "fn_browser": "#snW_fn_browser._text",
+          "unit_machine": "#snW_unit_machine._text",
+          "unit_rule": "#snW_unit_rule._text",
+          "unit_table": "#snW_unit_table._text",
+          "unit_compute": "#snW_unit_compute._text",
+          "unit_effect": "#snW_unit_effect._text",
+          "addTo": "#snW_addTo._text",
+          "showFewer": "#snW_showFewer._text",
+          "refused": "#snW_refused._text"
+        },
+        "run": "$.components.embeddedApp.functions.statenetSaid",
+        "outputs": {
+          "status": "$.data.statenet.said.status",
+          "noStatus": "$.data.statenet.said.noStatus",
+          "refusal": "$.data.statenet.said.refusal",
+          "noRefusal": "$.data.statenet.said.noRefusal",
+          "refusalOpen": "$.data.statenet.said.refusalOpen"
+        },
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "statenetRead": {
+        "request": "$.data.statenet.read.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/graph",
+        "status": "$.data.statenet.read.status",
+        "value": "$.data.statenet.read.value",
+        "error": "$.data.statenet.read.error"
+      },
+      "statenetKept": {
+        "request": "$.data.statenet.kept.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/kept",
+        "status": "$.data.statenet.kept.status",
+        "value": "$.data.statenet.kept.value",
+        "error": "$.data.statenet.kept.error"
+      },
+      "statenetKeep": {
+        "request": "$.data.statenet.keep.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/kept",
+        "status": "$.data.statenet.keep.status",
+        "error": "$.data.statenet.keep.error"
       }
     }
   }

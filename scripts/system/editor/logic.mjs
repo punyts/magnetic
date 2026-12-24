@@ -1,4 +1,4 @@
-import { hearingIds, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
+import { backPress, backRules, hearingIds, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
 /** The app name of the Logic view's page, in every workspace that has it */
 export const LOGIC_APP = 'magnetic-logic';
 /** The groups of a logic module's units and the kind of unit each holds, in the order New offers them */
@@ -10,10 +10,8 @@ export const LANES = ['server', 'browser'];
 const L = '$.data.logic';
 const press = pressOf(L);
 const pressRules = pressRulesOf(L);
-/** What the page script hears of the Logic view: only Back, to Statenet; everything else is the page's own logic */
-export const LOGIC_HEARING = {
-    'back.press': { name: 'back' }
-};
+/** What the page script hears of the Logic view: nothing; Back is the page's output `goBack` (6o) */
+export const LOGIC_HEARING = {};
 /** The page's functions, embeddedApp's (stateui-components `src/functions/embeddedApp.ts`) */
 const fn = (name) => `$.components.embeddedApp.functions.${name}`;
 /** The words the page's computes read (stateui-components' `LOGIC_WORDS`), each a hidden text of the page (`lgW_<word>`), so the page's locale translates them */
@@ -38,6 +36,7 @@ const written = `${L}.written.status.state`;
  * The line at the top says what happened last (`logicSaid`), and what the editor said of the unit open at the side
  */
 const LOGIC_LOGIC = {
+    ...backRules(L),
     'computes.logicRead': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.read.request` }, runs: 'browser' },
     'effects.logicRead': { request: `${L}.read.request`, method: 'GET', route: '/edit/{app}/views/logic', status: `${L}.read.status`, value: `${L}.read.value`, error: `${L}.read.error` },
     // The view shown again, or the app moved on by any writer, reads the logic again
@@ -150,8 +149,8 @@ function unitCard(t) {
  * Server and Browser, and the screens' handlers below. The page reads and writes through its own logic (`LOGIC_LOGIC`).
  * The editor hands it `app`, `appRevision`, the view `shown`, `noBack`, the unit open at the side (`chosen`),
  * and how its write effect stands (`written`) through its embeddedApp's inputs,
- * and takes the page's write (`write.request`) and what it asks (`ask`) through its outputs; the page script hears
- * Back (`LOGIC_HEARING`). Its data holds the read's holder `read`, what it shows (`view`), the kind and name of a new
+ * and takes the page's write (`write.request`) and what it asks (`ask`) and `goBack` (Back
+ * pressed) through its outputs. Its data holds the read's holder `read`, what it shows (`view`), the kind and name of a new
  * unit (`group`, `unitName`, `new`), the unit Delete was pressed for (`deleting`), the delete confirmed (`go`),
  * what the write says (`writing`), its own refusal (`mine` at `mineAt`) and the line it says (`said`)
  */
@@ -181,6 +180,8 @@ export const LOGIC = pageSpec({
             field('appRevision', 'number', 0),
             field('shown', 'string', ''),
             field('noBack', 'boolean', true),
+            field('backPressed', 'boolean', false),
+            field('goBack', 'number', 0),
             field('chosen', 'string', ''),
             field('written', 'object', {}),
             field('stale', 'number', 0),
@@ -218,7 +219,7 @@ export const LOGIC = pageSpec({
                         padding: 'none',
                         layout: { type: 'row', gap: 'sm', align: 'end', wrap: true },
                         children: {
-                            back: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.backToGraph'], 'own:hidden': `${L}.noBack`, '@id': 'back' },
+                            back: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.backToGraph'], hidden: true, '@id': 'back', on: backPress(L) },
                             group: {
                                 component: 'selectField',
                                 _label: t['views.unitKind'],

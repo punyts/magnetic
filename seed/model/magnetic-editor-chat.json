@@ -56,6 +56,10 @@
     "chatOff": {
       "type": "boolean",
       "default": false
+    },
+    "noModels": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

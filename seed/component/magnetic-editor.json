@@ -320,6 +320,8 @@
             "component": "panel",
             "padding": "none",
             "passThrough": true,
+            "measure": true,
+            "@id": "stage",
             "placement": {
               "height": "calc(100vh - 2px)"
             },
@@ -365,6 +367,7 @@
                   "$.data.screens.settings.namesBelow": "$.data.screensPanel.screenNamesBelow",
                   "$.data.screens.settings.chosen": "$.data.screensPanel.screenNamesChosen",
                   "$.data.screens.ask": "$.data.screensPanel.boardAsk",
+                  "$.data.screens.zoomGo": "$.data.choices.zoomGo",
                   "$.data.screens.pan": "$.data.screensPanel.boardPan",
                   "$.data.screens.dropping": "$.data.screensPanel.boardDropping",
                   "$.data.screens.blockZones": "$.data.screensPanel.boardBlockZones",
@@ -421,7 +424,8 @@
                   "$.data.statenet.side": "$.data.canvas.statenetSide",
                   "$.data.statenet.made": "$.data.canvas.statenetMade",
                   "$.data.statenet.again": "$.data.canvas.statenetAgain",
-                  "$.data.statenet.inset": "$.data.canvas.statenetInset"
+                  "$.data.statenet.inset": "$.data.canvas.statenetInset",
+                  "$.data.statenet.zoomGo": "$.data.choices.zoomGo"
                 },
                 "outputs": {
                   "$.data.statenet.view": "$.data.canvas.statenetLook",
@@ -459,7 +463,8 @@
                   "$.data.theme.mapSelected": "$.data.canvas.themeOpen"
                 },
                 "outputs": {
-                  "$.data.theme.chosen": "$.data.canvas.themeChosen"
+                  "$.data.theme.chosen": "$.data.canvas.themeChosen",
+                  "$.data.theme.goBack": "$.data.canvas.viewBack"
                 }
               },
               "components": {
@@ -483,7 +488,17 @@
                   }
                 },
                 "hidden": true,
-                "@id": "componentsPane"
+                "@id": "componentsPane",
+                "inputs": {
+                  "$.data.components.app": "$.data.app.appId",
+                  "$.data.components.appRevision": "$.data.writes.heldRevision",
+                  "$.data.components.shown": "$.data.canvas.view",
+                  "$.data.components.zoomGo": "$.data.choices.zoomGo"
+                },
+                "outputs": {
+                  "$.data.components.view": "$.data.canvas.componentsLook",
+                  "$.data.components.write.status": "$.data.canvas.componentsWritten"
+                }
               },
               "logic": {
                 "component": "embeddedApp",
@@ -518,7 +533,8 @@
                 },
                 "outputs": {
                   "$.data.logic.write.request": "$.data.writes.logicWrite.request",
-                  "$.data.logic.ask": "$.data.canvas.logicAsk"
+                  "$.data.logic.ask": "$.data.canvas.logicAsk",
+                  "$.data.logic.goBack": "$.data.canvas.viewBack"
                 }
               },
               "locale": {
@@ -554,7 +570,8 @@
                   "$.data.locale.appRevision": "$.data.writes.heldRevision",
                   "$.data.locale.choice.language": "$.data.canvas.translating",
                   "$.data.locale.act.held": "$.data.canvas.languagesHeld",
-                  "$.data.locale.ask": "$.data.canvas.localeAsk"
+                  "$.data.locale.ask": "$.data.canvas.localeAsk",
+                  "$.data.locale.goBack": "$.data.canvas.viewBack"
                 }
               },
               "nameCorner": {
@@ -1056,6 +1073,7 @@
                   },
                   "layers": {
                     "hidden": false,
+                    "@id": "railLayersPart",
                     "component": "panel",
                     "padding": "none",
                     "layout": {
@@ -1128,8 +1146,7 @@
                           }
                         }
                       }
-                    },
-                    "@id": "railLayersPart"
+                    }
                   },
                   "layersMenu": {
                     "component": "panel",
@@ -1139,6 +1156,7 @@
                       "align": "center"
                     },
                     "hidden": true,
+                    "@id": "layersMenuPart",
                     "children": {
                       "menu": {
                         "component": "popover",
@@ -1238,8 +1256,7 @@
                           }
                         }
                       }
-                    },
-                    "@id": "layersMenuPart"
+                    }
                   },
                   "screenLine": {
                     "component": "divider",
@@ -1383,6 +1400,7 @@
                   },
                   "tools": {
                     "hidden": false,
+                    "@id": "toolsPart",
                     "component": "panel",
                     "padding": "none",
                     "layout": {
@@ -1555,8 +1573,7 @@
                           ]
                         }
                       }
-                    },
-                    "@id": "toolsPart"
+                    }
                   },
                   "line": {
                     "component": "divider",
@@ -1576,6 +1593,7 @@
                   },
                   "layers": {
                     "hidden": false,
+                    "@id": "railTopLayersPart",
                     "component": "panel",
                     "padding": "none",
                     "layout": {
@@ -1648,8 +1666,7 @@
                           }
                         }
                       }
-                    },
-                    "@id": "railTopLayersPart"
+                    }
                   },
                   "workspace": {
                     "component": "text",
@@ -7738,6 +7755,56 @@
                     "component": "text",
                     "_text": "The choice could not be saved.",
                     "@id": "frW_prefs_failed"
+                  },
+                  "view_screens": {
+                    "component": "text",
+                    "_text": "Screens",
+                    "@id": "frW_view_screens"
+                  },
+                  "view_statenet": {
+                    "component": "text",
+                    "_text": "Statenet",
+                    "@id": "frW_view_statenet"
+                  },
+                  "view_theme": {
+                    "component": "text",
+                    "_text": "Theme",
+                    "@id": "frW_view_theme"
+                  },
+                  "view_components": {
+                    "component": "text",
+                    "_text": "Components",
+                    "@id": "frW_view_components"
+                  },
+                  "view_logic": {
+                    "component": "text",
+                    "_text": "Logic",
+                    "@id": "frW_view_logic"
+                  },
+                  "view_locale": {
+                    "component": "text",
+                    "_text": "Locale",
+                    "@id": "frW_view_locale"
+                  },
+                  "layer_layout": {
+                    "component": "text",
+                    "_text": "Layout",
+                    "@id": "frW_layer_layout"
+                  },
+                  "layer_data": {
+                    "component": "text",
+                    "_text": "Data",
+                    "@id": "frW_layer_data"
+                  },
+                  "layer_logic": {
+                    "component": "text",
+                    "_text": "Logic",
+                    "@id": "frW_layer_logic"
+                  },
+                  "layer_boxes": {
+                    "component": "text",
+                    "_text": "Boxes",
+                    "@id": "frW_layer_boxes"
                   }
                 }
               },
@@ -9973,6 +10040,36 @@
                   "children": {
                     "prefs_failed": {
                       "_text": "Die Auswahl konnte nicht gespeichert werden."
+                    },
+                    "view_screens": {
+                      "_text": "Bildschirme"
+                    },
+                    "view_statenet": {
+                      "_text": "Statenet"
+                    },
+                    "view_theme": {
+                      "_text": "Design"
+                    },
+                    "view_components": {
+                      "_text": "Komponenten"
+                    },
+                    "view_logic": {
+                      "_text": "Logik"
+                    },
+                    "view_locale": {
+                      "_text": "Sprachen"
+                    },
+                    "layer_layout": {
+                      "_text": "Layout"
+                    },
+                    "layer_data": {
+                      "_text": "Daten"
+                    },
+                    "layer_logic": {
+                      "_text": "Logik"
+                    },
+                    "layer_boxes": {
+                      "_text": "Boxen"
                     }
                   }
                 },
@@ -12139,6 +12236,36 @@
                   "children": {
                     "prefs_failed": {
                       "_text": "Le choix n’a pas pu être enregistré."
+                    },
+                    "view_screens": {
+                      "_text": "Écrans"
+                    },
+                    "view_statenet": {
+                      "_text": "Statenet"
+                    },
+                    "view_theme": {
+                      "_text": "Thème"
+                    },
+                    "view_components": {
+                      "_text": "Composants"
+                    },
+                    "view_logic": {
+                      "_text": "Logique"
+                    },
+                    "view_locale": {
+                      "_text": "Langues"
+                    },
+                    "layer_layout": {
+                      "_text": "Mise en page"
+                    },
+                    "layer_data": {
+                      "_text": "Données"
+                    },
+                    "layer_logic": {
+                      "_text": "Logique"
+                    },
+                    "layer_boxes": {
+                      "_text": "Boîtes"
                     }
                   }
                 },
@@ -14305,6 +14432,36 @@
                   "children": {
                     "prefs_failed": {
                       "_text": "No se pudo guardar la elección."
+                    },
+                    "view_screens": {
+                      "_text": "Pantallas"
+                    },
+                    "view_statenet": {
+                      "_text": "Statenet"
+                    },
+                    "view_theme": {
+                      "_text": "Tema"
+                    },
+                    "view_components": {
+                      "_text": "Componentes"
+                    },
+                    "view_logic": {
+                      "_text": "Lógica"
+                    },
+                    "view_locale": {
+                      "_text": "Idiomas"
+                    },
+                    "layer_layout": {
+                      "_text": "Diseño"
+                    },
+                    "layer_data": {
+                      "_text": "Datos"
+                    },
+                    "layer_logic": {
+                      "_text": "Lógica"
+                    },
+                    "layer_boxes": {
+                      "_text": "Cajas"
                     }
                   }
                 },
@@ -14749,6 +14906,22 @@
         "status": "$.data.place.boardKeep.status",
         "value": "$.data.place.boardKeep.value",
         "error": "$.data.place.boardKeep.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "viewKept": {
+        "request": "$.data.place.viewKept.request",
+        "status": "$.data.place.viewKept.status",
+        "value": "$.data.place.viewKept.value",
+        "error": "$.data.place.viewKept.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "viewKeep": {
+        "request": "$.data.place.viewKeep.request",
+        "status": "$.data.place.viewKeep.status",
+        "value": "$.data.place.viewKeep.value",
+        "error": "$.data.place.viewKeep.error",
         "browser": "kept",
         "runs": "browser"
       },
@@ -17682,6 +17855,7 @@
             "target": "$.data.choices.zoomGo",
             "value": {
               "kind": "{{ $.data.choices.framePress }}",
+              "view": "{{ $.data.canvas.view }}",
               "at": "{{ nowMs() }}"
             }
           },
@@ -18290,6 +18464,381 @@
             "command": "set",
             "target": "$.data.appearance.persona",
             "value": "{{ $.data.choices.personaApplied }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "isNarrow_shown": {
+        "when": {
+          "path": "$.data.app.isNarrow"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#workspacePart.hidden",
+            "value": "{{ $.data.app.isNarrow }}"
+          },
+          {
+            "command": "set",
+            "target": "#views.hidden",
+            "value": "{{ $.data.app.isNarrow }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "isShort_shown": {
+        "when": {
+          "path": "$.data.app.isShort"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#railLayersLabelPart.hidden",
+            "value": "{{ $.data.app.isShort }}"
+          },
+          {
+            "command": "set",
+            "target": "#railLayersPart.hidden",
+            "value": "{{ $.data.app.isShort }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "notShort_shown": {
+        "when": {
+          "path": "$.data.app.notShort"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#layersMenuPart.hidden",
+            "value": "{{ $.data.app.notShort }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "notScreensView_shown": {
+        "when": {
+          "path": "$.data.canvas.notScreensView"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#toolsPart.hidden",
+            "value": "{{ $.data.canvas.notScreensView }}"
+          },
+          {
+            "command": "set",
+            "target": "#linePart.hidden",
+            "value": "{{ $.data.canvas.notScreensView }}"
+          },
+          {
+            "command": "set",
+            "target": "#railTopLayersLabelPart.hidden",
+            "value": "{{ $.data.canvas.notScreensView }}"
+          },
+          {
+            "command": "set",
+            "target": "#railTopLayersPart.hidden",
+            "value": "{{ $.data.canvas.notScreensView }}"
+          },
+          {
+            "command": "set",
+            "target": "#sizeTop.hidden",
+            "value": "{{ $.data.canvas.notScreensView }}"
+          },
+          {
+            "command": "set",
+            "target": "#frameTop.hidden",
+            "value": "{{ $.data.canvas.notScreensView }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "noBoard_shown": {
+        "when": {
+          "path": "$.data.canvas.noBoard"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#zoomPart.hidden",
+            "value": "{{ $.data.canvas.noBoard }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "noModels_shown": {
+        "when": {
+          "path": "$.data.chat.noModels"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#model.hidden",
+            "value": "{{ $.data.chat.noModels }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "view": {
+        "when": {
+          "path": "$.data.canvas.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.sideHidden",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "view_use": {
+        "when": {
+          "path": "$.data.canvas.view",
+          "if": "$.data.canvas.view != 'screens'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.toolNow",
+            "value": "use"
+          }
+        ],
+        "runs": "browser"
+      },
+      "view_led": {
+        "when": {
+          "path": "$.data.canvas.view",
+          "if": "$.data.canvas.viewLed != $.data.canvas.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.viewLed",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "viewBack": {
+        "when": {
+          "path": "$.data.canvas.viewBack",
+          "if": "$.data.canvas.viewBack > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "statenet"
+          }
+        ],
+        "runs": "browser"
+      },
+      "viewKept": {
+        "when": {
+          "path": "$.data.place.viewKept.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "{{ $.data.place.viewKept.value == 'screens' || $.data.place.viewKept.value == 'statenet' || $.data.place.viewKept.value == 'theme' || $.data.place.viewKept.value == 'components' || $.data.place.viewKept.value == 'logic' || $.data.place.viewKept.value == 'locale' ? $.data.place.viewKept.value : 'screens' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "viewKeep_view": {
+        "when": {
+          "path": "$.data.canvas.view",
+          "if": "$.data.place.viewKept.status.state == 'ready' || $.data.place.viewKept.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.viewKeep.request",
+            "value": {
+              "key": "{{ 'magnetic.editorView.' + $.data.app.appId }}",
+              "value": "{{ $.data.canvas.view }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideGo_screen": {
+        "when": {
+          "path": "$.data.canvas.sideGo",
+          "if": "$.data.canvas.sideGo.to == 'screen' && $.data.canvas.sideGo.at > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "screens"
+          },
+          {
+            "command": "set",
+            "target": "$.data.screensPanel.boardAsk",
+            "value": {
+              "ask": "go",
+              "value": "{{ $.data.canvas.sideGo.name }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideGo_theme": {
+        "when": {
+          "path": "$.data.canvas.sideGo",
+          "if": "$.data.canvas.sideGo.to == 'theme' && $.data.canvas.sideGo.at > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.themeOpen",
+            "value": "{{ $.data.canvas.sideGo.name ?? '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.viewLed",
+            "value": "{{ $.data.canvas.view == 'statenet' ? 'theme' : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "theme"
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideGo_logic": {
+        "when": {
+          "path": "$.data.canvas.sideGo",
+          "if": "$.data.canvas.sideGo.to == 'logic' && $.data.canvas.sideGo.at > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.viewLed",
+            "value": "{{ $.data.canvas.view == 'statenet' ? 'logic' : '' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "logic"
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideGo_app": {
+        "when": {
+          "path": "$.data.canvas.sideGo",
+          "if": "$.data.canvas.sideGo.to == 'app' && $.data.canvas.sideGo.at > 0 && $.data.canvas.sideGo.id != null"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ '/edit/' + $.data.canvas.sideGo.id }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideGo_connections": {
+        "when": {
+          "path": "$.data.canvas.sideGo",
+          "if": "$.data.canvas.sideGo.to == 'connections' && $.data.canvas.sideGo.at > 0"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "/settings/connections"
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideGo_url": {
+        "when": {
+          "path": "$.data.canvas.sideGo",
+          "if": "$.data.canvas.sideGo.to == 'url' && $.data.canvas.sideGo.at > 0 && $.data.canvas.sideGo.url != null"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ $.data.canvas.sideGo.url }}",
+            "tab": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideGo_inspect": {
+        "when": {
+          "path": "$.data.canvas.sideGo",
+          "if": "$.data.canvas.sideGo.to == 'inspect' && $.data.canvas.sideGo.at > 0 && $.data.canvas.sideGo.path != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "screens"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.sideHidden",
+            "value": true
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": "{{ $.data.canvas.sideGo.path }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "sideGo_inspectScreen": {
+        "when": {
+          "path": "$.data.canvas.sideGo",
+          "if": "$.data.canvas.sideGo.to == 'inspect' && $.data.canvas.sideGo.at > 0 && $.data.canvas.sideGo.screen != null && $.data.canvas.sideGo.screen != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screensPanel.boardAsk",
+            "value": {
+              "ask": "go",
+              "value": "{{ $.data.canvas.sideGo.screen }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "localeAsk_board": {
+        "when": {
+          "path": "$.data.canvas.localeAsk",
+          "if": "$.data.canvas.localeAsk.go == 'board' && $.data.canvas.localeAsk.locale != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "screens"
+          }
+        ],
+        "runs": "browser"
+      },
+      "localeAsk_run": {
+        "when": {
+          "path": "$.data.canvas.localeAsk",
+          "if": "$.data.canvas.localeAsk.go == 'run' && $.data.canvas.localeAsk.locale != ''"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ '/apps/' + $.data.app.appId + '?locale=' + $.data.canvas.localeAsk.locale }}",
+            "tab": true
           }
         ],
         "runs": "browser"
@@ -20388,7 +20937,17 @@
       },
       "frameWords": {
         "inputs": {
-          "prefs_failed": "#frW_prefs_failed._text"
+          "prefs_failed": "#frW_prefs_failed._text",
+          "view_screens": "#frW_view_screens._text",
+          "view_statenet": "#frW_view_statenet._text",
+          "view_theme": "#frW_view_theme._text",
+          "view_components": "#frW_view_components._text",
+          "view_logic": "#frW_view_logic._text",
+          "view_locale": "#frW_view_locale._text",
+          "layer_layout": "#frW_layer_layout._text",
+          "layer_data": "#frW_layer_data._text",
+          "layer_logic": "#frW_layer_logic._text",
+          "layer_boxes": "#frW_layer_boxes._text"
         },
         "run": "$.components.embeddedApp.functions.sideWords",
         "outputs": {
@@ -20420,6 +20979,49 @@
         "run": "$.components.embeddedApp.functions.hintShown",
         "outputs": {
           "hidden": "$.data.choices.hintHidden"
+        },
+        "runs": "browser"
+      },
+      "canvasShown": {
+        "inputs": {
+          "boxes": "#stage.boxes",
+          "sidePanel": "$.data.rail.sidePanel",
+          "sideHidden": "$.data.canvas.sideHidden",
+          "view": "$.data.canvas.view",
+          "frame": "$.data.canvas.frame",
+          "turned": "$.data.choices.turned",
+          "boardZoom": "$.data.screensPanel.boardZoom",
+          "statenetLook": "$.data.canvas.statenetLook",
+          "componentsLook": "$.data.canvas.componentsLook",
+          "led": "$.data.canvas.viewLed",
+          "words": "$.data.choices.frameWords",
+          "layers": "$.data.rail.layers",
+          "models": "$.data.chat.models"
+        },
+        "run": "$.components.embeddedApp.functions.canvasShown",
+        "outputs": {
+          "area": "$.data.screensPanel.boardArea",
+          "inset": "$.data.screensPanel.boardInset",
+          "statenetInset": "$.data.canvas.statenetInset",
+          "boardFrame": "$.data.screensPanel.boardFrame",
+          "zoom": "$.data.canvas.zoom",
+          "boardHidden": "#boardPane.hidden",
+          "statenetHidden": "#statenetPane.hidden",
+          "themeHidden": "#themePane.hidden",
+          "componentsHidden": "#componentsPane.hidden",
+          "logicHidden": "#logicPane.hidden",
+          "localeHidden": "#localePane.hidden",
+          "notScreensView": "$.data.canvas.notScreensView",
+          "noBoard": "$.data.canvas.noBoard",
+          "appView": "$.data.choices.appView",
+          "noBack": "$.data.canvas.noBack",
+          "contextItems": "$.data.chat.contextItems",
+          "isNarrow": "$.data.app.isNarrow",
+          "isShort": "$.data.app.isShort",
+          "notShort": "$.data.app.notShort",
+          "narrowHidden": "#narrowPane.hidden",
+          "wideHidden": "#widePane.hidden",
+          "noModels": "$.data.chat.noModels"
         },
         "runs": "browser"
       },
@@ -20610,7 +21212,8 @@
           "layers": "$.data.place.layersKept.request",
           "model": "$.data.place.modelKept.request",
           "mode": "$.data.place.modeKept.request",
-          "board": "$.data.place.boardKept.request"
+          "board": "$.data.place.boardKept.request",
+          "view": "$.data.place.viewKept.request"
         },
         "runs": "browser"
       },

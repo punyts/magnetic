@@ -122,6 +122,10 @@
         "bottom": 0,
         "left": 0
       }
+    },
+    "zoomGo": {
+      "type": "object",
+      "default": {}
     }
   }
 }

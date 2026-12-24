@@ -10,6 +10,32 @@ export { hiddenBy } from './own.mjs';
  * A press of a page's node: its `on` entry writes the press's name at `<at>.press`, since an `on` entry writes its
  * values as given and evaluates no template (`SUI-ON-TEMPLATE`)
  */
+/**
+ * The editor's zoom on a canvas page (docs/design/editor-all-stateui.md, 6o): the editor hands each page its zoom asked
+ * (`zoomGo`, `{ kind, view, at }`), and the page shown runs the command on its canvas (the node `#canvas`); Fit runs
+ * the page's own `fit` commands
+ */
+export const zoomRules = (at, view, fit) => Object.fromEntries([['zoomIn', 'zoomIn'], ['zoomOut', 'zoomOut'], ['zoomReset', 'zoomReset'], ['zoomFit', null]].map(([kind, name]) => [
+    `rules.zoom_${kind}`,
+    {
+        when: { path: `${at}.zoomGo`, if: `${at}.zoomGo.view == '${view}' && ${at}.zoomGo.kind == '${kind}'` },
+        do: name === null ? fit : [{ command: 'node-command', target: '#canvas', name }],
+        runs: 'browser'
+    }
+]));
+/**
+ * A view's way back to Statenet (6o): the button shows while the editor says Statenet led there (`noBack` false), and a
+ * press (`backPressed`) stamps `goBack`, which the editor takes as its view going back to Statenet
+ */
+export const backRules = (at) => ({
+    'rules.noBack': { when: { path: `${at}.noBack` }, do: [{ command: 'set', target: '#back.hidden', value: `{{ ${at}.noBack }}` }], runs: 'browser' },
+    'rules.backPressed': {
+        when: { path: `${at}.backPressed`, is: true },
+        do: [{ command: 'set', target: `${at}.goBack`, value: '{{ nowMs() }}' }, { command: 'set', target: `${at}.backPressed`, value: false }],
+        runs: 'browser'
+    }
+});
+export const backPress = (at) => ({ press: [{ command: 'set', target: `${at}.backPressed`, value: true }] });
 export const pressOf = (at) => (name) => ({ command: 'set', target: `${at}.press`, value: name });
 /**
  * The rules that do what each press asks: `rules.press_<name>` runs the commands when `<at>.press` is the name, then

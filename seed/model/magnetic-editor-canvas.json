@@ -33,6 +33,14 @@
       "type": "object",
       "default": {}
     },
+    "notScreensView": {
+      "type": "boolean",
+      "default": false
+    },
+    "noBoard": {
+      "type": "boolean",
+      "default": false
+    },
     "noBack": {
       "type": "boolean",
       "default": true
@@ -137,6 +145,25 @@
         "to": "",
         "at": 0
       }
+    },
+    "viewLed": {
+      "type": "string",
+      "default": ""
+    },
+    "viewBack": {
+      "type": "number",
+      "default": 0
+    },
+    "componentsLook": {
+      "type": "object",
+      "default": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    "componentsWritten": {
+      "type": "any"
     }
   }
 }

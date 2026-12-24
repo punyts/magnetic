@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The editor's canvas and views as its logic.** The stage measures its children, and `CANVAS_LOGIC` places the board
+  and Statenet, shows each view's page, the zoom and the chips, keeps the view per app, goes back to Statenet and goes
+  where the side panel asks; the canvas pages run the zoom on their own canvas, and the Components view is bound like
+  the others. Covered by `test/systemSeed.test.ts`.
+
 - **The editor's address as its logic.** `ADDRESS_LOGIC` reads and moves the page's address with the `address`
   browser effect and `addressStep`, hears Back and Forward as `address.moved`, and Ctrl+Shift+= and Ctrl+Shift+- are
   key bindings that leave for the running app on the screen picked and for the board of apps. Covered by

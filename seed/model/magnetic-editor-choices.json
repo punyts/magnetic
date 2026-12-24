@@ -29,6 +29,7 @@
       "type": "object",
       "default": {
         "kind": "",
+        "view": "",
         "at": 0
       }
     },

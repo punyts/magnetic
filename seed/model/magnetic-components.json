@@ -9,6 +9,18 @@
       "type": "string",
       "default": ""
     },
+    "shown": {
+      "type": "string",
+      "default": ""
+    },
+    "appRevision": {
+      "type": "any",
+      "default": null
+    },
+    "zoomGo": {
+      "type": "object",
+      "default": {}
+    },
     "stale": {
       "type": "number",
       "default": 0

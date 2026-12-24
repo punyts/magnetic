@@ -17,6 +17,18 @@
       "type": "string",
       "default": ""
     },
+    "noBack": {
+      "type": "boolean",
+      "default": true
+    },
+    "backPressed": {
+      "type": "boolean",
+      "default": false
+    },
+    "goBack": {
+      "type": "number",
+      "default": 0
+    },
     "chosen": {
       "type": "string",
       "default": ""

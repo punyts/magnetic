@@ -57,7 +57,16 @@
                 "variant": "outline",
                 "_title": "← Statenet",
                 "hidden": true,
-                "@id": "back"
+                "@id": "back",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.locale.backPressed",
+                      "value": true
+                    }
+                  ]
+                }
               },
               "status": {
                 "component": "text",
@@ -1247,239 +1256,39 @@
     }
   },
   "logic": {
-    "computes": {
-      "localeRead": {
-        "inputs": {
-          "app": "$.data.locale.app",
-          "stale": "$.data.locale.stale"
-        },
-        "run": "$.components.embeddedApp.functions.viewRead",
-        "outputs": {
-          "request": "$.data.locale.read.request"
-        },
-        "runs": "browser"
-      },
-      "localeView": {
-        "inputs": {
-          "read": "$.data.locale.read.value",
-          "pick": "$.data.locale.choice",
-          "board": "$.data.locale.board",
-          "default": "#lcW_default._text",
-          "translated": "#lcW_translated._text",
-          "unsaved": "#lcW_unsaved._text",
-          "translateInto": "#lcW_translateInto._text",
-          "removeNamed": "#lcW_removeNamed._text",
-          "other": "#lcW_other._text",
-          "notSet": "#lcW_notSet._text",
-          "appNode": "#lcW_appNode._text",
-          "all": "#lcW_all._text",
-          "translationOf": "#lcW_translationOf._text",
-          "row": "#lcW_row._text",
-          "libraryOnly": "#lcW_libraryOnly._text",
-          "noTexts": "#lcW_noTexts._text",
-          "noLanguages": "#lcW_noLanguages._text",
-          "noTextsHere": "#lcW_noTextsHere._text",
-          "allDone": "#lcW_allDone._text",
-          "allDoneHere": "#lcW_allDoneHere._text",
-          "codeShape": "#lcW_codeShape._text",
-          "isDefault": "#lcW_isDefault._text",
-          "removeConfirm": "#lcW_removeConfirm._text",
-          "lang": "#lcW_lang._text",
-          "staleCount": "#lcW_staleCount._text",
-          "linkedCount": "#lcW_linkedCount._text",
-          "refusedPath": "#lcW_refusedPath._text",
-          "refusedLinked": "#lcW_refusedLinked._text",
-          "refusedDefault": "#lcW_refusedDefault._text",
-          "saving": "#lcW_saving._text",
-          "saved": "#lcW_saved._text",
-          "refused": "#lcW_refused._text",
-          "changedElsewhere": "#lcW_changedElsewhere._text"
-        },
-        "run": "$.components.embeddedApp.functions.localeView",
-        "outputs": {
-          "languages": "$.data.locale.view.languages",
-          "addOptions": "$.data.locale.view.addOptions",
-          "noOther": "$.data.locale.view.noOther",
-          "defaultOptions": "$.data.locale.view.defaultOptions",
-          "stale": "$.data.locale.view.stale",
-          "noStale": "$.data.locale.view.noStale",
-          "languageOptions": "$.data.locale.view.languageOptions",
-          "whereOptions": "$.data.locale.view.whereOptions",
-          "rows": "$.data.locale.view.rows",
-          "hasRows": "$.data.locale.view.hasRows",
-          "noRows": "$.data.locale.view.noRows",
-          "empty": "$.data.locale.view.empty",
-          "noMore": "$.data.locale.view.noMore",
-          "linked": "$.data.locale.view.linked",
-          "noLinked": "$.data.locale.view.noLinked",
-          "previewOptions": "$.data.locale.view.previewOptions",
-          "settled": "$.data.locale.view.settled"
-        },
-        "runs": "browser"
-      },
-      "localeAct": {
-        "inputs": {
-          "read": "$.data.locale.read.value",
-          "pick": "$.data.locale.choice",
-          "removing": "$.data.locale.removing",
-          "default": "#lcW_default._text",
-          "translated": "#lcW_translated._text",
-          "unsaved": "#lcW_unsaved._text",
-          "translateInto": "#lcW_translateInto._text",
-          "removeNamed": "#lcW_removeNamed._text",
-          "other": "#lcW_other._text",
-          "notSet": "#lcW_notSet._text",
-          "appNode": "#lcW_appNode._text",
-          "all": "#lcW_all._text",
-          "translationOf": "#lcW_translationOf._text",
-          "row": "#lcW_row._text",
-          "libraryOnly": "#lcW_libraryOnly._text",
-          "noTexts": "#lcW_noTexts._text",
-          "noLanguages": "#lcW_noLanguages._text",
-          "noTextsHere": "#lcW_noTextsHere._text",
-          "allDone": "#lcW_allDone._text",
-          "allDoneHere": "#lcW_allDoneHere._text",
-          "codeShape": "#lcW_codeShape._text",
-          "isDefault": "#lcW_isDefault._text",
-          "removeConfirm": "#lcW_removeConfirm._text",
-          "lang": "#lcW_lang._text",
-          "staleCount": "#lcW_staleCount._text",
-          "linkedCount": "#lcW_linkedCount._text",
-          "refusedPath": "#lcW_refusedPath._text",
-          "refusedLinked": "#lcW_refusedLinked._text",
-          "refusedDefault": "#lcW_refusedDefault._text",
-          "saving": "#lcW_saving._text",
-          "saved": "#lcW_saved._text",
-          "refused": "#lcW_refused._text",
-          "changedElsewhere": "#lcW_changedElsewhere._text"
-        },
-        "run": "$.components.embeddedApp.functions.localeAct",
-        "outputs": {
-          "held": "$.data.locale.act.held",
-          "addCode": "$.data.locale.act.addCode",
-          "addRefusal": "$.data.locale.act.addRefusal",
-          "addedWith": "$.data.locale.act.addedWith",
-          "removeHeld": "$.data.locale.act.removeHeld",
-          "addedWithout": "$.data.locale.act.addedWithout",
-          "removeQuestion": "$.data.locale.act.removeQuestion",
-          "removeFor": "$.data.locale.act.removeFor"
-        },
-        "runs": "browser"
-      },
-      "localeSave": {
-        "inputs": {
-          "app": "$.data.locale.app",
-          "read": "$.data.locale.read.value",
-          "typed": "$.data.locale.typed",
-          "language": "$.data.locale.choice.language",
-          "retry": "$.data.locale.retry"
-        },
-        "run": "$.components.embeddedApp.functions.localeSave",
-        "outputs": {
-          "request": "$.data.locale.save.request"
-        },
-        "runs": "browser"
-      },
-      "localeChange": {
-        "inputs": {
-          "app": "$.data.locale.app",
-          "read": "$.data.locale.read.value",
-          "pick": "$.data.locale.choice",
-          "go": "$.data.locale.go",
-          "removing": "$.data.locale.removing"
-        },
-        "run": "$.components.embeddedApp.functions.localeChange",
-        "outputs": {
-          "request": "$.data.locale.change.request"
-        },
-        "runs": "browser"
-      },
-      "localeSaid": {
-        "inputs": {
-          "save": "$.data.locale.save.status",
-          "saveError": "$.data.locale.save.error",
-          "change": "$.data.locale.change.status",
-          "changeError": "$.data.locale.change.error",
-          "addRefusal": "$.data.locale.addRefusal",
-          "addAt": "$.data.locale.addAt",
-          "pick": "$.data.locale.choice",
-          "read": "$.data.locale.read.value",
-          "default": "#lcW_default._text",
-          "translated": "#lcW_translated._text",
-          "unsaved": "#lcW_unsaved._text",
-          "translateInto": "#lcW_translateInto._text",
-          "removeNamed": "#lcW_removeNamed._text",
-          "other": "#lcW_other._text",
-          "notSet": "#lcW_notSet._text",
-          "appNode": "#lcW_appNode._text",
-          "all": "#lcW_all._text",
-          "translationOf": "#lcW_translationOf._text",
-          "row": "#lcW_row._text",
-          "libraryOnly": "#lcW_libraryOnly._text",
-          "noTexts": "#lcW_noTexts._text",
-          "noLanguages": "#lcW_noLanguages._text",
-          "noTextsHere": "#lcW_noTextsHere._text",
-          "allDone": "#lcW_allDone._text",
-          "allDoneHere": "#lcW_allDoneHere._text",
-          "codeShape": "#lcW_codeShape._text",
-          "isDefault": "#lcW_isDefault._text",
-          "removeConfirm": "#lcW_removeConfirm._text",
-          "lang": "#lcW_lang._text",
-          "staleCount": "#lcW_staleCount._text",
-          "linkedCount": "#lcW_linkedCount._text",
-          "refusedPath": "#lcW_refusedPath._text",
-          "refusedLinked": "#lcW_refusedLinked._text",
-          "refusedDefault": "#lcW_refusedDefault._text",
-          "saving": "#lcW_saving._text",
-          "saved": "#lcW_saved._text",
-          "refused": "#lcW_refused._text",
-          "changedElsewhere": "#lcW_changedElsewhere._text"
-        },
-        "run": "$.components.embeddedApp.functions.localeSaid",
-        "outputs": {
-          "status": "$.data.locale.said.status",
-          "refusal": "$.data.locale.said.refusal",
-          "noRefusal": "$.data.locale.said.noRefusal",
-          "refusalOpen": "$.data.locale.said.refusalOpen"
-        },
-        "runs": "browser"
-      }
-    },
-    "effects": {
-      "localeRead": {
-        "request": "$.data.locale.read.request",
-        "method": "GET",
-        "route": "/edit/{app}/views/locale",
-        "status": "$.data.locale.read.status",
-        "value": "$.data.locale.read.value",
-        "error": "$.data.locale.read.error"
-      },
-      "localeSave": {
-        "request": "$.data.locale.save.request",
-        "method": "POST",
-        "route": "/edit/{app}/views/locale",
-        "status": "$.data.locale.save.status",
-        "value": "$.data.locale.save.value",
-        "error": "$.data.locale.save.error",
-        "revision": {
-          "at": "$.data.locale.appRevision",
-          "from": "appRevision"
-        }
-      },
-      "localeChange": {
-        "request": "$.data.locale.change.request",
-        "method": "POST",
-        "route": "/edit/{app}/views/locale",
-        "status": "$.data.locale.change.status",
-        "value": "$.data.locale.change.value",
-        "error": "$.data.locale.change.error",
-        "revision": {
-          "at": "$.data.locale.appRevision",
-          "from": "appRevision"
-        }
-      }
-    },
     "rules": {
+      "noBack": {
+        "when": {
+          "path": "$.data.locale.noBack"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#back.hidden",
+            "value": "{{ $.data.locale.noBack }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "backPressed": {
+        "when": {
+          "path": "$.data.locale.backPressed",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.goBack",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.backPressed",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
       "settled": {
         "when": {
           "path": "$.data.locale.view.settled"
@@ -1813,6 +1622,238 @@
           }
         ],
         "runs": "browser"
+      }
+    },
+    "computes": {
+      "localeRead": {
+        "inputs": {
+          "app": "$.data.locale.app",
+          "stale": "$.data.locale.stale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.locale.read.request"
+        },
+        "runs": "browser"
+      },
+      "localeView": {
+        "inputs": {
+          "read": "$.data.locale.read.value",
+          "pick": "$.data.locale.choice",
+          "board": "$.data.locale.board",
+          "default": "#lcW_default._text",
+          "translated": "#lcW_translated._text",
+          "unsaved": "#lcW_unsaved._text",
+          "translateInto": "#lcW_translateInto._text",
+          "removeNamed": "#lcW_removeNamed._text",
+          "other": "#lcW_other._text",
+          "notSet": "#lcW_notSet._text",
+          "appNode": "#lcW_appNode._text",
+          "all": "#lcW_all._text",
+          "translationOf": "#lcW_translationOf._text",
+          "row": "#lcW_row._text",
+          "libraryOnly": "#lcW_libraryOnly._text",
+          "noTexts": "#lcW_noTexts._text",
+          "noLanguages": "#lcW_noLanguages._text",
+          "noTextsHere": "#lcW_noTextsHere._text",
+          "allDone": "#lcW_allDone._text",
+          "allDoneHere": "#lcW_allDoneHere._text",
+          "codeShape": "#lcW_codeShape._text",
+          "isDefault": "#lcW_isDefault._text",
+          "removeConfirm": "#lcW_removeConfirm._text",
+          "lang": "#lcW_lang._text",
+          "staleCount": "#lcW_staleCount._text",
+          "linkedCount": "#lcW_linkedCount._text",
+          "refusedPath": "#lcW_refusedPath._text",
+          "refusedLinked": "#lcW_refusedLinked._text",
+          "refusedDefault": "#lcW_refusedDefault._text",
+          "saving": "#lcW_saving._text",
+          "saved": "#lcW_saved._text",
+          "refused": "#lcW_refused._text",
+          "changedElsewhere": "#lcW_changedElsewhere._text"
+        },
+        "run": "$.components.embeddedApp.functions.localeView",
+        "outputs": {
+          "languages": "$.data.locale.view.languages",
+          "addOptions": "$.data.locale.view.addOptions",
+          "noOther": "$.data.locale.view.noOther",
+          "defaultOptions": "$.data.locale.view.defaultOptions",
+          "stale": "$.data.locale.view.stale",
+          "noStale": "$.data.locale.view.noStale",
+          "languageOptions": "$.data.locale.view.languageOptions",
+          "whereOptions": "$.data.locale.view.whereOptions",
+          "rows": "$.data.locale.view.rows",
+          "hasRows": "$.data.locale.view.hasRows",
+          "noRows": "$.data.locale.view.noRows",
+          "empty": "$.data.locale.view.empty",
+          "noMore": "$.data.locale.view.noMore",
+          "linked": "$.data.locale.view.linked",
+          "noLinked": "$.data.locale.view.noLinked",
+          "previewOptions": "$.data.locale.view.previewOptions",
+          "settled": "$.data.locale.view.settled"
+        },
+        "runs": "browser"
+      },
+      "localeAct": {
+        "inputs": {
+          "read": "$.data.locale.read.value",
+          "pick": "$.data.locale.choice",
+          "removing": "$.data.locale.removing",
+          "default": "#lcW_default._text",
+          "translated": "#lcW_translated._text",
+          "unsaved": "#lcW_unsaved._text",
+          "translateInto": "#lcW_translateInto._text",
+          "removeNamed": "#lcW_removeNamed._text",
+          "other": "#lcW_other._text",
+          "notSet": "#lcW_notSet._text",
+          "appNode": "#lcW_appNode._text",
+          "all": "#lcW_all._text",
+          "translationOf": "#lcW_translationOf._text",
+          "row": "#lcW_row._text",
+          "libraryOnly": "#lcW_libraryOnly._text",
+          "noTexts": "#lcW_noTexts._text",
+          "noLanguages": "#lcW_noLanguages._text",
+          "noTextsHere": "#lcW_noTextsHere._text",
+          "allDone": "#lcW_allDone._text",
+          "allDoneHere": "#lcW_allDoneHere._text",
+          "codeShape": "#lcW_codeShape._text",
+          "isDefault": "#lcW_isDefault._text",
+          "removeConfirm": "#lcW_removeConfirm._text",
+          "lang": "#lcW_lang._text",
+          "staleCount": "#lcW_staleCount._text",
+          "linkedCount": "#lcW_linkedCount._text",
+          "refusedPath": "#lcW_refusedPath._text",
+          "refusedLinked": "#lcW_refusedLinked._text",
+          "refusedDefault": "#lcW_refusedDefault._text",
+          "saving": "#lcW_saving._text",
+          "saved": "#lcW_saved._text",
+          "refused": "#lcW_refused._text",
+          "changedElsewhere": "#lcW_changedElsewhere._text"
+        },
+        "run": "$.components.embeddedApp.functions.localeAct",
+        "outputs": {
+          "held": "$.data.locale.act.held",
+          "addCode": "$.data.locale.act.addCode",
+          "addRefusal": "$.data.locale.act.addRefusal",
+          "addedWith": "$.data.locale.act.addedWith",
+          "removeHeld": "$.data.locale.act.removeHeld",
+          "addedWithout": "$.data.locale.act.addedWithout",
+          "removeQuestion": "$.data.locale.act.removeQuestion",
+          "removeFor": "$.data.locale.act.removeFor"
+        },
+        "runs": "browser"
+      },
+      "localeSave": {
+        "inputs": {
+          "app": "$.data.locale.app",
+          "read": "$.data.locale.read.value",
+          "typed": "$.data.locale.typed",
+          "language": "$.data.locale.choice.language",
+          "retry": "$.data.locale.retry"
+        },
+        "run": "$.components.embeddedApp.functions.localeSave",
+        "outputs": {
+          "request": "$.data.locale.save.request"
+        },
+        "runs": "browser"
+      },
+      "localeChange": {
+        "inputs": {
+          "app": "$.data.locale.app",
+          "read": "$.data.locale.read.value",
+          "pick": "$.data.locale.choice",
+          "go": "$.data.locale.go",
+          "removing": "$.data.locale.removing"
+        },
+        "run": "$.components.embeddedApp.functions.localeChange",
+        "outputs": {
+          "request": "$.data.locale.change.request"
+        },
+        "runs": "browser"
+      },
+      "localeSaid": {
+        "inputs": {
+          "save": "$.data.locale.save.status",
+          "saveError": "$.data.locale.save.error",
+          "change": "$.data.locale.change.status",
+          "changeError": "$.data.locale.change.error",
+          "addRefusal": "$.data.locale.addRefusal",
+          "addAt": "$.data.locale.addAt",
+          "pick": "$.data.locale.choice",
+          "read": "$.data.locale.read.value",
+          "default": "#lcW_default._text",
+          "translated": "#lcW_translated._text",
+          "unsaved": "#lcW_unsaved._text",
+          "translateInto": "#lcW_translateInto._text",
+          "removeNamed": "#lcW_removeNamed._text",
+          "other": "#lcW_other._text",
+          "notSet": "#lcW_notSet._text",
+          "appNode": "#lcW_appNode._text",
+          "all": "#lcW_all._text",
+          "translationOf": "#lcW_translationOf._text",
+          "row": "#lcW_row._text",
+          "libraryOnly": "#lcW_libraryOnly._text",
+          "noTexts": "#lcW_noTexts._text",
+          "noLanguages": "#lcW_noLanguages._text",
+          "noTextsHere": "#lcW_noTextsHere._text",
+          "allDone": "#lcW_allDone._text",
+          "allDoneHere": "#lcW_allDoneHere._text",
+          "codeShape": "#lcW_codeShape._text",
+          "isDefault": "#lcW_isDefault._text",
+          "removeConfirm": "#lcW_removeConfirm._text",
+          "lang": "#lcW_lang._text",
+          "staleCount": "#lcW_staleCount._text",
+          "linkedCount": "#lcW_linkedCount._text",
+          "refusedPath": "#lcW_refusedPath._text",
+          "refusedLinked": "#lcW_refusedLinked._text",
+          "refusedDefault": "#lcW_refusedDefault._text",
+          "saving": "#lcW_saving._text",
+          "saved": "#lcW_saved._text",
+          "refused": "#lcW_refused._text",
+          "changedElsewhere": "#lcW_changedElsewhere._text"
+        },
+        "run": "$.components.embeddedApp.functions.localeSaid",
+        "outputs": {
+          "status": "$.data.locale.said.status",
+          "refusal": "$.data.locale.said.refusal",
+          "noRefusal": "$.data.locale.said.noRefusal",
+          "refusalOpen": "$.data.locale.said.refusalOpen"
+        },
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "localeRead": {
+        "request": "$.data.locale.read.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/locale",
+        "status": "$.data.locale.read.status",
+        "value": "$.data.locale.read.value",
+        "error": "$.data.locale.read.error"
+      },
+      "localeSave": {
+        "request": "$.data.locale.save.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/locale",
+        "status": "$.data.locale.save.status",
+        "value": "$.data.locale.save.value",
+        "error": "$.data.locale.save.error",
+        "revision": {
+          "at": "$.data.locale.appRevision",
+          "from": "appRevision"
+        }
+      },
+      "localeChange": {
+        "request": "$.data.locale.change.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/locale",
+        "status": "$.data.locale.change.status",
+        "value": "$.data.locale.change.value",
+        "error": "$.data.locale.change.error",
+        "revision": {
+          "at": "$.data.locale.appRevision",
+          "from": "appRevision"
+        }
       }
     }
   }

@@ -110,6 +110,14 @@
       "type": "object",
       "default": {}
     },
+    "viewKept": {
+      "type": "object",
+      "default": {}
+    },
+    "viewKeep": {
+      "type": "object",
+      "default": {}
+    },
     "addressHeld": {
       "type": "any"
     },

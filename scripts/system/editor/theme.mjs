@@ -1,12 +1,10 @@
-import { hearingIds, hiddenBy, pageSpec, textsOf } from './common.mjs';
+import { backPress, backRules, hearingIds, pageSpec, textsOf } from './common.mjs';
 
 /** The app name of the Theme view's page, in every workspace that has it */
 export const THEME_APP = 'magnetic-theme';
 const T = '$.data.theme';
-/** What the page script hears of the Theme view: only Back, to Statenet; everything else is the page's own logic */
-export const THEME_HEARING = {
-    'back.press': { name: 'back' }
-};
+/** What the page script hears of the Theme view: nothing; Back is the page's output `goBack` (6o) */
+export const THEME_HEARING = {};
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });
 /** The page's functions, embeddedApp's (stateui-components `src/functions/embeddedApp.ts`) */
 const fn = (name) => `$.components.embeddedApp.functions.${name}`;
@@ -64,6 +62,7 @@ const PART_LAYERS = LAYERS.filter((layer) => layer.kind !== 'theme');
  * facet chosen is written at the theme's revision (`themeFacetWrite`), and the view is read again once it is
  */
 const THEME_LOGIC = {
+    ...backRules(T),
     'computes.themeRead': { inputs: { app: `${T}.app`, stale: `${T}.stale` }, run: fn('viewRead'), outputs: { request: `${T}.read.request` }, runs: 'browser' },
     'effects.themeRead': { request: `${T}.read.request`, method: 'GET', route: '/edit/{app}/views/theme', status: `${T}.read.status`, value: `${T}.read.value`, error: `${T}.read.error` },
     'computes.themeLayers': {
@@ -304,7 +303,7 @@ function card(layer, drawn, action) {
  *
  * The page reads through its own logic (`THEME_LOGIC`). The editor hands it `app`, `appName`, `appRevision`, the
  * view `shown`, `noBack` and `mapSelected` (the theme Statenet opens) through its embeddedApp's inputs, keeps
- * `chosen` through its outputs, and the page script hears Back (`THEME_HEARING`). Its data holds `layer` (the one shown), `chosen`, `view` (linked to the canvas), `stale`, the read's
+ * `chosen` and `goBack` (Back pressed) through its outputs. Its data holds `layer` (the one shown), `chosen`, `view` (linked to the canvas), `stale`, the read's
  * holder `read`, and `layers`, each layer's cards and `titles`, each layer's title with its count.
  */
 export const THEME = pageSpec({
@@ -343,7 +342,9 @@ export const THEME = pageSpec({
             // every part's key is there from the start: the drill's grids link them
             field('drill', 'object', { title: '', note: '', parts: Object.fromEntries(PART_LAYERS.map((layer) => [layer.name, {}])), partTitle: '', options: {} }),
             field('write', 'object', { error: { reason: '' } }),
-            field('noBack', 'boolean', true)
+            field('noBack', 'boolean', true),
+            field('backPressed', 'boolean', false),
+            field('goBack', 'number', 0)
         ]
     },
     definition: () => {
@@ -483,7 +484,7 @@ export const THEME = pageSpec({
                         placement: LAYERS_PLACEMENT,
                         layout: { type: 'column', gap: 'sm', align: 'center' },
                         children: {
-                            back: { component: 'button', iconPosition: 'only', variant: 'ghost', tone: 'neutral', icon: 'arrow-left', _title: t['views.backToGraph'], ...hiddenBy(`${T}.noBack`), '@id': 'back' },
+                            back: { component: 'button', iconPosition: 'only', variant: 'ghost', tone: 'neutral', icon: 'arrow-left', _title: t['views.backToGraph'], hidden: true, '@id': 'back', on: backPress(T) },
                             ...Object.fromEntries(LAYERS.map((layer, index) => [`b_${layer.name}`, {
                                 component: 'button',
                                 iconPosition: 'only',

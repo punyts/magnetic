@@ -7806,7 +7806,16 @@
                 "icon": "arrow-left",
                 "_title": "← Statenet",
                 "hidden": true,
-                "@id": "back"
+                "@id": "back",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.theme.backPressed",
+                      "value": true
+                    }
+                  ]
+                }
               },
               "b_themes": {
                 "component": "button",
@@ -10355,116 +10364,39 @@
     }
   },
   "logic": {
-    "computes": {
-      "themeRead": {
-        "inputs": {
-          "app": "$.data.theme.app",
-          "stale": "$.data.theme.stale"
-        },
-        "run": "$.components.embeddedApp.functions.viewRead",
-        "outputs": {
-          "request": "$.data.theme.read.request"
-        },
-        "runs": "browser"
-      },
-      "themeLayers": {
-        "inputs": {
-          "read": "$.data.theme.read.value",
-          "usedBy": "#thW_usedBy._text",
-          "names": "#thW_names._text",
-          "namedBy": "#thW_namedBy._text",
-          "ownValues": "#thW_ownValues._text",
-          "title_themes": "#thW_title_themes._text",
-          "title_palettes": "#thW_title_palettes._text",
-          "title_typography": "#thW_title_typography._text",
-          "title_shapes": "#thW_title_shapes._text",
-          "title_elevation": "#thW_title_elevation._text",
-          "title_spacing": "#thW_title_spacing._text",
-          "title_motion": "#thW_title_motion._text",
-          "title_materials": "#thW_title_materials._text",
-          "title_diagrams": "#thW_title_diagrams._text"
-        },
-        "run": "$.components.embeddedApp.functions.themeLayers",
-        "outputs": {
-          "themes": "$.data.theme.layers.themes",
-          "palettes": "$.data.theme.layers.palettes",
-          "typography": "$.data.theme.layers.typography",
-          "shapes": "$.data.theme.layers.shapes",
-          "elevation": "$.data.theme.layers.elevation",
-          "spacing": "$.data.theme.layers.spacing",
-          "motion": "$.data.theme.layers.motion",
-          "materials": "$.data.theme.layers.materials",
-          "diagrams": "$.data.theme.layers.diagrams",
-          "titles": "$.data.theme.layers.titles"
-        },
-        "runs": "browser"
-      },
-      "themeDrill": {
-        "inputs": {
-          "read": "$.data.theme.read.value",
-          "chosen": "$.data.theme.chosen",
-          "part": "$.data.theme.part",
-          "usedBy": "#thW_usedBy._text",
-          "unused": "#thW_unused._text",
-          "ownValues": "#thW_ownValues._text",
-          "themeSets": "#thW_themeSets._text",
-          "thisApp": "#thW_thisApp._text",
-          "title_themes": "#thW_title_themes._text",
-          "title_palettes": "#thW_title_palettes._text",
-          "title_typography": "#thW_title_typography._text",
-          "title_shapes": "#thW_title_shapes._text",
-          "title_elevation": "#thW_title_elevation._text",
-          "title_spacing": "#thW_title_spacing._text",
-          "title_motion": "#thW_title_motion._text",
-          "title_materials": "#thW_title_materials._text",
-          "title_diagrams": "#thW_title_diagrams._text"
-        },
-        "run": "$.components.embeddedApp.functions.themeDrill",
-        "outputs": {
-          "title": "$.data.theme.drill.title",
-          "note": "$.data.theme.drill.note",
-          "parts": "$.data.theme.drill.parts",
-          "partTitle": "$.data.theme.drill.partTitle",
-          "options": "$.data.theme.drill.options",
-          "choice": "$.data.theme.choice",
-          "noPart": "#partPanel.hidden"
-        },
-        "runs": "browser"
-      },
-      "themeFacetWrite": {
-        "inputs": {
-          "app": "$.data.theme.app",
-          "read": "$.data.theme.read.value",
-          "chosen": "$.data.theme.chosen",
-          "part": "$.data.theme.part",
-          "choice": "$.data.theme.choice"
-        },
-        "run": "$.components.embeddedApp.functions.themeFacetWrite",
-        "outputs": {
-          "request": "$.data.theme.write.request"
-        },
-        "runs": "browser"
-      }
-    },
-    "effects": {
-      "themeRead": {
-        "request": "$.data.theme.read.request",
-        "method": "GET",
-        "route": "/edit/{app}/views/theme",
-        "status": "$.data.theme.read.status",
-        "value": "$.data.theme.read.value",
-        "error": "$.data.theme.read.error"
-      },
-      "themeFacetWrite": {
-        "request": "$.data.theme.write.request",
-        "method": "POST",
-        "route": "/edit/{app}/views/theme",
-        "status": "$.data.theme.write.status",
-        "value": "$.data.theme.write.value",
-        "error": "$.data.theme.write.error"
-      }
-    },
     "rules": {
+      "noBack": {
+        "when": {
+          "path": "$.data.theme.noBack"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#back.hidden",
+            "value": "{{ $.data.theme.noBack }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "backPressed": {
+        "when": {
+          "path": "$.data.theme.backPressed",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.theme.goBack",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.theme.backPressed",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
       "pick": {
         "when": {
           "path": "$.data.theme.layer"
@@ -10658,6 +10590,115 @@
           }
         ],
         "runs": "browser"
+      }
+    },
+    "computes": {
+      "themeRead": {
+        "inputs": {
+          "app": "$.data.theme.app",
+          "stale": "$.data.theme.stale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.theme.read.request"
+        },
+        "runs": "browser"
+      },
+      "themeLayers": {
+        "inputs": {
+          "read": "$.data.theme.read.value",
+          "usedBy": "#thW_usedBy._text",
+          "names": "#thW_names._text",
+          "namedBy": "#thW_namedBy._text",
+          "ownValues": "#thW_ownValues._text",
+          "title_themes": "#thW_title_themes._text",
+          "title_palettes": "#thW_title_palettes._text",
+          "title_typography": "#thW_title_typography._text",
+          "title_shapes": "#thW_title_shapes._text",
+          "title_elevation": "#thW_title_elevation._text",
+          "title_spacing": "#thW_title_spacing._text",
+          "title_motion": "#thW_title_motion._text",
+          "title_materials": "#thW_title_materials._text",
+          "title_diagrams": "#thW_title_diagrams._text"
+        },
+        "run": "$.components.embeddedApp.functions.themeLayers",
+        "outputs": {
+          "themes": "$.data.theme.layers.themes",
+          "palettes": "$.data.theme.layers.palettes",
+          "typography": "$.data.theme.layers.typography",
+          "shapes": "$.data.theme.layers.shapes",
+          "elevation": "$.data.theme.layers.elevation",
+          "spacing": "$.data.theme.layers.spacing",
+          "motion": "$.data.theme.layers.motion",
+          "materials": "$.data.theme.layers.materials",
+          "diagrams": "$.data.theme.layers.diagrams",
+          "titles": "$.data.theme.layers.titles"
+        },
+        "runs": "browser"
+      },
+      "themeDrill": {
+        "inputs": {
+          "read": "$.data.theme.read.value",
+          "chosen": "$.data.theme.chosen",
+          "part": "$.data.theme.part",
+          "usedBy": "#thW_usedBy._text",
+          "unused": "#thW_unused._text",
+          "ownValues": "#thW_ownValues._text",
+          "themeSets": "#thW_themeSets._text",
+          "thisApp": "#thW_thisApp._text",
+          "title_themes": "#thW_title_themes._text",
+          "title_palettes": "#thW_title_palettes._text",
+          "title_typography": "#thW_title_typography._text",
+          "title_shapes": "#thW_title_shapes._text",
+          "title_elevation": "#thW_title_elevation._text",
+          "title_spacing": "#thW_title_spacing._text",
+          "title_motion": "#thW_title_motion._text",
+          "title_materials": "#thW_title_materials._text",
+          "title_diagrams": "#thW_title_diagrams._text"
+        },
+        "run": "$.components.embeddedApp.functions.themeDrill",
+        "outputs": {
+          "title": "$.data.theme.drill.title",
+          "note": "$.data.theme.drill.note",
+          "parts": "$.data.theme.drill.parts",
+          "partTitle": "$.data.theme.drill.partTitle",
+          "options": "$.data.theme.drill.options",
+          "choice": "$.data.theme.choice",
+          "noPart": "#partPanel.hidden"
+        },
+        "runs": "browser"
+      },
+      "themeFacetWrite": {
+        "inputs": {
+          "app": "$.data.theme.app",
+          "read": "$.data.theme.read.value",
+          "chosen": "$.data.theme.chosen",
+          "part": "$.data.theme.part",
+          "choice": "$.data.theme.choice"
+        },
+        "run": "$.components.embeddedApp.functions.themeFacetWrite",
+        "outputs": {
+          "request": "$.data.theme.write.request"
+        },
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "themeRead": {
+        "request": "$.data.theme.read.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/theme",
+        "status": "$.data.theme.read.status",
+        "value": "$.data.theme.read.value",
+        "error": "$.data.theme.read.error"
+      },
+      "themeFacetWrite": {
+        "request": "$.data.theme.write.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/theme",
+        "status": "$.data.theme.write.status",
+        "value": "$.data.theme.write.value",
+        "error": "$.data.theme.write.error"
       }
     }
   }

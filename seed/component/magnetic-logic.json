@@ -49,7 +49,16 @@
                 "variant": "outline",
                 "_title": "← Statenet",
                 "hidden": true,
-                "@id": "back"
+                "@id": "back",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.logic.backPressed",
+                      "value": true
+                    }
+                  ]
+                }
               },
               "group": {
                 "component": "selectField",
@@ -1032,179 +1041,39 @@
     }
   },
   "logic": {
-    "computes": {
-      "logicRead": {
-        "inputs": {
-          "app": "$.data.logic.app",
-          "stale": "$.data.logic.stale"
-        },
-        "run": "$.components.embeddedApp.functions.viewRead",
-        "outputs": {
-          "request": "$.data.logic.read.request"
-        },
-        "runs": "browser"
-      },
-      "logicView": {
-        "inputs": {
-          "read": "$.data.logic.read.value",
-          "chosen": "$.data.logic.chosen",
-          "redraw": "$.data.logic.redraw",
-          "machine": "#lgW_machine._text",
-          "rule": "#lgW_rule._text",
-          "table": "#lgW_table._text",
-          "compute": "#lgW_compute._text",
-          "effect": "#lgW_effect._text",
-          "guard": "#lgW_guard._text",
-          "reads": "#lgW_reads._text",
-          "writes": "#lgW_writes._text",
-          "was": "#lgW_was._text",
-          "after": "#lgW_after._text",
-          "when": "#lgW_when._text",
-          "runsWhenPressed": "#lgW_runsWhenPressed._text",
-          "unitFailed": "#lgW_unitFailed._text",
-          "fromModule": "#lgW_fromModule._text",
-          "mustServer": "#lgW_mustServer._text",
-          "unitNameNeeded": "#lgW_unitNameNeeded._text",
-          "unitTaken": "#lgW_unitTaken._text",
-          "saving": "#lgW_saving._text",
-          "saved": "#lgW_saved._text",
-          "refused": "#lgW_refused._text",
-          "changedElsewhere": "#lgW_changedElsewhere._text",
-          "deleteConfirm": "#lgW_deleteConfirm._text"
-        },
-        "run": "$.components.embeddedApp.functions.logicView",
-        "outputs": {
-          "units": "$.data.logic.view.units",
-          "handlers": "$.data.logic.view.handlers",
-          "hasUnits": "$.data.logic.view.hasUnits",
-          "noHandlers": "$.data.logic.view.noHandlers"
-        },
-        "runs": "browser"
-      },
-      "logicWrite": {
-        "inputs": {
-          "app": "$.data.logic.app",
-          "read": "$.data.logic.read.value",
-          "cards": "$.data.logic.view.units",
-          "deleting": "$.data.logic.deleting",
-          "go": "$.data.logic.go",
-          "machine": "#lgW_machine._text",
-          "rule": "#lgW_rule._text",
-          "table": "#lgW_table._text",
-          "compute": "#lgW_compute._text",
-          "effect": "#lgW_effect._text",
-          "guard": "#lgW_guard._text",
-          "reads": "#lgW_reads._text",
-          "writes": "#lgW_writes._text",
-          "was": "#lgW_was._text",
-          "after": "#lgW_after._text",
-          "when": "#lgW_when._text",
-          "runsWhenPressed": "#lgW_runsWhenPressed._text",
-          "unitFailed": "#lgW_unitFailed._text",
-          "fromModule": "#lgW_fromModule._text",
-          "mustServer": "#lgW_mustServer._text",
-          "unitNameNeeded": "#lgW_unitNameNeeded._text",
-          "unitTaken": "#lgW_unitTaken._text",
-          "saving": "#lgW_saving._text",
-          "saved": "#lgW_saved._text",
-          "refused": "#lgW_refused._text",
-          "changedElsewhere": "#lgW_changedElsewhere._text",
-          "deleteConfirm": "#lgW_deleteConfirm._text"
-        },
-        "run": "$.components.embeddedApp.functions.logicWrite",
-        "outputs": {
-          "request": "$.data.logic.write.request",
-          "refusal": "$.data.logic.writing.refusal",
-          "question": "$.data.logic.writing.question"
-        },
-        "runs": "browser"
-      },
-      "logicNew": {
-        "inputs": {
-          "read": "$.data.logic.read.value",
-          "kind": "$.data.logic.group",
-          "typed": "$.data.logic.unitName",
-          "machine": "#lgW_machine._text",
-          "rule": "#lgW_rule._text",
-          "table": "#lgW_table._text",
-          "compute": "#lgW_compute._text",
-          "effect": "#lgW_effect._text",
-          "guard": "#lgW_guard._text",
-          "reads": "#lgW_reads._text",
-          "writes": "#lgW_writes._text",
-          "was": "#lgW_was._text",
-          "after": "#lgW_after._text",
-          "when": "#lgW_when._text",
-          "runsWhenPressed": "#lgW_runsWhenPressed._text",
-          "unitFailed": "#lgW_unitFailed._text",
-          "fromModule": "#lgW_fromModule._text",
-          "mustServer": "#lgW_mustServer._text",
-          "unitNameNeeded": "#lgW_unitNameNeeded._text",
-          "unitTaken": "#lgW_unitTaken._text",
-          "saving": "#lgW_saving._text",
-          "saved": "#lgW_saved._text",
-          "refused": "#lgW_refused._text",
-          "changedElsewhere": "#lgW_changedElsewhere._text",
-          "deleteConfirm": "#lgW_deleteConfirm._text"
-        },
-        "run": "$.components.embeddedApp.functions.logicNew",
-        "outputs": {
-          "group": "$.data.logic.new.group",
-          "name": "$.data.logic.new.name",
-          "refusal": "$.data.logic.new.refusal"
-        },
-        "runs": "browser"
-      },
-      "logicSaid": {
-        "inputs": {
-          "write": "$.data.logic.written.status",
-          "writeError": "$.data.logic.written.error",
-          "mine": "$.data.logic.mine",
-          "mineAt": "$.data.logic.mineAt",
-          "machine": "#lgW_machine._text",
-          "rule": "#lgW_rule._text",
-          "table": "#lgW_table._text",
-          "compute": "#lgW_compute._text",
-          "effect": "#lgW_effect._text",
-          "guard": "#lgW_guard._text",
-          "reads": "#lgW_reads._text",
-          "writes": "#lgW_writes._text",
-          "was": "#lgW_was._text",
-          "after": "#lgW_after._text",
-          "when": "#lgW_when._text",
-          "runsWhenPressed": "#lgW_runsWhenPressed._text",
-          "unitFailed": "#lgW_unitFailed._text",
-          "fromModule": "#lgW_fromModule._text",
-          "mustServer": "#lgW_mustServer._text",
-          "unitNameNeeded": "#lgW_unitNameNeeded._text",
-          "unitTaken": "#lgW_unitTaken._text",
-          "saving": "#lgW_saving._text",
-          "saved": "#lgW_saved._text",
-          "refused": "#lgW_refused._text",
-          "changedElsewhere": "#lgW_changedElsewhere._text",
-          "deleteConfirm": "#lgW_deleteConfirm._text"
-        },
-        "run": "$.components.embeddedApp.functions.logicSaid",
-        "outputs": {
-          "status": "$.data.logic.said.status",
-          "refusal": "$.data.logic.said.refusal",
-          "noRefusal": "$.data.logic.said.noRefusal",
-          "refusalOpen": "$.data.logic.said.refusalOpen"
-        },
-        "runs": "browser"
-      }
-    },
-    "effects": {
-      "logicRead": {
-        "request": "$.data.logic.read.request",
-        "method": "GET",
-        "route": "/edit/{app}/views/logic",
-        "status": "$.data.logic.read.status",
-        "value": "$.data.logic.read.value",
-        "error": "$.data.logic.read.error"
-      }
-    },
     "rules": {
+      "noBack": {
+        "when": {
+          "path": "$.data.logic.noBack"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#back.hidden",
+            "value": "{{ $.data.logic.noBack }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "backPressed": {
+        "when": {
+          "path": "$.data.logic.backPressed",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.logic.goBack",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.logic.backPressed",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
       "shown": {
         "when": {
           "path": "$.data.logic.shown",
@@ -1410,6 +1279,178 @@
           }
         ],
         "runs": "browser"
+      }
+    },
+    "computes": {
+      "logicRead": {
+        "inputs": {
+          "app": "$.data.logic.app",
+          "stale": "$.data.logic.stale"
+        },
+        "run": "$.components.embeddedApp.functions.viewRead",
+        "outputs": {
+          "request": "$.data.logic.read.request"
+        },
+        "runs": "browser"
+      },
+      "logicView": {
+        "inputs": {
+          "read": "$.data.logic.read.value",
+          "chosen": "$.data.logic.chosen",
+          "redraw": "$.data.logic.redraw",
+          "machine": "#lgW_machine._text",
+          "rule": "#lgW_rule._text",
+          "table": "#lgW_table._text",
+          "compute": "#lgW_compute._text",
+          "effect": "#lgW_effect._text",
+          "guard": "#lgW_guard._text",
+          "reads": "#lgW_reads._text",
+          "writes": "#lgW_writes._text",
+          "was": "#lgW_was._text",
+          "after": "#lgW_after._text",
+          "when": "#lgW_when._text",
+          "runsWhenPressed": "#lgW_runsWhenPressed._text",
+          "unitFailed": "#lgW_unitFailed._text",
+          "fromModule": "#lgW_fromModule._text",
+          "mustServer": "#lgW_mustServer._text",
+          "unitNameNeeded": "#lgW_unitNameNeeded._text",
+          "unitTaken": "#lgW_unitTaken._text",
+          "saving": "#lgW_saving._text",
+          "saved": "#lgW_saved._text",
+          "refused": "#lgW_refused._text",
+          "changedElsewhere": "#lgW_changedElsewhere._text",
+          "deleteConfirm": "#lgW_deleteConfirm._text"
+        },
+        "run": "$.components.embeddedApp.functions.logicView",
+        "outputs": {
+          "units": "$.data.logic.view.units",
+          "handlers": "$.data.logic.view.handlers",
+          "hasUnits": "$.data.logic.view.hasUnits",
+          "noHandlers": "$.data.logic.view.noHandlers"
+        },
+        "runs": "browser"
+      },
+      "logicWrite": {
+        "inputs": {
+          "app": "$.data.logic.app",
+          "read": "$.data.logic.read.value",
+          "cards": "$.data.logic.view.units",
+          "deleting": "$.data.logic.deleting",
+          "go": "$.data.logic.go",
+          "machine": "#lgW_machine._text",
+          "rule": "#lgW_rule._text",
+          "table": "#lgW_table._text",
+          "compute": "#lgW_compute._text",
+          "effect": "#lgW_effect._text",
+          "guard": "#lgW_guard._text",
+          "reads": "#lgW_reads._text",
+          "writes": "#lgW_writes._text",
+          "was": "#lgW_was._text",
+          "after": "#lgW_after._text",
+          "when": "#lgW_when._text",
+          "runsWhenPressed": "#lgW_runsWhenPressed._text",
+          "unitFailed": "#lgW_unitFailed._text",
+          "fromModule": "#lgW_fromModule._text",
+          "mustServer": "#lgW_mustServer._text",
+          "unitNameNeeded": "#lgW_unitNameNeeded._text",
+          "unitTaken": "#lgW_unitTaken._text",
+          "saving": "#lgW_saving._text",
+          "saved": "#lgW_saved._text",
+          "refused": "#lgW_refused._text",
+          "changedElsewhere": "#lgW_changedElsewhere._text",
+          "deleteConfirm": "#lgW_deleteConfirm._text"
+        },
+        "run": "$.components.embeddedApp.functions.logicWrite",
+        "outputs": {
+          "request": "$.data.logic.write.request",
+          "refusal": "$.data.logic.writing.refusal",
+          "question": "$.data.logic.writing.question"
+        },
+        "runs": "browser"
+      },
+      "logicNew": {
+        "inputs": {
+          "read": "$.data.logic.read.value",
+          "kind": "$.data.logic.group",
+          "typed": "$.data.logic.unitName",
+          "machine": "#lgW_machine._text",
+          "rule": "#lgW_rule._text",
+          "table": "#lgW_table._text",
+          "compute": "#lgW_compute._text",
+          "effect": "#lgW_effect._text",
+          "guard": "#lgW_guard._text",
+          "reads": "#lgW_reads._text",
+          "writes": "#lgW_writes._text",
+          "was": "#lgW_was._text",
+          "after": "#lgW_after._text",
+          "when": "#lgW_when._text",
+          "runsWhenPressed": "#lgW_runsWhenPressed._text",
+          "unitFailed": "#lgW_unitFailed._text",
+          "fromModule": "#lgW_fromModule._text",
+          "mustServer": "#lgW_mustServer._text",
+          "unitNameNeeded": "#lgW_unitNameNeeded._text",
+          "unitTaken": "#lgW_unitTaken._text",
+          "saving": "#lgW_saving._text",
+          "saved": "#lgW_saved._text",
+          "refused": "#lgW_refused._text",
+          "changedElsewhere": "#lgW_changedElsewhere._text",
+          "deleteConfirm": "#lgW_deleteConfirm._text"
+        },
+        "run": "$.components.embeddedApp.functions.logicNew",
+        "outputs": {
+          "group": "$.data.logic.new.group",
+          "name": "$.data.logic.new.name",
+          "refusal": "$.data.logic.new.refusal"
+        },
+        "runs": "browser"
+      },
+      "logicSaid": {
+        "inputs": {
+          "write": "$.data.logic.written.status",
+          "writeError": "$.data.logic.written.error",
+          "mine": "$.data.logic.mine",
+          "mineAt": "$.data.logic.mineAt",
+          "machine": "#lgW_machine._text",
+          "rule": "#lgW_rule._text",
+          "table": "#lgW_table._text",
+          "compute": "#lgW_compute._text",
+          "effect": "#lgW_effect._text",
+          "guard": "#lgW_guard._text",
+          "reads": "#lgW_reads._text",
+          "writes": "#lgW_writes._text",
+          "was": "#lgW_was._text",
+          "after": "#lgW_after._text",
+          "when": "#lgW_when._text",
+          "runsWhenPressed": "#lgW_runsWhenPressed._text",
+          "unitFailed": "#lgW_unitFailed._text",
+          "fromModule": "#lgW_fromModule._text",
+          "mustServer": "#lgW_mustServer._text",
+          "unitNameNeeded": "#lgW_unitNameNeeded._text",
+          "unitTaken": "#lgW_unitTaken._text",
+          "saving": "#lgW_saving._text",
+          "saved": "#lgW_saved._text",
+          "refused": "#lgW_refused._text",
+          "changedElsewhere": "#lgW_changedElsewhere._text",
+          "deleteConfirm": "#lgW_deleteConfirm._text"
+        },
+        "run": "$.components.embeddedApp.functions.logicSaid",
+        "outputs": {
+          "status": "$.data.logic.said.status",
+          "refusal": "$.data.logic.said.refusal",
+          "noRefusal": "$.data.logic.said.noRefusal",
+          "refusalOpen": "$.data.logic.said.refusalOpen"
+        },
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "logicRead": {
+        "request": "$.data.logic.read.request",
+        "method": "GET",
+        "route": "/edit/{app}/views/logic",
+        "status": "$.data.logic.read.status",
+        "value": "$.data.logic.read.value",
+        "error": "$.data.logic.read.error"
       }
     }
   }

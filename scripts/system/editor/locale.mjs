@@ -1,4 +1,4 @@
-import { hearingIds, hiddenBy, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
+import { backPress, backRules, hearingIds, hiddenBy, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
 /** The app name of the Locale view's page, in every workspace that has it */
 export const LOCALE_APP = 'magnetic-locale';
 /** The most texts the list shows before Show more, and how many more each press shows (stateui-components' `LOCALE_PAGE_ROWS`) */
@@ -6,10 +6,8 @@ export const LOCALE_PAGE_ROWS = 100;
 const L = '$.data.locale';
 const press = pressOf(L);
 const pressRules = pressRulesOf(L);
-/** What the page script hears of the Locale view: only Back, to Statenet; everything else is the page's own logic */
-export const LOCALE_HEARING = {
-    'back.press': { name: 'back' }
-};
+/** What the page script hears of the Locale view: nothing; Back is the page's output `goBack` (6o) */
+export const LOCALE_HEARING = {};
 /** The page's functions, embeddedApp's (stateui-components `src/functions/embeddedApp.ts`) */
 const fn = (name) => `$.components.embeddedApp.functions.${name}`;
 /** The words the page's computes read (stateui-components' `LOCALE_WORDS`), each a hidden text of the page (`lcW_<word>`), so the page's locale translates them */
@@ -43,6 +41,7 @@ const state = (at) => `${L}.${at}.status.state`;
  * (`localeSaid`). Show on the board and Open the run page ask the editor (`ask`, kept there as `localeAsk`)
  */
 const LOCALE_LOGIC = {
+    ...backRules(L),
     'computes.localeRead': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.read.request` }, runs: 'browser' },
     'effects.localeRead': { request: `${L}.read.request`, method: 'GET', route: '/edit/{app}/views/locale', status: `${L}.read.status`, value: `${L}.read.value`, error: `${L}.read.error` },
     'computes.localeView': {
@@ -200,8 +199,8 @@ function textRow() {
  * each is translated, and its texts, each with its translation in the language picked. The page reads and writes
  * through its own logic (`LOCALE_LOGIC`). The editor hands it `app`, `appRevision`, the view `shown`, `noBack` and
  * `board` (the language the board shows the app in) through its embeddedApp's inputs, and keeps the revision, the
- * language translated into, the languages held and what it asks (`ask`) through its outputs; the page script hears
- * Back (`LOCALE_HEARING`). Its data holds the person's `choice` (`language`, `where`, `onlyMissing`, `shown`,
+ * language translated into, the languages held and what it asks (`ask`) and `goBack` (Back
+ * pressed) through its outputs. Its data holds the person's `choice` (`language`, `where`, `onlyMissing`, `shown`,
  * `added`, `newLanguage`, `otherLanguage`, `defaultLanguage`, `preview`), the read's holder `read`, what it shows
  * (`view`: `languages`, the choices' options, `rows` and the lines), what Add and Remove do (`act`), the language
  * Remove was pressed for (`removing`), which a dialog confirms for a language the app holds, the change asked (`go`) and
@@ -247,6 +246,8 @@ export const LOCALE = pageSpec({
             field('appRevision', 'number', 0),
             field('shown', 'string', ''),
             field('noBack', 'boolean', true),
+            field('backPressed', 'boolean', false),
+            field('goBack', 'number', 0),
             field('board', 'string', ''),
             field('stale', 'number', 0),
             field('read', 'object', {}),
@@ -284,7 +285,7 @@ export const LOCALE = pageSpec({
                         padding: 'none',
                         layout: { type: 'row', gap: 'sm', align: 'center', wrap: true },
                         children: {
-                            back: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.backToGraph'], ...hiddenBy(`${L}.noBack`), '@id': 'back' },
+                            back: { component: 'button', size: 'sm', variant: 'outline', _title: t['views.backToGraph'], hidden: true, '@id': 'back', on: backPress(L) },
                             status: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, align: 'end', '<-_text': `${L}.said.status` }
                         }
                     },

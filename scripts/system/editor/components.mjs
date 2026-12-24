@@ -1,4 +1,4 @@
-import { COMPONENT_CATEGORIES as CATEGORIES, hearingIds, pageSpec, textsOf } from './common.mjs';
+import { COMPONENT_CATEGORIES as CATEGORIES, hearingIds, pageSpec, textsOf, zoomRules } from './common.mjs';
 
 /** The app name of the Components view's page, in every workspace that has it */
 export const COMPONENTS_APP = 'magnetic-components';
@@ -72,6 +72,10 @@ const TOOLS = [
  * (`componentWrite`) is posted at the component's revision. The view is read again once a write lands
  */
 const COMPONENTS_LOGIC = {
+    ...zoomRules(C, 'components', [{ command: 'node-command', target: '#canvas', name: 'fit' }]),
+    // The view shown again, or the app moved on by any writer, reads the components again
+    'rules.shown': { when: { path: `${C}.shown`, is: 'components' }, do: [{ command: 'set', target: `${C}.stale`, value: '{{ nowMs() }}' }], runs: 'browser' },
+    'rules.revised': { when: { path: `${C}.appRevision`, if: `${C}.shown == 'components'` }, do: [{ command: 'set', target: `${C}.stale`, value: '{{ nowMs() }}' }], runs: 'browser' },
     'computes.componentsRead': { inputs: { app: `${C}.app`, stale: `${C}.stale` }, run: fn('viewRead'), outputs: { request: `${C}.read.request` }, runs: 'browser' },
     'effects.componentsRead': { request: `${C}.read.request`, method: 'GET', route: '/edit/{app}/views/components', status: `${C}.read.status`, value: `${C}.read.value`, error: `${C}.read.error` },
     'computes.libraryRead': { inputs: { app: `${C}.app` }, run: fn('viewRead'), outputs: { request: `${C}.library.request` }, runs: 'browser' },
@@ -268,7 +272,7 @@ const actions = (children) => ({ component: 'panel', padding: 'none', layout: { 
  * component of the workspace's opened shows its tree to edit as JSON, its details (summary, category, purposes, who may
  * use it), its exposed paths, what uses it, and Delete while nothing does.
  *
- * The page reads and writes through its own logic (`COMPONENTS_LOGIC`); the edge writes only `app` and `stale`. Its data
+ * The page reads and writes through its own logic (`COMPONENTS_LOGIC`); the editor binds `app`, `shown`, `appRevision` and `zoomGo`, and keeps `view` and `write`. Its data
  * holds `layer` (a category or `drill`), `home` (the category shown), `chosen`, `view` (linked to the canvas), `names`,
  * `tool` and `press` (the rail's tools), `filter`, `stale`, the reads' holders `read` and `library`, `board`, `drill`,
  * `form` (what the forms hold), `go` (the write asked for), `write` and `failed` (the refusal shown).
@@ -300,6 +304,9 @@ export const COMPONENTS = pageSpec({
     models: {
         [COMPONENTS_APP]: [
             field('app', 'string', ''),
+            field('shown', 'string', ''),
+            field('appRevision', 'any', null),
+            field('zoomGo', 'object', {}),
             field('stale', 'number', 0),
             field('chosen', 'string', ''),
             field('layer', 'string', 'layout'),
@@ -389,6 +396,7 @@ export const COMPONENTS = pageSpec({
                         '<-x': `${C}.view.x`,
                         '<-y': `${C}.view.y`,
                         '<-zoom': `${C}.view.zoom`,
+                        '@id': 'canvas',
                         // a press on the empty board closes the open tool card
                         on: { press: [{ command: 'set', target: `${C}.tool`, value: '' }] },
                         // Fit and the zoom work in what the editor's corners, the rail, the zoom and the chat bar leave free

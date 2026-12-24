@@ -2684,101 +2684,66 @@
     }
   },
   "logic": {
-    "computes": {
-      "boardWords": {
-        "inputs": {
-          "screens_addFirst": "#bdW_screens_addFirst._text",
-          "screens_more": "#bdW_screens_more._text",
-          "screens_namesOnly": "#bdW_screens_namesOnly._text",
-          "screens_menu": "#bdW_screens_menu._text",
-          "screens_workOn": "#bdW_screens_workOn._text",
-          "screens_deleteConfirm": "#bdW_screens_deleteConfirm._text",
-          "screens_titleRule": "#bdW_screens_titleRule._text",
-          "screens_nameRule": "#bdW_screens_nameRule._text",
-          "screens_isHome": "#bdW_screens_isHome._text",
-          "views_changedElsewhere": "#bdW_views_changedElsewhere._text",
-          "inspect_changeRefused": "#bdW_inspect_changeRefused._text",
-          "inspect_requestFailed": "#bdW_inspect_requestFailed._text",
-          "zone_app": "#bdW_zone_app._text",
-          "zone_first": "#bdW_zone_first._text",
-          "zone_after": "#bdW_zone_after._text"
-        },
-        "run": "$.components.embeddedApp.functions.sideWords",
-        "outputs": {
-          "words": "$.data.screens.words"
-        },
-        "runs": "browser"
-      },
-      "boardStep": {
-        "inputs": {
-          "held": "$.data.screens.held",
-          "frame": "$.data.screens.frame",
-          "settings": "$.data.screens.settings",
-          "area": "$.data.screens.area",
-          "address": "$.data.screens.address",
-          "kept": "$.data.screens.kept",
-          "list": "$.data.screens.list",
-          "written": "$.data.screens.written",
-          "dropping": "$.data.screens.dropping",
-          "tool": "$.data.screens.tool",
-          "view": "$.data.screens.view",
-          "pan": "$.data.screens.pan",
-          "escape": "$.data.screens.escape",
-          "ask": "$.data.screens.ask",
-          "got": "$.data.screens.got",
-          "words": "$.data.screens.words"
-        },
-        "run": "$.components.embeddedApp.functions.boardStep",
-        "outputs": {
-          "next": "$.data.screens.next"
-        },
-        "runs": "browser"
-      },
-      "boardShown": {
-        "inputs": {
-          "held": "$.data.screens.held",
-          "app": "$.data.screens.app",
-          "editing": "$.data.screens.editing",
-          "tool": "$.data.screens.tool",
-          "layers": "$.data.screens.layers",
-          "mark": "$.data.screens.mark",
-          "codeMode": "$.data.screens.codeMode",
-          "space": "$.data.screens.space",
-          "blockZones": "$.data.screens.blockZones",
-          "words": "$.data.screens.words"
-        },
-        "run": "$.components.embeddedApp.functions.boardShown",
-        "outputs": {
-          "tiles": "$.data.screens.tiles",
-          "lanes": "$.data.screens.lanes",
-          "names": "$.data.screens.names",
-          "view": "$.data.screens.shownView",
-          "hand": "$.data.screens.hand",
-          "menu": "$.data.screens.menu",
-          "rows": "$.data.screens.rows",
-          "current": "$.data.screens.current",
-          "isHome": "$.data.screens.isHome",
-          "notHome": "$.data.screens.notHome",
-          "status": "$.data.screens.status",
-          "noStatus": "$.data.screens.noStatus",
-          "noScreens": "$.data.screens.noScreens",
-          "clearNew": "$.data.screens.clearNew",
-          "go": "$.data.screens.go",
-          "zoom": "$.data.screens.zoom",
-          "pick": "$.data.screens.pick",
-          "places": "$.data.screens.places",
-          "write": "$.data.screens.write",
-          "keep": "$.data.screens.keep",
-          "unplaced": "$.data.screens.unplaced",
-          "zoneRects": "$.data.screens.zoneRects",
-          "noZones": "$.data.screens.noZones",
-          "zonesBox": "$.data.screens.zonesBox",
-          "theme": "#board.theme"
-        },
-        "runs": "browser"
-      }
-    },
     "rules": {
+      "zoom_zoomIn": {
+        "when": {
+          "path": "$.data.screens.zoomGo",
+          "if": "$.data.screens.zoomGo.view == 'screens' && $.data.screens.zoomGo.kind == 'zoomIn'"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "zoomIn"
+          }
+        ],
+        "runs": "browser"
+      },
+      "zoom_zoomOut": {
+        "when": {
+          "path": "$.data.screens.zoomGo",
+          "if": "$.data.screens.zoomGo.view == 'screens' && $.data.screens.zoomGo.kind == 'zoomOut'"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "zoomOut"
+          }
+        ],
+        "runs": "browser"
+      },
+      "zoom_zoomReset": {
+        "when": {
+          "path": "$.data.screens.zoomGo",
+          "if": "$.data.screens.zoomGo.view == 'screens' && $.data.screens.zoomGo.kind == 'zoomReset'"
+        },
+        "do": [
+          {
+            "command": "node-command",
+            "target": "#canvas",
+            "name": "zoomReset"
+          }
+        ],
+        "runs": "browser"
+      },
+      "zoom_zoomFit": {
+        "when": {
+          "path": "$.data.screens.zoomGo",
+          "if": "$.data.screens.zoomGo.view == 'screens' && $.data.screens.zoomGo.kind == 'zoomFit'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.ask",
+            "value": {
+              "ask": "fit",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
       "raised_press": {
         "when": {
           "path": "$.data.screens.on.press",
@@ -3630,6 +3595,100 @@
             "value": "{{ $.data.screens.keep }}"
           }
         ],
+        "runs": "browser"
+      }
+    },
+    "computes": {
+      "boardWords": {
+        "inputs": {
+          "screens_addFirst": "#bdW_screens_addFirst._text",
+          "screens_more": "#bdW_screens_more._text",
+          "screens_namesOnly": "#bdW_screens_namesOnly._text",
+          "screens_menu": "#bdW_screens_menu._text",
+          "screens_workOn": "#bdW_screens_workOn._text",
+          "screens_deleteConfirm": "#bdW_screens_deleteConfirm._text",
+          "screens_titleRule": "#bdW_screens_titleRule._text",
+          "screens_nameRule": "#bdW_screens_nameRule._text",
+          "screens_isHome": "#bdW_screens_isHome._text",
+          "views_changedElsewhere": "#bdW_views_changedElsewhere._text",
+          "inspect_changeRefused": "#bdW_inspect_changeRefused._text",
+          "inspect_requestFailed": "#bdW_inspect_requestFailed._text",
+          "zone_app": "#bdW_zone_app._text",
+          "zone_first": "#bdW_zone_first._text",
+          "zone_after": "#bdW_zone_after._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.screens.words"
+        },
+        "runs": "browser"
+      },
+      "boardStep": {
+        "inputs": {
+          "held": "$.data.screens.held",
+          "frame": "$.data.screens.frame",
+          "settings": "$.data.screens.settings",
+          "area": "$.data.screens.area",
+          "address": "$.data.screens.address",
+          "kept": "$.data.screens.kept",
+          "list": "$.data.screens.list",
+          "written": "$.data.screens.written",
+          "dropping": "$.data.screens.dropping",
+          "tool": "$.data.screens.tool",
+          "view": "$.data.screens.view",
+          "pan": "$.data.screens.pan",
+          "escape": "$.data.screens.escape",
+          "ask": "$.data.screens.ask",
+          "got": "$.data.screens.got",
+          "words": "$.data.screens.words"
+        },
+        "run": "$.components.embeddedApp.functions.boardStep",
+        "outputs": {
+          "next": "$.data.screens.next"
+        },
+        "runs": "browser"
+      },
+      "boardShown": {
+        "inputs": {
+          "held": "$.data.screens.held",
+          "app": "$.data.screens.app",
+          "editing": "$.data.screens.editing",
+          "tool": "$.data.screens.tool",
+          "layers": "$.data.screens.layers",
+          "mark": "$.data.screens.mark",
+          "codeMode": "$.data.screens.codeMode",
+          "space": "$.data.screens.space",
+          "blockZones": "$.data.screens.blockZones",
+          "words": "$.data.screens.words"
+        },
+        "run": "$.components.embeddedApp.functions.boardShown",
+        "outputs": {
+          "tiles": "$.data.screens.tiles",
+          "lanes": "$.data.screens.lanes",
+          "names": "$.data.screens.names",
+          "view": "$.data.screens.shownView",
+          "hand": "$.data.screens.hand",
+          "menu": "$.data.screens.menu",
+          "rows": "$.data.screens.rows",
+          "current": "$.data.screens.current",
+          "isHome": "$.data.screens.isHome",
+          "notHome": "$.data.screens.notHome",
+          "status": "$.data.screens.status",
+          "noStatus": "$.data.screens.noStatus",
+          "noScreens": "$.data.screens.noScreens",
+          "clearNew": "$.data.screens.clearNew",
+          "go": "$.data.screens.go",
+          "zoom": "$.data.screens.zoom",
+          "pick": "$.data.screens.pick",
+          "places": "$.data.screens.places",
+          "write": "$.data.screens.write",
+          "keep": "$.data.screens.keep",
+          "unplaced": "$.data.screens.unplaced",
+          "zoneRects": "$.data.screens.zoneRects",
+          "noZones": "$.data.screens.noZones",
+          "zonesBox": "$.data.screens.zonesBox",
+          "theme": "#board.theme"
+        },
         "runs": "browser"
       }
     },

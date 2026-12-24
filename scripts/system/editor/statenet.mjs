@@ -1,4 +1,4 @@
-import { hearingIds, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
+import { hearingIds, pageSpec, pressOf, pressRulesOf, textsOf, zoomRules } from './common.mjs';
 /** The app name of Statenet's page, in every workspace that has it */
 export const STATENET_APP = 'magnetic-statenet';
 /** The node the page finds by its key wherever it is: the viewport, whose commands the editor's zoom runs */
@@ -44,6 +44,7 @@ const FIT = [{ command: 'node-command', target: CANVAS, name: 'fit' }, set(`${N}
  * The line at the top says what the editor said last of a change at the side, or why the tree could not be read
  */
 const STATENET_LOGIC = {
+    ...zoomRules(N, 'statenet', [{ command: 'node-command', target: '#canvas', name: 'fit' }]),
     'computes.statenetRead': { inputs: { app: `${N}.app`, stale: `${N}.stale` }, run: fn('viewRead'), outputs: { request: `${N}.read.request` }, runs: 'browser' },
     'effects.statenetRead': { request: `${N}.read.request`, method: 'GET', route: '/edit/{app}/views/graph', status: `${N}.read.status`, value: `${N}.read.value`, error: `${N}.read.error` },
     // The view shown again, the app moved on by any writer, or a change at the side reads the tree again
@@ -204,7 +205,8 @@ export const STATENET = pageSpec({
             field('ask', 'object', { go: '', id: '', at: 0 }),
             field('said', 'object', { status: '', noStatus: true, refusal: '', noRefusal: true, refusalOpen: false }),
             field('view', 'object', { x: 0, y: 0, zoom: 1 }),
-            field('inset', 'object', { top: 0, right: 0, bottom: 0, left: 0 })
+            field('inset', 'object', { top: 0, right: 0, bottom: 0, left: 0 }),
+            field('zoomGo', 'object', {})
         ]
     },
     definition: () => {

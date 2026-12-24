@@ -108,6 +108,18 @@
           "reason": ""
         }
       }
+    },
+    "noBack": {
+      "type": "boolean",
+      "default": true
+    },
+    "backPressed": {
+      "type": "boolean",
+      "default": false
+    },
+    "goBack": {
+      "type": "number",
+      "default": 0
     }
   }
 }
