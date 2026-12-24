@@ -6,6 +6,7 @@ import { SIDE_APP } from './side.mjs';
 import { STATENET_APP } from './statenet.mjs';
 import { THEME_APP } from './theme.mjs';
 import { COMPONENTS_APP } from './components.mjs';
+import { EDITOR_TEXTS } from './texts.mjs';
 /** The name of each person's editor, an app of their own in their workspace */
 export const EDITOR_APP = 'magnetic-editor';
 /**
@@ -41,36 +42,17 @@ export const EDITOR_HEARING = {
     'stop.press': { name: 'stop' },
     'continue.press': { name: 'continue' },
     'crumb.select': { name: 'crumb' },
-    'connectionAsk.press': { name: 'connectionAsk', from: 'row.id' },
-    'sharedAsk.press': { name: 'sharedAsk', from: 'row.id' },
     'screenColumns.change': { name: 'screenColumns' },
     'screenNamesBelow.change': { name: 'screenNamesBelow' },
     'screenGo.press': { name: 'screenGo', from: 'row.name' },
     'category.change': { name: 'category' },
     'tab.change': { name: 'tab' },
-    'orgOpen.change': { name: 'orgOpen' },
-    'teamDefaults.change': { name: 'teamDefaults' },
-    'shareRight.change': { name: 'shareRight' },
-    'shareMake.press': { name: 'shareMake' },
-    'linkCopy.press': { name: 'linkCopy', from: 'row.id' },
-    'linkRevoke.press': { name: 'linkRevoke', from: 'row.id' },
     'mode.change': { name: 'mode' },
     'motion.change': { name: 'motion' },
     'persona.change': { name: 'persona' },
     'mounts.press': { name: 'mounts' },
     'mountsClose.press': { name: 'mountsClose' },
-    'mountUp.press': { name: 'mountUp', from: 'row.id' },
-    'mountDown.press': { name: 'mountDown', from: 'row.id' },
-    'mountRemove.press': { name: 'mountRemove', from: 'row.id' },
-    'mountAdd.press': { name: 'mountAdd', from: 'row.id' },
-    'branchPerson.change': { name: 'branchPerson' },
-    'branchPath.change': { name: 'branchPath', from: 'value.value' },
-    'branchRight.change': { name: 'branchRight' },
-    'branchShare.press': { name: 'branchShare' },
-    'branchRevoke.press': { name: 'branchRevoke', from: 'row.id' },
     'language.change': { name: 'language' },
-    'feedbackKind.change': { name: 'feedbackKind' },
-    'feedbackText.change': { name: 'feedbackText' },
     'size.change': { name: 'size' },
     'sizeTop.change': { name: 'size' },
     'frame.change': { name: 'frame' },
@@ -122,8 +104,6 @@ export const EDITOR_HEARING = {
     'chatClose.press': { name: 'chatClose' },
     'hintClose.press': { name: 'hintClose' },
     'previewBack.press': { name: 'previewBack' },
-    'connectionsManage.press': { name: 'connectionsManage' },
-    'sharedManage.press': { name: 'sharedManage' },
     // The Blocks modal's own close (its button, Escape, the backdrop): the page keeps its flag in step
     'libraryPane.close': { name: 'libraryClose' },
     'blockLayer.change': { name: 'blockLayer' },
@@ -143,7 +123,6 @@ export const EDITOR_HEARING = {
     'shareClose.press': { name: 'shareClose' },
     'prefsClose.press': { name: 'prefsClose' },
     'feedbackClose.press': { name: 'feedbackClose' },
-    'feedbackSend.press': { name: 'feedbackSend' },
     'placingCancel.press': { name: 'placingCancel' }
 };
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
@@ -157,7 +136,7 @@ const HIDDEN_AT_FIRST = [
  * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
-export const EDITOR_PANES = Object.fromEntries(['chat', 'share', 'prefs', 'mounts', 'hint', 'drawer', 'narrow', 'feedback', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+export const EDITOR_PANES = Object.fromEntries(['chat', 'prefs', 'hint', 'drawer', 'narrow', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 /** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
 const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
@@ -223,6 +202,23 @@ const RECORDS = {
     mounting: [...texts('mountsStatus')],
     // The feedback sheet: what is being written, and what sending it said
     feedback: [...texts('feedbackText', 'feedbackStatus'), { op: 'set', field: 'feedbackKind', type: 'string', default: 'bug' }],
+    // The sheets' logic (SHEETS_LOGIC): whether each sheet shows, its words, what a press asked and the question a revoke
+    // asks first, each route's read and write (request, status, value, error), the lists shown and where the editor goes
+    sheets: [
+        ...['shareHidden', 'mountsHidden', 'feedbackHidden'].map((field) => ({ op: 'set', field, type: 'boolean', default: true })),
+        ...texts('sheetsPress', 'sheetsRow', 'sheetsQuestion', 'branchFirst', 'connectionsManageUrl', 'sharedManageUrl'),
+        { op: 'set', field: 'sheetsWords', type: 'object', default: {} },
+        { op: 'set', field: 'sheetsAct', type: 'any' },
+        { op: 'set', field: 'sheetsConfirmed', type: 'number', default: 0 },
+        { op: 'set', field: 'sheetsAsked', type: 'object', default: {} },
+        { op: 'set', field: 'sheetsAnswered', type: 'any' },
+        { op: 'set', field: 'mountOrder', type: 'array', default: [] },
+        ...['branchesShown', 'mountsShown'].map((field) => ({ op: 'set', field, type: 'any' })),
+        ...['shareRead', 'branchesRead', 'mountsRead', 'connectionsRead', 'sharedRead', 'shareMakeWrite', 'orgOpenWrite', 'linkRevokeWrite', 'branchShareWrite', 'branchRevokeWrite',
+            'mountAddWrite', 'mountRemoveWrite', 'mountOrderWrite', 'feedbackWrite'].map((field) => ({ op: 'set', field, type: 'object', default: {} })),
+        // What only the page can do, which the shell carries out: copy a link, open a page in a new tab, leave for another, ask the agent
+        { op: 'set', field: 'shellGo', type: 'object', default: { go: '', value: '', at: 0 } }
+    ],
     // The canvas: the view it shows (Screens, Statenet, Theme, Logic, Locale), the frame's device and size, the zoom, and
     // the language the board shows the app in while it is not the default (the line over the board and its way back)
     canvas: [
@@ -1497,9 +1493,9 @@ function connectionsPanel(t) {
             '<-items': '$.data.connections',
             rowHeight: 'xl',
             placement: { grow: 1 },
-            row: { component: 'card', elevation: 'flat', padding: 'sm', interactive: true, '<-_title': '$row.title', '<-_subtitle': '$row.subtitle', '@id': 'connectionAsk' }
+            row: { component: 'card', elevation: 'flat', padding: 'sm', interactive: true, '<-_title': '$row.title', '<-_subtitle': '$row.subtitle', '@id': 'connectionAsk', on: { press: [sheetRow('$row.ask'), sheetPress('ask')] } }
         },
-        manage: button(t['connectionsPanel.manage'], 'connectionsManage', { variant: 'soft', 'own:hidden': e('cannotManage') })
+        manage: button(t['connectionsPanel.manage'], 'connectionsManage', { variant: 'soft', 'own:hidden': e('cannotManage'), on: { press: [sheetPress('connectionsManage')] } })
     }, { hidden: true, '@id': 'connectionsPane' });
 }
 /**
@@ -1520,9 +1516,9 @@ function sharedPanel(t) {
             '<-items': '$.data.shared',
             rowHeight: 'xl',
             placement: { grow: 1 },
-            row: { component: 'card', elevation: 'flat', padding: 'sm', interactive: true, '<-_title': '$row.title', '<-_subtitle': '$row.subtitle', '@id': 'sharedAsk' }
+            row: { component: 'card', elevation: 'flat', padding: 'sm', interactive: true, '<-_title': '$row.title', '<-_subtitle': '$row.subtitle', '@id': 'sharedAsk', on: { press: [sheetRow('$row.ask'), sheetPress('ask')] } }
         },
-        manage: button(t['sharedPanel.manage'], 'sharedManage', { variant: 'soft', 'own:hidden': e('cannotManageData') })
+        manage: button(t['sharedPanel.manage'], 'sharedManage', { variant: 'soft', 'own:hidden': e('cannotManageData'), on: { press: [sheetPress('sharedManage')] } })
     }, { hidden: true, '@id': 'sharedPane' });
 }
 /**
@@ -1788,9 +1784,9 @@ function inspector(t) {
 function shareSheet(t) {
     return float({ right: '12px', y: BELOW_RAIL, width: fit('352px') }, {
         head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.shareThis'] }, close: icon(t['editor.close'], 'shareClose', 'x') }),
-        org: { component: 'switchField', size: 'sm', _label: t['shell.orgOpen'], '<-checked': e('orgOpen'), 'own:hidden': e('notInOrg'), '@id': 'orgOpen' },
+        org: { component: 'switchField', size: 'sm', _label: t['shell.orgOpen'], '<-checked': e('orgOpen'), 'own:hidden': e('notInOrg'), '@id': 'orgOpen', on: { change: [sheetPress('orgOpen')] } },
         // The org's team defaults: the preview runs them, and what it changes is every member's starting value
-        defaults: { component: 'switchField', size: 'sm', _label: t['shell.teamDefaults'], '<-checked': e('teamDefaults'), 'own:hidden': e('notInOrg'), '@id': 'teamDefaults' },
+        defaults: { component: 'switchField', size: 'sm', _label: t['shell.teamDefaults'], '<-checked': e('teamDefaults'), 'own:hidden': e('notInOrg'), '@id': 'teamDefaults', on: { change: [sheetPress('teamDefaults')] } },
         defaultsNote: caption(t['shell.teamDefaultsNote'], { 'own:hidden': e('notInOrg') }),
         shareTabs: {
             component: 'tabs',
@@ -1815,7 +1811,7 @@ function shareSheet(t) {
                                     '<-value': e('shareRight'),
                                     '@id': 'shareRight'
                                 },
-                                make: { component: 'button', size: 'sm', _title: t['shell.makeLink'], '@id': 'shareMake' }
+                                make: { component: 'button', size: 'sm', _title: t['shell.makeLink'], '@id': 'shareMake', on: { press: [sheetPress('shareMake')] } }
                             }
                         },
                         note: caption(t['shell.shareNote']),
@@ -1834,8 +1830,8 @@ function shareSheet(t) {
                                     layout: { type: 'column', gap: 'none' },
                                     children: { title: { component: 'text', textRole: 'label', '<-_text': '$row.title' }, note: { component: 'text', textRole: 'caption', truncate: 1, '<-_text': '$row.note' } }
                                 },
-                                copy: { component: 'button', size: 'sm', variant: 'soft', _title: t['share.copy'], '<-hidden': '$row.revoked', '@id': 'linkCopy' },
-                                revoke: { component: 'button', size: 'sm', variant: 'ghost', tone: 'danger', _title: t['share.revoke'], '<-hidden': '$row.revoked', '@id': 'linkRevoke' }
+                                copy: { component: 'button', size: 'sm', variant: 'soft', _title: t['share.copy'], '<-hidden': '$row.revoked', '@id': 'linkCopy', on: { press: [sheetRow('$row.url'), sheetPress('linkCopy')] } },
+                                revoke: { component: 'button', size: 'sm', variant: 'ghost', tone: 'danger', _title: t['share.revoke'], '<-hidden': '$row.revoked', '@id': 'linkRevoke', on: { press: [sheetRow('$row.id'), sheetPress('linkRevoke')] } }
                             })
                         }
                     }
@@ -1867,7 +1863,7 @@ function shareSheet(t) {
                                     '<-value': e('branchRight'),
                                     '@id': 'branchRight'
                                 },
-                                share: { component: 'button', size: 'sm', _title: t['branch.share'], '@id': 'branchShare' }
+                                share: { component: 'button', size: 'sm', _title: t['branch.share'], '@id': 'branchShare', on: { press: [sheetPress('branchShare')] } }
                             }
                         },
                         branches: {
@@ -1885,7 +1881,7 @@ function shareSheet(t) {
                                     layout: { type: 'column', gap: 'none' },
                                     children: { title: { component: 'text', textRole: 'label', '<-_text': '$row.title' }, note: { component: 'text', textRole: 'caption', truncate: 1, '<-_text': '$row.note' } }
                                 },
-                                revoke: { component: 'button', size: 'sm', variant: 'ghost', tone: 'danger', _title: t['branch.revoke'], '@id': 'branchRevoke' }
+                                revoke: { component: 'button', size: 'sm', variant: 'ghost', tone: 'danger', _title: t['branch.revoke'], '@id': 'branchRevoke', on: { press: [sheetRow('$row.id'), sheetPress('branchRevoke')] } }
                             })
                         }
                     }
@@ -1932,9 +1928,9 @@ function mountsSheet(t) {
             placement: { height: '200px' },
             row: row({
                 text,
-                up: icon(t['mounts.up'], 'mountUp', 'chevron-up', { '<-hidden': '$row.noUp' }),
-                down: icon(t['mounts.down'], 'mountDown', 'chevron-down', { '<-hidden': '$row.noDown' }),
-                remove: icon(t['mounts.remove'], 'mountRemove', 'x', { tone: 'danger', '<-hidden': '$row.noRemove' })
+                up: icon(t['mounts.up'], 'mountUp', 'chevron-up', { '<-hidden': '$row.noUp', on: { press: [sheetRow('$row.id'), sheetPress('mountUp')] } }),
+                down: icon(t['mounts.down'], 'mountDown', 'chevron-down', { '<-hidden': '$row.noDown', on: { press: [sheetRow('$row.id'), sheetPress('mountDown')] } }),
+                remove: icon(t['mounts.remove'], 'mountRemove', 'x', { tone: 'danger', '<-hidden': '$row.noRemove', on: { press: [sheetRow('$row.id'), sheetPress('mountRemove')] } })
             })
         },
         sharedTitle: { component: 'text', textRole: 'label', _text: t['mounts.shared'] },
@@ -1945,7 +1941,7 @@ function mountsSheet(t) {
             rowHeight: 'xl',
             placement: { height: '112px' },
             _empty: t['mounts.noneShared'],
-            row: row({ text, mount: { component: 'button', size: 'sm', variant: 'soft', _title: t['mounts.add'], '@id': 'mountAdd' } })
+            row: row({ text, mount: { component: 'button', size: 'sm', variant: 'soft', _title: t['mounts.add'], '@id': 'mountAdd', on: { press: [sheetRow('$row.id'), sheetPress('mountAdd')] } } })
         },
         status: bound(e('mountsStatus'), { textRole: 'caption' })
     }, { hidden: true, '@id': 'mountsPane', padding: 'md' });
@@ -1976,8 +1972,32 @@ function feedbackSheet(t) {
             '@id': 'feedbackText'
         },
         note: caption(t['feedback.note'], { muted: true }),
-        send: row({ status: bound(e('feedbackStatus'), { textRole: 'caption', placement: { grow: 1 } }), send: button(t['feedback.send'], 'feedbackSend', { variant: 'solid', tone: 'accent' }) })
+        send: row({ status: bound(e('feedbackStatus'), { textRole: 'caption', placement: { grow: 1 } }), send: button(t['feedback.send'], 'feedbackSend', { variant: 'solid', tone: 'accent', on: { press: [sheetPress('feedback')] } }) })
     }, { hidden: true, '@id': 'feedbackPane', padding: 'md' });
+}
+/** A revoke asks first: the question, and Revoke or Cancel */
+function sheetsConfirm(t) {
+    return {
+        component: 'modal',
+        width: 'sm',
+        '@id': 'shConfirm',
+        _title: t['share.revoke'],
+        _closeLabel: t['screens.cancel'],
+        body: { component: 'text', '<-_text': e('sheetsQuestion') },
+        footer: {
+            component: 'panel',
+            padding: 'none',
+            layout: { type: 'row', gap: 'sm', align: 'center', justify: 'end' },
+            children: {
+                cancel: { component: 'button', variant: 'ghost', _title: t['screens.cancel'], on: { press: [{ command: 'set', target: '#shConfirm.open', value: false }] } },
+                revoke: { component: 'button', variant: 'solid', tone: 'danger', _title: t['share.revoke'], on: { press: [sheetPress('confirm')] } }
+            }
+        }
+    };
+}
+/** The words the sheets' functions say, each a hidden text (`shW_<word>`), so the editor's locale translates them */
+function sheetsWords(t) {
+    return { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(SHEET_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `shW_${word}` }])) };
 }
 /**
  * The editor's screen: a stage as big as the window, whose children float at their places (the adhoc layout holds each
@@ -2021,6 +2041,8 @@ function editorScreen(t) {
                     prefs: prefsSheet(t),
                     mounts: mountsSheet(t),
                     feedback: feedbackSheet(t),
+                    sheetsConfirm: sheetsConfirm(t),
+                    sheetsWords: sheetsWords(t),
                     // While a component is being placed: what to do with it, and a way out; above the chat bar, and above the zoom
                     // where the zoom sits over the chat bar (below 1120px)
                     placing: float({ center: 'x', bottom: 'clamp(100px, (1120px - 100vw) * 1000, 168px)', width: fit('520px') }, {
@@ -2275,6 +2297,171 @@ const MAKE_LOGIC = {
         runs: 'browser'
     }
 };
+/**
+ * The words of the sheets' functions (stateui-components' `SHEET_WORDS`), by the page's word: the key with `_` for each
+ * `.`, each a hidden text of the editor (`sheetsWords`)
+ */
+const SHEET_WORDS = Object.fromEntries([
+    'share.use', 'share.view', 'share.remix', 'share.openedOne', 'share.opened', 'share.revokedLine', 'share.made', 'share.orgOpened', 'share.orgClosed',
+    'share.revokeConfirm', 'share.revokedDone', 'share.loadFailed', 'branch.shared', 'branch.revoked', 'branch.revokeConfirm', 'branch.loadFailed',
+    'mounts.someone', 'mounts.write', 'mounts.read', 'mounts.from', 'mounts.ended', 'mounts.definition', 'mounts.defaults', 'mounts.settings', 'mounts.own',
+    'mounts.definitionNote', 'mounts.defaultsNote', 'mounts.settingsNote', 'mounts.ownNote', 'mounts.added', 'mounts.removed', 'mounts.moved', 'mounts.loadFailed',
+    'feedback.empty', 'feedback.sending', 'feedback.thanks', 'feedback.failed', 'chat.requestRefused',
+    'connectionsPanel.askText', 'connectionsPanel.off', 'connectionsPanel.none', 'sharedPanel.askText', 'sharedPanel.none', 'sharedPanel.by'
+].filter((key) => EDITOR_TEXTS[key] !== undefined).map((key) => [key.replace(/[.-]/g, '_'), key]));
+const setAt = (target, value) => ({ command: 'set', target, value });
+const NOW = '{{ nowMs() }}';
+/** A press of a sheet, which a rule of SHEETS_LOGIC acts on */
+const sheetPress = (name) => setAt(e('sheetsPress'), name);
+/** What a row's press acts on (its id, its link, what it asks the agent), kept before the press */
+const sheetRow = (value) => setAt(e('sheetsRow'), value);
+/** The routes each press writes to, by the request effect's name (stateui-components' `SHEET_WRITES`) */
+const SHEET_ROUTES = {
+    shareMake: '/edit/{app}/share',
+    orgOpen: '/edit/{app}/share/org',
+    linkRevoke: '/edit/{app}/share/{id}/revoke',
+    branchShare: '/edit/{app}/branches',
+    branchRevoke: '/edit/{app}/branches/{id}/revoke',
+    mountAdd: '/edit/{app}/mounts',
+    mountRemove: '/edit/{app}/mounts/{id}/remove',
+    mountOrder: '/edit/{app}/mounts/order',
+    feedback: '/edit/{app}/feedback'
+};
+/** The routes the sheets read */
+const SHEET_READS = {
+    shareRead: '/edit/{app}/share',
+    branchesRead: '/edit/{app}/branches',
+    mountsRead: '/edit/{app}/mounts',
+    connectionsRead: '/edit/{app}/connections',
+    sharedRead: '/edit/{app}/shared-data'
+};
+/** The presses a sheet acts on: each snapshots what the sheets hold into `sheetsAct` as `do` (manage opens the page that manages a panel's list) */
+const SHEET_PRESSES = {
+    shareMake: 'shareMake', orgOpen: 'orgOpen', teamDefaults: 'teamDefaults', linkCopy: 'linkCopy', linkRevoke: 'linkRevoke', branchShare: 'branchShare',
+    branchRevoke: 'branchRevoke', mountAdd: 'mountAdd', mountRemove: 'mountRemove', mountUp: 'mountUp', mountDown: 'mountDown', feedback: 'feedback', ask: 'ask',
+    connectionsManage: 'manage', sharedManage: 'manage'
+};
+const ROW_OF = { connectionsManage: `{{ ${e('connectionsManageUrl')} }}`, sharedManage: `{{ ${e('sharedManageUrl')} }}` };
+const holder = (name) => ({ request: `${e(name)}.request`, status: `${e(name)}.status`, value: `${e(name)}.value`, error: `${e(name)}.error` });
+const readNow = (name) => setAt(`${e(name)}.request`, { app: `{{ ${e('appId')} }}`, at: NOW });
+const ASKED = e('sheetsAsked');
+/** An effect answered, loading or failed: what the sheets say of it (`sheetSaid`) */
+const answeredRules = (name) => Object.fromEntries(['loading', 'ready', 'error'].map((state) => [
+    `rules.${name}_${state}`,
+    {
+        when: { path: `${e(name)}.status.state`, is: state },
+        do: [setAt(e('sheetsAnswered'), { name: name.replace(/Write$/, ''), state, error: `{{ ${e(name)}.error }}`, request: `{{ ${e(name)}.request }}`, at: NOW })],
+        runs: 'browser'
+    }
+]));
+/** What a write answered does next */
+const afterReady = (name, commands) => ({ [`rules.${name}_after`]: { when: { path: `${e(name)}.status.state`, is: 'ready' }, do: commands, runs: 'browser' } });
+/** A line said on its sheet: the answer's (`sheetSaid`) or the press's own (`sheetAct`'s note) */
+const sayRules = (from) => Object.fromEntries([['share', 'shareStatus'], ['mounts', 'mountsStatus'], ['feedback', 'feedbackStatus']].map(([sheet, field]) => [
+    `rules.${from}_${sheet}`,
+    { when: { path: `${ASKED}.${from}.at`, if: `${ASKED}.${from}.sheet == '${sheet}'` }, do: [setAt(e(field), `{{ ${ASKED}.${from}.text }}`)], runs: 'browser' }
+]));
+/** A sheet shown: its pane, and with it its line emptied and its lists read */
+const shownRules = (flag, pane, field, reads) => ({
+    [`rules.${flag}`]: { when: { path: e(flag) }, do: [setAt(`#${pane}.hidden`, `{{ ${e(flag)} }}`)], runs: 'browser' },
+    [`rules.${flag}_read`]: { when: { path: e(flag), if: `${e(flag)} == false` }, do: [setAt(e(field), ''), ...reads.map(readNow)], runs: 'browser' }
+});
+/**
+ * The editor's sheets as its own logic (docs/design/editor-all-stateui.md, 6b): Share (its links, the org's switches,
+ * the branches shared with people of the org), Mounts and feedback, and the Connections and Shared data panels. A sheet
+ * shown reads its routes; a panel beside the rail read when it opens. What each route answered is drawn by the sheets'
+ * functions (`shareRows`, `branchRows`, `mountRows`, `askRows`). A press snapshots what the sheets hold into `sheetsAct`,
+ * and `sheetAct` makes the request of its route, the question a revoke asks first, where the editor goes (`shellGo`,
+ * which the shell carries out: copy, open, leave, ask the agent) or a line. Once answered, `sheetSaid` says the line,
+ * and a change of the links reads them again, of the branches or mounts shows the list the route answered with
+ */
+const SHEETS_LOGIC = {
+    'computes.sheetsWords': { inputs: Object.fromEntries(Object.keys(SHEET_WORDS).map((word) => [word, `#shW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('sheetsWords') }, runs: 'browser' },
+    ...shownRules('shareHidden', 'sharePane', 'shareStatus', ['shareRead', 'branchesRead']),
+    ...shownRules('mountsHidden', 'mountsPane', 'mountsStatus', ['mountsRead']),
+    ...shownRules('feedbackHidden', 'feedbackPane', 'feedbackStatus', []),
+    // A panel beside the rail opened reads its list
+    ...Object.fromEntries([['connections', 'connectionsRead'], ['shared', 'sharedRead']].map(([panel, read]) => [
+        `rules.${panel}Panel_read`,
+        { when: { path: e('sidePanel'), is: panel }, do: [readNow(read)], runs: 'browser' }
+    ])),
+    ...Object.fromEntries(Object.entries(SHEET_READS).map(([name, route]) => [`effects.${name}`, { ...holder(name), method: 'GET', route }])),
+    ...Object.fromEntries(Object.entries(SHEET_ROUTES).map(([name, route]) => [`effects.${name}Write`, { ...holder(`${name}Write`), method: 'POST', route }])),
+    'computes.shareRows': { inputs: { read: `${e('shareRead')}.value`, words: e('sheetsWords') }, run: fn('shareRows'), outputs: { links: '$.data.links', notInOrg: e('notInOrg'), orgOpen: e('orgOpen') }, runs: 'browser' },
+    'rules.branchesRead_shown': { when: { path: `${e('branchesRead')}.status.state`, is: 'ready' }, do: [setAt(e('branchesShown'), `{{ ${e('branchesRead')}.value }}`)], runs: 'browser' },
+    'computes.branchRows': {
+        inputs: { read: e('branchesShown'), words: e('sheetsWords') },
+        run: fn('branchRows'),
+        outputs: { branches: '$.data.branches', people: e('branchPeople'), first: e('branchFirst'), noPeople: e('noBranchPeople'), hasPeople: e('hasBranchPeople') },
+        runs: 'browser'
+    },
+    // The first person of the org is chosen while none is
+    'rules.branchFirst': { when: { path: e('branchFirst') }, do: [setAt(e('branchPerson'), `{{ ${e('branchPerson')} != '' ? ${e('branchPerson')} : ${e('branchFirst')} }}`)], runs: 'browser' },
+    'rules.mountsRead_shown': { when: { path: `${e('mountsRead')}.status.state`, is: 'ready' }, do: [setAt(e('mountsShown'), `{{ ${e('mountsRead')}.value }}`)], runs: 'browser' },
+    'computes.mountRows': { inputs: { read: e('mountsShown'), words: e('sheetsWords') }, run: fn('mountRows'), outputs: { layers: '$.data.mounts', mountable: '$.data.mountable', order: e('mountOrder') }, runs: 'browser' },
+    'computes.connectionRows': {
+        inputs: { read: `${e('connectionsRead')}.value`, words: e('sheetsWords') },
+        run: fn('askRows'),
+        outputs: { rows: '$.data.connections', status: e('connectionsStatus'), noStatus: e('noConnectionsStatus'), manage: e('connectionsManageUrl'), cannotManage: e('cannotManage') },
+        runs: 'browser'
+    },
+    'computes.sharedRows': {
+        inputs: { read: `${e('sharedRead')}.value`, words: e('sheetsWords') },
+        run: fn('askRows'),
+        outputs: { rows: '$.data.shared', status: e('sharedStatus'), noStatus: e('noSharedStatus'), manage: e('sharedManageUrl'), cannotManage: e('cannotManageData') },
+        runs: 'browser'
+    },
+    // A press: what the sheets hold now, for sheetAct
+    ...Object.fromEntries(Object.entries(SHEET_PRESSES).map(([press, act]) => [
+        `rules.sheet_${press}`,
+        {
+            when: { path: e('sheetsPress'), is: press },
+            do: [
+                setAt(e('sheetsAct'), {
+                    do: act,
+                    app: `{{ ${e('appId')} }}`,
+                    row: ROW_OF[press] ?? `{{ ${e('sheetsRow')} }}`,
+                    right: `{{ ${e('shareRight')} }}`,
+                    open: `{{ ${e('orgOpen')} }}`,
+                    on: `{{ ${e('teamDefaults')} }}`,
+                    person: `{{ ${e('branchPerson')} }}`,
+                    path: `{{ ${e('branchPath')} }}`,
+                    branchRight: `{{ ${e('branchRight')} }}`,
+                    kind: `{{ ${e('feedbackKind')} }}`,
+                    text: `{{ ${e('feedbackText')} }}`,
+                    size: `{{ ${e('size')} }}`,
+                    frame: `{{ ${e('frame')} }}`,
+                    language: `{{ ${e('lookLanguage')} }}`,
+                    order: `{{ ${e('mountOrder')} }}`,
+                    at: NOW
+                }),
+                setAt(e('sheetsPress'), '')
+            ],
+            runs: 'browser'
+        }
+    ])),
+    'rules.sheet_confirm': { when: { path: e('sheetsPress'), is: 'confirm' }, do: [setAt(e('sheetsConfirmed'), `{{ ${e('sheetsAct')}.at }}`), setAt('#shConfirm.open', false), setAt(e('sheetsPress'), '')], runs: 'browser' },
+    'computes.sheetAct': {
+        inputs: { act: e('sheetsAct'), confirmed: e('sheetsConfirmed'), words: e('sheetsWords') },
+        run: fn('sheetAct'),
+        outputs: { ...Object.fromEntries(Object.keys(SHEET_ROUTES).map((name) => [name, `${e(`${name}Write`)}.request`])), ask: `${ASKED}.ask`, go: e('shellGo'), note: `${ASKED}.note` },
+        runs: 'browser'
+    },
+    'rules.sheetAsk': { when: { path: `${ASKED}.ask`, if: `${ASKED}.ask != null` }, do: [setAt(e('sheetsQuestion'), `{{ ${ASKED}.ask.question }}`), setAt('#shConfirm.open', true)], runs: 'browser' },
+    ...Object.assign({}, ...[...Object.keys(SHEET_ROUTES).map((name) => `${name}Write`), 'shareRead', 'branchesRead', 'mountsRead'].map(answeredRules)),
+    'computes.sheetSaid': { inputs: { answered: e('sheetsAnswered'), words: e('sheetsWords') }, run: fn('sheetSaid'), outputs: { said: `${ASKED}.said` }, runs: 'browser' },
+    ...sayRules('said'),
+    ...sayRules('note'),
+    // Once answered: the links read again, the branches and mounts the route answered with shown, the feedback sent emptied;
+    // a refused switch reads the share again, so it shows what holds
+    ...afterReady('shareMakeWrite', [readNow('shareRead')]),
+    ...afterReady('linkRevokeWrite', [readNow('shareRead')]),
+    'rules.orgOpenWrite_refused': { when: { path: `${e('orgOpenWrite')}.status.state`, is: 'error' }, do: [readNow('shareRead')], runs: 'browser' },
+    ...afterReady('branchShareWrite', [setAt(e('branchesShown'), `{{ ${e('branchShareWrite')}.value }}`)]),
+    ...afterReady('branchRevokeWrite', [setAt(e('branchesShown'), `{{ ${e('branchRevokeWrite')}.value }}`)]),
+    ...Object.assign({}, ...['mountAddWrite', 'mountRemoveWrite', 'mountOrderWrite'].map((name) => afterReady(name, [setAt(e('mountsShown'), `{{ ${e(name)}.value }}`)]))),
+    ...afterReady('feedbackWrite', [setAt(e('feedbackText'), '')])
+};
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
 const SPEC = pageSpec({
     records: Object.keys(RECORDS).map((namespace) => ({ path: `$.data.${namespace}`, model: modelOf(namespace) })),
@@ -2284,7 +2471,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

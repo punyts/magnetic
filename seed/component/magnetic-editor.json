@@ -38,6 +38,10 @@
         "model": "magnetic-editor-feedback",
         "scope": "person"
       },
+      "sheets": {
+        "model": "magnetic-editor-sheets",
+        "scope": "person"
+      },
       "canvas": {
         "model": "magnetic-editor-canvas",
         "scope": "person"
@@ -2338,7 +2342,21 @@
                       "interactive": true,
                       "<-_title": "$row.title",
                       "<-_subtitle": "$row.subtitle",
-                      "@id": "connectionAsk"
+                      "@id": "connectionAsk",
+                      "on": {
+                        "press": [
+                          {
+                            "command": "set",
+                            "target": "$.data.sheets.sheetsRow",
+                            "value": "$row.ask"
+                          },
+                          {
+                            "command": "set",
+                            "target": "$.data.sheets.sheetsPress",
+                            "value": "ask"
+                          }
+                        ]
+                      }
                     }
                   },
                   "manage": {
@@ -2347,7 +2365,16 @@
                     "variant": "soft",
                     "_title": "Manage connections",
                     "@id": "connectionsManage",
-                    "hidden": true
+                    "hidden": true,
+                    "on": {
+                      "press": [
+                        {
+                          "command": "set",
+                          "target": "$.data.sheets.sheetsPress",
+                          "value": "connectionsManage"
+                        }
+                      ]
+                    }
                   }
                 },
                 "hidden": true,
@@ -2436,7 +2463,21 @@
                       "interactive": true,
                       "<-_title": "$row.title",
                       "<-_subtitle": "$row.subtitle",
-                      "@id": "sharedAsk"
+                      "@id": "sharedAsk",
+                      "on": {
+                        "press": [
+                          {
+                            "command": "set",
+                            "target": "$.data.sheets.sheetsRow",
+                            "value": "$row.ask"
+                          },
+                          {
+                            "command": "set",
+                            "target": "$.data.sheets.sheetsPress",
+                            "value": "ask"
+                          }
+                        ]
+                      }
                     }
                   },
                   "manage": {
@@ -2445,7 +2486,16 @@
                     "variant": "soft",
                     "_title": "Manage data",
                     "@id": "sharedManage",
-                    "hidden": true
+                    "hidden": true,
+                    "on": {
+                      "press": [
+                        {
+                          "command": "set",
+                          "target": "$.data.sheets.sheetsPress",
+                          "value": "sharedManage"
+                        }
+                      ]
+                    }
                   }
                 },
                 "hidden": true,
@@ -5182,7 +5232,16 @@
                     "_label": "Everyone in the org may open and use it",
                     "<-checked": "$.data.sharing.orgOpen",
                     "hidden": true,
-                    "@id": "orgOpen"
+                    "@id": "orgOpen",
+                    "on": {
+                      "change": [
+                        {
+                          "command": "set",
+                          "target": "$.data.sheets.sheetsPress",
+                          "value": "orgOpen"
+                        }
+                      ]
+                    }
                   },
                   "defaults": {
                     "component": "switchField",
@@ -5190,7 +5249,16 @@
                     "_label": "Edit the team defaults",
                     "<-checked": "$.data.sharing.teamDefaults",
                     "hidden": true,
-                    "@id": "teamDefaults"
+                    "@id": "teamDefaults",
+                    "on": {
+                      "change": [
+                        {
+                          "command": "set",
+                          "target": "$.data.sheets.sheetsPress",
+                          "value": "teamDefaults"
+                        }
+                      ]
+                    }
                   },
                   "defaultsNote": {
                     "component": "text",
@@ -5247,7 +5315,16 @@
                                 "component": "button",
                                 "size": "sm",
                                 "_title": "Make link",
-                                "@id": "shareMake"
+                                "@id": "shareMake",
+                                "on": {
+                                  "press": [
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.sheets.sheetsPress",
+                                      "value": "shareMake"
+                                    }
+                                  ]
+                                }
                               }
                             }
                           },
@@ -5304,7 +5381,21 @@
                                   "variant": "soft",
                                   "_title": "Copy",
                                   "<-hidden": "$row.revoked",
-                                  "@id": "linkCopy"
+                                  "@id": "linkCopy",
+                                  "on": {
+                                    "press": [
+                                      {
+                                        "command": "set",
+                                        "target": "$.data.sheets.sheetsRow",
+                                        "value": "$row.url"
+                                      },
+                                      {
+                                        "command": "set",
+                                        "target": "$.data.sheets.sheetsPress",
+                                        "value": "linkCopy"
+                                      }
+                                    ]
+                                  }
                                 },
                                 "revoke": {
                                   "component": "button",
@@ -5313,7 +5404,21 @@
                                   "tone": "danger",
                                   "_title": "Revoke",
                                   "<-hidden": "$row.revoked",
-                                  "@id": "linkRevoke"
+                                  "@id": "linkRevoke",
+                                  "on": {
+                                    "press": [
+                                      {
+                                        "command": "set",
+                                        "target": "$.data.sheets.sheetsRow",
+                                        "value": "$row.id"
+                                      },
+                                      {
+                                        "command": "set",
+                                        "target": "$.data.sheets.sheetsPress",
+                                        "value": "linkRevoke"
+                                      }
+                                    ]
+                                  }
                                 }
                               }
                             }
@@ -5399,7 +5504,16 @@
                                 "component": "button",
                                 "size": "sm",
                                 "_title": "Share the branch",
-                                "@id": "branchShare"
+                                "@id": "branchShare",
+                                "on": {
+                                  "press": [
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.sheets.sheetsPress",
+                                      "value": "branchShare"
+                                    }
+                                  ]
+                                }
                               }
                             },
                             "@id": "branchMakePart"
@@ -5452,7 +5566,21 @@
                                   "variant": "ghost",
                                   "tone": "danger",
                                   "_title": "Revoke",
-                                  "@id": "branchRevoke"
+                                  "@id": "branchRevoke",
+                                  "on": {
+                                    "press": [
+                                      {
+                                        "command": "set",
+                                        "target": "$.data.sheets.sheetsRow",
+                                        "value": "$row.id"
+                                      },
+                                      {
+                                        "command": "set",
+                                        "target": "$.data.sheets.sheetsPress",
+                                        "value": "branchRevoke"
+                                      }
+                                    ]
+                                  }
                                 }
                               }
                             }
@@ -5704,7 +5832,21 @@
                           "iconPosition": "only",
                           "corners": "pill",
                           "tone": "neutral",
-                          "<-hidden": "$row.noUp"
+                          "<-hidden": "$row.noUp",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.sheets.sheetsRow",
+                                "value": "$row.id"
+                              },
+                              {
+                                "command": "set",
+                                "target": "$.data.sheets.sheetsPress",
+                                "value": "mountUp"
+                              }
+                            ]
+                          }
                         },
                         "down": {
                           "component": "button",
@@ -5716,7 +5858,21 @@
                           "iconPosition": "only",
                           "corners": "pill",
                           "tone": "neutral",
-                          "<-hidden": "$row.noDown"
+                          "<-hidden": "$row.noDown",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.sheets.sheetsRow",
+                                "value": "$row.id"
+                              },
+                              {
+                                "command": "set",
+                                "target": "$.data.sheets.sheetsPress",
+                                "value": "mountDown"
+                              }
+                            ]
+                          }
                         },
                         "remove": {
                           "component": "button",
@@ -5728,7 +5884,21 @@
                           "iconPosition": "only",
                           "corners": "pill",
                           "tone": "danger",
-                          "<-hidden": "$row.noRemove"
+                          "<-hidden": "$row.noRemove",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.sheets.sheetsRow",
+                                "value": "$row.id"
+                              },
+                              {
+                                "command": "set",
+                                "target": "$.data.sheets.sheetsPress",
+                                "value": "mountRemove"
+                              }
+                            ]
+                          }
                         }
                       }
                     }
@@ -5787,7 +5957,21 @@
                           "size": "sm",
                           "variant": "soft",
                           "_title": "Mount",
-                          "@id": "mountAdd"
+                          "@id": "mountAdd",
+                          "on": {
+                            "press": [
+                              {
+                                "command": "set",
+                                "target": "$.data.sheets.sheetsRow",
+                                "value": "$row.id"
+                              },
+                              {
+                                "command": "set",
+                                "target": "$.data.sheets.sheetsPress",
+                                "value": "mountAdd"
+                              }
+                            ]
+                          }
                         }
                       }
                     }
@@ -5904,13 +6088,301 @@
                         "variant": "solid",
                         "_title": "Send feedback",
                         "@id": "feedbackSend",
-                        "tone": "accent"
+                        "tone": "accent",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.sheets.sheetsPress",
+                              "value": "feedback"
+                            }
+                          ]
+                        }
                       }
                     }
                   }
                 },
                 "hidden": true,
                 "@id": "feedbackPane"
+              },
+              "sheetsConfirm": {
+                "component": "modal",
+                "width": "sm",
+                "@id": "shConfirm",
+                "_title": "Revoke",
+                "_closeLabel": "Cancel",
+                "body": {
+                  "component": "text",
+                  "<-_text": "$.data.sheets.sheetsQuestion"
+                },
+                "footer": {
+                  "component": "panel",
+                  "padding": "none",
+                  "layout": {
+                    "type": "row",
+                    "gap": "sm",
+                    "align": "center",
+                    "justify": "end"
+                  },
+                  "children": {
+                    "cancel": {
+                      "component": "button",
+                      "variant": "ghost",
+                      "_title": "Cancel",
+                      "on": {
+                        "press": [
+                          {
+                            "command": "set",
+                            "target": "#shConfirm.open",
+                            "value": false
+                          }
+                        ]
+                      }
+                    },
+                    "revoke": {
+                      "component": "button",
+                      "variant": "solid",
+                      "tone": "danger",
+                      "_title": "Revoke",
+                      "on": {
+                        "press": [
+                          {
+                            "command": "set",
+                            "target": "$.data.sheets.sheetsPress",
+                            "value": "confirm"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "sheetsWords": {
+                "component": "panel",
+                "padding": "none",
+                "hidden": true,
+                "children": {
+                  "share_use": {
+                    "component": "text",
+                    "_text": "Use, with their own data",
+                    "@id": "shW_share_use"
+                  },
+                  "share_view": {
+                    "component": "text",
+                    "_text": "Look, read only",
+                    "@id": "shW_share_view"
+                  },
+                  "share_remix": {
+                    "component": "text",
+                    "_text": "Remix, as a copy",
+                    "@id": "shW_share_remix"
+                  },
+                  "share_openedOne": {
+                    "component": "text",
+                    "_text": "1 person opened it",
+                    "@id": "shW_share_openedOne"
+                  },
+                  "share_opened": {
+                    "component": "text",
+                    "_text": "{count} people opened it",
+                    "@id": "shW_share_opened"
+                  },
+                  "share_revokedLine": {
+                    "component": "text",
+                    "_text": "Revoked · {opened}",
+                    "@id": "shW_share_revokedLine"
+                  },
+                  "share_made": {
+                    "component": "text",
+                    "_text": "Link made. Copy it and send it.",
+                    "@id": "shW_share_made"
+                  },
+                  "share_orgOpened": {
+                    "component": "text",
+                    "_text": "Everyone in the org may open and use it now.",
+                    "@id": "shW_share_orgOpened"
+                  },
+                  "share_orgClosed": {
+                    "component": "text",
+                    "_text": "Now only you and the org's owners and admins see it.",
+                    "@id": "shW_share_orgClosed"
+                  },
+                  "share_revokeConfirm": {
+                    "component": "text",
+                    "_text": "Revoke this link? Everyone who opened it loses the app.",
+                    "@id": "shW_share_revokeConfirm"
+                  },
+                  "share_revokedDone": {
+                    "component": "text",
+                    "_text": "Link revoked.",
+                    "@id": "shW_share_revokedDone"
+                  },
+                  "share_loadFailed": {
+                    "component": "text",
+                    "_text": "The links could not be loaded.",
+                    "@id": "shW_share_loadFailed"
+                  },
+                  "branch_shared": {
+                    "component": "text",
+                    "_text": "Shared. They can mount it on their Mounts sheet.",
+                    "@id": "shW_branch_shared"
+                  },
+                  "branch_revoked": {
+                    "component": "text",
+                    "_text": "Share revoked.",
+                    "@id": "shW_branch_revoked"
+                  },
+                  "branch_revokeConfirm": {
+                    "component": "text",
+                    "_text": "Revoke this share? The person’s mount of it ends.",
+                    "@id": "shW_branch_revokeConfirm"
+                  },
+                  "branch_loadFailed": {
+                    "component": "text",
+                    "_text": "The branch shares could not be loaded.",
+                    "@id": "shW_branch_loadFailed"
+                  },
+                  "mounts_someone": {
+                    "component": "text",
+                    "_text": "someone",
+                    "@id": "shW_mounts_someone"
+                  },
+                  "mounts_write": {
+                    "component": "text",
+                    "_text": "Read and write",
+                    "@id": "shW_mounts_write"
+                  },
+                  "mounts_read": {
+                    "component": "text",
+                    "_text": "Read only",
+                    "@id": "shW_mounts_read"
+                  },
+                  "mounts_from": {
+                    "component": "text",
+                    "_text": "Shared by {name}",
+                    "@id": "shW_mounts_from"
+                  },
+                  "mounts_ended": {
+                    "component": "text",
+                    "_text": "The share ended",
+                    "@id": "shW_mounts_ended"
+                  },
+                  "mounts_definition": {
+                    "component": "text",
+                    "_text": "The app as it is built",
+                    "@id": "shW_mounts_definition"
+                  },
+                  "mounts_defaults": {
+                    "component": "text",
+                    "_text": "Your org’s defaults",
+                    "@id": "shW_mounts_defaults"
+                  },
+                  "mounts_settings": {
+                    "component": "text",
+                    "_text": "Your settings",
+                    "@id": "shW_mounts_settings"
+                  },
+                  "mounts_own": {
+                    "component": "text",
+                    "_text": "Your state of the app",
+                    "@id": "shW_mounts_own"
+                  },
+                  "mounts_definitionNote": {
+                    "component": "text",
+                    "_text": "Its screens, data and logic",
+                    "@id": "shW_mounts_definitionNote"
+                  },
+                  "mounts_defaultsNote": {
+                    "component": "text",
+                    "_text": "What your org set for everyone",
+                    "@id": "shW_mounts_defaultsNote"
+                  },
+                  "mounts_settingsNote": {
+                    "component": "text",
+                    "_text": "Appearance, motion and language",
+                    "@id": "shW_mounts_settingsNote"
+                  },
+                  "mounts_ownNote": {
+                    "component": "text",
+                    "_text": "What you changed while using it",
+                    "@id": "shW_mounts_ownNote"
+                  },
+                  "mounts_added": {
+                    "component": "text",
+                    "_text": "Mounted. It shows when you open the app.",
+                    "@id": "shW_mounts_added"
+                  },
+                  "mounts_removed": {
+                    "component": "text",
+                    "_text": "Mount removed.",
+                    "@id": "shW_mounts_removed"
+                  },
+                  "mounts_moved": {
+                    "component": "text",
+                    "_text": "Order changed.",
+                    "@id": "shW_mounts_moved"
+                  },
+                  "mounts_loadFailed": {
+                    "component": "text",
+                    "_text": "The layers could not be loaded.",
+                    "@id": "shW_mounts_loadFailed"
+                  },
+                  "feedback_empty": {
+                    "component": "text",
+                    "_text": "Write something first.",
+                    "@id": "shW_feedback_empty"
+                  },
+                  "feedback_sending": {
+                    "component": "text",
+                    "_text": "Sending…",
+                    "@id": "shW_feedback_sending"
+                  },
+                  "feedback_thanks": {
+                    "component": "text",
+                    "_text": "Thank you. It was sent.",
+                    "@id": "shW_feedback_thanks"
+                  },
+                  "feedback_failed": {
+                    "component": "text",
+                    "_text": "It could not be sent. Try again.",
+                    "@id": "shW_feedback_failed"
+                  },
+                  "chat_requestRefused": {
+                    "component": "text",
+                    "_text": "The request was refused.",
+                    "@id": "shW_chat_requestRefused"
+                  },
+                  "connectionsPanel_askText": {
+                    "component": "text",
+                    "_text": "Show what the {endpoint} endpoint of the {connection} connection answers in this app.",
+                    "@id": "shW_connectionsPanel_askText"
+                  },
+                  "connectionsPanel_off": {
+                    "component": "text",
+                    "_text": "This org has turned connections off: its apps cannot call outside APIs.",
+                    "@id": "shW_connectionsPanel_off"
+                  },
+                  "connectionsPanel_none": {
+                    "component": "text",
+                    "_text": "This workspace has no connections yet.",
+                    "@id": "shW_connectionsPanel_none"
+                  },
+                  "sharedPanel_askText": {
+                    "component": "text",
+                    "_text": "Show the dataset {dataset} that {name} shared in this app.",
+                    "@id": "shW_sharedPanel_askText"
+                  },
+                  "sharedPanel_none": {
+                    "component": "text",
+                    "_text": "No one has shared a dataset with this workspace yet.",
+                    "@id": "shW_sharedPanel_none"
+                  },
+                  "sharedPanel_by": {
+                    "component": "text",
+                    "_text": "shared by {name}",
+                    "@id": "shW_sharedPanel_by"
+                  }
+                }
               },
               "placing": {
                 "component": "panel",
@@ -7601,6 +8073,156 @@
                     }
                   }
                 },
+                "sheetsConfirm": {
+                  "_title": "Widerrufen",
+                  "_closeLabel": "Abbrechen",
+                  "footer": {
+                    "children": {
+                      "cancel": {
+                        "_title": "Abbrechen"
+                      },
+                      "revoke": {
+                        "_title": "Widerrufen"
+                      }
+                    }
+                  }
+                },
+                "sheetsWords": {
+                  "children": {
+                    "share_use": {
+                      "_text": "Benutzen, mit eigenen Daten"
+                    },
+                    "share_view": {
+                      "_text": "Ansehen, nur lesend"
+                    },
+                    "share_remix": {
+                      "_text": "Remixen, als Kopie"
+                    },
+                    "share_openedOne": {
+                      "_text": "1 Person hat ihn geöffnet"
+                    },
+                    "share_opened": {
+                      "_text": "{count} Personen haben ihn geöffnet"
+                    },
+                    "share_revokedLine": {
+                      "_text": "Widerrufen · {opened}"
+                    },
+                    "share_made": {
+                      "_text": "Link erstellt. Kopier ihn und schick ihn weiter."
+                    },
+                    "share_orgOpened": {
+                      "_text": "Jetzt dürfen alle in der Organisation sie öffnen und benutzen."
+                    },
+                    "share_orgClosed": {
+                      "_text": "Jetzt sehen sie nur du und die Inhaber und Admins der Organisation."
+                    },
+                    "share_revokeConfirm": {
+                      "_text": "Diesen Link widerrufen? Alle, die ihn geöffnet haben, verlieren die App."
+                    },
+                    "share_revokedDone": {
+                      "_text": "Link widerrufen."
+                    },
+                    "share_loadFailed": {
+                      "_text": "Die Links konnten nicht geladen werden."
+                    },
+                    "branch_shared": {
+                      "_text": "Geteilt. Die Person kann es in ihrem Blatt Ebenen und Einbindungen einbinden."
+                    },
+                    "branch_revoked": {
+                      "_text": "Freigabe widerrufen."
+                    },
+                    "branch_revokeConfirm": {
+                      "_text": "Diese Freigabe widerrufen? Die Einbindung der Person endet."
+                    },
+                    "branch_loadFailed": {
+                      "_text": "Die geteilten Zweige konnten nicht geladen werden."
+                    },
+                    "mounts_someone": {
+                      "_text": "jemandem"
+                    },
+                    "mounts_write": {
+                      "_text": "Lesen und schreiben"
+                    },
+                    "mounts_read": {
+                      "_text": "Nur lesen"
+                    },
+                    "mounts_from": {
+                      "_text": "Geteilt von {name}"
+                    },
+                    "mounts_ended": {
+                      "_text": "Die Freigabe ist beendet"
+                    },
+                    "mounts_definition": {
+                      "_text": "Die App, wie sie gebaut ist"
+                    },
+                    "mounts_defaults": {
+                      "_text": "Die Vorgaben Ihrer Organisation"
+                    },
+                    "mounts_settings": {
+                      "_text": "Ihre Einstellungen"
+                    },
+                    "mounts_own": {
+                      "_text": "Ihr Stand der App"
+                    },
+                    "mounts_definitionNote": {
+                      "_text": "Ihre Bildschirme, Daten und Logik"
+                    },
+                    "mounts_defaultsNote": {
+                      "_text": "Was Ihre Organisation für alle festgelegt hat"
+                    },
+                    "mounts_settingsNote": {
+                      "_text": "Darstellung, Bewegung und Sprache"
+                    },
+                    "mounts_ownNote": {
+                      "_text": "Was Sie bei der Nutzung geändert haben"
+                    },
+                    "mounts_added": {
+                      "_text": "Eingebunden. Es zeigt sich, wenn Sie die App öffnen."
+                    },
+                    "mounts_removed": {
+                      "_text": "Einbindung entfernt."
+                    },
+                    "mounts_moved": {
+                      "_text": "Reihenfolge geändert."
+                    },
+                    "mounts_loadFailed": {
+                      "_text": "Die Ebenen konnten nicht geladen werden."
+                    },
+                    "feedback_empty": {
+                      "_text": "Schreib zuerst etwas."
+                    },
+                    "feedback_sending": {
+                      "_text": "Wird gesendet …"
+                    },
+                    "feedback_thanks": {
+                      "_text": "Danke. Es wurde gesendet."
+                    },
+                    "feedback_failed": {
+                      "_text": "Es konnte nicht gesendet werden. Versuch es noch einmal."
+                    },
+                    "chat_requestRefused": {
+                      "_text": "Die Anfrage wurde abgelehnt."
+                    },
+                    "connectionsPanel_askText": {
+                      "_text": "Zeig in dieser App, was der Endpunkt {endpoint} der Verbindung {connection} antwortet."
+                    },
+                    "connectionsPanel_off": {
+                      "_text": "Diese Organisation hat Verbindungen ausgeschaltet: Ihre Apps können keine externen APIs aufrufen."
+                    },
+                    "connectionsPanel_none": {
+                      "_text": "Dieser Bereich hat noch keine Verbindungen."
+                    },
+                    "sharedPanel_askText": {
+                      "_text": "Zeig in dieser App den Datensatz {dataset}, den {name} geteilt hat."
+                    },
+                    "sharedPanel_none": {
+                      "_text": "Noch niemand hat einen Datensatz mit diesem Bereich geteilt."
+                    },
+                    "sharedPanel_by": {
+                      "_text": "geteilt von {name}"
+                    }
+                  }
+                },
                 "placing": {
                   "children": {
                     "line": {
@@ -9053,7 +9675,7 @@
                                       "_label": "Lire"
                                     },
                                     "write": {
-                                      "_label": "Lire et écrire"
+                                      "_label": "Lecture et écriture"
                                     }
                                   }
                                 },
@@ -9227,6 +9849,156 @@
                           "_title": "Envoyer un avis"
                         }
                       }
+                    }
+                  }
+                },
+                "sheetsConfirm": {
+                  "_title": "Révoquer",
+                  "_closeLabel": "Annuler",
+                  "footer": {
+                    "children": {
+                      "cancel": {
+                        "_title": "Annuler"
+                      },
+                      "revoke": {
+                        "_title": "Révoquer"
+                      }
+                    }
+                  }
+                },
+                "sheetsWords": {
+                  "children": {
+                    "share_use": {
+                      "_text": "Utiliser, avec leurs propres données"
+                    },
+                    "share_view": {
+                      "_text": "Regarder, en lecture seule"
+                    },
+                    "share_remix": {
+                      "_text": "Remixer, en copie"
+                    },
+                    "share_openedOne": {
+                      "_text": "1 personne l’a ouvert"
+                    },
+                    "share_opened": {
+                      "_text": "{count} personnes l’ont ouvert"
+                    },
+                    "share_revokedLine": {
+                      "_text": "Révoqué · {opened}"
+                    },
+                    "share_made": {
+                      "_text": "Lien créé. Copiez-le et envoyez-le."
+                    },
+                    "share_orgOpened": {
+                      "_text": "Tous les membres de l’organisation peuvent maintenant l’ouvrir et l’utiliser."
+                    },
+                    "share_orgClosed": {
+                      "_text": "Seuls vous et les propriétaires et admins de l’organisation la voient maintenant."
+                    },
+                    "share_revokeConfirm": {
+                      "_text": "Révoquer ce lien ? Tous ceux qui l’ont ouvert perdent l’application."
+                    },
+                    "share_revokedDone": {
+                      "_text": "Lien révoqué."
+                    },
+                    "share_loadFailed": {
+                      "_text": "Les liens n’ont pas pu être chargés."
+                    },
+                    "branch_shared": {
+                      "_text": "Partagé. La personne peut le monter depuis sa feuille Couches et montages."
+                    },
+                    "branch_revoked": {
+                      "_text": "Partage révoqué."
+                    },
+                    "branch_revokeConfirm": {
+                      "_text": "Révoquer ce partage ? Le montage de la personne prend fin."
+                    },
+                    "branch_loadFailed": {
+                      "_text": "Les branches partagées n’ont pas pu être chargées."
+                    },
+                    "mounts_someone": {
+                      "_text": "quelqu’un"
+                    },
+                    "mounts_write": {
+                      "_text": "Lecture et écriture"
+                    },
+                    "mounts_read": {
+                      "_text": "Lecture seule"
+                    },
+                    "mounts_from": {
+                      "_text": "Partagé par {name}"
+                    },
+                    "mounts_ended": {
+                      "_text": "Le partage a pris fin"
+                    },
+                    "mounts_definition": {
+                      "_text": "L’app telle qu’elle est construite"
+                    },
+                    "mounts_defaults": {
+                      "_text": "Les valeurs par défaut de votre organisation"
+                    },
+                    "mounts_settings": {
+                      "_text": "Vos réglages"
+                    },
+                    "mounts_own": {
+                      "_text": "Votre état de l’app"
+                    },
+                    "mounts_definitionNote": {
+                      "_text": "Ses écrans, ses données et sa logique"
+                    },
+                    "mounts_defaultsNote": {
+                      "_text": "Ce que votre organisation a fixé pour tous"
+                    },
+                    "mounts_settingsNote": {
+                      "_text": "Apparence, animations et langue"
+                    },
+                    "mounts_ownNote": {
+                      "_text": "Ce que vous avez changé en l’utilisant"
+                    },
+                    "mounts_added": {
+                      "_text": "Monté. Il apparaît quand vous ouvrez l’app."
+                    },
+                    "mounts_removed": {
+                      "_text": "Montage retiré."
+                    },
+                    "mounts_moved": {
+                      "_text": "Ordre modifié."
+                    },
+                    "mounts_loadFailed": {
+                      "_text": "Les couches n’ont pas pu être chargées."
+                    },
+                    "feedback_empty": {
+                      "_text": "Écrivez d’abord quelque chose."
+                    },
+                    "feedback_sending": {
+                      "_text": "Envoi…"
+                    },
+                    "feedback_thanks": {
+                      "_text": "Merci. C’est envoyé."
+                    },
+                    "feedback_failed": {
+                      "_text": "L’envoi a échoué. Réessayez."
+                    },
+                    "chat_requestRefused": {
+                      "_text": "La demande a été refusée."
+                    },
+                    "connectionsPanel_askText": {
+                      "_text": "Montre dans cette application ce que répond le point d’accès {endpoint} de la connexion {connection}."
+                    },
+                    "connectionsPanel_off": {
+                      "_text": "Cette organisation a désactivé les connexions : ses applications ne peuvent pas appeler d’API externes."
+                    },
+                    "connectionsPanel_none": {
+                      "_text": "Cet espace n’a pas encore de connexion."
+                    },
+                    "sharedPanel_askText": {
+                      "_text": "Affiche dans cette application le jeu de données {dataset} que {name} a partagé."
+                    },
+                    "sharedPanel_none": {
+                      "_text": "Personne n’a encore partagé de jeu de données avec cet espace."
+                    },
+                    "sharedPanel_by": {
+                      "_text": "partagé par {name}"
                     }
                   }
                 },
@@ -10682,7 +11454,7 @@
                                       "_label": "Leer"
                                     },
                                     "write": {
-                                      "_label": "Leer y escribir"
+                                      "_label": "Lectura y escritura"
                                     }
                                   }
                                 },
@@ -10859,6 +11631,156 @@
                     }
                   }
                 },
+                "sheetsConfirm": {
+                  "_title": "Revocar",
+                  "_closeLabel": "Cancelar",
+                  "footer": {
+                    "children": {
+                      "cancel": {
+                        "_title": "Cancelar"
+                      },
+                      "revoke": {
+                        "_title": "Revocar"
+                      }
+                    }
+                  }
+                },
+                "sheetsWords": {
+                  "children": {
+                    "share_use": {
+                      "_text": "Usar, con sus propios datos"
+                    },
+                    "share_view": {
+                      "_text": "Ver, solo lectura"
+                    },
+                    "share_remix": {
+                      "_text": "Remezclar, como copia"
+                    },
+                    "share_openedOne": {
+                      "_text": "1 persona lo abrió"
+                    },
+                    "share_opened": {
+                      "_text": "{count} personas lo abrieron"
+                    },
+                    "share_revokedLine": {
+                      "_text": "Revocado · {opened}"
+                    },
+                    "share_made": {
+                      "_text": "Enlace creado. Cópialo y envíalo."
+                    },
+                    "share_orgOpened": {
+                      "_text": "Ahora todos en la organización pueden abrirla y usarla."
+                    },
+                    "share_orgClosed": {
+                      "_text": "Ahora solo tú y los propietarios y admins de la organización la ven."
+                    },
+                    "share_revokeConfirm": {
+                      "_text": "¿Revocar este enlace? Todos los que lo abrieron pierden la aplicación."
+                    },
+                    "share_revokedDone": {
+                      "_text": "Enlace revocado."
+                    },
+                    "share_loadFailed": {
+                      "_text": "No se pudieron cargar los enlaces."
+                    },
+                    "branch_shared": {
+                      "_text": "Compartido. La persona puede montarlo en su hoja Capas y montajes."
+                    },
+                    "branch_revoked": {
+                      "_text": "Compartición revocada."
+                    },
+                    "branch_revokeConfirm": {
+                      "_text": "¿Revocar esta compartición? El montaje de la persona termina."
+                    },
+                    "branch_loadFailed": {
+                      "_text": "No se pudieron cargar las ramas compartidas."
+                    },
+                    "mounts_someone": {
+                      "_text": "alguien"
+                    },
+                    "mounts_write": {
+                      "_text": "Lectura y escritura"
+                    },
+                    "mounts_read": {
+                      "_text": "Solo lectura"
+                    },
+                    "mounts_from": {
+                      "_text": "Compartido por {name}"
+                    },
+                    "mounts_ended": {
+                      "_text": "El uso compartido terminó"
+                    },
+                    "mounts_definition": {
+                      "_text": "La app tal como está construida"
+                    },
+                    "mounts_defaults": {
+                      "_text": "Los valores predeterminados de su organización"
+                    },
+                    "mounts_settings": {
+                      "_text": "Sus ajustes"
+                    },
+                    "mounts_own": {
+                      "_text": "Su estado de la app"
+                    },
+                    "mounts_definitionNote": {
+                      "_text": "Sus pantallas, datos y lógica"
+                    },
+                    "mounts_defaultsNote": {
+                      "_text": "Lo que su organización fijó para todos"
+                    },
+                    "mounts_settingsNote": {
+                      "_text": "Apariencia, movimiento e idioma"
+                    },
+                    "mounts_ownNote": {
+                      "_text": "Lo que cambió al usarla"
+                    },
+                    "mounts_added": {
+                      "_text": "Montado. Se ve al abrir la app."
+                    },
+                    "mounts_removed": {
+                      "_text": "Montaje quitado."
+                    },
+                    "mounts_moved": {
+                      "_text": "Orden cambiado."
+                    },
+                    "mounts_loadFailed": {
+                      "_text": "No se pudieron cargar las capas."
+                    },
+                    "feedback_empty": {
+                      "_text": "Escribe algo primero."
+                    },
+                    "feedback_sending": {
+                      "_text": "Enviando…"
+                    },
+                    "feedback_thanks": {
+                      "_text": "Gracias. Se ha enviado."
+                    },
+                    "feedback_failed": {
+                      "_text": "No se pudo enviar. Inténtalo de nuevo."
+                    },
+                    "chat_requestRefused": {
+                      "_text": "La petición se rechazó."
+                    },
+                    "connectionsPanel_askText": {
+                      "_text": "Muestra en esta aplicación lo que responde el punto de acceso {endpoint} de la conexión {connection}."
+                    },
+                    "connectionsPanel_off": {
+                      "_text": "Esta organización ha desactivado las conexiones: sus aplicaciones no pueden llamar a API externas."
+                    },
+                    "connectionsPanel_none": {
+                      "_text": "Este espacio aún no tiene conexiones."
+                    },
+                    "sharedPanel_askText": {
+                      "_text": "Muestra en esta aplicación el conjunto de datos {dataset} que compartió {name}."
+                    },
+                    "sharedPanel_none": {
+                      "_text": "Nadie ha compartido aún un conjunto de datos con este espacio."
+                    },
+                    "sharedPanel_by": {
+                      "_text": "compartido por {name}"
+                    }
+                  }
+                },
                 "placing": {
                   "children": {
                     "line": {
@@ -10966,6 +11888,118 @@
           "at": "$.data.writes.heldRevision",
           "from": "appRevision"
         }
+      },
+      "shareRead": {
+        "request": "$.data.sheets.shareRead.request",
+        "status": "$.data.sheets.shareRead.status",
+        "value": "$.data.sheets.shareRead.value",
+        "error": "$.data.sheets.shareRead.error",
+        "method": "GET",
+        "route": "/edit/{app}/share"
+      },
+      "branchesRead": {
+        "request": "$.data.sheets.branchesRead.request",
+        "status": "$.data.sheets.branchesRead.status",
+        "value": "$.data.sheets.branchesRead.value",
+        "error": "$.data.sheets.branchesRead.error",
+        "method": "GET",
+        "route": "/edit/{app}/branches"
+      },
+      "mountsRead": {
+        "request": "$.data.sheets.mountsRead.request",
+        "status": "$.data.sheets.mountsRead.status",
+        "value": "$.data.sheets.mountsRead.value",
+        "error": "$.data.sheets.mountsRead.error",
+        "method": "GET",
+        "route": "/edit/{app}/mounts"
+      },
+      "connectionsRead": {
+        "request": "$.data.sheets.connectionsRead.request",
+        "status": "$.data.sheets.connectionsRead.status",
+        "value": "$.data.sheets.connectionsRead.value",
+        "error": "$.data.sheets.connectionsRead.error",
+        "method": "GET",
+        "route": "/edit/{app}/connections"
+      },
+      "sharedRead": {
+        "request": "$.data.sheets.sharedRead.request",
+        "status": "$.data.sheets.sharedRead.status",
+        "value": "$.data.sheets.sharedRead.value",
+        "error": "$.data.sheets.sharedRead.error",
+        "method": "GET",
+        "route": "/edit/{app}/shared-data"
+      },
+      "shareMakeWrite": {
+        "request": "$.data.sheets.shareMakeWrite.request",
+        "status": "$.data.sheets.shareMakeWrite.status",
+        "value": "$.data.sheets.shareMakeWrite.value",
+        "error": "$.data.sheets.shareMakeWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/share"
+      },
+      "orgOpenWrite": {
+        "request": "$.data.sheets.orgOpenWrite.request",
+        "status": "$.data.sheets.orgOpenWrite.status",
+        "value": "$.data.sheets.orgOpenWrite.value",
+        "error": "$.data.sheets.orgOpenWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/share/org"
+      },
+      "linkRevokeWrite": {
+        "request": "$.data.sheets.linkRevokeWrite.request",
+        "status": "$.data.sheets.linkRevokeWrite.status",
+        "value": "$.data.sheets.linkRevokeWrite.value",
+        "error": "$.data.sheets.linkRevokeWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/share/{id}/revoke"
+      },
+      "branchShareWrite": {
+        "request": "$.data.sheets.branchShareWrite.request",
+        "status": "$.data.sheets.branchShareWrite.status",
+        "value": "$.data.sheets.branchShareWrite.value",
+        "error": "$.data.sheets.branchShareWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/branches"
+      },
+      "branchRevokeWrite": {
+        "request": "$.data.sheets.branchRevokeWrite.request",
+        "status": "$.data.sheets.branchRevokeWrite.status",
+        "value": "$.data.sheets.branchRevokeWrite.value",
+        "error": "$.data.sheets.branchRevokeWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/branches/{id}/revoke"
+      },
+      "mountAddWrite": {
+        "request": "$.data.sheets.mountAddWrite.request",
+        "status": "$.data.sheets.mountAddWrite.status",
+        "value": "$.data.sheets.mountAddWrite.value",
+        "error": "$.data.sheets.mountAddWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/mounts"
+      },
+      "mountRemoveWrite": {
+        "request": "$.data.sheets.mountRemoveWrite.request",
+        "status": "$.data.sheets.mountRemoveWrite.status",
+        "value": "$.data.sheets.mountRemoveWrite.value",
+        "error": "$.data.sheets.mountRemoveWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/mounts/{id}/remove"
+      },
+      "mountOrderWrite": {
+        "request": "$.data.sheets.mountOrderWrite.request",
+        "status": "$.data.sheets.mountOrderWrite.status",
+        "value": "$.data.sheets.mountOrderWrite.value",
+        "error": "$.data.sheets.mountOrderWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/mounts/order"
+      },
+      "feedbackWrite": {
+        "request": "$.data.sheets.feedbackWrite.request",
+        "status": "$.data.sheets.feedbackWrite.status",
+        "value": "$.data.sheets.feedbackWrite.value",
+        "error": "$.data.sheets.feedbackWrite.error",
+        "method": "POST",
+        "route": "/edit/{app}/feedback"
       }
     },
     "computes": {
@@ -11257,6 +12291,164 @@
         "run": "$.components.embeddedApp.functions.appThemeWrite",
         "outputs": {
           "request": "$.data.themesPanel.themesWrite.request"
+        },
+        "runs": "browser"
+      },
+      "sheetsWords": {
+        "inputs": {
+          "share_use": "#shW_share_use._text",
+          "share_view": "#shW_share_view._text",
+          "share_remix": "#shW_share_remix._text",
+          "share_openedOne": "#shW_share_openedOne._text",
+          "share_opened": "#shW_share_opened._text",
+          "share_revokedLine": "#shW_share_revokedLine._text",
+          "share_made": "#shW_share_made._text",
+          "share_orgOpened": "#shW_share_orgOpened._text",
+          "share_orgClosed": "#shW_share_orgClosed._text",
+          "share_revokeConfirm": "#shW_share_revokeConfirm._text",
+          "share_revokedDone": "#shW_share_revokedDone._text",
+          "share_loadFailed": "#shW_share_loadFailed._text",
+          "branch_shared": "#shW_branch_shared._text",
+          "branch_revoked": "#shW_branch_revoked._text",
+          "branch_revokeConfirm": "#shW_branch_revokeConfirm._text",
+          "branch_loadFailed": "#shW_branch_loadFailed._text",
+          "mounts_someone": "#shW_mounts_someone._text",
+          "mounts_write": "#shW_mounts_write._text",
+          "mounts_read": "#shW_mounts_read._text",
+          "mounts_from": "#shW_mounts_from._text",
+          "mounts_ended": "#shW_mounts_ended._text",
+          "mounts_definition": "#shW_mounts_definition._text",
+          "mounts_defaults": "#shW_mounts_defaults._text",
+          "mounts_settings": "#shW_mounts_settings._text",
+          "mounts_own": "#shW_mounts_own._text",
+          "mounts_definitionNote": "#shW_mounts_definitionNote._text",
+          "mounts_defaultsNote": "#shW_mounts_defaultsNote._text",
+          "mounts_settingsNote": "#shW_mounts_settingsNote._text",
+          "mounts_ownNote": "#shW_mounts_ownNote._text",
+          "mounts_added": "#shW_mounts_added._text",
+          "mounts_removed": "#shW_mounts_removed._text",
+          "mounts_moved": "#shW_mounts_moved._text",
+          "mounts_loadFailed": "#shW_mounts_loadFailed._text",
+          "feedback_empty": "#shW_feedback_empty._text",
+          "feedback_sending": "#shW_feedback_sending._text",
+          "feedback_thanks": "#shW_feedback_thanks._text",
+          "feedback_failed": "#shW_feedback_failed._text",
+          "chat_requestRefused": "#shW_chat_requestRefused._text",
+          "connectionsPanel_askText": "#shW_connectionsPanel_askText._text",
+          "connectionsPanel_off": "#shW_connectionsPanel_off._text",
+          "connectionsPanel_none": "#shW_connectionsPanel_none._text",
+          "sharedPanel_askText": "#shW_sharedPanel_askText._text",
+          "sharedPanel_none": "#shW_sharedPanel_none._text",
+          "sharedPanel_by": "#shW_sharedPanel_by._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "runs": "browser"
+      },
+      "shareRows": {
+        "inputs": {
+          "read": "$.data.sheets.shareRead.value",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.shareRows",
+        "outputs": {
+          "links": "$.data.links",
+          "notInOrg": "$.data.sharing.notInOrg",
+          "orgOpen": "$.data.sharing.orgOpen"
+        },
+        "runs": "browser"
+      },
+      "branchRows": {
+        "inputs": {
+          "read": "$.data.sheets.branchesShown",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.branchRows",
+        "outputs": {
+          "branches": "$.data.branches",
+          "people": "$.data.sharing.branchPeople",
+          "first": "$.data.sheets.branchFirst",
+          "noPeople": "$.data.sharing.noBranchPeople",
+          "hasPeople": "$.data.sharing.hasBranchPeople"
+        },
+        "runs": "browser"
+      },
+      "mountRows": {
+        "inputs": {
+          "read": "$.data.sheets.mountsShown",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.mountRows",
+        "outputs": {
+          "layers": "$.data.mounts",
+          "mountable": "$.data.mountable",
+          "order": "$.data.sheets.mountOrder"
+        },
+        "runs": "browser"
+      },
+      "connectionRows": {
+        "inputs": {
+          "read": "$.data.sheets.connectionsRead.value",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.askRows",
+        "outputs": {
+          "rows": "$.data.connections",
+          "status": "$.data.connectionsPanel.connectionsStatus",
+          "noStatus": "$.data.connectionsPanel.noConnectionsStatus",
+          "manage": "$.data.sheets.connectionsManageUrl",
+          "cannotManage": "$.data.connectionsPanel.cannotManage"
+        },
+        "runs": "browser"
+      },
+      "sharedRows": {
+        "inputs": {
+          "read": "$.data.sheets.sharedRead.value",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.askRows",
+        "outputs": {
+          "rows": "$.data.shared",
+          "status": "$.data.sharedPanel.sharedStatus",
+          "noStatus": "$.data.sharedPanel.noSharedStatus",
+          "manage": "$.data.sheets.sharedManageUrl",
+          "cannotManage": "$.data.sharedPanel.cannotManageData"
+        },
+        "runs": "browser"
+      },
+      "sheetAct": {
+        "inputs": {
+          "act": "$.data.sheets.sheetsAct",
+          "confirmed": "$.data.sheets.sheetsConfirmed",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.sheetAct",
+        "outputs": {
+          "shareMake": "$.data.sheets.shareMakeWrite.request",
+          "orgOpen": "$.data.sheets.orgOpenWrite.request",
+          "linkRevoke": "$.data.sheets.linkRevokeWrite.request",
+          "branchShare": "$.data.sheets.branchShareWrite.request",
+          "branchRevoke": "$.data.sheets.branchRevokeWrite.request",
+          "mountAdd": "$.data.sheets.mountAddWrite.request",
+          "mountRemove": "$.data.sheets.mountRemoveWrite.request",
+          "mountOrder": "$.data.sheets.mountOrderWrite.request",
+          "feedback": "$.data.sheets.feedbackWrite.request",
+          "ask": "$.data.sheets.sheetsAsked.ask",
+          "go": "$.data.sheets.shellGo",
+          "note": "$.data.sheets.sheetsAsked.note"
+        },
+        "runs": "browser"
+      },
+      "sheetSaid": {
+        "inputs": {
+          "answered": "$.data.sheets.sheetsAnswered",
+          "words": "$.data.sheets.sheetsWords"
+        },
+        "run": "$.components.embeddedApp.functions.sheetSaid",
+        "outputs": {
+          "said": "$.data.sheets.sheetsAsked.said"
         },
         "runs": "browser"
       }
@@ -11560,6 +12752,1708 @@
             "command": "set",
             "target": "#inspectorRailTop.tone",
             "value": "{{ $.data.rail.sidePanel == 'inspector' ? 'accent' : 'neutral' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareHidden": {
+        "when": {
+          "path": "$.data.sheets.shareHidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sharePane.hidden",
+            "value": "{{ $.data.sheets.shareHidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareHidden_read": {
+        "when": {
+          "path": "$.data.sheets.shareHidden",
+          "if": "$.data.sheets.shareHidden == false"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sharing.shareStatus",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.shareRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.branchesRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountsHidden": {
+        "when": {
+          "path": "$.data.sheets.mountsHidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#mountsPane.hidden",
+            "value": "{{ $.data.sheets.mountsHidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountsHidden_read": {
+        "when": {
+          "path": "$.data.sheets.mountsHidden",
+          "if": "$.data.sheets.mountsHidden == false"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.mounting.mountsStatus",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.mountsRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "feedbackHidden": {
+        "when": {
+          "path": "$.data.sheets.feedbackHidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#feedbackPane.hidden",
+            "value": "{{ $.data.sheets.feedbackHidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "feedbackHidden_read": {
+        "when": {
+          "path": "$.data.sheets.feedbackHidden",
+          "if": "$.data.sheets.feedbackHidden == false"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.feedback.feedbackStatus",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "connectionsPanel_read": {
+        "when": {
+          "path": "$.data.rail.sidePanel",
+          "is": "connections"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.connectionsRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "sharedPanel_read": {
+        "when": {
+          "path": "$.data.rail.sidePanel",
+          "is": "shared"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sharedRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchesRead_shown": {
+        "when": {
+          "path": "$.data.sheets.branchesRead.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.branchesShown",
+            "value": "{{ $.data.sheets.branchesRead.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchFirst": {
+        "when": {
+          "path": "$.data.sheets.branchFirst"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sharing.branchPerson",
+            "value": "{{ $.data.sharing.branchPerson != '' ? $.data.sharing.branchPerson : $.data.sheets.branchFirst }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountsRead_shown": {
+        "when": {
+          "path": "$.data.sheets.mountsRead.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.mountsShown",
+            "value": "{{ $.data.sheets.mountsRead.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_shareMake": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "shareMake"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "shareMake",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_orgOpen": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "orgOpen"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "orgOpen",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_teamDefaults": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "teamDefaults"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "teamDefaults",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_linkCopy": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "linkCopy"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "linkCopy",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_linkRevoke": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "linkRevoke"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "linkRevoke",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_branchShare": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "branchShare"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "branchShare",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_branchRevoke": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "branchRevoke"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "branchRevoke",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_mountAdd": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "mountAdd"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "mountAdd",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_mountRemove": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "mountRemove"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "mountRemove",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_mountUp": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "mountUp"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "mountUp",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_mountDown": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "mountDown"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "mountDown",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_feedback": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "feedback"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "feedback",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_ask": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "ask"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "ask",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sheetsRow }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_connectionsManage": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "connectionsManage"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "manage",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.connectionsManageUrl }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_sharedManage": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "sharedManage"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAct",
+            "value": {
+              "do": "manage",
+              "app": "{{ $.data.app.appId }}",
+              "row": "{{ $.data.sheets.sharedManageUrl }}",
+              "right": "{{ $.data.sharing.shareRight }}",
+              "open": "{{ $.data.sharing.orgOpen }}",
+              "on": "{{ $.data.sharing.teamDefaults }}",
+              "person": "{{ $.data.sharing.branchPerson }}",
+              "path": "{{ $.data.sharing.branchPath }}",
+              "branchRight": "{{ $.data.sharing.branchRight }}",
+              "kind": "{{ $.data.feedback.feedbackKind }}",
+              "text": "{{ $.data.feedback.feedbackText }}",
+              "size": "{{ $.data.canvas.size }}",
+              "frame": "{{ $.data.canvas.frame }}",
+              "language": "{{ $.data.appearance.lookLanguage }}",
+              "order": "{{ $.data.sheets.mountOrder }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheet_confirm": {
+        "when": {
+          "path": "$.data.sheets.sheetsPress",
+          "is": "confirm"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsConfirmed",
+            "value": "{{ $.data.sheets.sheetsAct.at }}"
+          },
+          {
+            "command": "set",
+            "target": "#shConfirm.open",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "sheetAsk": {
+        "when": {
+          "path": "$.data.sheets.sheetsAsked.ask",
+          "if": "$.data.sheets.sheetsAsked.ask != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsQuestion",
+            "value": "{{ $.data.sheets.sheetsAsked.ask.question }}"
+          },
+          {
+            "command": "set",
+            "target": "#shConfirm.open",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareMakeWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.shareMakeWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "shareMake",
+              "state": "loading",
+              "error": "{{ $.data.sheets.shareMakeWrite.error }}",
+              "request": "{{ $.data.sheets.shareMakeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareMakeWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.shareMakeWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "shareMake",
+              "state": "ready",
+              "error": "{{ $.data.sheets.shareMakeWrite.error }}",
+              "request": "{{ $.data.sheets.shareMakeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareMakeWrite_error": {
+        "when": {
+          "path": "$.data.sheets.shareMakeWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "shareMake",
+              "state": "error",
+              "error": "{{ $.data.sheets.shareMakeWrite.error }}",
+              "request": "{{ $.data.sheets.shareMakeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "orgOpenWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.orgOpenWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "orgOpen",
+              "state": "loading",
+              "error": "{{ $.data.sheets.orgOpenWrite.error }}",
+              "request": "{{ $.data.sheets.orgOpenWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "orgOpenWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.orgOpenWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "orgOpen",
+              "state": "ready",
+              "error": "{{ $.data.sheets.orgOpenWrite.error }}",
+              "request": "{{ $.data.sheets.orgOpenWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "orgOpenWrite_error": {
+        "when": {
+          "path": "$.data.sheets.orgOpenWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "orgOpen",
+              "state": "error",
+              "error": "{{ $.data.sheets.orgOpenWrite.error }}",
+              "request": "{{ $.data.sheets.orgOpenWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "linkRevokeWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.linkRevokeWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "linkRevoke",
+              "state": "loading",
+              "error": "{{ $.data.sheets.linkRevokeWrite.error }}",
+              "request": "{{ $.data.sheets.linkRevokeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "linkRevokeWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.linkRevokeWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "linkRevoke",
+              "state": "ready",
+              "error": "{{ $.data.sheets.linkRevokeWrite.error }}",
+              "request": "{{ $.data.sheets.linkRevokeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "linkRevokeWrite_error": {
+        "when": {
+          "path": "$.data.sheets.linkRevokeWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "linkRevoke",
+              "state": "error",
+              "error": "{{ $.data.sheets.linkRevokeWrite.error }}",
+              "request": "{{ $.data.sheets.linkRevokeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchShareWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.branchShareWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchShare",
+              "state": "loading",
+              "error": "{{ $.data.sheets.branchShareWrite.error }}",
+              "request": "{{ $.data.sheets.branchShareWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchShareWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.branchShareWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchShare",
+              "state": "ready",
+              "error": "{{ $.data.sheets.branchShareWrite.error }}",
+              "request": "{{ $.data.sheets.branchShareWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchShareWrite_error": {
+        "when": {
+          "path": "$.data.sheets.branchShareWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchShare",
+              "state": "error",
+              "error": "{{ $.data.sheets.branchShareWrite.error }}",
+              "request": "{{ $.data.sheets.branchShareWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchRevokeWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.branchRevokeWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchRevoke",
+              "state": "loading",
+              "error": "{{ $.data.sheets.branchRevokeWrite.error }}",
+              "request": "{{ $.data.sheets.branchRevokeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchRevokeWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.branchRevokeWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchRevoke",
+              "state": "ready",
+              "error": "{{ $.data.sheets.branchRevokeWrite.error }}",
+              "request": "{{ $.data.sheets.branchRevokeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchRevokeWrite_error": {
+        "when": {
+          "path": "$.data.sheets.branchRevokeWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchRevoke",
+              "state": "error",
+              "error": "{{ $.data.sheets.branchRevokeWrite.error }}",
+              "request": "{{ $.data.sheets.branchRevokeWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountAddWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.mountAddWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountAdd",
+              "state": "loading",
+              "error": "{{ $.data.sheets.mountAddWrite.error }}",
+              "request": "{{ $.data.sheets.mountAddWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountAddWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.mountAddWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountAdd",
+              "state": "ready",
+              "error": "{{ $.data.sheets.mountAddWrite.error }}",
+              "request": "{{ $.data.sheets.mountAddWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountAddWrite_error": {
+        "when": {
+          "path": "$.data.sheets.mountAddWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountAdd",
+              "state": "error",
+              "error": "{{ $.data.sheets.mountAddWrite.error }}",
+              "request": "{{ $.data.sheets.mountAddWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountRemoveWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.mountRemoveWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountRemove",
+              "state": "loading",
+              "error": "{{ $.data.sheets.mountRemoveWrite.error }}",
+              "request": "{{ $.data.sheets.mountRemoveWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountRemoveWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.mountRemoveWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountRemove",
+              "state": "ready",
+              "error": "{{ $.data.sheets.mountRemoveWrite.error }}",
+              "request": "{{ $.data.sheets.mountRemoveWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountRemoveWrite_error": {
+        "when": {
+          "path": "$.data.sheets.mountRemoveWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountRemove",
+              "state": "error",
+              "error": "{{ $.data.sheets.mountRemoveWrite.error }}",
+              "request": "{{ $.data.sheets.mountRemoveWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountOrderWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.mountOrderWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountOrder",
+              "state": "loading",
+              "error": "{{ $.data.sheets.mountOrderWrite.error }}",
+              "request": "{{ $.data.sheets.mountOrderWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountOrderWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.mountOrderWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountOrder",
+              "state": "ready",
+              "error": "{{ $.data.sheets.mountOrderWrite.error }}",
+              "request": "{{ $.data.sheets.mountOrderWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountOrderWrite_error": {
+        "when": {
+          "path": "$.data.sheets.mountOrderWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountOrder",
+              "state": "error",
+              "error": "{{ $.data.sheets.mountOrderWrite.error }}",
+              "request": "{{ $.data.sheets.mountOrderWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "feedbackWrite_loading": {
+        "when": {
+          "path": "$.data.sheets.feedbackWrite.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "feedback",
+              "state": "loading",
+              "error": "{{ $.data.sheets.feedbackWrite.error }}",
+              "request": "{{ $.data.sheets.feedbackWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "feedbackWrite_ready": {
+        "when": {
+          "path": "$.data.sheets.feedbackWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "feedback",
+              "state": "ready",
+              "error": "{{ $.data.sheets.feedbackWrite.error }}",
+              "request": "{{ $.data.sheets.feedbackWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "feedbackWrite_error": {
+        "when": {
+          "path": "$.data.sheets.feedbackWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "feedback",
+              "state": "error",
+              "error": "{{ $.data.sheets.feedbackWrite.error }}",
+              "request": "{{ $.data.sheets.feedbackWrite.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareRead_loading": {
+        "when": {
+          "path": "$.data.sheets.shareRead.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "shareRead",
+              "state": "loading",
+              "error": "{{ $.data.sheets.shareRead.error }}",
+              "request": "{{ $.data.sheets.shareRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareRead_ready": {
+        "when": {
+          "path": "$.data.sheets.shareRead.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "shareRead",
+              "state": "ready",
+              "error": "{{ $.data.sheets.shareRead.error }}",
+              "request": "{{ $.data.sheets.shareRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareRead_error": {
+        "when": {
+          "path": "$.data.sheets.shareRead.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "shareRead",
+              "state": "error",
+              "error": "{{ $.data.sheets.shareRead.error }}",
+              "request": "{{ $.data.sheets.shareRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchesRead_loading": {
+        "when": {
+          "path": "$.data.sheets.branchesRead.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchesRead",
+              "state": "loading",
+              "error": "{{ $.data.sheets.branchesRead.error }}",
+              "request": "{{ $.data.sheets.branchesRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchesRead_ready": {
+        "when": {
+          "path": "$.data.sheets.branchesRead.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchesRead",
+              "state": "ready",
+              "error": "{{ $.data.sheets.branchesRead.error }}",
+              "request": "{{ $.data.sheets.branchesRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchesRead_error": {
+        "when": {
+          "path": "$.data.sheets.branchesRead.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "branchesRead",
+              "state": "error",
+              "error": "{{ $.data.sheets.branchesRead.error }}",
+              "request": "{{ $.data.sheets.branchesRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountsRead_loading": {
+        "when": {
+          "path": "$.data.sheets.mountsRead.status.state",
+          "is": "loading"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountsRead",
+              "state": "loading",
+              "error": "{{ $.data.sheets.mountsRead.error }}",
+              "request": "{{ $.data.sheets.mountsRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountsRead_ready": {
+        "when": {
+          "path": "$.data.sheets.mountsRead.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountsRead",
+              "state": "ready",
+              "error": "{{ $.data.sheets.mountsRead.error }}",
+              "request": "{{ $.data.sheets.mountsRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountsRead_error": {
+        "when": {
+          "path": "$.data.sheets.mountsRead.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.sheetsAnswered",
+            "value": {
+              "name": "mountsRead",
+              "state": "error",
+              "error": "{{ $.data.sheets.mountsRead.error }}",
+              "request": "{{ $.data.sheets.mountsRead.request }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "said_share": {
+        "when": {
+          "path": "$.data.sheets.sheetsAsked.said.at",
+          "if": "$.data.sheets.sheetsAsked.said.sheet == 'share'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sharing.shareStatus",
+            "value": "{{ $.data.sheets.sheetsAsked.said.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "said_mounts": {
+        "when": {
+          "path": "$.data.sheets.sheetsAsked.said.at",
+          "if": "$.data.sheets.sheetsAsked.said.sheet == 'mounts'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.mounting.mountsStatus",
+            "value": "{{ $.data.sheets.sheetsAsked.said.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "said_feedback": {
+        "when": {
+          "path": "$.data.sheets.sheetsAsked.said.at",
+          "if": "$.data.sheets.sheetsAsked.said.sheet == 'feedback'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.feedback.feedbackStatus",
+            "value": "{{ $.data.sheets.sheetsAsked.said.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "note_share": {
+        "when": {
+          "path": "$.data.sheets.sheetsAsked.note.at",
+          "if": "$.data.sheets.sheetsAsked.note.sheet == 'share'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sharing.shareStatus",
+            "value": "{{ $.data.sheets.sheetsAsked.note.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "note_mounts": {
+        "when": {
+          "path": "$.data.sheets.sheetsAsked.note.at",
+          "if": "$.data.sheets.sheetsAsked.note.sheet == 'mounts'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.mounting.mountsStatus",
+            "value": "{{ $.data.sheets.sheetsAsked.note.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "note_feedback": {
+        "when": {
+          "path": "$.data.sheets.sheetsAsked.note.at",
+          "if": "$.data.sheets.sheetsAsked.note.sheet == 'feedback'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.feedback.feedbackStatus",
+            "value": "{{ $.data.sheets.sheetsAsked.note.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shareMakeWrite_after": {
+        "when": {
+          "path": "$.data.sheets.shareMakeWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.shareRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "linkRevokeWrite_after": {
+        "when": {
+          "path": "$.data.sheets.linkRevokeWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.shareRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "orgOpenWrite_refused": {
+        "when": {
+          "path": "$.data.sheets.orgOpenWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.shareRead.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchShareWrite_after": {
+        "when": {
+          "path": "$.data.sheets.branchShareWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.branchesShown",
+            "value": "{{ $.data.sheets.branchShareWrite.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "branchRevokeWrite_after": {
+        "when": {
+          "path": "$.data.sheets.branchRevokeWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.branchesShown",
+            "value": "{{ $.data.sheets.branchRevokeWrite.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountAddWrite_after": {
+        "when": {
+          "path": "$.data.sheets.mountAddWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.mountsShown",
+            "value": "{{ $.data.sheets.mountAddWrite.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountRemoveWrite_after": {
+        "when": {
+          "path": "$.data.sheets.mountRemoveWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.mountsShown",
+            "value": "{{ $.data.sheets.mountRemoveWrite.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "mountOrderWrite_after": {
+        "when": {
+          "path": "$.data.sheets.mountOrderWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.sheets.mountsShown",
+            "value": "{{ $.data.sheets.mountOrderWrite.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "feedbackWrite_after": {
+        "when": {
+          "path": "$.data.sheets.feedbackWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.feedback.feedbackText",
+            "value": ""
           }
         ],
         "runs": "browser"

@@ -3,8 +3,9 @@ import type { Seed } from '@punyts/statenet';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
+import { EDITOR_FIELDS, EDITOR_HEARING } from '../scripts/system/editor/editor.mjs';
 import { EDITOR_OWN, localeOperations, SYSTEM_PAGES, SYSTEM_SEED_DIR, systemSeed } from '../scripts/buildSystemSeed.mjs';
-import { contractOf, SCREENS, SCREENS_APP, SCREENS_HEARING, SCREENS_KEYS } from '@punyts/statenet/edge';
+import { contractOf, EDITOR_FIELDS as SHELL_FIELDS, EDITOR_HEARING as SHELL_HEARING, SCREENS, SCREENS_APP, SCREENS_HEARING, SCREENS_KEYS } from '@punyts/statenet/edge';
 import { starterId } from '@punyts/statenet/stateui';
 
 describe('the system seed', () => {
@@ -26,6 +27,18 @@ describe('the system seed', () => {
 
         // Assert
         expect(contract.own).toEqual(EDITOR_OWN);
+    });
+
+    it("should give the editor's page script the fields and hearing the seed's editor was built with", () => {
+        // Arrange
+        const fields = { ...EDITOR_FIELDS };
+
+        // Act
+        const hearing = { ...EDITOR_HEARING };
+
+        // Assert
+        expect(SHELL_FIELDS).toEqual(fields);
+        expect(SHELL_HEARING).toEqual(hearing);
     });
 
     it('should give every part of the system seed the starter id of its kind and name', async () => {

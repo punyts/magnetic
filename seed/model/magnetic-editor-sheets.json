@@ -1,0 +1,137 @@
+{
+  "@part": {
+    "id": "e30c2cb8-ef52-5fcd-972b-174ee7eda099",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "shareHidden": {
+      "type": "boolean",
+      "default": true
+    },
+    "mountsHidden": {
+      "type": "boolean",
+      "default": true
+    },
+    "feedbackHidden": {
+      "type": "boolean",
+      "default": true
+    },
+    "sheetsPress": {
+      "type": "string",
+      "default": ""
+    },
+    "sheetsRow": {
+      "type": "string",
+      "default": ""
+    },
+    "sheetsQuestion": {
+      "type": "string",
+      "default": ""
+    },
+    "branchFirst": {
+      "type": "string",
+      "default": ""
+    },
+    "connectionsManageUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "sharedManageUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "sheetsWords": {
+      "type": "object",
+      "default": {}
+    },
+    "sheetsAct": {
+      "type": "any"
+    },
+    "sheetsConfirmed": {
+      "type": "number",
+      "default": 0
+    },
+    "sheetsAsked": {
+      "type": "object",
+      "default": {}
+    },
+    "sheetsAnswered": {
+      "type": "any"
+    },
+    "mountOrder": {
+      "type": "array",
+      "default": []
+    },
+    "branchesShown": {
+      "type": "any"
+    },
+    "mountsShown": {
+      "type": "any"
+    },
+    "shareRead": {
+      "type": "object",
+      "default": {}
+    },
+    "branchesRead": {
+      "type": "object",
+      "default": {}
+    },
+    "mountsRead": {
+      "type": "object",
+      "default": {}
+    },
+    "connectionsRead": {
+      "type": "object",
+      "default": {}
+    },
+    "sharedRead": {
+      "type": "object",
+      "default": {}
+    },
+    "shareMakeWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "orgOpenWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "linkRevokeWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "branchShareWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "branchRevokeWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "mountAddWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "mountRemoveWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "mountOrderWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "feedbackWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "shellGo": {
+      "type": "object",
+      "default": {
+        "go": "",
+        "value": "",
+        "at": 0
+      }
+    }
+  }
+}

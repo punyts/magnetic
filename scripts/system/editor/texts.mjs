@@ -5109,5 +5109,269 @@ export const EDITOR_TEXTS = {
         "de": "Wählen…",
         "fr": "Choisir…",
         "es": "Elegir…"
+    },
+    "share.use": {
+        "en": "Use, with their own data",
+        "de": "Benutzen, mit eigenen Daten",
+        "fr": "Utiliser, avec leurs propres données",
+        "es": "Usar, con sus propios datos"
+    },
+    "share.view": {
+        "en": "Look, read only",
+        "de": "Ansehen, nur lesend",
+        "fr": "Regarder, en lecture seule",
+        "es": "Ver, solo lectura"
+    },
+    "share.remix": {
+        "en": "Remix, as a copy",
+        "de": "Remixen, als Kopie",
+        "fr": "Remixer, en copie",
+        "es": "Remezclar, como copia"
+    },
+    "share.openedOne": {
+        "en": "1 person opened it",
+        "de": "1 Person hat ihn geöffnet",
+        "fr": "1 personne l’a ouvert",
+        "es": "1 persona lo abrió"
+    },
+    "share.opened": {
+        "en": "{count} people opened it",
+        "de": "{count} Personen haben ihn geöffnet",
+        "fr": "{count} personnes l’ont ouvert",
+        "es": "{count} personas lo abrieron"
+    },
+    "share.revokedLine": {
+        "en": "Revoked · {opened}",
+        "de": "Widerrufen · {opened}",
+        "fr": "Révoqué · {opened}",
+        "es": "Revocado · {opened}"
+    },
+    "share.made": {
+        "en": "Link made. Copy it and send it.",
+        "de": "Link erstellt. Kopier ihn und schick ihn weiter.",
+        "fr": "Lien créé. Copiez-le et envoyez-le.",
+        "es": "Enlace creado. Cópialo y envíalo."
+    },
+    "share.orgOpened": {
+        "en": "Everyone in the org may open and use it now.",
+        "de": "Jetzt dürfen alle in der Organisation sie öffnen und benutzen.",
+        "fr": "Tous les membres de l’organisation peuvent maintenant l’ouvrir et l’utiliser.",
+        "es": "Ahora todos en la organización pueden abrirla y usarla."
+    },
+    "share.orgClosed": {
+        "en": "Now only you and the org's owners and admins see it.",
+        "de": "Jetzt sehen sie nur du und die Inhaber und Admins der Organisation.",
+        "fr": "Seuls vous et les propriétaires et admins de l’organisation la voient maintenant.",
+        "es": "Ahora solo tú y los propietarios y admins de la organización la ven."
+    },
+    "share.revokeConfirm": {
+        "en": "Revoke this link? Everyone who opened it loses the app.",
+        "de": "Diesen Link widerrufen? Alle, die ihn geöffnet haben, verlieren die App.",
+        "fr": "Révoquer ce lien ? Tous ceux qui l’ont ouvert perdent l’application.",
+        "es": "¿Revocar este enlace? Todos los que lo abrieron pierden la aplicación."
+    },
+    "share.revokedDone": {
+        "en": "Link revoked.",
+        "de": "Link widerrufen.",
+        "fr": "Lien révoqué.",
+        "es": "Enlace revocado."
+    },
+    "share.loadFailed": {
+        "en": "The links could not be loaded.",
+        "de": "Die Links konnten nicht geladen werden.",
+        "fr": "Les liens n’ont pas pu être chargés.",
+        "es": "No se pudieron cargar los enlaces."
+    },
+    "branch.shared": {
+        "en": "Shared. They can mount it on their Mounts sheet.",
+        "de": "Geteilt. Die Person kann es in ihrem Blatt Ebenen und Einbindungen einbinden.",
+        "fr": "Partagé. La personne peut le monter depuis sa feuille Couches et montages.",
+        "es": "Compartido. La persona puede montarlo en su hoja Capas y montajes."
+    },
+    "branch.revoked": {
+        "en": "Share revoked.",
+        "de": "Freigabe widerrufen.",
+        "fr": "Partage révoqué.",
+        "es": "Compartición revocada."
+    },
+    "branch.revokeConfirm": {
+        "en": "Revoke this share? The person’s mount of it ends.",
+        "de": "Diese Freigabe widerrufen? Die Einbindung der Person endet.",
+        "fr": "Révoquer ce partage ? Le montage de la personne prend fin.",
+        "es": "¿Revocar esta compartición? El montaje de la persona termina."
+    },
+    "branch.loadFailed": {
+        "en": "The branch shares could not be loaded.",
+        "de": "Die geteilten Zweige konnten nicht geladen werden.",
+        "fr": "Les branches partagées n’ont pas pu être chargées.",
+        "es": "No se pudieron cargar las ramas compartidas."
+    },
+    "mounts.someone": {
+        "en": "someone",
+        "de": "jemandem",
+        "fr": "quelqu’un",
+        "es": "alguien"
+    },
+    "mounts.write": {
+        "en": "Read and write",
+        "de": "Lesen und schreiben",
+        "fr": "Lecture et écriture",
+        "es": "Lectura y escritura"
+    },
+    "mounts.read": {
+        "en": "Read only",
+        "de": "Nur lesen",
+        "fr": "Lecture seule",
+        "es": "Solo lectura"
+    },
+    "mounts.from": {
+        "en": "Shared by {name}",
+        "de": "Geteilt von {name}",
+        "fr": "Partagé par {name}",
+        "es": "Compartido por {name}"
+    },
+    "mounts.ended": {
+        "en": "The share ended",
+        "de": "Die Freigabe ist beendet",
+        "fr": "Le partage a pris fin",
+        "es": "El uso compartido terminó"
+    },
+    "mounts.definition": {
+        "en": "The app as it is built",
+        "de": "Die App, wie sie gebaut ist",
+        "fr": "L’app telle qu’elle est construite",
+        "es": "La app tal como está construida"
+    },
+    "mounts.defaults": {
+        "en": "Your org’s defaults",
+        "de": "Die Vorgaben Ihrer Organisation",
+        "fr": "Les valeurs par défaut de votre organisation",
+        "es": "Los valores predeterminados de su organización"
+    },
+    "mounts.settings": {
+        "en": "Your settings",
+        "de": "Ihre Einstellungen",
+        "fr": "Vos réglages",
+        "es": "Sus ajustes"
+    },
+    "mounts.own": {
+        "en": "Your state of the app",
+        "de": "Ihr Stand der App",
+        "fr": "Votre état de l’app",
+        "es": "Su estado de la app"
+    },
+    "mounts.definitionNote": {
+        "en": "Its screens, data and logic",
+        "de": "Ihre Bildschirme, Daten und Logik",
+        "fr": "Ses écrans, ses données et sa logique",
+        "es": "Sus pantallas, datos y lógica"
+    },
+    "mounts.defaultsNote": {
+        "en": "What your org set for everyone",
+        "de": "Was Ihre Organisation für alle festgelegt hat",
+        "fr": "Ce que votre organisation a fixé pour tous",
+        "es": "Lo que su organización fijó para todos"
+    },
+    "mounts.settingsNote": {
+        "en": "Appearance, motion and language",
+        "de": "Darstellung, Bewegung und Sprache",
+        "fr": "Apparence, animations et langue",
+        "es": "Apariencia, movimiento e idioma"
+    },
+    "mounts.ownNote": {
+        "en": "What you changed while using it",
+        "de": "Was Sie bei der Nutzung geändert haben",
+        "fr": "Ce que vous avez changé en l’utilisant",
+        "es": "Lo que cambió al usarla"
+    },
+    "mounts.added": {
+        "en": "Mounted. It shows when you open the app.",
+        "de": "Eingebunden. Es zeigt sich, wenn Sie die App öffnen.",
+        "fr": "Monté. Il apparaît quand vous ouvrez l’app.",
+        "es": "Montado. Se ve al abrir la app."
+    },
+    "mounts.removed": {
+        "en": "Mount removed.",
+        "de": "Einbindung entfernt.",
+        "fr": "Montage retiré.",
+        "es": "Montaje quitado."
+    },
+    "mounts.moved": {
+        "en": "Order changed.",
+        "de": "Reihenfolge geändert.",
+        "fr": "Ordre modifié.",
+        "es": "Orden cambiado."
+    },
+    "mounts.loadFailed": {
+        "en": "The layers could not be loaded.",
+        "de": "Die Ebenen konnten nicht geladen werden.",
+        "fr": "Les couches n’ont pas pu être chargées.",
+        "es": "No se pudieron cargar las capas."
+    },
+    "feedback.empty": {
+        "en": "Write something first.",
+        "de": "Schreib zuerst etwas.",
+        "fr": "Écrivez d’abord quelque chose.",
+        "es": "Escribe algo primero."
+    },
+    "feedback.sending": {
+        "en": "Sending…",
+        "de": "Wird gesendet …",
+        "fr": "Envoi…",
+        "es": "Enviando…"
+    },
+    "feedback.thanks": {
+        "en": "Thank you. It was sent.",
+        "de": "Danke. Es wurde gesendet.",
+        "fr": "Merci. C’est envoyé.",
+        "es": "Gracias. Se ha enviado."
+    },
+    "feedback.failed": {
+        "en": "It could not be sent. Try again.",
+        "de": "Es konnte nicht gesendet werden. Versuch es noch einmal.",
+        "fr": "L’envoi a échoué. Réessayez.",
+        "es": "No se pudo enviar. Inténtalo de nuevo."
+    },
+    "chat.requestRefused": {
+        "en": "The request was refused.",
+        "de": "Die Anfrage wurde abgelehnt.",
+        "fr": "La demande a été refusée.",
+        "es": "La petición se rechazó."
+    },
+    "connectionsPanel.askText": {
+        "en": "Show what the {endpoint} endpoint of the {connection} connection answers in this app.",
+        "de": "Zeig in dieser App, was der Endpunkt {endpoint} der Verbindung {connection} antwortet.",
+        "fr": "Montre dans cette application ce que répond le point d’accès {endpoint} de la connexion {connection}.",
+        "es": "Muestra en esta aplicación lo que responde el punto de acceso {endpoint} de la conexión {connection}."
+    },
+    "connectionsPanel.off": {
+        "en": "This org has turned connections off: its apps cannot call outside APIs.",
+        "de": "Diese Organisation hat Verbindungen ausgeschaltet: Ihre Apps können keine externen APIs aufrufen.",
+        "fr": "Cette organisation a désactivé les connexions : ses applications ne peuvent pas appeler d’API externes.",
+        "es": "Esta organización ha desactivado las conexiones: sus aplicaciones no pueden llamar a API externas."
+    },
+    "connectionsPanel.none": {
+        "en": "This workspace has no connections yet.",
+        "de": "Dieser Bereich hat noch keine Verbindungen.",
+        "fr": "Cet espace n’a pas encore de connexion.",
+        "es": "Este espacio aún no tiene conexiones."
+    },
+    "sharedPanel.askText": {
+        "en": "Show the dataset {dataset} that {name} shared in this app.",
+        "de": "Zeig in dieser App den Datensatz {dataset}, den {name} geteilt hat.",
+        "fr": "Affiche dans cette application le jeu de données {dataset} que {name} a partagé.",
+        "es": "Muestra en esta aplicación el conjunto de datos {dataset} que compartió {name}."
+    },
+    "sharedPanel.none": {
+        "en": "No one has shared a dataset with this workspace yet.",
+        "de": "Noch niemand hat einen Datensatz mit diesem Bereich geteilt.",
+        "fr": "Personne n’a encore partagé de jeu de données avec cet espace.",
+        "es": "Nadie ha compartido aún un conjunto de datos con este espacio."
+    },
+    "sharedPanel.by": {
+        "en": "shared by {name}",
+        "de": "geteilt von {name}",
+        "fr": "partagé par {name}",
+        "es": "compartido por {name}"
     }
 };

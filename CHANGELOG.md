@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The editor's sheets have their own logic.** `SHEETS_LOGIC` reads the Share sheet's links and branches, the
+  Mounts sheet's layers and the Connections and Shared data panels' lists when each shows, as request effects; their
+  buttons press through `on` handlers rather than the shell's hearing table, a revoke asks in a dialog (`shConfirm`),
+  and once answered a line is said, the links are read again and the branches or mounts the route answered with are
+  shown. The sheets' words are hidden texts (`shW_<word>`), and the editor's texts gained the 44 the sheets say.
+  Test: `test/systemSeed.test.ts`.
+
 - **The side panel has its own logic, bound to the editor.** `SIDE_LOGIC` reads the tree, the part, the state or
   the logic for what Statenet or the Logic view opens, draws the panel with `sideShow`, writes through the app's,
   part's, screens' and new-app routes (the unit through the editor's `logicWrite`, a step of its Undo history), asks
