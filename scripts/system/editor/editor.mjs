@@ -35,23 +35,14 @@ export const EDITOR_KEYS = { stage: 'stage', propertyFields: 'propertyFields' };
 export const EDITOR_HEARING = {
     'home.press': { name: 'home' },
     'share.press': { name: 'share' },
-    'zoomReset.press': { name: 'zoomReset' },
     'crumb.select': { name: 'crumb' },
     'screenColumns.change': { name: 'screenColumns' },
     'screenNamesBelow.change': { name: 'screenNamesBelow' },
     'screenGo.press': { name: 'screenGo', from: 'row.name' },
     'category.change': { name: 'category' },
     'tab.change': { name: 'tab' },
-    'mode.change': { name: 'mode' },
-    'motion.change': { name: 'motion' },
-    'persona.change': { name: 'persona' },
     'mounts.press': { name: 'mounts' },
     'mountsClose.press': { name: 'mountsClose' },
-    'language.change': { name: 'language' },
-    'size.change': { name: 'size' },
-    'sizeTop.change': { name: 'size' },
-    'frame.change': { name: 'frame' },
-    'frameTop.change': { name: 'frame' },
     'views.change': { name: 'view' },
     'codePreview.press': { name: 'codeMode', send: 'preview' },
     'codePart.change': { name: 'codePart' },
@@ -63,36 +54,11 @@ export const EDITOR_HEARING = {
     'codeEditor.input': { name: 'codeInput' },
     'codeEditor.pathChange': { name: 'codeCursor' },
     'viewMenu.change': { name: 'view' },
-    'toolUse.press': { name: 'tool', send: 'use' },
-    'toolMove.press': { name: 'tool', send: 'move' },
-    'toolSelect.press': { name: 'tool', send: 'select' },
-    'layerLayout.press': { name: 'layerLayout' },
-    'layerData.press': { name: 'layerData' },
-    'layerLogic.press': { name: 'layerLogic' },
-    'layerBoxes.press': { name: 'layerBoxes' },
     'library.press': { name: 'library' },
-    'toolUseTop.press': { name: 'tool', send: 'use' },
-    'toolMoveTop.press': { name: 'tool', send: 'move' },
-    'toolSelectTop.press': { name: 'tool', send: 'select' },
-    'layerLayoutTop.press': { name: 'layerLayout' },
-    'layerDataTop.press': { name: 'layerData' },
-    'layerLogicTop.press': { name: 'layerLogic' },
-    'layerBoxesTop.press': { name: 'layerBoxes' },
-    'layerLayoutMenu.press': { name: 'layerLayout' },
-    'layerDataMenu.press': { name: 'layerData' },
-    'layerLogicMenu.press': { name: 'layerLogic' },
-    'layerBoxesMenu.press': { name: 'layerBoxes' },
     'libraryTop.press': { name: 'library' },
-    'turn.press': { name: 'turn' },
     'open.press': { name: 'open' },
     'feedback.press': { name: 'feedback' },
     'prefs.press': { name: 'prefs' },
-    'zoomOut.press': { name: 'zoomOut' },
-    'zoomIn.press': { name: 'zoomIn' },
-    'zoomFit.press': { name: 'zoomFit' },
-    'chatToggle.press': { name: 'chatToggle' },
-    'chatClose.press': { name: 'chatClose' },
-    'hintClose.press': { name: 'hintClose' },
     'previewBack.press': { name: 'previewBack' },
     // The Blocks modal's own close (its button, Escape, the backdrop): the page keeps its flag in step
     'libraryPane.close': { name: 'libraryClose' },
@@ -126,7 +92,7 @@ const HIDDEN_AT_FIRST = [
  * editor's record): whether a panel is open is the panel's state, kept in the person's instance, not data. The page
  * script still names them by the flag it sets (`chatHidden`), and writes the pane's `hidden` by its `@id`
  */
-export const EDITOR_PANES = Object.fromEntries(['chat', 'prefs', 'hint', 'drawer', 'narrow', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
+export const EDITOR_PANES = Object.fromEntries(['prefs', 'narrow', 'statenet', 'theme', 'components', 'logic', 'locale', 'wide', 'board', 'code'].map((name) => [`${name}Hidden`, `${name}Pane`]));
 const texts = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'string', default: '' }));
 /** A section of the inspector's view, the intent a person's action writes, and the write its compute makes of it */
 const sectionFields = (section) => ['Intent', 'Write'].map((kind) => ({ op: 'set', field: section + kind, type: 'any' }));
@@ -219,6 +185,22 @@ const RECORDS = {
         ...['chatFocus', 'chatFocusNext'].map((field) => ({ op: 'set', field, type: 'array', default: [] })),
         { op: 'set', field: 'chatWords', type: 'object', default: {} },
         ...['turnsWrite', 'stopWrite', 'budgetRead'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
+    ],
+    // The frame's logic (FRAME_LOGIC): the frame turned and the size it takes, a press of the zoom and the zoom it asks of
+    // the board, the tool in use (placing too), a layer's press, the chat, the agent's activity and the blank app's hint
+    // shown or closed, what the page tells (whether the app has screens, a view other than Screens), the look in use, the
+    // write of the person's settings and its answer the page applies, and the frame's words
+    choices: [
+        { op: 'set', field: 'turned', type: 'boolean', default: false },
+        ...texts('frameNext', 'framePress', 'layerPress'),
+        { op: 'set', field: 'toolNow', type: 'string', default: 'use' },
+        { op: 'set', field: 'zoomGo', type: 'object', default: { kind: '', at: 0 } },
+        ...['hintClosed', 'noScreens', 'appView'].map((field) => ({ op: 'set', field, type: 'boolean', default: false })),
+        ...['chatHidden', 'drawerHidden', 'hintHidden'].map((field) => ({ op: 'set', field, type: 'boolean', default: true })),
+        { op: 'set', field: 'lookApplied', type: 'object', default: {} },
+        { op: 'set', field: 'personaApplied', type: 'string', default: '-' },
+        { op: 'set', field: 'lookGo', type: 'object', default: { change: {}, look: {}, at: 0 } },
+        ...['settingsWrite', 'frameWords'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
     ],
     // The canvas: the view it shows (Screens, Statenet, Theme, Logic, Locale), the frame's device and size, the zoom, and
     // the language the board shows the app in while it is not the default (the line over the board and its way back)
@@ -730,7 +712,7 @@ function screenSize(t) {
             children: {
                 size: frameSize(t, 'size', { width: 'fill', titlePosition: 'top' }),
                 frame: frameDimensions(t, 'frame', { width: 'fill', titlePosition: 'top' }),
-                turn: button(t['shell.turnShort'], 'turn', { icon: 'rotate-rectangle', variant: 'soft', tone: 'neutral' })
+                turn: button(t['shell.turnShort'], 'turn', { icon: 'rotate-rectangle', variant: 'soft', tone: 'neutral', on: { press: { command: 'toggle', target: e('turned') } } })
             }
         }
     };
@@ -833,7 +815,8 @@ function rail(t, narrow = false) {
         _title: t[key],
         'own:variant': e(`toolLook.${name}`),
         'own:tone': e(`toolTone.${name}`),
-        '@id': `tool${name.charAt(0).toUpperCase()}${name.slice(1)}${top}`
+        '@id': `tool${name.charAt(0).toUpperCase()}${name.slice(1)}${top}`,
+        on: { press: { command: 'set', target: e('toolNow'), value: name } }
     });
     const layer = (name, id, end = top) => ({
         component: 'button',
@@ -842,7 +825,8 @@ function rail(t, narrow = false) {
         _title: t[`shell.layer.${name}`],
         'own:variant': e(`layerLook.${name}`),
         'own:tone': e(`layerTone.${name}`),
-        '@id': id + end
+        '@id': id + end,
+        on: { press: { command: 'set', target: e('layerPress'), value: name } }
     });
     const layers = (end) => ({ layerLayout: layer('layout', 'layerLayout', end), layerData: layer('data', 'layerData', end), layerLogic: layer('logic', 'layerLogic', end), layerBoxes: layer('boxes', 'layerBoxes', end) });
     // On a short window the wide rail's layers fold into a menu, whose copies of the buttons end in `Menu`
@@ -915,10 +899,10 @@ function rail(t, narrow = false) {
 function zoom(t) {
     return float({ x: '12px', bottom: ABOVE_CHAT }, {
         bar: row({
-            out: icon(t['shell.zoomOutKey'], 'zoomOut', 'minus'),
-            reset: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', '<-_title': e('zoom'), '@id': 'zoomReset' },
-            in: icon(t['shell.zoomInKey'], 'zoomIn', 'plus'),
-            fit: icon(t['shell.fitKey'], 'zoomFit', 'fit')
+            out: icon(t['shell.zoomOutKey'], 'zoomOut', 'minus', { on: { press: { command: 'set', target: e('framePress'), value: 'zoomOut' } } }),
+            reset: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', '<-_title': e('zoom'), '@id': 'zoomReset', on: { press: { command: 'set', target: e('framePress'), value: 'zoomReset' } } },
+            in: icon(t['shell.zoomInKey'], 'zoomIn', 'plus', { on: { press: { command: 'set', target: e('framePress'), value: 'zoomIn' } } }),
+            fit: icon(t['shell.fitKey'], 'zoomFit', 'fit', { on: { press: { command: 'set', target: e('framePress'), value: 'zoomFit' } } })
         }, { layout: { type: 'row', gap: 'none', align: 'center' } })
     }, { 'own:hidden': e('noBoard') });
 }
@@ -951,7 +935,7 @@ function chatBar(t) {
             // The small controls of the bar are as tall as the request (36px), as the old bar's were, with icons to match
             theme: { size: { control: { sm: '{size.control.md}' }, icon: { sm: '{size.icon.md}' } } },
             children: {
-                chat: icon(t['shell.showChat'], 'chatToggle', 'chat'),
+                chat: icon(t['shell.showChat'], 'chatToggle', 'chat', { on: { press: { command: 'toggle', target: e('chatHidden') } } }),
                 // What the view shown tells the agent with each request: fixed chips, the view and in Screens each layer on, as tall
                 // as the bar's controls (a chip is three quarters of the control height)
                 view: { component: 'chipList', size: 'md', tone: 'accent', theme: { size: { control: { md: '48px' } } }, removable: false, _label: t['chat.view'], '<-items': e('contextItems') },
@@ -1037,7 +1021,7 @@ function chatHandle(t) {
 /** The chat above the bar: the conversation, and the agent's activity while it works */
 function chatPanel(t) {
     return float({ x: CHAT_X, bottom: '76px', width: CHAT_WIDTH, height: 'min(480px, calc(100% - 176px))' }, {
-        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.chat'] }, close: icon(t['shell.closeChat'], 'chatClose', 'x') }),
+        head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.chat'] }, close: icon(t['shell.closeChat'], 'chatClose', 'x', { on: { press: { command: 'set', target: e('chatHidden'), value: true } } }) }),
         empty: caption(t['chat.empty'], { 'own:hidden': e('hasMessages') }),
         messages: { component: 'messageList', '<-records': '$.data.messages', 'own:hidden': e('noMessages'), placement: { grow: 1 } },
         // After a turn that reached a limit, while no turn runs: sends a fixed request to carry on
@@ -1065,7 +1049,7 @@ function blankHint(t) {
     return float({ center: 'both', width: fit('480px') }, {
         head: row({
             title: { component: 'text', textRole: 'heading', placement: { grow: 1 }, _text: t['shell.blankTitle'] },
-            close: icon(t['shell.blankClose'], 'hintClose', 'x')
+            close: icon(t['shell.blankClose'], 'hintClose', 'x', { on: { press: { command: 'set', target: e('hintClosed'), value: true } } })
         }),
         text: caption(t['shell.blankText']),
         idea1: idea(1),
@@ -1997,6 +1981,10 @@ function sheetsConfirm(t) {
         }
     };
 }
+/** The words the frame's logic says, each a hidden text (`frW_<word>`), so the editor's locale translates them */
+function frameWords(t) {
+    return { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(FRAME_WORDS).map(([each, key]) => [each, { component: 'text', _text: t[key], '@id': `frW_${each}` }])) };
+}
 /** The words the chat's functions say, each a hidden text (`chW_<word>`), so the editor's locale translates them */
 function chatWords(t) {
     return { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(CHAT_WORDS).map(([each, key]) => [each, { component: 'text', _text: t[key], '@id': `chW_${each}` }])) };
@@ -2050,6 +2038,7 @@ function editorScreen(t) {
                     sheetsConfirm: sheetsConfirm(t),
                     sheetsWords: sheetsWords(t),
                     chatWords: chatWords(t),
+                    frameWords: frameWords(t),
                     // While a component is being placed: what to do with it, and a way out; above the chat bar, and above the zoom
                     // where the zoom sits over the chat bar (below 1120px)
                     placing: float({ center: 'x', bottom: 'clamp(100px, (1120px - 100vw) * 1000, 168px)', width: fit('520px') }, {
@@ -2538,7 +2527,7 @@ const CHAT_LOGIC = {
     // Sent: what it was about is let go of, and the app is no longer blank, so its hint goes; refused: the chat bar says why
     'rules.turnsWrite_ready': {
         when: { path: `${TURNS}.status.state`, is: 'ready' },
-        do: [setAt(e('chatFocus'), []), setAt(e('blank'), false), setAt(e('notBlank'), true), setAt('#hintPane.hidden', true)],
+        do: [setAt(e('chatFocus'), []), setAt(e('blank'), false), setAt(e('notBlank'), true)],
         runs: 'browser'
     },
     'rules.turnsWrite_refused': {
@@ -2562,6 +2551,113 @@ const CHAT_LOGIC = {
         runs: 'browser'
     }
 };
+/** The words the frame's logic says, each a hidden text of the editor (`frameWords`) */
+const FRAME_WORDS = { prefs_failed: 'prefs.failed' };
+/** The zoom control's buttons, each a press of the frame that the page carries out on the board (`zoomGo`) */
+const ZOOMS = ['zoomIn', 'zoomOut', 'zoomReset', 'zoomFit'];
+const TOOLS = ['use', 'move', 'select'];
+const LAYER_NAMES = ['layout', 'data', 'logic', 'boxes'];
+/** The Appearance sheet's menus, by the setting each writes */
+const LOOKS = { lookMode: 'mode', lookMotion: 'motion', lookLanguage: 'language' };
+const SETTINGS = e('settingsWrite');
+/** The tool the rail shows: placing shows as Select */
+const TOOL_SHOWN = `(${e('toolNow')} == 'place' ? 'select' : ${e('toolNow')})`;
+/** A pane shown by a field of the editor's data */
+const paneRule = (flag, pane) => ({ [`rules.${flag}`]: { when: { path: e(flag) }, do: [setAt(`#${pane}.hidden`, `{{ ${e(flag)} }}`)], runs: 'browser' } });
+/** The drawer closes a moment after the agent stops, unless kept open */
+const drawerClose = (path) => ({ when: { path, debounce: 4000, if: `${e('working')} == false && ${e('keepOpen')} != true` }, do: [setAt(e('drawerHidden'), true)], runs: 'browser' });
+/**
+ * The editor's frame and choices as its own logic (docs/design/editor-all-stateui.md, 6d): the frame's sizes for its
+ * device and the turn (`frameShown`), the zoom asked of the board (`zoomGo`, which the page carries out), the tools and
+ * the layers the rail shows, the chat and the agent's activity opened and closed, the blank app's hint (`hintShown`), and
+ * the Appearance sheet's choices written to the person's settings (POST `/settings/person`), whose answer the page
+ * applies (`lookGo`). The page tells it the look in use (`lookApplied`, `personaApplied`), whether the app has screens
+ * and whether a view other than Screens shows
+ */
+const FRAME_LOGIC = {
+    'computes.frameWords': { inputs: Object.fromEntries(Object.keys(FRAME_WORDS).map((each) => [each, `#frW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('frameWords') }, runs: 'browser' },
+    'computes.frameShown': { inputs: { size: e('size'), frame: e('frame') }, run: fn('frameShown'), outputs: { frames: e('frames'), next: e('frameNext') }, runs: 'browser' },
+    'rules.frameNext': { when: { path: e('frameNext'), if: `${e('frameNext')} != ${e('frame')}` }, do: [setAt(e('frame'), `{{ ${e('frameNext')} }}`)], runs: 'browser' },
+    'rules.zoom': { when: { path: e('framePress'), is: ZOOMS }, do: [setAt(e('zoomGo'), { kind: `{{ ${e('framePress')} }}`, at: NOW }), setAt(e('framePress'), '')], runs: 'browser' },
+    'rules.toolNow': {
+        when: { path: e('toolNow') },
+        do: [
+            setAt(e('tool'), `{{ ${TOOL_SHOWN} }}`),
+            ...TOOLS.flatMap((name) => [
+                setAt(`${e('toolLook')}.${name}`, `{{ ${TOOL_SHOWN} == '${name}' ? 'solid' : 'ghost' }}`),
+                setAt(`${e('toolTone')}.${name}`, `{{ ${TOOL_SHOWN} == '${name}' ? 'accent' : 'neutral' }}`)
+            ])
+        ],
+        runs: 'browser'
+    },
+    // One layer at a time: the one on turns off, another switches to it
+    ...Object.fromEntries(LAYER_NAMES.map((name) => [
+        `rules.layer_${name}`,
+        {
+            when: { path: e('layerPress'), is: name },
+            do: [
+                ...LAYER_NAMES.filter((other) => other !== name).map((other) => setAt(`${e('layers')}.${other}`, false)),
+                setAt(`${e('layers')}.${name}`, `{{ ${e('layers')}.${name} != true }}`),
+                setAt(e('layerPress'), '')
+            ],
+            runs: 'browser'
+        }
+    ])),
+    'rules.layers': {
+        when: { path: e('layers') },
+        do: LAYER_NAMES.flatMap((name) => [
+            setAt(`${e('layerLook')}.${name}`, `{{ ${e('layers')}.${name} == true ? 'solid' : 'ghost' }}`),
+            setAt(`${e('layerTone')}.${name}`, `{{ ${e('layers')}.${name} == true ? 'accent' : 'neutral' }}`)
+        ]),
+        runs: 'browser'
+    },
+    ...paneRule('chatHidden', 'chatPane'),
+    ...paneRule('drawerHidden', 'drawerPane'),
+    ...paneRule('hintHidden', 'hintPane'),
+    // The agent working opens the chat on its activity
+    'rules.drawerOpen': { when: { path: e('working'), is: true }, do: [setAt(e('drawerHidden'), false), setAt(e('chatHidden'), false)], runs: 'browser' },
+    'rules.drawerClose': drawerClose(e('working')),
+    'rules.drawerKept': drawerClose(e('keepOpen')),
+    'computes.hintShown': {
+        inputs: { closed: e('hintClosed'), chatHidden: e('chatHidden'), blank: e('blank'), noScreens: e('noScreens'), appView: e('appView'), tool: e('toolNow') },
+        run: fn('hintShown'),
+        outputs: { hidden: e('hintHidden') },
+        runs: 'browser'
+    },
+    // The Appearance sheet: the look in use shows in its menus, and a menu chosen otherwise writes the person's settings
+    'rules.lookApplied': { when: { path: e('lookApplied') }, do: Object.entries(LOOKS).map(([field, key]) => setAt(e(field), `{{ ${e('lookApplied')}.${key} }}`)), runs: 'browser' },
+    'rules.personaApplied': { when: { path: e('personaApplied') }, do: [setAt(e('persona'), `{{ ${e('personaApplied')} }}`)], runs: 'browser' },
+    ...Object.fromEntries(Object.entries(LOOKS).map(([field, key]) => [
+        `rules.${field}_write`,
+        {
+            when: { path: e(field), if: `${e(field)} != ${e('lookApplied')}.${key}` },
+            do: [setAt(`${SETTINGS}.request`, { [key]: `{{ ${e(field)} }}`, at: NOW }), setAt(e('prefsStatus'), '')],
+            runs: 'browser'
+        }
+    ])),
+    // The persona this device uses: '-' is the base settings
+    'rules.persona_write': {
+        when: { path: e('persona'), if: `${e('persona')} != ${e('personaApplied')}` },
+        do: [setAt(`${SETTINGS}.request`, { persona: `{{ ${e('persona')} == '-' ? '' : ${e('persona')} }}`, at: NOW }), setAt(e('prefsStatus'), '')],
+        runs: 'browser'
+    },
+    'effects.settingsWrite': { ...holder('settingsWrite'), method: 'POST', route: '/settings/person' },
+    'rules.settingsWrite_ready': {
+        when: { path: `${SETTINGS}.status.state`, is: 'ready' },
+        do: [setAt(e('lookGo'), { change: `{{ ${SETTINGS}.request }}`, look: `{{ ${SETTINGS}.value }}`, at: NOW })],
+        runs: 'browser'
+    },
+    // Not saved: the sheet says so, and its menus show the look in use again
+    'rules.settingsWrite_refused': {
+        when: { path: `${SETTINGS}.status.state`, is: 'error' },
+        do: [
+            setAt(e('prefsStatus'), `{{ ${e('frameWords')}.prefs_failed }}`),
+            ...Object.entries(LOOKS).map(([field, key]) => setAt(e(field), `{{ ${e('lookApplied')}.${key} }}`)),
+            setAt(e('persona'), `{{ ${e('personaApplied')} }}`)
+        ],
+        runs: 'browser'
+    }
+};
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
 const SPEC = pageSpec({
     records: Object.keys(RECORDS).map((namespace) => ({ path: `$.data.${namespace}`, model: modelOf(namespace) })),
@@ -2571,7 +2667,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

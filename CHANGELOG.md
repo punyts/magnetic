@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The editor's frame and choices have their own logic.** `FRAME_LOGIC` settles the frame on a size its device
+  has and turns it, asks the board for a zoom, draws the tools and the one layer on, opens the chat on the agent's
+  activity and closes the activity a moment after it stops unless kept open, shows the blank app's hint, and writes the
+  Appearance sheet's choices to the person's settings (POST `/settings/person`), saying so and showing the look in use
+  again when one is refused. Their buttons press through `on` handlers; the record `choices` holds the fields and
+  `frW_` texts the words. Test in `test/systemSeed.test.ts`.
 - **The editor's chat has its own logic.** `CHAT_LOGIC` folds the agent's events into the conversation and
   draws it, sends a request typed, Continue, an idea of the blank app or a row's ask with the view's context, the model
   and what it is about (POST `/edit/{app}/turns`), says why a request was refused, stops a turn, keeps the chips of

@@ -1,0 +1,84 @@
+{
+  "@part": {
+    "id": "36adb08b-dc53-5799-98f4-e9db65f27379",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "turned": {
+      "type": "boolean",
+      "default": false
+    },
+    "frameNext": {
+      "type": "string",
+      "default": ""
+    },
+    "framePress": {
+      "type": "string",
+      "default": ""
+    },
+    "layerPress": {
+      "type": "string",
+      "default": ""
+    },
+    "toolNow": {
+      "type": "string",
+      "default": "use"
+    },
+    "zoomGo": {
+      "type": "object",
+      "default": {
+        "kind": "",
+        "at": 0
+      }
+    },
+    "hintClosed": {
+      "type": "boolean",
+      "default": false
+    },
+    "noScreens": {
+      "type": "boolean",
+      "default": false
+    },
+    "appView": {
+      "type": "boolean",
+      "default": false
+    },
+    "chatHidden": {
+      "type": "boolean",
+      "default": true
+    },
+    "drawerHidden": {
+      "type": "boolean",
+      "default": true
+    },
+    "hintHidden": {
+      "type": "boolean",
+      "default": true
+    },
+    "lookApplied": {
+      "type": "object",
+      "default": {}
+    },
+    "personaApplied": {
+      "type": "string",
+      "default": "-"
+    },
+    "lookGo": {
+      "type": "object",
+      "default": {
+        "change": {},
+        "look": {},
+        "at": 0
+      }
+    },
+    "settingsWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "frameWords": {
+      "type": "object",
+      "default": {}
+    }
+  }
+}

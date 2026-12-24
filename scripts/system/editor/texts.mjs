@@ -5463,5 +5463,11 @@ export const EDITOR_TEXTS = {
         "de": "Mach dort weiter, wo du aufgehört hast: erledige, was von meiner letzten Bitte noch fehlt.",
         "fr": "Reprenez là où vous vous êtes arrêté : terminez ce qui reste de ma dernière demande.",
         "es": "Sigue donde lo dejaste: termina lo que falta de mi última petición."
+    },
+    "prefs.failed": {
+        "en": "The choice could not be saved.",
+        "de": "Die Auswahl konnte nicht gespeichert werden.",
+        "fr": "Le choix n’a pas pu être enregistré.",
+        "es": "No se pudo guardar la elección."
     }
 };
