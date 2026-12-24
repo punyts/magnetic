@@ -209,6 +209,7 @@
                   "$.data.screens.ask": "$.data.screensPanel.boardAsk",
                   "$.data.screens.pan": "$.data.screensPanel.boardPan",
                   "$.data.screens.dropping": "$.data.screensPanel.boardDropping",
+                  "$.data.screens.blockZones": "$.data.screensPanel.boardBlockZones",
                   "$.data.screens.escape": "$.data.place.escapeAt",
                   "$.data.screens.writeStatus": "$.data.writes.screensWrite.status",
                   "$.data.screens.writeValue": "$.data.writes.screensWrite.value",
@@ -2347,7 +2348,7 @@
                       "size": "sm",
                       "_label": "Find a block",
                       "_placeholder": "Find a block",
-                      "value": "",
+                      "<-value": "$.data.blocks.blocksSearch",
                       "@id": "search"
                     },
                     "layer": {
@@ -2431,7 +2432,327 @@
                             "<-_text": "$row.summary"
                           }
                         },
-                        "@id": "libraryCard"
+                        "@id": "libraryCard",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.blocks.blocksPress",
+                              "value": "$row.name"
+                            }
+                          ],
+                          "dragStart": [
+                            {
+                              "command": "set",
+                              "target": "$.data.blocks.blocksGrab",
+                              "value": "$row.name"
+                            }
+                          ],
+                          "dragEnd": [
+                            {
+                              "command": "set",
+                              "target": "$.data.blocks.blocksLetGo",
+                              "value": true
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "words": {
+                      "component": "panel",
+                      "padding": "none",
+                      "hidden": true,
+                      "children": {
+                        "saving": {
+                          "component": "text",
+                          "_text": "Saving…",
+                          "@id": "bkW_saving"
+                        },
+                        "saved": {
+                          "component": "text",
+                          "_text": "Saved",
+                          "@id": "bkW_saved"
+                        },
+                        "changedElsewhere": {
+                          "component": "text",
+                          "_text": "This changed somewhere else. It was read again; try once more.",
+                          "@id": "bkW_changedElsewhere"
+                        },
+                        "changeRefused": {
+                          "component": "text",
+                          "_text": "The change was refused.",
+                          "@id": "bkW_changeRefused"
+                        },
+                        "failed": {
+                          "component": "text",
+                          "_text": "The inspector could not load.",
+                          "@id": "bkW_failed"
+                        },
+                        "cancelled": {
+                          "component": "text",
+                          "_text": "Cancelled.",
+                          "@id": "bkW_cancelled"
+                        },
+                        "pick": {
+                          "component": "text",
+                          "_text": "Drag a component onto the app, or press it and click where it goes.",
+                          "@id": "bkW_pick"
+                        },
+                        "hint": {
+                          "component": "text",
+                          "_text": "Press a block, then click where it goes: a dataset on a table, list or chart, a screen in a gap between the screens, a theme or logic module on the board.",
+                          "@id": "bkW_hint"
+                        },
+                        "all": {
+                          "component": "text",
+                          "_text": "All",
+                          "@id": "bkW_all"
+                        },
+                        "placeInto": {
+                          "component": "text",
+                          "_text": "Pick a component to add to {part}",
+                          "@id": "bkW_placeInto"
+                        },
+                        "placeIntoHint": {
+                          "component": "text",
+                          "_text": "Press a component to add it to {part}",
+                          "@id": "bkW_placeIntoHint"
+                        },
+                        "placeComponent": {
+                          "component": "text",
+                          "_text": "Click where the {component} goes. Escape cancels.",
+                          "@id": "bkW_placeComponent"
+                        },
+                        "placeDrop": {
+                          "component": "text",
+                          "_text": "Drop it where it goes. Escape cancels.",
+                          "@id": "bkW_placeDrop"
+                        },
+                        "placeData": {
+                          "component": "text",
+                          "_text": "Click the table, list or chart that shows the {title} data. Escape cancels.",
+                          "@id": "bkW_placeData"
+                        },
+                        "placeDataApp": {
+                          "component": "text",
+                          "_text": "Click the board to add the {title} data to the app. Escape cancels.",
+                          "@id": "bkW_placeDataApp"
+                        },
+                        "placeTheme": {
+                          "component": "text",
+                          "_text": "Click the board to use the {title} theme. Escape cancels.",
+                          "@id": "bkW_placeTheme"
+                        },
+                        "placeLogic": {
+                          "component": "text",
+                          "_text": "Click the board to add the {title} logic. Escape cancels.",
+                          "@id": "bkW_placeLogic"
+                        },
+                        "placeScreen": {
+                          "component": "text",
+                          "_text": "Click the gap where the {title} screen goes. Escape cancels.",
+                          "@id": "bkW_placeScreen"
+                        },
+                        "undoPlace": {
+                          "component": "text",
+                          "_text": "Place {part}",
+                          "@id": "bkW_undoPlace"
+                        },
+                        "blocksFailed": {
+                          "component": "text",
+                          "_text": "That block could not be added.",
+                          "@id": "bkW_blocksFailed"
+                        },
+                        "clip": {
+                          "component": "text",
+                          "_text": "A clip has no part of its own: a figure plays it.",
+                          "@id": "bkW_clip"
+                        },
+                        "askScreen": {
+                          "component": "text",
+                          "_text": "Add the library screen \"{title}\" ({from}) to this app as a new screen, and bind the data it reads, with sample records where the app has none.",
+                          "@id": "bkW_askScreen"
+                        },
+                        "askLogic": {
+                          "component": "text",
+                          "_text": "Add the library logic module \"{title}\" ({from}) to this app, and bind the datasets it needs.",
+                          "@id": "bkW_askLogic"
+                        },
+                        "screenFirst": {
+                          "component": "text",
+                          "_text": "Put it first, before the other screens.",
+                          "@id": "bkW_screenFirst"
+                        },
+                        "screenAfter": {
+                          "component": "text",
+                          "_text": "Put it right after the {screen} screen.",
+                          "@id": "bkW_screenAfter"
+                        },
+                        "bound": {
+                          "component": "text",
+                          "_text": "The app now has the {title} data.",
+                          "@id": "bkW_bound"
+                        },
+                        "linked": {
+                          "component": "text",
+                          "_text": "{part} now shows the {title} data.",
+                          "@id": "bkW_linked"
+                        },
+                        "themed": {
+                          "component": "text",
+                          "_text": "The app now uses the {title} theme.",
+                          "@id": "bkW_themed"
+                        },
+                        "layoutName": {
+                          "component": "text",
+                          "_text": "{type} layout",
+                          "@id": "bkW_layoutName"
+                        },
+                        "layout_row": {
+                          "component": "text",
+                          "_text": "A section that lays its parts out side by side",
+                          "@id": "bkW_layout_row"
+                        },
+                        "layout_column": {
+                          "component": "text",
+                          "_text": "A section that stacks its parts top to bottom",
+                          "@id": "bkW_layout_column"
+                        },
+                        "layout_grid": {
+                          "component": "text",
+                          "_text": "A section of two columns that fills row by row",
+                          "@id": "bkW_layout_grid"
+                        },
+                        "layout_adhoc": {
+                          "component": "text",
+                          "_text": "A section where each part sits where it is dropped",
+                          "@id": "bkW_layout_adhoc"
+                        },
+                        "cat_layout": {
+                          "component": "text",
+                          "_text": "Layout",
+                          "@id": "bkW_cat_layout"
+                        },
+                        "cat_navigation": {
+                          "component": "text",
+                          "_text": "Navigation",
+                          "@id": "bkW_cat_navigation"
+                        },
+                        "cat_forms": {
+                          "component": "text",
+                          "_text": "Forms",
+                          "@id": "bkW_cat_forms"
+                        },
+                        "cat_data": {
+                          "component": "text",
+                          "_text": "Data",
+                          "@id": "bkW_cat_data"
+                        },
+                        "cat_feedback": {
+                          "component": "text",
+                          "_text": "Feedback",
+                          "@id": "bkW_cat_feedback"
+                        },
+                        "cat_overlays": {
+                          "component": "text",
+                          "_text": "Overlays",
+                          "@id": "bkW_cat_overlays"
+                        },
+                        "cat_content": {
+                          "component": "text",
+                          "_text": "Content",
+                          "@id": "bkW_cat_content"
+                        },
+                        "cat_conversation": {
+                          "component": "text",
+                          "_text": "Conversation",
+                          "@id": "bkW_cat_conversation"
+                        },
+                        "cat_graphics": {
+                          "component": "text",
+                          "_text": "Graphics",
+                          "@id": "bkW_cat_graphics"
+                        },
+                        "group_business": {
+                          "component": "text",
+                          "_text": "Business",
+                          "@id": "bkW_group_business"
+                        },
+                        "group_common": {
+                          "component": "text",
+                          "_text": "Common",
+                          "@id": "bkW_group_common"
+                        },
+                        "group_industry": {
+                          "component": "text",
+                          "_text": "Industry",
+                          "@id": "bkW_group_industry"
+                        },
+                        "group_personal": {
+                          "component": "text",
+                          "_text": "Personal",
+                          "@id": "bkW_group_personal"
+                        },
+                        "group_science": {
+                          "component": "text",
+                          "_text": "Science",
+                          "@id": "bkW_group_science"
+                        },
+                        "group_universal": {
+                          "component": "text",
+                          "_text": "Universal",
+                          "@id": "bkW_group_universal"
+                        },
+                        "group_theme": {
+                          "component": "text",
+                          "_text": "Themes",
+                          "@id": "bkW_group_theme"
+                        },
+                        "group_ui": {
+                          "component": "text",
+                          "_text": "Interface",
+                          "@id": "bkW_group_ui"
+                        },
+                        "group_diagrams": {
+                          "component": "text",
+                          "_text": "Diagrams",
+                          "@id": "bkW_group_diagrams"
+                        },
+                        "group_illustration": {
+                          "component": "text",
+                          "_text": "Illustration",
+                          "@id": "bkW_group_illustration"
+                        },
+                        "group_nature": {
+                          "component": "text",
+                          "_text": "Nature",
+                          "@id": "bkW_group_nature"
+                        },
+                        "group_people": {
+                          "component": "text",
+                          "_text": "People",
+                          "@id": "bkW_group_people"
+                        },
+                        "group_objects": {
+                          "component": "text",
+                          "_text": "Objects",
+                          "@id": "bkW_group_objects"
+                        },
+                        "group_places": {
+                          "component": "text",
+                          "_text": "Places",
+                          "@id": "bkW_group_places"
+                        },
+                        "group_textures": {
+                          "component": "text",
+                          "_text": "Textures",
+                          "@id": "bkW_group_textures"
+                        },
+                        "group_scenes": {
+                          "component": "text",
+                          "_text": "Scenes",
+                          "@id": "bkW_group_scenes"
+                        }
                       }
                     }
                   }
@@ -7294,7 +7615,16 @@
                         "size": "sm",
                         "variant": "outline",
                         "_title": "Cancel",
-                        "@id": "placingCancel"
+                        "@id": "placingCancel",
+                        "on": {
+                          "press": [
+                            {
+                              "command": "set",
+                              "target": "$.data.blocks.blocksCancel",
+                              "value": true
+                            }
+                          ]
+                        }
                       }
                     }
                   }
@@ -7824,6 +8154,184 @@
                       },
                       "category": {
                         "_label": "Kategorie"
+                      },
+                      "words": {
+                        "children": {
+                          "saving": {
+                            "_text": "Wird gespeichert…"
+                          },
+                          "saved": {
+                            "_text": "Gespeichert"
+                          },
+                          "changedElsewhere": {
+                            "_text": "Das wurde woanders geändert. Es wurde neu gelesen; versuche es noch einmal."
+                          },
+                          "changeRefused": {
+                            "_text": "Die Änderung wurde abgelehnt."
+                          },
+                          "failed": {
+                            "_text": "Der Inspektor konnte nicht geladen werden."
+                          },
+                          "cancelled": {
+                            "_text": "Abgebrochen."
+                          },
+                          "pick": {
+                            "_text": "Zieh eine Komponente auf die App, oder drück sie und klick dorthin, wo sie hinkommt."
+                          },
+                          "hint": {
+                            "_text": "Drück einen Baustein und klick dann dorthin, wo er hinkommt: einen Datensatz auf eine Tabelle, Liste oder ein Diagramm, einen Bildschirm in eine Lücke zwischen den Bildschirmen, ein Theme oder Logikmodul auf die Fläche."
+                          },
+                          "all": {
+                            "_text": "Alle"
+                          },
+                          "placeInto": {
+                            "_text": "Wähle eine Komponente für {part}"
+                          },
+                          "placeIntoHint": {
+                            "_text": "Drücke eine Komponente, um sie zu {part} hinzuzufügen"
+                          },
+                          "placeComponent": {
+                            "_text": "Klick dorthin, wo {component} hinkommt. Escape bricht ab."
+                          },
+                          "placeDrop": {
+                            "_text": "Leg es dort ab, wo es hinkommt. Escape bricht ab."
+                          },
+                          "placeData": {
+                            "_text": "Klick auf die Tabelle, Liste oder das Diagramm, das die Daten {title} zeigt. Escape bricht ab."
+                          },
+                          "placeDataApp": {
+                            "_text": "Klick auf die Fläche, um der App die Daten {title} hinzuzufügen. Escape bricht ab."
+                          },
+                          "placeTheme": {
+                            "_text": "Klick auf die Fläche, um das Theme {title} zu nutzen. Escape bricht ab."
+                          },
+                          "placeLogic": {
+                            "_text": "Klick auf die Fläche, um die Logik {title} hinzuzufügen. Escape bricht ab."
+                          },
+                          "placeScreen": {
+                            "_text": "Klick in die Lücke, in die der Bildschirm {title} kommt. Escape bricht ab."
+                          },
+                          "undoPlace": {
+                            "_text": "{part} einfügen"
+                          },
+                          "blocksFailed": {
+                            "_text": "Dieser Baustein konnte nicht hinzugefügt werden."
+                          },
+                          "clip": {
+                            "_text": "Ein Clip ist kein eigenes Teil: eine Figur spielt ihn ab."
+                          },
+                          "askScreen": {
+                            "_text": "Füge den Bibliotheksbildschirm „{title}“ ({from}) dieser App als neuen Bildschirm hinzu und binde die Daten, die er liest, mit Beispieldatensätzen, wo die App keine hat."
+                          },
+                          "askLogic": {
+                            "_text": "Füge das Logikmodul „{title}“ ({from}) aus der Bibliothek dieser App hinzu und binde die Datensätze, die es braucht."
+                          },
+                          "screenFirst": {
+                            "_text": "Setz ihn an den Anfang, vor die anderen Bildschirme."
+                          },
+                          "screenAfter": {
+                            "_text": "Setz ihn direkt nach den Bildschirm {screen}."
+                          },
+                          "bound": {
+                            "_text": "Die App hat jetzt die Daten {title}."
+                          },
+                          "linked": {
+                            "_text": "{part} zeigt jetzt die Daten {title}."
+                          },
+                          "themed": {
+                            "_text": "Die App nutzt jetzt das Theme {title}."
+                          },
+                          "layoutName": {
+                            "_text": "{type}-Layout"
+                          },
+                          "layout_row": {
+                            "_text": "Ein Bereich, der seine Teile nebeneinander anordnet"
+                          },
+                          "layout_column": {
+                            "_text": "Ein Bereich, der seine Teile untereinander stapelt"
+                          },
+                          "layout_grid": {
+                            "_text": "Ein Bereich mit zwei Spalten, Zeile für Zeile gefüllt"
+                          },
+                          "layout_adhoc": {
+                            "_text": "Ein Bereich, in dem jedes Teil dort sitzt, wo es abgelegt wurde"
+                          },
+                          "cat_layout": {
+                            "_text": "Layout"
+                          },
+                          "cat_navigation": {
+                            "_text": "Navigation"
+                          },
+                          "cat_forms": {
+                            "_text": "Formulare"
+                          },
+                          "cat_data": {
+                            "_text": "Daten"
+                          },
+                          "cat_feedback": {
+                            "_text": "Rückmeldung"
+                          },
+                          "cat_overlays": {
+                            "_text": "Überlagerungen"
+                          },
+                          "cat_content": {
+                            "_text": "Inhalt"
+                          },
+                          "cat_conversation": {
+                            "_text": "Unterhaltung"
+                          },
+                          "cat_graphics": {
+                            "_text": "Grafik"
+                          },
+                          "group_business": {
+                            "_text": "Geschäft"
+                          },
+                          "group_common": {
+                            "_text": "Allgemein"
+                          },
+                          "group_industry": {
+                            "_text": "Branchen"
+                          },
+                          "group_personal": {
+                            "_text": "Persönlich"
+                          },
+                          "group_science": {
+                            "_text": "Wissenschaft"
+                          },
+                          "group_universal": {
+                            "_text": "Universell"
+                          },
+                          "group_theme": {
+                            "_text": "Themes"
+                          },
+                          "group_ui": {
+                            "_text": "Oberfläche"
+                          },
+                          "group_diagrams": {
+                            "_text": "Diagramme"
+                          },
+                          "group_illustration": {
+                            "_text": "Illustration"
+                          },
+                          "group_nature": {
+                            "_text": "Natur"
+                          },
+                          "group_people": {
+                            "_text": "Menschen"
+                          },
+                          "group_objects": {
+                            "_text": "Gegenstände"
+                          },
+                          "group_places": {
+                            "_text": "Orte"
+                          },
+                          "group_textures": {
+                            "_text": "Texturen"
+                          },
+                          "group_scenes": {
+                            "_text": "Szenen"
+                          }
+                        }
                       }
                     }
                   }
@@ -8828,7 +9336,7 @@
                         },
                         "peopleTab": {
                           "placement": {
-                            "_tab": "Personen"
+                            "_tab": "Menschen"
                           },
                           "children": {
                             "branchTitle": {
@@ -9809,6 +10317,184 @@
                       },
                       "category": {
                         "_label": "Catégorie"
+                      },
+                      "words": {
+                        "children": {
+                          "saving": {
+                            "_text": "Enregistrement…"
+                          },
+                          "saved": {
+                            "_text": "Enregistré"
+                          },
+                          "changedElsewhere": {
+                            "_text": "Cela a été modifié ailleurs. C’est relu ; réessayez."
+                          },
+                          "changeRefused": {
+                            "_text": "La modification a été refusée."
+                          },
+                          "failed": {
+                            "_text": "L’inspecteur n’a pas pu se charger."
+                          },
+                          "cancelled": {
+                            "_text": "Annulé."
+                          },
+                          "pick": {
+                            "_text": "Faites glisser un composant sur l’application, ou appuyez dessus et cliquez là où il va."
+                          },
+                          "hint": {
+                            "_text": "Appuyez sur un bloc, puis cliquez là où il va : un jeu de données sur un tableau, une liste ou un graphique, un écran dans un espace entre les écrans, un thème ou un module de logique sur le plan."
+                          },
+                          "all": {
+                            "_text": "Tous"
+                          },
+                          "placeInto": {
+                            "_text": "Choisissez un composant à ajouter à {part}"
+                          },
+                          "placeIntoHint": {
+                            "_text": "Appuyez sur un composant pour l’ajouter à {part}"
+                          },
+                          "placeComponent": {
+                            "_text": "Cliquez là où va {component}. Échap annule."
+                          },
+                          "placeDrop": {
+                            "_text": "Déposez-le là où il va. Échap annule."
+                          },
+                          "placeData": {
+                            "_text": "Cliquez sur le tableau, la liste ou le graphique qui montre les données {title}. Échap annule."
+                          },
+                          "placeDataApp": {
+                            "_text": "Cliquez sur le plan pour ajouter les données {title} à l’app. Échap annule."
+                          },
+                          "placeTheme": {
+                            "_text": "Cliquez sur le plan pour utiliser le thème {title}. Échap annule."
+                          },
+                          "placeLogic": {
+                            "_text": "Cliquez sur le plan pour ajouter la logique {title}. Échap annule."
+                          },
+                          "placeScreen": {
+                            "_text": "Cliquez sur l’espace où va l’écran {title}. Échap annule."
+                          },
+                          "undoPlace": {
+                            "_text": "Placer {part}"
+                          },
+                          "blocksFailed": {
+                            "_text": "Ce bloc n’a pas pu être ajouté."
+                          },
+                          "clip": {
+                            "_text": "Un clip n’est pas une pièce en soi : une figure le joue."
+                          },
+                          "askScreen": {
+                            "_text": "Ajoute l’écran de bibliothèque « {title} » ({from}) à cette app comme nouvel écran, et lie les données qu’il lit, avec des enregistrements d’exemple là où l’app n’en a pas."
+                          },
+                          "askLogic": {
+                            "_text": "Ajoute le module de logique « {title} » ({from}) de la bibliothèque à cette app, et lie les jeux de données dont il a besoin."
+                          },
+                          "screenFirst": {
+                            "_text": "Place-le en premier, avant les autres écrans."
+                          },
+                          "screenAfter": {
+                            "_text": "Place-le juste après l’écran {screen}."
+                          },
+                          "bound": {
+                            "_text": "L’app a maintenant les données {title}."
+                          },
+                          "linked": {
+                            "_text": "{part} montre maintenant les données {title}."
+                          },
+                          "themed": {
+                            "_text": "L’app utilise maintenant le thème {title}."
+                          },
+                          "layoutName": {
+                            "_text": "Mise en page {type}"
+                          },
+                          "layout_row": {
+                            "_text": "Une section qui place ses éléments côte à côte"
+                          },
+                          "layout_column": {
+                            "_text": "Une section qui empile ses éléments de haut en bas"
+                          },
+                          "layout_grid": {
+                            "_text": "Une section de deux colonnes remplie ligne par ligne"
+                          },
+                          "layout_adhoc": {
+                            "_text": "Une section où chaque élément reste là où il est déposé"
+                          },
+                          "cat_layout": {
+                            "_text": "Mise en page"
+                          },
+                          "cat_navigation": {
+                            "_text": "Navigation"
+                          },
+                          "cat_forms": {
+                            "_text": "Formulaires"
+                          },
+                          "cat_data": {
+                            "_text": "Données"
+                          },
+                          "cat_feedback": {
+                            "_text": "Retour"
+                          },
+                          "cat_overlays": {
+                            "_text": "Superpositions"
+                          },
+                          "cat_content": {
+                            "_text": "Contenu"
+                          },
+                          "cat_conversation": {
+                            "_text": "Conversation"
+                          },
+                          "cat_graphics": {
+                            "_text": "Graphismes"
+                          },
+                          "group_business": {
+                            "_text": "Entreprise"
+                          },
+                          "group_common": {
+                            "_text": "Commun"
+                          },
+                          "group_industry": {
+                            "_text": "Secteurs"
+                          },
+                          "group_personal": {
+                            "_text": "Personnel"
+                          },
+                          "group_science": {
+                            "_text": "Sciences"
+                          },
+                          "group_universal": {
+                            "_text": "Universel"
+                          },
+                          "group_theme": {
+                            "_text": "Thèmes"
+                          },
+                          "group_ui": {
+                            "_text": "Interface"
+                          },
+                          "group_diagrams": {
+                            "_text": "Diagrammes"
+                          },
+                          "group_illustration": {
+                            "_text": "Illustration"
+                          },
+                          "group_nature": {
+                            "_text": "Nature"
+                          },
+                          "group_people": {
+                            "_text": "Personnes"
+                          },
+                          "group_objects": {
+                            "_text": "Objets"
+                          },
+                          "group_places": {
+                            "_text": "Lieux"
+                          },
+                          "group_textures": {
+                            "_text": "Textures"
+                          },
+                          "group_scenes": {
+                            "_text": "Scènes"
+                          }
+                        }
                       }
                     }
                   }
@@ -11794,6 +12480,184 @@
                       },
                       "category": {
                         "_label": "Categoría"
+                      },
+                      "words": {
+                        "children": {
+                          "saving": {
+                            "_text": "Guardando…"
+                          },
+                          "saved": {
+                            "_text": "Guardado"
+                          },
+                          "changedElsewhere": {
+                            "_text": "Esto cambió en otro lugar. Se leyó de nuevo; inténtalo otra vez."
+                          },
+                          "changeRefused": {
+                            "_text": "El cambio se rechazó."
+                          },
+                          "failed": {
+                            "_text": "No se pudo cargar el inspector."
+                          },
+                          "cancelled": {
+                            "_text": "Cancelado."
+                          },
+                          "pick": {
+                            "_text": "Arrastra un componente a la aplicación, o púlsalo y haz clic donde va."
+                          },
+                          "hint": {
+                            "_text": "Pulsa un bloque y luego haz clic donde va: un conjunto de datos en una tabla, lista o gráfico, una pantalla en un hueco entre las pantallas, un tema o módulo de lógica en el tablero."
+                          },
+                          "all": {
+                            "_text": "Todos"
+                          },
+                          "placeInto": {
+                            "_text": "Elija un componente para añadir a {part}"
+                          },
+                          "placeIntoHint": {
+                            "_text": "Pulse un componente para añadirlo a {part}"
+                          },
+                          "placeComponent": {
+                            "_text": "Haz clic donde va {component}. Escape cancela."
+                          },
+                          "placeDrop": {
+                            "_text": "Suéltalo donde va. Escape cancela."
+                          },
+                          "placeData": {
+                            "_text": "Haz clic en la tabla, lista o gráfico que muestra los datos {title}. Escape cancela."
+                          },
+                          "placeDataApp": {
+                            "_text": "Haz clic en el tablero para añadir los datos {title} a la app. Escape cancela."
+                          },
+                          "placeTheme": {
+                            "_text": "Haz clic en el tablero para usar el tema {title}. Escape cancela."
+                          },
+                          "placeLogic": {
+                            "_text": "Haz clic en el tablero para añadir la lógica {title}. Escape cancela."
+                          },
+                          "placeScreen": {
+                            "_text": "Haz clic en el hueco donde va la pantalla {title}. Escape cancela."
+                          },
+                          "undoPlace": {
+                            "_text": "Colocar {part}"
+                          },
+                          "blocksFailed": {
+                            "_text": "No se pudo añadir ese bloque."
+                          },
+                          "clip": {
+                            "_text": "Un clip no es una pieza propia: una figura lo reproduce."
+                          },
+                          "askScreen": {
+                            "_text": "Añade la pantalla de biblioteca «{title}» ({from}) a esta app como pantalla nueva, y vincula los datos que lee, con registros de ejemplo donde la app no tenga."
+                          },
+                          "askLogic": {
+                            "_text": "Añade el módulo de lógica «{title}» ({from}) de la biblioteca a esta app, y vincula los conjuntos de datos que necesita."
+                          },
+                          "screenFirst": {
+                            "_text": "Ponla primero, antes de las demás pantallas."
+                          },
+                          "screenAfter": {
+                            "_text": "Ponla justo después de la pantalla {screen}."
+                          },
+                          "bound": {
+                            "_text": "La app tiene ahora los datos {title}."
+                          },
+                          "linked": {
+                            "_text": "{part} muestra ahora los datos {title}."
+                          },
+                          "themed": {
+                            "_text": "La app usa ahora el tema {title}."
+                          },
+                          "layoutName": {
+                            "_text": "Diseño {type}"
+                          },
+                          "layout_row": {
+                            "_text": "Una sección que coloca sus partes una al lado de otra"
+                          },
+                          "layout_column": {
+                            "_text": "Una sección que apila sus partes de arriba abajo"
+                          },
+                          "layout_grid": {
+                            "_text": "Una sección de dos columnas que se llena fila a fila"
+                          },
+                          "layout_adhoc": {
+                            "_text": "Una sección donde cada parte queda donde se suelta"
+                          },
+                          "cat_layout": {
+                            "_text": "Diseño"
+                          },
+                          "cat_navigation": {
+                            "_text": "Navegación"
+                          },
+                          "cat_forms": {
+                            "_text": "Formularios"
+                          },
+                          "cat_data": {
+                            "_text": "Datos"
+                          },
+                          "cat_feedback": {
+                            "_text": "Avisos"
+                          },
+                          "cat_overlays": {
+                            "_text": "Superposiciones"
+                          },
+                          "cat_content": {
+                            "_text": "Contenido"
+                          },
+                          "cat_conversation": {
+                            "_text": "Conversación"
+                          },
+                          "cat_graphics": {
+                            "_text": "Gráficos"
+                          },
+                          "group_business": {
+                            "_text": "Negocio"
+                          },
+                          "group_common": {
+                            "_text": "Común"
+                          },
+                          "group_industry": {
+                            "_text": "Sectores"
+                          },
+                          "group_personal": {
+                            "_text": "Personal"
+                          },
+                          "group_science": {
+                            "_text": "Ciencia"
+                          },
+                          "group_universal": {
+                            "_text": "Universal"
+                          },
+                          "group_theme": {
+                            "_text": "Temas"
+                          },
+                          "group_ui": {
+                            "_text": "Interfaz"
+                          },
+                          "group_diagrams": {
+                            "_text": "Diagramas"
+                          },
+                          "group_illustration": {
+                            "_text": "Ilustración"
+                          },
+                          "group_nature": {
+                            "_text": "Naturaleza"
+                          },
+                          "group_people": {
+                            "_text": "Personas"
+                          },
+                          "group_objects": {
+                            "_text": "Objetos"
+                          },
+                          "group_places": {
+                            "_text": "Lugares"
+                          },
+                          "group_textures": {
+                            "_text": "Texturas"
+                          },
+                          "group_scenes": {
+                            "_text": "Escenas"
+                          }
+                        }
                       }
                     }
                   }
@@ -13376,6 +14240,34 @@
           "step": "undo"
         }
       },
+      "placeWrite": {
+        "request": "$.data.writes.placeWrite.request",
+        "method": "POST",
+        "route": "/edit/{app}/nodes",
+        "status": "$.data.writes.placeWrite.status",
+        "value": "$.data.writes.placeWrite.value",
+        "error": "$.data.writes.placeWrite.error",
+        "revision": {
+          "at": "$.data.writes.heldRevision",
+          "from": "revision",
+          "history": "$.data.writes.history",
+          "step": "undo"
+        }
+      },
+      "blocksWrite": {
+        "request": "$.data.writes.blocksWrite.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/blocks",
+        "status": "$.data.writes.blocksWrite.status",
+        "value": "$.data.writes.blocksWrite.value",
+        "error": "$.data.writes.blocksWrite.error",
+        "revision": {
+          "at": "$.data.writes.heldRevision",
+          "from": "appRevision",
+          "history": "$.data.writes.history",
+          "step": "undo"
+        }
+      },
       "inspectSource": {
         "request": "$.data.inspect.inspectSource.request",
         "method": "GET",
@@ -13567,6 +14459,22 @@
         "error": "$.data.choices.settingsWrite.error",
         "method": "POST",
         "route": "/settings/person"
+      },
+      "blocksCatalog": {
+        "request": "$.data.blocks.blocksCatalog.request",
+        "status": "$.data.blocks.blocksCatalog.status",
+        "value": "$.data.blocks.blocksCatalog.value",
+        "error": "$.data.blocks.blocksCatalog.error",
+        "method": "GET",
+        "route": "/edit/{app}/components"
+      },
+      "blocksLayerRead": {
+        "request": "$.data.blocks.blocksLayerRead.request",
+        "status": "$.data.blocks.blocksLayerRead.status",
+        "value": "$.data.blocks.blocksLayerRead.value",
+        "error": "$.data.blocks.blocksLayerRead.error",
+        "method": "GET",
+        "route": "/edit/{app}/views/blocks"
       },
       "copyLink": {
         "request": "$.data.place.copyLink.request",
@@ -17299,7 +18207,7 @@
           {
             "command": "set",
             "target": "$.data.place.escapeAt",
-            "value": "{{ $.data.blocks.libraryOpen == true ? $.data.place.escapeAt : nowMs() }}"
+            "value": "{{ $.data.blocks.libraryOpen == true || $.data.blocks.placingBusy == true ? $.data.place.escapeAt : nowMs() }}"
           },
           {
             "command": "set",
@@ -17418,6 +18326,258 @@
             "command": "set",
             "target": "$.data.sheets.feedbackHidden",
             "value": "{{ $.data.place.openAsked.feedback != true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksPress": {
+        "when": {
+          "path": "$.data.blocks.blocksPress",
+          "if": "$.data.blocks.blocksPress != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksAsk",
+            "value": {
+              "kind": "press",
+              "name": "{{ $.data.blocks.blocksPress }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksPress",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksGrab": {
+        "when": {
+          "path": "$.data.blocks.blocksGrab",
+          "if": "$.data.blocks.blocksGrab != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksAsk",
+            "value": {
+              "kind": "grab",
+              "name": "{{ $.data.blocks.blocksGrab }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksGrab",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksLetGo": {
+        "when": {
+          "path": "$.data.blocks.blocksLetGo",
+          "if": "$.data.blocks.blocksLetGo == true"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksAsk",
+            "value": {
+              "kind": "dragEnd",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksLetGo",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksCancel": {
+        "when": {
+          "path": "$.data.blocks.blocksCancel",
+          "if": "$.data.blocks.blocksCancel == true"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksAsk",
+            "value": {
+              "kind": "cancel",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksCancel",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksCatalogAsked": {
+        "when": {
+          "path": "$.data.app.appId",
+          "if": "$.data.app.appId != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksCatalog.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksLibraryAsked": {
+        "when": {
+          "path": "$.data.blocks.libraryOpen",
+          "if": "$.data.blocks.libraryOpen == true && $.data.inspect.inspectLibrary.status.state != 'ready' && $.data.inspect.inspectLibrary.status.state != 'loading'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectLibrary.request",
+            "value": {
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksNext": {
+        "when": {
+          "path": "$.data.blocks.blocksNext"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.blocksHeld",
+            "value": "{{ $.data.blocks.blocksNext }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksRows": {
+        "when": {
+          "path": "$.data.blocks.blocksRows"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components",
+            "value": null
+          },
+          {
+            "command": "set",
+            "target": "$.data.components",
+            "value": "{{ $.data.blocks.blocksRows }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksLayer": {
+        "when": {
+          "path": "$.data.blocks.blocksLayerShown",
+          "if": "$.data.blocks.blocksLayerShown != '' && $.data.blocks.blocksLayerShown != $.data.blocks.blockLayer"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.blockLayer",
+            "value": "{{ $.data.blocks.blocksLayerShown }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksGroup": {
+        "when": {
+          "path": "$.data.blocks.blocksGroupShown",
+          "if": "$.data.blocks.blocksGroupShown != '' && $.data.blocks.blocksGroupShown != $.data.blocks.blockGroup"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.blockGroup",
+            "value": "{{ $.data.blocks.blocksGroupShown }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksTool": {
+        "when": {
+          "path": "$.data.blocks.blocksTool",
+          "if": "$.data.blocks.blocksTool != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.toolNow",
+            "value": "{{ $.data.blocks.blocksTool.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksOpen": {
+        "when": {
+          "path": "$.data.blocks.blocksOpen",
+          "if": "$.data.blocks.blocksOpen != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.libraryOpen",
+            "value": "{{ $.data.blocks.blocksOpen.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksSaid": {
+        "when": {
+          "path": "$.data.blocks.blocksSaid",
+          "if": "$.data.blocks.blocksSaid != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspector.inspectorStatus",
+            "value": "{{ $.data.blocks.blocksSaid.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksSelect": {
+        "when": {
+          "path": "$.data.blocks.blocksSelect",
+          "if": "$.data.blocks.blocksSelect != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": "{{ $.data.blocks.blocksSelect.path }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksChat": {
+        "when": {
+          "path": "$.data.blocks.blocksChat",
+          "if": "$.data.blocks.blocksChat != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatSent",
+            "value": "{{ $.data.blocks.blocksChat.text }}"
           }
         ],
         "runs": "browser"
@@ -18918,6 +20078,137 @@
         "run": "$.components.embeddedApp.functions.openShown",
         "outputs": {
           "open": "$.data.place.openNow"
+        },
+        "runs": "browser"
+      },
+      "blocksWords": {
+        "inputs": {
+          "saving": "#bkW_saving._text",
+          "saved": "#bkW_saved._text",
+          "changedElsewhere": "#bkW_changedElsewhere._text",
+          "changeRefused": "#bkW_changeRefused._text",
+          "failed": "#bkW_failed._text",
+          "cancelled": "#bkW_cancelled._text",
+          "pick": "#bkW_pick._text",
+          "hint": "#bkW_hint._text",
+          "all": "#bkW_all._text",
+          "placeInto": "#bkW_placeInto._text",
+          "placeIntoHint": "#bkW_placeIntoHint._text",
+          "placeComponent": "#bkW_placeComponent._text",
+          "placeDrop": "#bkW_placeDrop._text",
+          "placeData": "#bkW_placeData._text",
+          "placeDataApp": "#bkW_placeDataApp._text",
+          "placeTheme": "#bkW_placeTheme._text",
+          "placeLogic": "#bkW_placeLogic._text",
+          "placeScreen": "#bkW_placeScreen._text",
+          "undoPlace": "#bkW_undoPlace._text",
+          "blocksFailed": "#bkW_blocksFailed._text",
+          "clip": "#bkW_clip._text",
+          "askScreen": "#bkW_askScreen._text",
+          "askLogic": "#bkW_askLogic._text",
+          "screenFirst": "#bkW_screenFirst._text",
+          "screenAfter": "#bkW_screenAfter._text",
+          "bound": "#bkW_bound._text",
+          "linked": "#bkW_linked._text",
+          "themed": "#bkW_themed._text",
+          "layoutName": "#bkW_layoutName._text",
+          "layout_row": "#bkW_layout_row._text",
+          "layout_column": "#bkW_layout_column._text",
+          "layout_grid": "#bkW_layout_grid._text",
+          "layout_adhoc": "#bkW_layout_adhoc._text",
+          "cat_layout": "#bkW_cat_layout._text",
+          "cat_navigation": "#bkW_cat_navigation._text",
+          "cat_forms": "#bkW_cat_forms._text",
+          "cat_data": "#bkW_cat_data._text",
+          "cat_feedback": "#bkW_cat_feedback._text",
+          "cat_overlays": "#bkW_cat_overlays._text",
+          "cat_content": "#bkW_cat_content._text",
+          "cat_conversation": "#bkW_cat_conversation._text",
+          "cat_graphics": "#bkW_cat_graphics._text",
+          "group_business": "#bkW_group_business._text",
+          "group_common": "#bkW_group_common._text",
+          "group_industry": "#bkW_group_industry._text",
+          "group_personal": "#bkW_group_personal._text",
+          "group_science": "#bkW_group_science._text",
+          "group_universal": "#bkW_group_universal._text",
+          "group_theme": "#bkW_group_theme._text",
+          "group_ui": "#bkW_group_ui._text",
+          "group_diagrams": "#bkW_group_diagrams._text",
+          "group_illustration": "#bkW_group_illustration._text",
+          "group_nature": "#bkW_group_nature._text",
+          "group_people": "#bkW_group_people._text",
+          "group_objects": "#bkW_group_objects._text",
+          "group_places": "#bkW_group_places._text",
+          "group_textures": "#bkW_group_textures._text",
+          "group_scenes": "#bkW_group_scenes._text"
+        },
+        "run": "$.components.embeddedApp.functions.sideWords",
+        "outputs": {
+          "words": "$.data.blocks.blocksWords"
+        },
+        "runs": "browser"
+      },
+      "blocksStep": {
+        "inputs": {
+          "held": "$.data.blocks.blocksHeld",
+          "app": "$.data.app.appId",
+          "tool": "$.data.choices.toolNow",
+          "open": "$.data.blocks.libraryOpen",
+          "live": "$.data.inspect.inspectLive",
+          "screen": "$.data.screensPanel.screenName",
+          "library": "$.data.inspect.inspectLibrary.value",
+          "catalog": "$.data.blocks.blocksCatalog.value",
+          "catalogStatus": "$.data.blocks.blocksCatalog.status",
+          "layerValue": "$.data.blocks.blocksLayerRead.value",
+          "layerStatus": "$.data.blocks.blocksLayerRead.status",
+          "layer": "$.data.blocks.blockLayer",
+          "group": "$.data.blocks.blockGroup",
+          "search": "$.data.blocks.blocksSearch",
+          "heard": "$.data.place.keyHeard",
+          "ask": "$.data.blocks.blocksAsk",
+          "relay": "$.data.screensPanel.boardRelay",
+          "nodesStatus": "$.data.writes.placeWrite.status",
+          "nodesValue": "$.data.writes.placeWrite.value",
+          "nodesError": "$.data.writes.placeWrite.error",
+          "blocksStatus": "$.data.writes.blocksWrite.status",
+          "blocksValue": "$.data.writes.blocksWrite.value",
+          "blocksError": "$.data.writes.blocksWrite.error",
+          "words": "$.data.blocks.blocksWords"
+        },
+        "run": "$.components.embeddedApp.functions.blocksStep",
+        "outputs": {
+          "next": "$.data.blocks.blocksNext"
+        },
+        "runs": "browser"
+      },
+      "blocksShown": {
+        "inputs": {
+          "held": "$.data.blocks.blocksHeld",
+          "app": "$.data.app.appId",
+          "words": "$.data.blocks.blocksWords"
+        },
+        "run": "$.components.embeddedApp.functions.blocksShown",
+        "outputs": {
+          "rows": "$.data.blocks.blocksRows",
+          "icons": "$.data.blocks.blocksIcons",
+          "groups": "$.data.blocks.blockGroups",
+          "layer": "$.data.blocks.blocksLayerShown",
+          "group": "$.data.blocks.blocksGroupShown",
+          "hint": "$.data.blocks.blockHint",
+          "aimed": "$.data.blocks.blockAimed",
+          "placingHint": "$.data.blocks.placingHint",
+          "notPlacing": "$.data.blocks.notPlacing",
+          "busy": "$.data.blocks.placingBusy",
+          "dropping": "$.data.screensPanel.boardDropping",
+          "zones": "$.data.screensPanel.boardBlockZones",
+          "tool": "$.data.blocks.blocksTool",
+          "open": "$.data.blocks.blocksOpen",
+          "said": "$.data.blocks.blocksSaid",
+          "select": "$.data.blocks.blocksSelect",
+          "chat": "$.data.blocks.blocksChat",
+          "nodes": "$.data.writes.placeWrite.request",
+          "blocks": "$.data.writes.blocksWrite.request",
+          "layerRead": "$.data.blocks.blocksLayerRead.request"
         },
         "runs": "browser"
       },

@@ -18,7 +18,7 @@ const raise = (kind, value = '$event') => set(`${S}.on.${kind}`, value);
 /** A press for the inspector, which the editor's page script still does (6i): `relay` */
 const relay = (kind, value) => set(`${S}.on.${kind}`, value);
 const RAISED = ['press', 'menu', 'navigated', 'deselect', 'canvas', 'add', 'move', 'hover', 'dropHover', 'xray', 'codeMode', 'menuClosed', 'menuWorkOn', 'menuTitleText', 'menuTitle', 'menuNameText', 'menuName', 'menuEarlier', 'menuLater', 'menuHome', 'menuCopy', 'menuDelete', 'menuConfirm', 'menuCancel'];
-const RELAYED = ['box', 'xrayRemove', 'xrayAdd', 'xrayUnit', 'xrayAsk', 'dropZone'];
+const RELAYED = ['box', 'xrayRemove', 'xrayAdd', 'xrayUnit', 'xrayAsk', 'dropZone', 'blockZone'];
 /** The words the board's computes read, each a hidden text of the page (`bdW_<word>`), so the page's locale translates them */
 const WORDS = {
     screens_addFirst: 'screens.addFirst',
@@ -32,7 +32,10 @@ const WORDS = {
     screens_isHome: 'screens.isHome',
     views_changedElsewhere: 'views.changedElsewhere',
     inspect_changeRefused: 'inspect.changeRefused',
-    inspect_requestFailed: 'inspect.requestFailed'
+    inspect_requestFailed: 'inspect.requestFailed',
+    zone_app: 'inspect.zoneApp',
+    zone_first: 'inspect.zoneFirst',
+    zone_after: 'inspect.zoneAfter'
 };
 /** What the board shows, from what it holds (`boardShown`), at the page's fields; its sizes are the board's own theme */
 const SHOWN = ['tiles', 'lanes', 'names', 'view', 'hand', 'menu', 'rows', 'current', 'isHome', 'notHome', 'status', 'noStatus', 'noScreens', 'clearNew', 'go', 'zoom', 'pick', 'places', 'write', 'keep', 'unplaced'];
@@ -85,9 +88,16 @@ const BOARD_LOGIC = {
     // What the step folded is what the board holds; the step reads it with the next event
     'rules.boardNext': { when: { path: `${S}.next` }, do: [set(`${S}.held`, `{{ ${S}.next }}`)], runs: 'browser' },
     'computes.boardShown': {
-        inputs: Object.fromEntries(['held', 'app', 'editing', 'tool', 'layers', 'mark', 'codeMode', 'space', 'words'].map((name) => [name, `${S}.${name}`])),
+        inputs: Object.fromEntries(['held', 'app', 'editing', 'tool', 'layers', 'mark', 'codeMode', 'space', 'blockZones', 'words'].map((name) => [name, `${S}.${name}`])),
         run: fn('boardShown'),
-        outputs: { ...Object.fromEntries(SHOWN.map((name) => [name, `${S}.${name === 'view' ? 'shownView' : name}`])), theme: '#board.theme' },
+        outputs: {
+            ...Object.fromEntries(SHOWN.map((name) => [name, `${S}.${name === 'view' ? 'shownView' : name}`])),
+            // A library block's zones over the board (6k): the free area, or the gaps between the cards
+            zoneRects: `${S}.zoneRects`,
+            noZones: `${S}.noZones`,
+            zonesBox: `${S}.zonesBox`,
+            theme: '#board.theme'
+        },
         runs: 'browser'
     },
     // The view the board sets goes to the canvas, which the step then hears as its own view and lets be
@@ -614,6 +624,10 @@ export const SCREENS = pageSpec({
             field('write', 'any', null),
             field('keep', 'any', null),
             field('relay', 'any', null),
+            field('blockZones', 'string', ''),
+            field('zoneRects', 'array', []),
+            field('noZones', 'boolean', true),
+            field('zonesBox', 'object', { x: 0, y: 0, width: 0, height: 0 }),
             field('codeAsk', 'any', null)
         ]
     },
@@ -625,13 +639,13 @@ export const SCREENS = pageSpec({
             home: {
                 component: 'panel',
                 padding: 'none',
-                layout: { type: 'column', gap: 'none' },
+                layout: { type: 'adhoc' },
                 children: {
                     [SCREENS_KEYS.canvas]: {
                         component: 'viewport',
                         grid: true,
                         // The window less the borders around it: the editor's stage, the page's frame and its own panel
-                        placement: { height: 'calc(100vh - 7px)' },
+                        placement: { x: '0px', y: '0px', width: '100%', height: 'calc(100vh - 7px)' },
                         _label: t['screens.canvas'],
                         '<-x': `${S}.view.x`,
                         '<-y': `${S}.view.y`,
@@ -656,6 +670,32 @@ export const SCREENS = pageSpec({
                             on: { move: [raise('move')] },
                             card: tile(t['screens.addFirst'], t),
                             '@id': 'board'
+                        }
+                    },
+                    // While a library block is placed on the board: where it can go, each zone pressed (or a drag let go on it)
+                    // relayed to the editor's Blocks (6k)
+                    zones: {
+                        component: 'drawing',
+                        '<-hidden': `${S}.noZones`,
+                        placement: { x: '0px', y: '0px', right: '0px', bottom: '0px' },
+                        '<-viewBox': `${S}.zonesBox`,
+                        fit: 'stretch',
+                        theme: { drawing: { height: '100%' } },
+                        colors: 'theme',
+                        children: {
+                            areas: {
+                                component: 'drawRepeat',
+                                '<-records': `${S}.zoneRects`,
+                                row: {
+                                    component: 'rect', '<-x': '$row.x', '<-y': '$row.y', '<-width': '$row.width', '<-height': '$row.height', fill: '{color.accent.soft}', opacity: 0.7, stroke: '{color.accent.base}', strokeWidth: 1.5, dash: [6, 4],
+                                    interactive: true, '<-_label': '$row.label', '@id': 'blockZone', on: { press: [relay('blockZone', '$row.at')], drop: [relay('blockZone', '$row.at')] }
+                                }
+                            },
+                            labels: {
+                                component: 'drawRepeat',
+                                '<-records': `${S}.zoneRects`,
+                                row: { component: 'drawText', '<-x': '$row.labelX', '<-y': '$row.labelY', '<-_text': '$row.label', baseline: 'hanging', '<-fontSize': '$row.tagSize', fill: '{color.accent.base}' }
+                            }
                         }
                     },
                     menu: menuDialog(t),

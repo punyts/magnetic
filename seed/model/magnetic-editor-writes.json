@@ -40,6 +40,14 @@
     "inspectViewsWrite": {
       "type": "object",
       "default": {}
+    },
+    "placeWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "blocksWrite": {
+      "type": "object",
+      "default": {}
     }
   }
 }

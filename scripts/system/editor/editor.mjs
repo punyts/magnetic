@@ -35,18 +35,10 @@ const KEPT = ['frame', 'layers', 'model', 'mode', 'board'];
  * node's id is mostly that name; the narrow rail's copies of the wide rail's buttons end in `Top`
  */
 export const EDITOR_HEARING = {
-    'category.change': { name: 'category' },
     'views.change': { name: 'view' },
     'viewMenu.change': { name: 'view' },
     'previewBack.press': { name: 'previewBack' },
-    'blockLayer.change': { name: 'blockLayer' },
-    'search.input': { name: 'search' },
-    'search.change': { name: 'search' },
-    'libraryCard.press': { name: 'place', from: 'row.name' },
-    'libraryCard.dragStart': { name: 'grab', from: 'row.name' },
-    'libraryCard.dragEnd': { name: 'dragEnd' },
-    'inspectorClose.press': { name: 'inspectorClose' },
-    'placingCancel.press': { name: 'placingCancel' }
+    'inspectorClose.press': { name: 'inspectorClose' }
 };
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
 const HIDDEN_AT_FIRST = [
@@ -257,6 +249,8 @@ const RECORDS = {
         { op: 'set', field: 'boardEditing', type: 'boolean', default: true },
         ...['boardList', 'boardFrame', 'boardArea', 'boardInset', 'boardAddress', 'boardAsk', 'boardPan', 'boardPlaces'].map((field) => ({ op: 'set', field, type: 'object', default: {} })),
         ...['boardMark', 'boardDropping', 'boardGo', 'boardRelay', 'boardCodeAsk'].map((field) => ({ op: 'set', field, type: 'any' })),
+        // Where a library block placed on the board goes (BLOCKS_LOGIC): 'board', 'gaps' or none
+        { op: 'set', field: 'boardBlockZones', type: 'string', default: '' },
         { op: 'set', field: 'boardZoom', type: 'number', default: 1 },
         { op: 'set', field: 'boardClearNew', type: 'number', default: 0 }
     ],
@@ -274,7 +268,18 @@ const RECORDS = {
         { op: 'set', field: 'blockAimed', type: 'boolean', default: false },
         // The line over the board while a component is being placed: what to do, and whether it is hidden
         { op: 'set', field: 'placingHint', type: 'string', default: '' },
-        ...flags('notPlacing')
+        ...flags('notPlacing'),
+        // The Blocks as the editor's logic (BLOCKS_LOGIC, 6k): the words typed, a card pressed or grabbed, a drag let go and
+        // Cancel (each made an ask), what the Blocks hold between runs, the reads of the catalog and of a layer, and what
+        // the shown compute asks of the rest of the editor
+        ...texts('blocksSearch', 'blocksPress', 'blocksGrab'),
+        { op: 'set', field: 'blocksLetGo', type: 'boolean', default: false },
+        { op: 'set', field: 'blocksCancel', type: 'boolean', default: false },
+        { op: 'set', field: 'placingBusy', type: 'boolean', default: false },
+        ...texts('blocksLayerShown', 'blocksGroupShown'),
+        ...['blocksAsk', 'blocksHeld', 'blocksNext', 'blocksRows', 'blocksIcons', 'blocksTool', 'blocksOpen', 'blocksSaid', 'blocksSelect', 'blocksChat', 'blocksWords'].map((field) => ({ op: 'set', field, type: 'any' })),
+        { op: 'set', field: 'blocksCatalog', type: 'object', default: {} },
+        { op: 'set', field: 'blocksLayerRead', type: 'object', default: {} }
     ],
     // The app's document writes (docs/design/editor-all-stateui.md, stage 3): the revision the editor holds, each
     // write effect's holder (request, status, value, error), and their Undo history (4d: { undo, redo, replayed, run })
@@ -287,7 +292,10 @@ const RECORDS = {
         { op: 'set', field: 'logicWrite', type: 'object', default: {} },
         // The inspector's writes (INSPECT_WRITES_LOGIC, 6j): a part's nodes, and its logic units and translations
         { op: 'set', field: 'inspectWrite', type: 'object', default: {} },
-        { op: 'set', field: 'inspectViewsWrite', type: 'object', default: {} }
+        { op: 'set', field: 'inspectViewsWrite', type: 'object', default: {} },
+        // The Blocks' writes (BLOCKS_LOGIC, 6k): a part placed or a dataset linked, and a library block put to use
+        { op: 'set', field: 'placeWrite', type: 'object', default: {} },
+        { op: 'set', field: 'blocksWrite', type: 'object', default: {} }
     ],
     // The selected part as its sections read it (docs/design/editor-all-stateui.md, 4c): what nodeInfo and nodeScope
     // read of it, and each section's view, the intent a person's action writes and the write a compute makes of it
@@ -593,6 +601,7 @@ const BOARD_BOUND = {
         '$.data.screens.ask': e('boardAsk'),
         '$.data.screens.pan': e('boardPan'),
         '$.data.screens.dropping': e('boardDropping'),
+        '$.data.screens.blockZones': e('boardBlockZones'),
         '$.data.screens.escape': e('escapeAt'),
         '$.data.screens.writeStatus': '$.data.writes.screensWrite.status',
         '$.data.screens.writeValue': '$.data.writes.screensWrite.value',
@@ -1667,7 +1676,7 @@ function libraryBody(t) {
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
         children: {
-            search: { component: 'searchBox', size: 'sm', _label: t['inspector.find'], _placeholder: t['inspector.find'], value: '', '@id': 'search' },
+            search: { component: 'searchBox', size: 'sm', _label: t['inspector.find'], _placeholder: t['inspector.find'], '<-value': e('blocksSearch'), '@id': 'search' },
             layer: {
                 component: 'segmented',
                 _label: t['blocks.layer'],
@@ -1699,9 +1708,15 @@ function libraryBody(t) {
                     // card's media runs to its edges
                     media: { component: 'panel', padding: 'sm', children: { icon: { component: 'icon', decorative: true, '<-name': '$row.icon' } } },
                     children: { summary: { component: 'text', textRole: 'caption', truncate: 2, muted: true, '<-_text': '$row.summary' } },
-                    '@id': 'libraryCard'
+                    '@id': 'libraryCard',
+                    on: {
+                        press: [{ command: 'set', target: e('blocksPress'), value: '$row.name' }],
+                        dragStart: [{ command: 'set', target: e('blocksGrab'), value: '$row.name' }],
+                        dragEnd: [{ command: 'set', target: e('blocksLetGo'), value: true }]
+                    }
                 }
-            }
+            },
+            words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(BLOCKS_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `bkW_${word}` }])) }
         }
     };
 }
@@ -2109,7 +2124,7 @@ function editorScreen(t) {
                     // While a component is being placed: what to do with it, and a way out; above the chat bar, and above the zoom
                     // where the zoom sits over the chat bar (below 1120px)
                     placing: float({ center: 'x', bottom: 'clamp(100px, (1120px - 100vw) * 1000, 168px)', width: fit('520px') }, {
-                        line: row({ text: bound(e('placingHint'), { placement: { grow: 1 } }), cancel: button(t['placing.cancel'], 'placingCancel', { variant: 'outline' }) })
+                        line: row({ text: bound(e('placingHint'), { placement: { grow: 1 } }), cancel: button(t['placing.cancel'], 'placingCancel', { variant: 'outline', on: { press: [{ command: 'set', target: e('blocksCancel'), value: true }] } }) })
                     }, { 'own:hidden': e('notPlacing'), elevation: 'overlay' }),
                     notice: float({ center: 'x', y: '12px', width: fit('480px') }, { text: bound(e('notice'), { tone: 'danger' }) }, { 'own:hidden': e('noNotice') })
                 }
@@ -2149,7 +2164,9 @@ const WRITE_ROUTES = {
     viewsWrite: ['/edit/{app}/views/{what}', 'appRevision'],
     logicWrite: ['/edit/{app}/views/logic', 'appRevision'],
     inspectWrite: ['/edit/{app}/nodes', 'revision'],
-    inspectViewsWrite: ['/edit/{app}/views/{what}', 'appRevision']
+    inspectViewsWrite: ['/edit/{app}/views/{what}', 'appRevision'],
+    placeWrite: ['/edit/{app}/nodes', 'revision'],
+    blocksWrite: ['/edit/{app}/views/blocks', 'appRevision']
 };
 const WRITES_LOGIC = Object.fromEntries(
     Object.entries(WRITE_ROUTES).map(([name, [route, from]]) => {
@@ -2950,12 +2967,92 @@ const INSPECT_WRITES_LOGIC = {
     'rules.key_moveUp': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'moveUp' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'move', step: -1 })], runs: 'browser' },
     'rules.key_moveDown': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'moveDown' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'move', step: 1 })], runs: 'browser' }
 };
+/** The library's groups whose names are words of the page (statenet's blocks: the first part of a block's name, an asset's taxonomy root) */
+const BLOCK_GROUPS = ['business', 'common', 'industry', 'personal', 'science', 'universal', 'theme', 'ui', 'diagrams', 'illustration', 'nature', 'people', 'objects', 'places', 'textures', 'scenes'];
+/** The words of the Blocks and placing (stateui-components' `BLOCKS_WORDS`), each a hidden text of the modal (`bkW_<word>`) */
+const BLOCKS_WORDS = {
+    saving: 'inspect.saving', saved: 'inspect.saved', changedElsewhere: 'views.changedElsewhere', changeRefused: 'inspect.changeRefused', failed: 'inspect.failed', cancelled: 'inspect.cancelled',
+    pick: 'inspector.pick', hint: 'blocks.hint', all: 'blocks.all', placeInto: 'inspect.placeInto', placeIntoHint: 'inspect.placeIntoHint', placeComponent: 'inspect.placeComponent',
+    placeDrop: 'inspect.placeDrop', placeData: 'inspect.placeData', placeDataApp: 'inspect.placeDataApp', placeTheme: 'inspect.placeTheme', placeLogic: 'inspect.placeLogic',
+    placeScreen: 'inspect.placeScreen', undoPlace: 'inspect.undoPlace', blocksFailed: 'blocks.failed', clip: 'blocks.clip', askScreen: 'blocks.askScreen', askLogic: 'blocks.askLogic',
+    screenFirst: 'blocks.screenFirst', screenAfter: 'blocks.screenAfter', bound: 'blocks.bound', linked: 'blocks.linked', themed: 'blocks.themed', layoutName: 'library.layoutName',
+    ...Object.fromEntries(['row', 'column', 'grid', 'adhoc'].map((type) => [`layout_${type}`, `library.layout.${type}`])),
+    ...Object.fromEntries(COMPONENT_CATEGORIES.map((name) => [`cat_${name}`, `inspector.cat.${name}`])),
+    ...Object.fromEntries(BLOCK_GROUPS.map((name) => [`group_${name}`, `blocks.group.${name}`]))
+};
+const CATALOG_READ = e('blocksCatalog');
+const LAYER_READ = e('blocksLayerRead');
+const PLACE_WRITE = '$.data.writes.placeWrite';
+const BLOCKS_WRITE = '$.data.writes.blocksWrite';
+/** A field a person's press sets, made an ask of the Blocks, stamped, and cleared */
+const blocksAsk = (field, kind, cleared, name) => ({
+    when: { path: e(field), if: cleared === '' ? `${e(field)} != ''` : `${e(field)} == true` },
+    do: [setAt(e('blocksAsk'), { kind, ...(name && { name: `{{ ${e(field)} }}` }), at: NOW }), setAt(e(field), cleared)],
+    runs: 'browser'
+});
+/**
+ * The Blocks modal and placing (docs/design/editor-all-stateui.md, 6k). `blocksStep` folds what a person does (the
+ * layer, group and words of the modal, a card pressed or dragged, a drag let go, Cancel, Escape, the tool), what the
+ * board relays (a drop zone of the live card, a zone of the board, a + of the Layout layer) and the answers of the
+ * catalog's and a layer's reads and of its writes. `blocksShown` draws the cards and the placing line and asks the
+ * rest of the editor: the drop zones of the live card or the board, the tool, the modal, the part to select, a request
+ * for the agent, and each write, sent through `placeWrite` (nodes, with its Undo step) or `blocksWrite` (a library
+ * block put to use)
+ */
+const BLOCKS_LOGIC = {
+    'computes.blocksWords': { inputs: Object.fromEntries(Object.keys(BLOCKS_WORDS).map((word) => [word, `#bkW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('blocksWords') }, runs: 'browser' },
+    'rules.blocksPress': blocksAsk('blocksPress', 'press', '', true),
+    'rules.blocksGrab': blocksAsk('blocksGrab', 'grab', '', true),
+    'rules.blocksLetGo': blocksAsk('blocksLetGo', 'dragEnd', false),
+    'rules.blocksCancel': blocksAsk('blocksCancel', 'cancel', false),
+    // The catalog of components is read once the app is known; the editor library, which says which parts show records, once the modal opens
+    'rules.blocksCatalogAsked': { when: { path: e('appId'), if: `${e('appId')} != ''` }, do: [setAt(`${CATALOG_READ}.request`, { app: `{{ ${e('appId')} }}`, at: NOW })], runs: 'browser' },
+    'effects.blocksCatalog': { ...holder('blocksCatalog'), method: 'GET', route: '/edit/{app}/components' },
+    'effects.blocksLayerRead': { ...holder('blocksLayerRead'), method: 'GET', route: '/edit/{app}/views/blocks' },
+    'rules.blocksLibraryAsked': {
+        when: { path: e('libraryOpen'), if: `${e('libraryOpen')} == true && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` },
+        do: [setAt(`${LIBRARY_READ}.request`, { at: NOW })],
+        runs: 'browser'
+    },
+    'computes.blocksStep': {
+        inputs: {
+            held: e('blocksHeld'), app: e('appId'), tool: e('toolNow'), open: e('libraryOpen'), live: e('inspectLive'), screen: e('screenName'), library: `${LIBRARY_READ}.value`,
+            catalog: `${CATALOG_READ}.value`, catalogStatus: `${CATALOG_READ}.status`, layerValue: `${LAYER_READ}.value`, layerStatus: `${LAYER_READ}.status`,
+            layer: e('blockLayer'), group: e('blockGroup'), search: e('blocksSearch'), heard: e('keyHeard'), ask: e('blocksAsk'), relay: e('boardRelay'),
+            nodesStatus: `${PLACE_WRITE}.status`, nodesValue: `${PLACE_WRITE}.value`, nodesError: `${PLACE_WRITE}.error`,
+            blocksStatus: `${BLOCKS_WRITE}.status`, blocksValue: `${BLOCKS_WRITE}.value`, blocksError: `${BLOCKS_WRITE}.error`, words: e('blocksWords')
+        },
+        run: fn('blocksStep'),
+        outputs: { next: e('blocksNext') },
+        runs: 'browser'
+    },
+    'rules.blocksNext': { when: { path: e('blocksNext') }, do: [setAt(e('blocksHeld'), `{{ ${e('blocksNext')} }}`)], runs: 'browser' },
+    'computes.blocksShown': {
+        inputs: { held: e('blocksHeld'), app: e('appId'), words: e('blocksWords') },
+        run: fn('blocksShown'),
+        outputs: {
+            rows: e('blocksRows'), icons: e('blocksIcons'), groups: e('blockGroups'), layer: e('blocksLayerShown'), group: e('blocksGroupShown'), hint: e('blockHint'), aimed: e('blockAimed'),
+            placingHint: e('placingHint'), notPlacing: e('notPlacing'), busy: e('placingBusy'), dropping: e('boardDropping'), zones: e('boardBlockZones'), tool: e('blocksTool'), open: e('blocksOpen'),
+            said: e('blocksSaid'), select: e('blocksSelect'), chat: e('blocksChat'), nodes: `${PLACE_WRITE}.request`, blocks: `${BLOCKS_WRITE}.request`, layerRead: `${LAYER_READ}.request`
+        },
+        runs: 'browser'
+    },
+    // The cards in the order ranked: the old ones let go first, so the grid takes the new keys in order
+    'rules.blocksRows': { when: { path: e('blocksRows') }, do: [setAt('$.data.components', null), setAt('$.data.components', `{{ ${e('blocksRows')} }}`)], runs: 'browser' },
+    'rules.blocksLayer': { when: { path: e('blocksLayerShown'), if: `${e('blocksLayerShown')} != '' && ${e('blocksLayerShown')} != ${e('blockLayer')}` }, do: [setAt(e('blockLayer'), `{{ ${e('blocksLayerShown')} }}`)], runs: 'browser' },
+    'rules.blocksGroup': { when: { path: e('blocksGroupShown'), if: `${e('blocksGroupShown')} != '' && ${e('blocksGroupShown')} != ${e('blockGroup')}` }, do: [setAt(e('blockGroup'), `{{ ${e('blocksGroupShown')} }}`)], runs: 'browser' },
+    'rules.blocksTool': { when: { path: e('blocksTool'), if: `${e('blocksTool')} != null` }, do: [setAt(e('toolNow'), `{{ ${e('blocksTool')}.value }}`)], runs: 'browser' },
+    'rules.blocksOpen': { when: { path: e('blocksOpen'), if: `${e('blocksOpen')} != null` }, do: [setAt(e('libraryOpen'), `{{ ${e('blocksOpen')}.value }}`)], runs: 'browser' },
+    'rules.blocksSaid': { when: { path: e('blocksSaid'), if: `${e('blocksSaid')} != null` }, do: [setAt(e('inspectorStatus'), `{{ ${e('blocksSaid')}.text }}`)], runs: 'browser' },
+    'rules.blocksSelect': { when: { path: e('blocksSelect'), if: `${e('blocksSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('blocksSelect')}.path }}`)], runs: 'browser' },
+    'rules.blocksChat': { when: { path: e('blocksChat'), if: `${e('blocksChat')} != null` }, do: [setAt(e('chatSent'), `{{ ${e('blocksChat')}.text }}`)], runs: 'browser' }
+};
 const PLACE_LOGIC = {
     ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'browser' }])),
     'rules.key_library': { when: { path: e('keyHeard'), if: keyIs('a') }, do: [setAt(e('libraryOpen'), `{{ ${e('libraryOpen')} != true }}`)], runs: 'browser' },
     'rules.key_escape': {
         when: { path: e('keyHeard'), if: keyIs('escape') },
-        do: [setAt(e('escapeAt'), `{{ ${e('libraryOpen')} == true ? ${e('escapeAt')} : nowMs() }}`), setAt(e('libraryOpen'), false)],
+        do: [setAt(e('escapeAt'), `{{ ${e('libraryOpen')} == true || ${e('placingBusy')} == true ? ${e('escapeAt')} : nowMs() }}`), setAt(e('libraryOpen'), false)],
         runs: 'browser'
     },
     'rules.libraryOpen': {
@@ -3087,7 +3184,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

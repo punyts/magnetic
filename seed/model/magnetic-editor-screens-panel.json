@@ -112,6 +112,10 @@
     "boardCodeAsk": {
       "type": "any"
     },
+    "boardBlockZones": {
+      "type": "string",
+      "default": ""
+    },
     "boardZoom": {
       "type": "number",
       "default": 1

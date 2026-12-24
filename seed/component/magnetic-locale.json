@@ -989,7 +989,7 @@
                   "_text": "L’app elle-même"
                 },
                 "all": {
-                  "_text": "Tout"
+                  "_text": "Tous"
                 },
                 "translationOf": {
                   "_text": "{part} en {language}"
@@ -1174,7 +1174,7 @@
                   "_text": "La app en sí"
                 },
                 "all": {
-                  "_text": "Todo"
+                  "_text": "Todos"
                 },
                 "translationOf": {
                   "_text": "{part} en {language}"

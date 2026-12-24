@@ -28,14 +28,16 @@
         "component": "panel",
         "padding": "none",
         "layout": {
-          "type": "column",
-          "gap": "none"
+          "type": "adhoc"
         },
         "children": {
           "canvas": {
             "component": "viewport",
             "grid": true,
             "placement": {
+              "x": "0px",
+              "y": "0px",
+              "width": "100%",
               "height": "calc(100vh - 7px)"
             },
             "_label": "The screens canvas",
@@ -1467,6 +1469,77 @@
               "@id": "board"
             }
           },
+          "zones": {
+            "component": "drawing",
+            "<-hidden": "$.data.screens.noZones",
+            "placement": {
+              "x": "0px",
+              "y": "0px",
+              "right": "0px",
+              "bottom": "0px"
+            },
+            "<-viewBox": "$.data.screens.zonesBox",
+            "fit": "stretch",
+            "theme": {
+              "drawing": {
+                "height": "100%"
+              }
+            },
+            "colors": "theme",
+            "children": {
+              "areas": {
+                "component": "drawRepeat",
+                "<-records": "$.data.screens.zoneRects",
+                "row": {
+                  "component": "rect",
+                  "<-x": "$row.x",
+                  "<-y": "$row.y",
+                  "<-width": "$row.width",
+                  "<-height": "$row.height",
+                  "fill": "{color.accent.soft}",
+                  "opacity": 0.7,
+                  "stroke": "{color.accent.base}",
+                  "strokeWidth": 1.5,
+                  "dash": [
+                    6,
+                    4
+                  ],
+                  "interactive": true,
+                  "<-_label": "$row.label",
+                  "@id": "blockZone",
+                  "on": {
+                    "press": [
+                      {
+                        "command": "set",
+                        "target": "$.data.screens.on.blockZone",
+                        "value": "$row.at"
+                      }
+                    ],
+                    "drop": [
+                      {
+                        "command": "set",
+                        "target": "$.data.screens.on.blockZone",
+                        "value": "$row.at"
+                      }
+                    ]
+                  }
+                }
+              },
+              "labels": {
+                "component": "drawRepeat",
+                "<-records": "$.data.screens.zoneRects",
+                "row": {
+                  "component": "drawText",
+                  "<-x": "$row.labelX",
+                  "<-y": "$row.labelY",
+                  "<-_text": "$row.label",
+                  "baseline": "hanging",
+                  "<-fontSize": "$row.tagSize",
+                  "fill": "{color.accent.base}"
+                }
+              }
+            }
+          },
           "menu": {
             "component": "modal",
             "width": "sm",
@@ -1842,6 +1915,21 @@
                 "component": "text",
                 "_text": "The request failed.",
                 "@id": "bdW_inspect_requestFailed"
+              },
+              "zone_app": {
+                "component": "text",
+                "_text": "This app",
+                "@id": "bdW_zone_app"
+              },
+              "zone_first": {
+                "component": "text",
+                "_text": "First",
+                "@id": "bdW_zone_first"
+              },
+              "zone_after": {
+                "component": "text",
+                "_text": "After {screen}",
+                "@id": "bdW_zone_after"
               }
             }
           }
@@ -2082,6 +2170,15 @@
                 },
                 "inspect_requestFailed": {
                   "_text": "Die Anfrage ist fehlgeschlagen."
+                },
+                "zone_app": {
+                  "_text": "Diese App"
+                },
+                "zone_first": {
+                  "_text": "Zuerst"
+                },
+                "zone_after": {
+                  "_text": "Nach {screen}"
                 }
               }
             }
@@ -2321,6 +2418,15 @@
                 },
                 "inspect_requestFailed": {
                   "_text": "La demande a échoué."
+                },
+                "zone_app": {
+                  "_text": "Cette app"
+                },
+                "zone_first": {
+                  "_text": "En premier"
+                },
+                "zone_after": {
+                  "_text": "Après {screen}"
                 }
               }
             }
@@ -2560,6 +2666,15 @@
                 },
                 "inspect_requestFailed": {
                   "_text": "La petición falló."
+                },
+                "zone_app": {
+                  "_text": "Esta app"
+                },
+                "zone_first": {
+                  "_text": "Primero"
+                },
+                "zone_after": {
+                  "_text": "Después de {screen}"
                 }
               }
             }
@@ -2583,7 +2698,10 @@
           "screens_isHome": "#bdW_screens_isHome._text",
           "views_changedElsewhere": "#bdW_views_changedElsewhere._text",
           "inspect_changeRefused": "#bdW_inspect_changeRefused._text",
-          "inspect_requestFailed": "#bdW_inspect_requestFailed._text"
+          "inspect_requestFailed": "#bdW_inspect_requestFailed._text",
+          "zone_app": "#bdW_zone_app._text",
+          "zone_first": "#bdW_zone_first._text",
+          "zone_after": "#bdW_zone_after._text"
         },
         "run": "$.components.embeddedApp.functions.sideWords",
         "outputs": {
@@ -2626,6 +2744,7 @@
           "mark": "$.data.screens.mark",
           "codeMode": "$.data.screens.codeMode",
           "space": "$.data.screens.space",
+          "blockZones": "$.data.screens.blockZones",
           "words": "$.data.screens.words"
         },
         "run": "$.components.embeddedApp.functions.boardShown",
@@ -2651,6 +2770,9 @@
           "write": "$.data.screens.write",
           "keep": "$.data.screens.keep",
           "unplaced": "$.data.screens.unplaced",
+          "zoneRects": "$.data.screens.zoneRects",
+          "noZones": "$.data.screens.noZones",
+          "zonesBox": "$.data.screens.zonesBox",
           "theme": "#board.theme"
         },
         "runs": "browser"
@@ -3324,6 +3446,30 @@
           {
             "command": "set",
             "target": "$.data.screens.on.dropZone",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "relayed_blockZone": {
+        "when": {
+          "path": "$.data.screens.on.blockZone",
+          "if": "$.data.screens.on.blockZone != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.screens.relay",
+            "value": {
+              "kind": "blockZone",
+              "value": "{{ $.data.screens.on.blockZone }}",
+              "point": "{{ $.data.screens.on.point }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.screens.on.blockZone",
             "value": null
           }
         ],

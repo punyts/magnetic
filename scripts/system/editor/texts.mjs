@@ -5739,5 +5739,287 @@ export const EDITOR_TEXTS = {
         "de": "Die Anfrage ist fehlgeschlagen.",
         "fr": "La demande a échoué.",
         "es": "La petición falló."
+    },
+    "inspect.failed": {
+        "en": "The inspector could not load.",
+        "de": "Der Inspektor konnte nicht geladen werden.",
+        "fr": "L’inspecteur n’a pas pu se charger.",
+        "es": "No se pudo cargar el inspector."
+    },
+    "inspect.cancelled": {
+        "en": "Cancelled.",
+        "de": "Abgebrochen.",
+        "fr": "Annulé.",
+        "es": "Cancelado."
+    },
+    "blocks.hint": {
+        "en": "Press a block, then click where it goes: a dataset on a table, list or chart, a screen in a gap between the screens, a theme or logic module on the board.",
+        "de": "Drück einen Baustein und klick dann dorthin, wo er hinkommt: einen Datensatz auf eine Tabelle, Liste oder ein Diagramm, einen Bildschirm in eine Lücke zwischen den Bildschirmen, ein Theme oder Logikmodul auf die Fläche.",
+        "fr": "Appuyez sur un bloc, puis cliquez là où il va : un jeu de données sur un tableau, une liste ou un graphique, un écran dans un espace entre les écrans, un thème ou un module de logique sur le plan.",
+        "es": "Pulsa un bloque y luego haz clic donde va: un conjunto de datos en una tabla, lista o gráfico, una pantalla en un hueco entre las pantallas, un tema o módulo de lógica en el tablero."
+    },
+    "blocks.all": {
+        "en": "All",
+        "de": "Alle",
+        "fr": "Tous",
+        "es": "Todos"
+    },
+    "inspect.placeInto": {
+        "en": "Pick a component to add to {part}",
+        "de": "Wähle eine Komponente für {part}",
+        "fr": "Choisissez un composant à ajouter à {part}",
+        "es": "Elija un componente para añadir a {part}"
+    },
+    "inspect.placeIntoHint": {
+        "en": "Press a component to add it to {part}",
+        "de": "Drücke eine Komponente, um sie zu {part} hinzuzufügen",
+        "fr": "Appuyez sur un composant pour l’ajouter à {part}",
+        "es": "Pulse un componente para añadirlo a {part}"
+    },
+    "inspect.placeComponent": {
+        "en": "Click where the {component} goes. Escape cancels.",
+        "de": "Klick dorthin, wo {component} hinkommt. Escape bricht ab.",
+        "fr": "Cliquez là où va {component}. Échap annule.",
+        "es": "Haz clic donde va {component}. Escape cancela."
+    },
+    "inspect.placeDrop": {
+        "en": "Drop it where it goes. Escape cancels.",
+        "de": "Leg es dort ab, wo es hinkommt. Escape bricht ab.",
+        "fr": "Déposez-le là où il va. Échap annule.",
+        "es": "Suéltalo donde va. Escape cancela."
+    },
+    "inspect.placeData": {
+        "en": "Click the table, list or chart that shows the {title} data. Escape cancels.",
+        "de": "Klick auf die Tabelle, Liste oder das Diagramm, das die Daten {title} zeigt. Escape bricht ab.",
+        "fr": "Cliquez sur le tableau, la liste ou le graphique qui montre les données {title}. Échap annule.",
+        "es": "Haz clic en la tabla, lista o gráfico que muestra los datos {title}. Escape cancela."
+    },
+    "inspect.placeDataApp": {
+        "en": "Click the board to add the {title} data to the app. Escape cancels.",
+        "de": "Klick auf die Fläche, um der App die Daten {title} hinzuzufügen. Escape bricht ab.",
+        "fr": "Cliquez sur le plan pour ajouter les données {title} à l’app. Échap annule.",
+        "es": "Haz clic en el tablero para añadir los datos {title} a la app. Escape cancela."
+    },
+    "inspect.placeTheme": {
+        "en": "Click the board to use the {title} theme. Escape cancels.",
+        "de": "Klick auf die Fläche, um das Theme {title} zu nutzen. Escape bricht ab.",
+        "fr": "Cliquez sur le plan pour utiliser le thème {title}. Échap annule.",
+        "es": "Haz clic en el tablero para usar el tema {title}. Escape cancela."
+    },
+    "inspect.placeLogic": {
+        "en": "Click the board to add the {title} logic. Escape cancels.",
+        "de": "Klick auf die Fläche, um die Logik {title} hinzuzufügen. Escape bricht ab.",
+        "fr": "Cliquez sur le plan pour ajouter la logique {title}. Échap annule.",
+        "es": "Haz clic en el tablero para añadir la lógica {title}. Escape cancela."
+    },
+    "inspect.placeScreen": {
+        "en": "Click the gap where the {title} screen goes. Escape cancels.",
+        "de": "Klick in die Lücke, in die der Bildschirm {title} kommt. Escape bricht ab.",
+        "fr": "Cliquez sur l’espace où va l’écran {title}. Échap annule.",
+        "es": "Haz clic en el hueco donde va la pantalla {title}. Escape cancela."
+    },
+    "inspect.undoPlace": {
+        "en": "Place {part}",
+        "de": "{part} einfügen",
+        "fr": "Placer {part}",
+        "es": "Colocar {part}"
+    },
+    "blocks.failed": {
+        "en": "That block could not be added.",
+        "de": "Dieser Baustein konnte nicht hinzugefügt werden.",
+        "fr": "Ce bloc n’a pas pu être ajouté.",
+        "es": "No se pudo añadir ese bloque."
+    },
+    "blocks.clip": {
+        "en": "A clip has no part of its own: a figure plays it.",
+        "de": "Ein Clip ist kein eigenes Teil: eine Figur spielt ihn ab.",
+        "fr": "Un clip n’est pas une pièce en soi : une figure le joue.",
+        "es": "Un clip no es una pieza propia: una figura lo reproduce."
+    },
+    "blocks.askScreen": {
+        "en": "Add the library screen \"{title}\" ({from}) to this app as a new screen, and bind the data it reads, with sample records where the app has none.",
+        "de": "Füge den Bibliotheksbildschirm „{title}“ ({from}) dieser App als neuen Bildschirm hinzu und binde die Daten, die er liest, mit Beispieldatensätzen, wo die App keine hat.",
+        "fr": "Ajoute l’écran de bibliothèque « {title} » ({from}) à cette app comme nouvel écran, et lie les données qu’il lit, avec des enregistrements d’exemple là où l’app n’en a pas.",
+        "es": "Añade la pantalla de biblioteca «{title}» ({from}) a esta app como pantalla nueva, y vincula los datos que lee, con registros de ejemplo donde la app no tenga."
+    },
+    "blocks.askLogic": {
+        "en": "Add the library logic module \"{title}\" ({from}) to this app, and bind the datasets it needs.",
+        "de": "Füge das Logikmodul „{title}“ ({from}) aus der Bibliothek dieser App hinzu und binde die Datensätze, die es braucht.",
+        "fr": "Ajoute le module de logique « {title} » ({from}) de la bibliothèque à cette app, et lie les jeux de données dont il a besoin.",
+        "es": "Añade el módulo de lógica «{title}» ({from}) de la biblioteca a esta app, y vincula los conjuntos de datos que necesita."
+    },
+    "blocks.screenFirst": {
+        "en": "Put it first, before the other screens.",
+        "de": "Setz ihn an den Anfang, vor die anderen Bildschirme.",
+        "fr": "Place-le en premier, avant les autres écrans.",
+        "es": "Ponla primero, antes de las demás pantallas."
+    },
+    "blocks.screenAfter": {
+        "en": "Put it right after the {screen} screen.",
+        "de": "Setz ihn direkt nach den Bildschirm {screen}.",
+        "fr": "Place-le juste après l’écran {screen}.",
+        "es": "Ponla justo después de la pantalla {screen}."
+    },
+    "blocks.bound": {
+        "en": "The app now has the {title} data.",
+        "de": "Die App hat jetzt die Daten {title}.",
+        "fr": "L’app a maintenant les données {title}.",
+        "es": "La app tiene ahora los datos {title}."
+    },
+    "blocks.linked": {
+        "en": "{part} now shows the {title} data.",
+        "de": "{part} zeigt jetzt die Daten {title}.",
+        "fr": "{part} montre maintenant les données {title}.",
+        "es": "{part} muestra ahora los datos {title}."
+    },
+    "blocks.themed": {
+        "en": "The app now uses the {title} theme.",
+        "de": "Die App nutzt jetzt das Theme {title}.",
+        "fr": "L’app utilise maintenant le thème {title}.",
+        "es": "La app usa ahora el tema {title}."
+    },
+    "library.layoutName": {
+        "en": "{type} layout",
+        "de": "{type}-Layout",
+        "fr": "Mise en page {type}",
+        "es": "Diseño {type}"
+    },
+    "library.layout.row": {
+        "en": "A section that lays its parts out side by side",
+        "de": "Ein Bereich, der seine Teile nebeneinander anordnet",
+        "fr": "Une section qui place ses éléments côte à côte",
+        "es": "Una sección que coloca sus partes una al lado de otra"
+    },
+    "library.layout.column": {
+        "en": "A section that stacks its parts top to bottom",
+        "de": "Ein Bereich, der seine Teile untereinander stapelt",
+        "fr": "Une section qui empile ses éléments de haut en bas",
+        "es": "Una sección que apila sus partes de arriba abajo"
+    },
+    "library.layout.grid": {
+        "en": "A section of two columns that fills row by row",
+        "de": "Ein Bereich mit zwei Spalten, Zeile für Zeile gefüllt",
+        "fr": "Une section de deux colonnes remplie ligne par ligne",
+        "es": "Una sección de dos columnas que se llena fila a fila"
+    },
+    "library.layout.adhoc": {
+        "en": "A section where each part sits where it is dropped",
+        "de": "Ein Bereich, in dem jedes Teil dort sitzt, wo es abgelegt wurde",
+        "fr": "Une section où chaque élément reste là où il est déposé",
+        "es": "Una sección donde cada parte queda donde se suelta"
+    },
+    "inspect.zoneApp": {
+        "en": "This app",
+        "de": "Diese App",
+        "fr": "Cette app",
+        "es": "Esta app"
+    },
+    "inspect.zoneFirst": {
+        "en": "First",
+        "de": "Zuerst",
+        "fr": "En premier",
+        "es": "Primero"
+    },
+    "inspect.zoneAfter": {
+        "en": "After {screen}",
+        "de": "Nach {screen}",
+        "fr": "Après {screen}",
+        "es": "Después de {screen}"
+    },
+    "blocks.group.business": {
+        "en": "Business",
+        "de": "Geschäft",
+        "fr": "Entreprise",
+        "es": "Negocio"
+    },
+    "blocks.group.common": {
+        "en": "Common",
+        "de": "Allgemein",
+        "fr": "Commun",
+        "es": "Común"
+    },
+    "blocks.group.industry": {
+        "en": "Industry",
+        "de": "Branchen",
+        "fr": "Secteurs",
+        "es": "Sectores"
+    },
+    "blocks.group.personal": {
+        "en": "Personal",
+        "de": "Persönlich",
+        "fr": "Personnel",
+        "es": "Personal"
+    },
+    "blocks.group.science": {
+        "en": "Science",
+        "de": "Wissenschaft",
+        "fr": "Sciences",
+        "es": "Ciencia"
+    },
+    "blocks.group.universal": {
+        "en": "Universal",
+        "de": "Universell",
+        "fr": "Universel",
+        "es": "Universal"
+    },
+    "blocks.group.theme": {
+        "en": "Themes",
+        "de": "Themes",
+        "fr": "Thèmes",
+        "es": "Temas"
+    },
+    "blocks.group.ui": {
+        "en": "Interface",
+        "de": "Oberfläche",
+        "fr": "Interface",
+        "es": "Interfaz"
+    },
+    "blocks.group.diagrams": {
+        "en": "Diagrams",
+        "de": "Diagramme",
+        "fr": "Diagrammes",
+        "es": "Diagramas"
+    },
+    "blocks.group.illustration": {
+        "en": "Illustration",
+        "de": "Illustration",
+        "fr": "Illustration",
+        "es": "Ilustración"
+    },
+    "blocks.group.nature": {
+        "en": "Nature",
+        "de": "Natur",
+        "fr": "Nature",
+        "es": "Naturaleza"
+    },
+    "blocks.group.people": {
+        "en": "People",
+        "de": "Menschen",
+        "fr": "Personnes",
+        "es": "Personas"
+    },
+    "blocks.group.objects": {
+        "en": "Objects",
+        "de": "Gegenstände",
+        "fr": "Objets",
+        "es": "Objetos"
+    },
+    "blocks.group.places": {
+        "en": "Places",
+        "de": "Orte",
+        "fr": "Lieux",
+        "es": "Lugares"
+    },
+    "blocks.group.textures": {
+        "en": "Textures",
+        "de": "Texturen",
+        "fr": "Textures",
+        "es": "Texturas"
+    },
+    "blocks.group.scenes": {
+        "en": "Scenes",
+        "de": "Szenen",
+        "fr": "Scènes",
+        "es": "Escenas"
     }
 };

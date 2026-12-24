@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The Blocks and placing are the editor's logic.** `BLOCKS_LOGIC` reads the component catalog and each library layer,
+  makes the cards' press, drag, drag's end and Cancel asks, runs `blocksStep` and `blocksShown` over two new write
+  effects (`placeWrite`, `blocksWrite` in `WRITE_ROUTES`), and carries out what they ask: the cards, the tool, the
+  modal, the part selected, a request for the agent, the drop zones of the live card or the board. The search box is
+  bound to `blocksSearch`; Escape while placing is the Blocks' alone. The board draws a library block's zones over its
+  canvas and relays the one pressed (`blockZone`). Covered by `test/systemSeed.test.ts`.
 - **The inspector's writes are the editor's logic.** `INSPECT_WRITES_LOGIC` turns each section's write, the props
   and Style inspectors' changes, Delete and Alt+Arrow into an ask, runs `inspectStep` and `inspectShown` over two new
   write effects (`inspectWrite`, `inspectViewsWrite` in `WRITE_ROUTES`), says what they answer, reads the part

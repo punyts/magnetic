@@ -240,6 +240,27 @@
       "type": "any",
       "default": null
     },
+    "blockZones": {
+      "type": "string",
+      "default": ""
+    },
+    "zoneRects": {
+      "type": "array",
+      "default": []
+    },
+    "noZones": {
+      "type": "boolean",
+      "default": true
+    },
+    "zonesBox": {
+      "type": "object",
+      "default": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      }
+    },
     "codeAsk": {
       "type": "any",
       "default": null
