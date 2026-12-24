@@ -34,6 +34,45 @@
       "type": "number",
       "default": 0
     },
+    "inspectAsk": {
+      "type": "any"
+    },
+    "writesHeld": {
+      "type": "any"
+    },
+    "writesNext": {
+      "type": "any"
+    },
+    "writesSaid": {
+      "type": "any"
+    },
+    "writesAgain": {
+      "type": "any"
+    },
+    "writesSelect": {
+      "type": "any"
+    },
+    "writesView": {
+      "type": "any"
+    },
+    "writesUnit": {
+      "type": "any"
+    },
+    "writesTab": {
+      "type": "any"
+    },
+    "writesKeep": {
+      "type": "any"
+    },
+    "propsChange": {
+      "type": "any"
+    },
+    "propsLink": {
+      "type": "any"
+    },
+    "styleChange": {
+      "type": "any"
+    },
     "goTo": {
       "type": "string",
       "default": ""

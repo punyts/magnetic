@@ -178,6 +178,90 @@ export const EDITOR_TEXTS = {
         "fr": "Appuyez sur S, puis cliquez sur une partie de l’application pour voir ses propriétés.",
         "es": "Pulsa S y luego haz clic en una parte de la aplicación para ver sus propiedades."
     },
+    "inspect.saving": {
+        "en": "Saving…",
+        "de": "Wird gespeichert…",
+        "fr": "Enregistrement…",
+        "es": "Guardando…"
+    },
+    "inspect.saved": {
+        "en": "Saved",
+        "de": "Gespeichert",
+        "fr": "Enregistré",
+        "es": "Guardado"
+    },
+    "inspect.nameTaken": {
+        "en": "Another part is already named {name}",
+        "de": "Ein anderes Teil heißt schon {name}",
+        "fr": "Un autre élément s’appelle déjà {name}",
+        "es": "Otra parte ya se llama {name}"
+    },
+    "inspect.refused.elsewhere": {
+        "en": "Another part of the app goes to a screen that is not there: {path}",
+        "de": "Ein anderer Teil der App geht zu einem Bildschirm, den es nicht gibt: {path}",
+        "fr": "Une autre partie de l’app va vers un écran qui n’existe pas : {path}",
+        "es": "Otra parte de la app va a una pantalla que no existe: {path}"
+    },
+    "inspect.refused.screen": {
+        "en": "That screen is no longer there",
+        "de": "Diesen Bildschirm gibt es nicht mehr",
+        "fr": "Cet écran n’existe plus",
+        "es": "Esa pantalla ya no existe"
+    },
+    "inspect.refused.params": {
+        "en": "That screen needs values the editor cannot give yet",
+        "de": "Dieser Bildschirm braucht Werte, die der Editor noch nicht geben kann",
+        "fr": "Cet écran demande des valeurs que l’éditeur ne sait pas encore donner",
+        "es": "Esa pantalla necesita valores que el editor aún no puede dar"
+    },
+    "inspect.refused.link": {
+        "en": "What this links to is no longer there",
+        "de": "Das Ziel dieser Verknüpfung gibt es nicht mehr",
+        "fr": "La cible de ce lien n’existe plus",
+        "es": "Aquello a lo que se vincula ya no existe"
+    },
+    "inspect.refused.onLinked": {
+        "en": "A change of this part cannot set what the part itself is linked to",
+        "de": "Eine Änderung dieses Teils kann nicht setzen, womit es selbst verknüpft ist",
+        "fr": "Un changement de cet élément ne peut pas écrire ce à quoi il est lié",
+        "es": "Un cambio de esta parte no puede fijar aquello a lo que está vinculada"
+    },
+    "inspect.refused.rule": {
+        "en": "A part this rule names is no longer there or shares its name",
+        "de": "Ein Teil, das diese Regel nennt, fehlt oder teilt seinen Namen",
+        "fr": "Un élément nommé par cette règle n’existe plus ou partage son nom",
+        "es": "Una parte que nombra esta regla ya no existe o comparte su nombre"
+    },
+    "inspect.translationNotSaved": {
+        "en": "The translation was not saved: the server could not be reached.",
+        "de": "Die Übersetzung wurde nicht gespeichert: Der Server war nicht erreichbar.",
+        "fr": "La traduction n’a pas été enregistrée : le serveur était injoignable.",
+        "es": "La traducción no se guardó: no se pudo contactar con el servidor."
+    },
+    "inspect.nameFixed": {
+        "en": "A rule names this part",
+        "de": "Eine Regel nennt dieses Teil",
+        "fr": "Une règle nomme cet élément",
+        "es": "Una regla nombra esta parte"
+    },
+    "inspect.nameInUse": {
+        "en": "This part is used in {count} places, so it keeps a name",
+        "de": "Dieses Teil wird an {count} Stellen verwendet, also behält es einen Namen",
+        "fr": "Cet élément est utilisé à {count} endroits, il garde donc un nom",
+        "es": "Esta parte se usa en {count} lugares, así que conserva un nombre"
+    },
+    "inspect.nameShape": {
+        "en": "A name has letters, digits, - and _ and no spaces",
+        "de": "Ein Name hat Buchstaben, Ziffern, - und _ und keine Leerzeichen",
+        "fr": "Un nom contient des lettres, des chiffres, - et _, sans espace",
+        "es": "Un nombre tiene letras, cifras, - y _ y ningún espacio"
+    },
+    "inspect.nameTooMany": {
+        "en": "This part is used in {count} places, too many to rename in one step",
+        "de": "Dieses Teil wird an {count} Stellen verwendet, zu viele, um es in einem Schritt umzubenennen",
+        "fr": "Cet élément est utilisé à {count} endroits, trop pour le renommer en une fois",
+        "es": "Esta parte se usa en {count} lugares, demasiados para renombrarla de una vez"
+    },
     "views.xrayAdd": {
         "en": "Add a part",
         "de": "Teil hinzufügen",

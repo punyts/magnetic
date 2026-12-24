@@ -3281,6 +3281,118 @@
                           }
                         }
                       },
+                      "writeWords": {
+                        "component": "panel",
+                        "padding": "none",
+                        "hidden": true,
+                        "children": {
+                          "saving": {
+                            "component": "text",
+                            "_text": "Saving…",
+                            "@id": "iwW_saving"
+                          },
+                          "saved": {
+                            "component": "text",
+                            "_text": "Saved",
+                            "@id": "iwW_saved"
+                          },
+                          "changedElsewhere": {
+                            "component": "text",
+                            "_text": "This changed somewhere else. It was read again; try once more.",
+                            "@id": "iwW_changedElsewhere"
+                          },
+                          "changeRefused": {
+                            "component": "text",
+                            "_text": "The change was refused.",
+                            "@id": "iwW_changeRefused"
+                          },
+                          "refusedElsewhere": {
+                            "component": "text",
+                            "_text": "Another part of the app goes to a screen that is not there: {path}",
+                            "@id": "iwW_refusedElsewhere"
+                          },
+                          "refusedScreen": {
+                            "component": "text",
+                            "_text": "That screen is no longer there",
+                            "@id": "iwW_refusedScreen"
+                          },
+                          "refusedParams": {
+                            "component": "text",
+                            "_text": "That screen needs values the editor cannot give yet",
+                            "@id": "iwW_refusedParams"
+                          },
+                          "refusedLink": {
+                            "component": "text",
+                            "_text": "What this links to is no longer there",
+                            "@id": "iwW_refusedLink"
+                          },
+                          "refusedOnLinked": {
+                            "component": "text",
+                            "_text": "A change of this part cannot set what the part itself is linked to",
+                            "@id": "iwW_refusedOnLinked"
+                          },
+                          "refusedRule": {
+                            "component": "text",
+                            "_text": "A part this rule names is no longer there or shares its name",
+                            "@id": "iwW_refusedRule"
+                          },
+                          "expressionInvalid": {
+                            "component": "text",
+                            "_text": "This expression cannot be read: check its brackets and operators",
+                            "@id": "iwW_expressionInvalid"
+                          },
+                          "translationNotSaved": {
+                            "component": "text",
+                            "_text": "The translation was not saved: the server could not be reached.",
+                            "@id": "iwW_translationNotSaved"
+                          },
+                          "refusedPath": {
+                            "component": "text",
+                            "_text": "A translation names a text that is gone: {path}",
+                            "@id": "iwW_refusedPath"
+                          },
+                          "refusedLinked": {
+                            "component": "text",
+                            "_text": "A linked text is not translated: {path}",
+                            "@id": "iwW_refusedLinked"
+                          },
+                          "refusedDefault": {
+                            "component": "text",
+                            "_text": "{name} has translations; remove them before making it the default",
+                            "@id": "iwW_refusedDefault"
+                          },
+                          "nameTaken": {
+                            "component": "text",
+                            "_text": "Another part is already named {name}",
+                            "@id": "iwW_nameTaken"
+                          },
+                          "nameFixed": {
+                            "component": "text",
+                            "_text": "A rule names this part",
+                            "@id": "iwW_nameFixed"
+                          },
+                          "nameInUse": {
+                            "component": "text",
+                            "_text": "This part is used in {count} places, so it keeps a name",
+                            "@id": "iwW_nameInUse"
+                          },
+                          "nameShape": {
+                            "component": "text",
+                            "_text": "A name has letters, digits, - and _ and no spaces",
+                            "@id": "iwW_nameShape"
+                          },
+                          "nameTooMany": {
+                            "component": "text",
+                            "_text": "This part is used in {count} places, too many to rename in one step",
+                            "@id": "iwW_nameTooMany"
+                          },
+                          "lang": {
+                            "component": "text",
+                            "_text": "en",
+                            "@id": "iwW_lang"
+                          }
+                        }
+                      },
                       "crumbLine": {
                         "component": "divider",
                         "orientation": "horizontal",
@@ -3350,7 +3462,23 @@
                                 "<-hide": "$.data.inspect.propertiesView.hide",
                                 "<-choices": "$.data.inspect.propertiesView.choices",
                                 "<-replace": "$.data.inspect.propertiesView.replace",
-                                "@id": "props"
+                                "@id": "props",
+                                "on": {
+                                  "change": [
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspect.propsChange",
+                                      "value": "$event"
+                                    }
+                                  ],
+                                  "link": [
+                                    {
+                                      "command": "set",
+                                      "target": "$.data.inspect.propsLink",
+                                      "value": "$event"
+                                    }
+                                  ]
+                                }
                               },
                               "words": {
                                 "component": "panel",
@@ -4336,7 +4464,16 @@
                             "@id": "styleProps",
                             "<-hidden": "$.data.inspector.noSelection",
                             "<-tokens": "$.data.inspect.styleTokens",
-                            "<-overrides": "$.data.inspect.styleTheme"
+                            "<-overrides": "$.data.inspect.styleTheme",
+                            "on": {
+                              "style": [
+                                {
+                                  "command": "set",
+                                  "target": "$.data.inspect.styleChange",
+                                  "value": "$event"
+                                }
+                              ]
+                            }
                           },
                           "styleNote": {
                             "component": "text",
@@ -7884,6 +8021,73 @@
                             }
                           }
                         },
+                        "writeWords": {
+                          "children": {
+                            "saving": {
+                              "_text": "Wird gespeichert…"
+                            },
+                            "saved": {
+                              "_text": "Gespeichert"
+                            },
+                            "changedElsewhere": {
+                              "_text": "Das wurde woanders geändert. Es wurde neu gelesen; versuche es noch einmal."
+                            },
+                            "changeRefused": {
+                              "_text": "Die Änderung wurde abgelehnt."
+                            },
+                            "refusedElsewhere": {
+                              "_text": "Ein anderer Teil der App geht zu einem Bildschirm, den es nicht gibt: {path}"
+                            },
+                            "refusedScreen": {
+                              "_text": "Diesen Bildschirm gibt es nicht mehr"
+                            },
+                            "refusedParams": {
+                              "_text": "Dieser Bildschirm braucht Werte, die der Editor noch nicht geben kann"
+                            },
+                            "refusedLink": {
+                              "_text": "Das Ziel dieser Verknüpfung gibt es nicht mehr"
+                            },
+                            "refusedOnLinked": {
+                              "_text": "Eine Änderung dieses Teils kann nicht setzen, womit es selbst verknüpft ist"
+                            },
+                            "refusedRule": {
+                              "_text": "Ein Teil, das diese Regel nennt, fehlt oder teilt seinen Namen"
+                            },
+                            "expressionInvalid": {
+                              "_text": "Dieser Ausdruck ist nicht lesbar: prüfen Sie Klammern und Operatoren"
+                            },
+                            "translationNotSaved": {
+                              "_text": "Die Übersetzung wurde nicht gespeichert: Der Server war nicht erreichbar."
+                            },
+                            "refusedPath": {
+                              "_text": "Eine Übersetzung nennt einen Text, den es nicht mehr gibt: {path}"
+                            },
+                            "refusedLinked": {
+                              "_text": "Ein verknüpfter Text wird nicht übersetzt: {path}"
+                            },
+                            "refusedDefault": {
+                              "_text": "{name} hat Übersetzungen; entferne sie, bevor du es zur Standardsprache machst"
+                            },
+                            "nameTaken": {
+                              "_text": "Ein anderes Teil heißt schon {name}"
+                            },
+                            "nameFixed": {
+                              "_text": "Eine Regel nennt dieses Teil"
+                            },
+                            "nameInUse": {
+                              "_text": "Dieses Teil wird an {count} Stellen verwendet, also behält es einen Namen"
+                            },
+                            "nameShape": {
+                              "_text": "Ein Name hat Buchstaben, Ziffern, - und _ und keine Leerzeichen"
+                            },
+                            "nameTooMany": {
+                              "_text": "Dieses Teil wird an {count} Stellen verwendet, zu viele, um es in einem Schritt umzubenennen"
+                            },
+                            "lang": {
+                              "_text": "de"
+                            }
+                          }
+                        },
                         "title": {
                           "_label": "Umbenennen",
                           "_placeholder": "Benennen"
@@ -9799,6 +10003,73 @@
                             },
                             "pressS": {
                               "_text": "Appuyez sur S, puis cliquez sur une partie de l’application pour voir ses propriétés."
+                            }
+                          }
+                        },
+                        "writeWords": {
+                          "children": {
+                            "saving": {
+                              "_text": "Enregistrement…"
+                            },
+                            "saved": {
+                              "_text": "Enregistré"
+                            },
+                            "changedElsewhere": {
+                              "_text": "Cela a été modifié ailleurs. C’est relu ; réessayez."
+                            },
+                            "changeRefused": {
+                              "_text": "La modification a été refusée."
+                            },
+                            "refusedElsewhere": {
+                              "_text": "Une autre partie de l’app va vers un écran qui n’existe pas : {path}"
+                            },
+                            "refusedScreen": {
+                              "_text": "Cet écran n’existe plus"
+                            },
+                            "refusedParams": {
+                              "_text": "Cet écran demande des valeurs que l’éditeur ne sait pas encore donner"
+                            },
+                            "refusedLink": {
+                              "_text": "La cible de ce lien n’existe plus"
+                            },
+                            "refusedOnLinked": {
+                              "_text": "Un changement de cet élément ne peut pas écrire ce à quoi il est lié"
+                            },
+                            "refusedRule": {
+                              "_text": "Un élément nommé par cette règle n’existe plus ou partage son nom"
+                            },
+                            "expressionInvalid": {
+                              "_text": "Cette expression est illisible : vérifiez ses parenthèses et ses opérateurs"
+                            },
+                            "translationNotSaved": {
+                              "_text": "La traduction n’a pas été enregistrée : le serveur était injoignable."
+                            },
+                            "refusedPath": {
+                              "_text": "Une traduction nomme un texte disparu : {path}"
+                            },
+                            "refusedLinked": {
+                              "_text": "Un texte lié n’est pas traduit : {path}"
+                            },
+                            "refusedDefault": {
+                              "_text": "{name} a des traductions ; retirez-les avant d’en faire la langue par défaut"
+                            },
+                            "nameTaken": {
+                              "_text": "Un autre élément s’appelle déjà {name}"
+                            },
+                            "nameFixed": {
+                              "_text": "Une règle nomme cet élément"
+                            },
+                            "nameInUse": {
+                              "_text": "Cet élément est utilisé à {count} endroits, il garde donc un nom"
+                            },
+                            "nameShape": {
+                              "_text": "Un nom contient des lettres, des chiffres, - et _, sans espace"
+                            },
+                            "nameTooMany": {
+                              "_text": "Cet élément est utilisé à {count} endroits, trop pour le renommer en une fois"
+                            },
+                            "lang": {
+                              "_text": "fr"
                             }
                           }
                         },
@@ -11720,6 +11991,73 @@
                             }
                           }
                         },
+                        "writeWords": {
+                          "children": {
+                            "saving": {
+                              "_text": "Guardando…"
+                            },
+                            "saved": {
+                              "_text": "Guardado"
+                            },
+                            "changedElsewhere": {
+                              "_text": "Esto cambió en otro lugar. Se leyó de nuevo; inténtalo otra vez."
+                            },
+                            "changeRefused": {
+                              "_text": "El cambio se rechazó."
+                            },
+                            "refusedElsewhere": {
+                              "_text": "Otra parte de la app va a una pantalla que no existe: {path}"
+                            },
+                            "refusedScreen": {
+                              "_text": "Esa pantalla ya no existe"
+                            },
+                            "refusedParams": {
+                              "_text": "Esa pantalla necesita valores que el editor aún no puede dar"
+                            },
+                            "refusedLink": {
+                              "_text": "Aquello a lo que se vincula ya no existe"
+                            },
+                            "refusedOnLinked": {
+                              "_text": "Un cambio de esta parte no puede fijar aquello a lo que está vinculada"
+                            },
+                            "refusedRule": {
+                              "_text": "Una parte que nombra esta regla ya no existe o comparte su nombre"
+                            },
+                            "expressionInvalid": {
+                              "_text": "Esta expresión no se puede leer: revise sus paréntesis y operadores"
+                            },
+                            "translationNotSaved": {
+                              "_text": "La traducción no se guardó: no se pudo contactar con el servidor."
+                            },
+                            "refusedPath": {
+                              "_text": "Una traducción nombra un texto que ya no existe: {path}"
+                            },
+                            "refusedLinked": {
+                              "_text": "Un texto vinculado no se traduce: {path}"
+                            },
+                            "refusedDefault": {
+                              "_text": "{name} tiene traducciones; quítalas antes de hacerlo predeterminado"
+                            },
+                            "nameTaken": {
+                              "_text": "Otra parte ya se llama {name}"
+                            },
+                            "nameFixed": {
+                              "_text": "Una regla nombra esta parte"
+                            },
+                            "nameInUse": {
+                              "_text": "Esta parte se usa en {count} lugares, así que conserva un nombre"
+                            },
+                            "nameShape": {
+                              "_text": "Un nombre tiene letras, cifras, - y _ y ningún espacio"
+                            },
+                            "nameTooMany": {
+                              "_text": "Esta parte se usa en {count} lugares, demasiados para renombrarla de una vez"
+                            },
+                            "lang": {
+                              "_text": "es"
+                            }
+                          }
+                        },
                         "title": {
                           "_label": "Renombrar",
                           "_placeholder": "Nombrar"
@@ -13010,6 +13348,34 @@
           "step": "undo"
         }
       },
+      "inspectWrite": {
+        "request": "$.data.writes.inspectWrite.request",
+        "method": "POST",
+        "route": "/edit/{app}/nodes",
+        "status": "$.data.writes.inspectWrite.status",
+        "value": "$.data.writes.inspectWrite.value",
+        "error": "$.data.writes.inspectWrite.error",
+        "revision": {
+          "at": "$.data.writes.heldRevision",
+          "from": "revision",
+          "history": "$.data.writes.history",
+          "step": "undo"
+        }
+      },
+      "inspectViewsWrite": {
+        "request": "$.data.writes.inspectViewsWrite.request",
+        "method": "POST",
+        "route": "/edit/{app}/views/{what}",
+        "status": "$.data.writes.inspectViewsWrite.status",
+        "value": "$.data.writes.inspectViewsWrite.value",
+        "error": "$.data.writes.inspectViewsWrite.error",
+        "revision": {
+          "at": "$.data.writes.heldRevision",
+          "from": "appRevision",
+          "history": "$.data.writes.history",
+          "step": "undo"
+        }
+      },
       "inspectSource": {
         "request": "$.data.inspect.inspectSource.request",
         "method": "GET",
@@ -13476,6 +13842,407 @@
             "command": "set",
             "target": "$.data.inspect.makeOpen",
             "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "nameWrite": {
+        "when": {
+          "path": "$.data.inspect.nameWrite",
+          "if": "$.data.inspect.nameWrite != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "section",
+              "section": "name",
+              "write": "{{ $.data.inspect.nameWrite }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.nameIntent",
+            "value": null
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.nameWrite",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "dataWrite": {
+        "when": {
+          "path": "$.data.inspect.dataWrite",
+          "if": "$.data.inspect.dataWrite != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "section",
+              "section": "data",
+              "write": "{{ $.data.inspect.dataWrite }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.dataIntent",
+            "value": null
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.dataWrite",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "layoutWrite": {
+        "when": {
+          "path": "$.data.inspect.layoutWrite",
+          "if": "$.data.inspect.layoutWrite != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "section",
+              "section": "layout",
+              "write": "{{ $.data.inspect.layoutWrite }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.layoutIntent",
+            "value": null
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.layoutWrite",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "eventsWrite": {
+        "when": {
+          "path": "$.data.inspect.eventsWrite",
+          "if": "$.data.inspect.eventsWrite != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "section",
+              "section": "events",
+              "write": "{{ $.data.inspect.eventsWrite }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.eventsIntent",
+            "value": null
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.eventsWrite",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "propertiesWrite": {
+        "when": {
+          "path": "$.data.inspect.propertiesWrite",
+          "if": "$.data.inspect.propertiesWrite != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "section",
+              "section": "properties",
+              "write": "{{ $.data.inspect.propertiesWrite }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.propertiesIntent",
+            "value": null
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.propertiesWrite",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "propsChange": {
+        "when": {
+          "path": "$.data.inspect.propsChange",
+          "if": "$.data.inspect.propsChange != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "property",
+              "name": "{{ $.data.inspect.propsChange.name }}",
+              "value": "{{ $.data.inspect.propsChange.value }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.propsChange",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "styleChange": {
+        "when": {
+          "path": "$.data.inspect.styleChange",
+          "if": "$.data.inspect.styleChange != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "theme",
+              "theme": "{{ $.data.inspect.styleChange.theme }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.styleChange",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "propsLink": {
+        "when": {
+          "path": "$.data.inspect.propsLink",
+          "if": "$.data.inspect.propsLink != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.propertiesIntent",
+            "value": {
+              "link": "{{ $.data.inspect.propsLink.name }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.propsLink",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesNext": {
+        "when": {
+          "path": "$.data.inspect.writesNext"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.writesHeld",
+            "value": "{{ $.data.inspect.writesNext }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesSaid": {
+        "when": {
+          "path": "$.data.inspect.writesSaid",
+          "if": "$.data.inspect.writesSaid != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspector.inspectorStatus",
+            "value": "{{ $.data.inspect.writesSaid.text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesAgain": {
+        "when": {
+          "path": "$.data.inspect.writesAgain",
+          "if": "$.data.inspect.writesAgain > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAgain",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "node-command",
+            "target": "#props",
+            "name": "drop"
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesSelect": {
+        "when": {
+          "path": "$.data.inspect.writesSelect",
+          "if": "$.data.inspect.writesSelect != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": "{{ $.data.inspect.writesSelect.path }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesTab": {
+        "when": {
+          "path": "$.data.inspect.writesTab",
+          "if": "$.data.inspect.writesTab != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspector.tab",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspector.tab",
+            "value": "{{ $.data.inspect.writesTab.tab }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesKeep_events": {
+        "when": {
+          "path": "$.data.inspect.writesKeep",
+          "if": "$.data.inspect.writesKeep != null && $.data.inspect.writesKeep.section == 'events'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.eventsHeld",
+            "value": "{{ $.data.inspect.writesKeep.held }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesKeep_properties": {
+        "when": {
+          "path": "$.data.inspect.writesKeep",
+          "if": "$.data.inspect.writesKeep != null && $.data.inspect.writesKeep.section == 'properties'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.propertiesHeld",
+            "value": "{{ $.data.inspect.writesKeep.held }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_undo": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'undo'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.writes.history.run",
+            "value": "undo"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_redo": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'redo'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.writes.history.run",
+            "value": "redo"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_delete": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'delete' && $.data.inspect.inspectSelected != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "remove",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_moveUp": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'moveUp' && $.data.inspect.inspectSelected != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "move",
+              "step": -1,
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_moveDown": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'moveDown' && $.data.inspect.inspectSelected != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "move",
+              "step": 1,
+              "at": "{{ nowMs() }}"
+            }
           }
         ],
         "runs": "browser"
@@ -17721,6 +18488,66 @@
           "linkOptions": "#showDataIn.options",
           "linkChosen": "#showDataIn.value",
           "write": "$.data.inspect.propertiesWrite"
+        },
+        "runs": "browser"
+      },
+      "inspectStep": {
+        "inputs": {
+          "held": "$.data.inspect.writesHeld",
+          "app": "$.data.app.appId",
+          "selected": "$.data.inspect.inspectSelected",
+          "info": "$.data.inspect.nodeInfo",
+          "live": "$.data.inspect.inspectLive",
+          "tab": "$.data.inspector.tab",
+          "ask": "$.data.inspect.inspectAsk",
+          "nodesStatus": "$.data.writes.inspectWrite.status",
+          "nodesError": "$.data.writes.inspectWrite.error",
+          "viewsStatus": "$.data.writes.inspectViewsWrite.status",
+          "viewsError": "$.data.writes.inspectViewsWrite.error",
+          "saving": "#iwW_saving._text",
+          "saved": "#iwW_saved._text",
+          "changedElsewhere": "#iwW_changedElsewhere._text",
+          "changeRefused": "#iwW_changeRefused._text",
+          "refusedElsewhere": "#iwW_refusedElsewhere._text",
+          "refusedScreen": "#iwW_refusedScreen._text",
+          "refusedParams": "#iwW_refusedParams._text",
+          "refusedLink": "#iwW_refusedLink._text",
+          "refusedOnLinked": "#iwW_refusedOnLinked._text",
+          "refusedRule": "#iwW_refusedRule._text",
+          "expressionInvalid": "#iwW_expressionInvalid._text",
+          "translationNotSaved": "#iwW_translationNotSaved._text",
+          "refusedPath": "#iwW_refusedPath._text",
+          "refusedLinked": "#iwW_refusedLinked._text",
+          "refusedDefault": "#iwW_refusedDefault._text",
+          "nameTaken": "#iwW_nameTaken._text",
+          "nameFixed": "#iwW_nameFixed._text",
+          "nameInUse": "#iwW_nameInUse._text",
+          "nameShape": "#iwW_nameShape._text",
+          "nameTooMany": "#iwW_nameTooMany._text",
+          "lang": "#iwW_lang._text"
+        },
+        "run": "$.components.embeddedApp.functions.inspectStep",
+        "outputs": {
+          "next": "$.data.inspect.writesNext"
+        },
+        "runs": "browser"
+      },
+      "inspectShown": {
+        "inputs": {
+          "held": "$.data.inspect.writesHeld",
+          "app": "$.data.app.appId"
+        },
+        "run": "$.components.embeddedApp.functions.inspectShown",
+        "outputs": {
+          "nodes": "$.data.writes.inspectWrite.request",
+          "views": "$.data.writes.inspectViewsWrite.request",
+          "said": "$.data.inspect.writesSaid",
+          "again": "$.data.inspect.writesAgain",
+          "select": "$.data.inspect.writesSelect",
+          "view": "$.data.inspect.writesView",
+          "unit": "$.data.inspect.writesUnit",
+          "tab": "$.data.inspect.writesTab",
+          "keep": "$.data.inspect.writesKeep"
         },
         "runs": "browser"
       },

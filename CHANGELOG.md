@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The inspector's writes are the editor's logic.** `INSPECT_WRITES_LOGIC` turns each section's write, the props
+  and Style inspectors' changes, Delete and Alt+Arrow into an ask, runs `inspectStep` and `inspectShown` over two new
+  write effects (`inspectWrite`, `inspectViewsWrite` in `WRITE_ROUTES`), says what they answer, reads the part
+  again and drops what was typed after a refusal, selects, shows a tab and keeps what the events and properties
+  sections hold after a write; Ctrl+Z and Ctrl+Shift+Z step the history. The props inspector's Link opens the
+  properties section's chooser through a rule. The refusals' texts are the editor's (`iwW_<word>`), in four
+  languages. Test: `test/systemSeed.test.ts`.
+
 - **The inspector's selection is the editor's logic.** `INSPECT_READ_LOGIC` reads the source and the editor library
   as request effects while a part is asked for, runs `inspectRead` over the live app's document, selects a crumb pressed
   or a part a section names, opens the inspector on Properties for a part asked for, and lets the selection go when

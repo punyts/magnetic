@@ -32,6 +32,14 @@
     "logicWrite": {
       "type": "object",
       "default": {}
+    },
+    "inspectWrite": {
+      "type": "object",
+      "default": {}
+    },
+    "inspectViewsWrite": {
+      "type": "object",
+      "default": {}
     }
   }
 }

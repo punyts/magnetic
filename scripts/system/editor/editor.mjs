@@ -284,7 +284,10 @@ const RECORDS = {
         { op: 'set', field: 'nodesWrite', type: 'object', default: {} },
         { op: 'set', field: 'screensWrite', type: 'object', default: {} },
         { op: 'set', field: 'viewsWrite', type: 'object', default: {} },
-        { op: 'set', field: 'logicWrite', type: 'object', default: {} }
+        { op: 'set', field: 'logicWrite', type: 'object', default: {} },
+        // The inspector's writes (INSPECT_WRITES_LOGIC, 6j): a part's nodes, and its logic units and translations
+        { op: 'set', field: 'inspectWrite', type: 'object', default: {} },
+        { op: 'set', field: 'inspectViewsWrite', type: 'object', default: {} }
     ],
     // The selected part as its sections read it (docs/design/editor-all-stateui.md, 4c): what nodeInfo and nodeScope
     // read of it, and each section's view, the intent a person's action writes and the write a compute makes of it
@@ -299,6 +302,10 @@ const RECORDS = {
         { op: 'set', field: 'inspectSource', type: 'object', default: {} },
         { op: 'set', field: 'inspectLibrary', type: 'object', default: {} },
         { op: 'set', field: 'inspectAgain', type: 'number', default: 0 },
+        // The inspector's writes (INSPECT_WRITES_LOGIC, 6j): a person's ask, what the writes hold between runs and the
+        // next of it, and what they ask of the editor: what is said, a part read again, a part, view, unit or tab to
+        // show, what a section holds; and the property inspectors' events heard
+        ...['inspectAsk', 'writesHeld', 'writesNext', 'writesSaid', 'writesAgain', 'writesSelect', 'writesView', 'writesUnit', 'writesTab', 'writesKeep', 'propsChange', 'propsLink', 'styleChange'].map((field) => ({ op: 'set', field, type: 'any' })),
         // A part a section names, to select (a place that names the selected part)
         { op: 'set', field: 'goTo', type: 'string', default: '' },
         ...sectionFields('name'),
@@ -1183,7 +1190,7 @@ function propertiesSection(t) {
         padding: 'none',
         layout: { type: 'column', gap: 'sm' },
         children: {
-            props: { component: 'propertyInspector', ...propertiesViewLinks(), '@id': 'props' },
+            props: { component: 'propertyInspector', ...propertiesViewLinks(), '@id': 'props', on: { change: [setTo('propsChange', '$event')], link: [setTo('propsLink', '$event')] } },
             words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(PROPERTIES_WORDS.map((word) => [word, { component: 'text', _text: t[`props.${word}`], '@id': `prW_${word}` }])) }
         }
     };
@@ -1209,7 +1216,7 @@ function styleTab(t) {
         layout: { type: 'column', gap: 'sm' },
         children: {
             heading: bound(e('heading'), { textRole: 'label' }),
-            style: { component: 'propertyInspector', show: 'style', '@id': 'styleProps', '<-hidden': e('noSelection'), '<-tokens': e('styleTokens'), '<-overrides': e('styleTheme') },
+            style: { component: 'propertyInspector', show: 'style', '@id': 'styleProps', '<-hidden': e('noSelection'), '<-tokens': e('styleTokens'), '<-overrides': e('styleTheme'), on: { style: [setTo('styleChange', '$event')] } },
             styleNote: { component: 'text', muted: true, textRole: 'caption', _text: t['inspector.noStyle'], '<-hidden': e('styleNoteHidden') }
         }
     };
@@ -1795,6 +1802,7 @@ function inspector(t) {
             children: {
                 crumbs: { component: 'breadcrumb', '<-items': e('crumbs'), allLinks: true, '<-hidden': e('noCrumbs'), '@id': 'crumb', on: { select: [{ command: 'set', target: e('crumbPressed'), value: '$event' }] } },
                 words: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(INSPECT_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `inW_${word}` }])) },
+                writeWords: { component: 'panel', padding: 'none', hidden: true, children: Object.fromEntries(Object.entries(WRITE_WORDS).map(([word, key]) => [word, { component: 'text', _text: t[key], '@id': `iwW_${word}` }])) },
                 // A line between where the part is and what it is called; neither shows for a screen or the app, which have no parent
                 crumbLine: { component: 'divider', orientation: 'horizontal', '<-hidden': e('noCrumbs'), '@id': 'crumbLine' },
                 // The selected part's name, edited in place: a press turns it into a field, Enter or leaving it saves (the name
@@ -2135,7 +2143,14 @@ function definition() {
  */
 /** The history of the editor's document writes: Undo and Redo (docs/design/editor-all-stateui.md, 4d) */
 const HISTORY = '$.data.writes.history';
-const WRITE_ROUTES = { nodesWrite: ['/edit/{app}/nodes', 'revision'], screensWrite: ['/edit/{app}/screens', 'revision'], viewsWrite: ['/edit/{app}/views/{what}', 'appRevision'], logicWrite: ['/edit/{app}/views/logic', 'appRevision'] };
+const WRITE_ROUTES = {
+    nodesWrite: ['/edit/{app}/nodes', 'revision'],
+    screensWrite: ['/edit/{app}/screens', 'revision'],
+    viewsWrite: ['/edit/{app}/views/{what}', 'appRevision'],
+    logicWrite: ['/edit/{app}/views/logic', 'appRevision'],
+    inspectWrite: ['/edit/{app}/nodes', 'revision'],
+    inspectViewsWrite: ['/edit/{app}/views/{what}', 'appRevision']
+};
 const WRITES_LOGIC = Object.fromEntries(
     Object.entries(WRITE_ROUTES).map(([name, [route, from]]) => {
         const at = `$.data.writes.${name}`;
@@ -2864,6 +2879,77 @@ const BOARD_PANEL_LOGIC = {
     },
     ...keepRules('board', ['screenColumns', 'screenNamesBelow'], 'magnetic.board', { columns: `{{ ${e('screenColumns')} }}`, namesBelow: `{{ ${e('screenNamesChosen')} == true ? ${e('screenNamesBelow')} : null }}` })
 };
+/** The words of the inspector's writes (stateui-components' `WRITE_WORDS`), each a hidden text of the inspector (`iwW_<word>`) */
+const WRITE_WORDS = {
+    saving: 'inspect.saving', saved: 'inspect.saved', changedElsewhere: 'views.changedElsewhere', changeRefused: 'inspect.changeRefused', refusedElsewhere: 'inspect.refused.elsewhere',
+    refusedScreen: 'inspect.refused.screen', refusedParams: 'inspect.refused.params', refusedLink: 'inspect.refused.link', refusedOnLinked: 'inspect.refused.onLinked', refusedRule: 'inspect.refused.rule',
+    expressionInvalid: 'inspect.expressionInvalid', translationNotSaved: 'inspect.translationNotSaved', refusedPath: 'views.locale.refused.path', refusedLinked: 'views.locale.refused.linked',
+    refusedDefault: 'views.locale.refused.default', nameTaken: 'inspect.nameTaken', nameFixed: 'inspect.nameFixed', nameInUse: 'inspect.nameInUse', nameShape: 'inspect.nameShape',
+    nameTooMany: 'inspect.nameTooMany', lang: 'views.locale.lang'
+};
+/** The sections whose writes go through the inspector's, and those that keep what they hold once a write is made */
+const WRITING_SECTIONS = ['name', 'data', 'layout', 'events', 'properties'];
+const HOLDING_SECTIONS = ['events', 'properties'];
+const ASK = e('inspectAsk');
+/** An ask of the person's, stamped, as a rule's set */
+const ask = (value) => ({ command: 'set', target: ASK, value: { ...value, at: '{{ nowMs() }}' } });
+/**
+ * The inspector's writes (docs/design/editor-all-stateui.md, 6j): every change a person makes to the selected part is
+ * an ask (`inspectAsk`): a section's write, a property or the theme a property inspector changed, Delete (the part
+ * removed) and Alt+Arrow (moved before or after its sibling). `inspectStep` queues them and sends them one at a time
+ * through the inspector's write effects, each with its Undo step; it reads each answer: what the inspector says, a
+ * refusal in the person's words by its code, the part read again and what the fields typed dropped after a refusal.
+ * `inspectShown` gives the requests and what follows a write: a part selected or let go of, a view or logic unit
+ * opened (the page carries those out until 6m), a tab shown, what a section holds. Ctrl+Z and Ctrl+Shift+Z step the
+ * history of the editor's writes
+ */
+const INSPECT_WRITES_LOGIC = {
+    ...Object.fromEntries(WRITING_SECTIONS.map((section) => [`rules.${section}Write`, {
+        when: { path: e(`${section}Write`), if: `${e(`${section}Write`)} != null` },
+        do: [ask({ kind: 'section', section, write: `{{ ${e(`${section}Write`)} }}` }), setAt(e(`${section}Intent`), null), setAt(e(`${section}Write`), null)],
+        runs: 'browser'
+    }])),
+    'rules.propsChange': { when: { path: e('propsChange'), if: `${e('propsChange')} != null` }, do: [ask({ kind: 'property', name: `{{ ${e('propsChange')}.name }}`, value: `{{ ${e('propsChange')}.value }}` }), setAt(e('propsChange'), null)], runs: 'browser' },
+    'rules.styleChange': { when: { path: e('styleChange'), if: `${e('styleChange')} != null` }, do: [ask({ kind: 'theme', theme: `{{ ${e('styleChange')}.theme }}` }), setAt(e('styleChange'), null)], runs: 'browser' },
+    // A field's Link button opens the properties section's chooser on it
+    'rules.propsLink': { when: { path: e('propsLink'), if: `${e('propsLink')} != null` }, do: [setAt(e('propertiesIntent'), { link: `{{ ${e('propsLink')}.name }}` }), setAt(e('propsLink'), null)], runs: 'browser' },
+    'computes.inspectStep': {
+        inputs: {
+            held: e('writesHeld'), app: e('appId'), selected: e('inspectSelected'), info: e('nodeInfo'), live: e('inspectLive'), tab: e('tab'), ask: ASK,
+            nodesStatus: '$.data.writes.inspectWrite.status', nodesError: '$.data.writes.inspectWrite.error', viewsStatus: '$.data.writes.inspectViewsWrite.status', viewsError: '$.data.writes.inspectViewsWrite.error',
+            ...Object.fromEntries(Object.keys(WRITE_WORDS).map((word) => [word, `#iwW_${word}._text`]))
+        },
+        run: fn('inspectStep'),
+        outputs: { next: e('writesNext') },
+        runs: 'browser'
+    },
+    'rules.writesNext': { when: { path: e('writesNext') }, do: [setAt(e('writesHeld'), `{{ ${e('writesNext')} }}`)], runs: 'browser' },
+    'computes.inspectShown': {
+        inputs: { held: e('writesHeld'), app: e('appId') },
+        run: fn('inspectShown'),
+        outputs: {
+            nodes: '$.data.writes.inspectWrite.request', views: '$.data.writes.inspectViewsWrite.request', said: e('writesSaid'), again: e('writesAgain'), select: e('writesSelect'),
+            view: e('writesView'), unit: e('writesUnit'), tab: e('writesTab'), keep: e('writesKeep')
+        },
+        runs: 'browser'
+    },
+    'rules.writesSaid': { when: { path: e('writesSaid'), if: `${e('writesSaid')} != null` }, do: [setAt(e('inspectorStatus'), `{{ ${e('writesSaid')}.text }}`)], runs: 'browser' },
+    // A write refused: the part is read again as it is, and what its fields typed is dropped
+    'rules.writesAgain': { when: { path: e('writesAgain'), if: `${e('writesAgain')} > 0` }, do: [setAt(e('inspectAgain'), NOW), { command: 'node-command', target: '#props', name: 'drop' }], runs: 'browser' },
+    'rules.writesSelect': { when: { path: e('writesSelect'), if: `${e('writesSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('writesSelect')}.path }}`)], runs: 'browser' },
+    'rules.writesTab': { when: { path: e('writesTab'), if: `${e('writesTab')} != null` }, do: [setAt(e('tab'), ''), setAt(e('tab'), `{{ ${e('writesTab')}.tab }}`)], runs: 'browser' },
+    ...Object.fromEntries(HOLDING_SECTIONS.map((section) => [`rules.writesKeep_${section}`, {
+        when: { path: e('writesKeep'), if: `${e('writesKeep')} != null && ${e('writesKeep')}.section == '${section}'` },
+        do: [setAt(e(`${section}Held`), `{{ ${e('writesKeep')}.held }}`)],
+        runs: 'browser'
+    }])),
+    // The editor's keys of the writes: Undo and Redo, and the selected part removed or moved
+    'rules.key_undo': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'undo'` }, do: [setAt('$.data.writes.history.run', 'undo')], runs: 'browser' },
+    'rules.key_redo': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'redo'` }, do: [setAt('$.data.writes.history.run', 'redo')], runs: 'browser' },
+    'rules.key_delete': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'delete' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'remove' })], runs: 'browser' },
+    'rules.key_moveUp': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'moveUp' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'move', step: -1 })], runs: 'browser' },
+    'rules.key_moveDown': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'moveDown' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'move', step: 1 })], runs: 'browser' }
+};
 const PLACE_LOGIC = {
     ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'browser' }])),
     'rules.key_library': { when: { path: e('keyHeard'), if: keyIs('a') }, do: [setAt(e('libraryOpen'), `{{ ${e('libraryOpen')} != true }}`)], runs: 'browser' },
@@ -3001,7 +3087,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */
