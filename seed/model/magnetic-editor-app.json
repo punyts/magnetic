@@ -21,6 +21,14 @@
       "type": "string",
       "default": ""
     },
+    "boardUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "pageLanguage": {
+      "type": "string",
+      "default": ""
+    },
     "blank": {
       "type": "boolean",
       "default": false

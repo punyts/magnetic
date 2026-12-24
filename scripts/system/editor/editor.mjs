@@ -64,7 +64,7 @@ const flags = (...fields) => fields.map((field) => ({ op: 'set', field, type: 'b
 const RECORDS = {
     // The app worked on and the window it is edited in: its name and workspace, a notice over everything, and whether
     // the window is narrow (below 760px) or short (the rail folds its layers into a menu) and the app blank
-    app: [...texts('appId', 'appName', 'workspaceName', 'notice'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank', 'notBlank')],
+    app: [...texts('appId', 'appName', 'workspaceName', 'notice', 'boardUrl', 'pageLanguage'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank', 'notBlank')],
     // The chat bar and the chat: the status and data lines, what the next request is about, the model, the agent's
     // activity and the person's agent use
     chat: [
@@ -170,11 +170,12 @@ const RECORDS = {
     place: [
         { op: 'set', field: 'keyHeard', type: 'object', default: { key: '', at: 0 } },
         { op: 'set', field: 'keyEscape', type: 'object', default: { key: '', typing: false } },
-        ...texts('keyPress', 'sheetAsk', 'openNow', 'screenAt', 'modelKeptShown'),
+        ...texts('keyPress', 'sheetAsk', 'openNow', 'screenAt', 'modelKeptShown', 'appQuery'),
         { op: 'set', field: 'openAsked', type: 'object', default: { side: '', at: 0 } },
         { op: 'set', field: 'escapeAt', type: 'number', default: 0 },
         { op: 'set', field: 'appOpen', type: 'boolean', default: false },
-        ...['copyLink', ...KEPT.flatMap((name) => [`${name}Kept`, `${name}Keep`])].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
+        ...['copyLink', 'addressRead', 'addressBack', ...KEPT.flatMap((name) => [`${name}Kept`, `${name}Keep`])].map((field) => ({ op: 'set', field, type: 'object', default: {} })),
+        ...['addressHeld', 'addressNext', 'addressMoved'].map((field) => ({ op: 'set', field, type: 'any' }))
     ],
     // The canvas: the view it shows (Screens, Statenet, Theme, Logic, Locale), the frame's device and size, the zoom, and
     // the language the board shows the app in while it is not the default (the line over the board and its way back)
@@ -2088,7 +2089,9 @@ function sheetsWords(t) {
  */
 const KEY_CHORDS = {
     v: 'v', h: 'h', s: 's', a: 'a', p: 'p', c: 'c', d: 'd', 0: '0', 1: '1', equal: '=', plus: '=', minus: '-',
-    'mod+z': 'undo', 'mod+shift+z': 'redo', delete: 'delete', backspace: 'delete', 'alt+up': 'moveUp', 'alt+down': 'moveDown'
+    'mod+z': 'undo', 'mod+shift+z': 'redo', delete: 'delete', backspace: 'delete', 'alt+up': 'moveUp', 'alt+down': 'moveDown',
+    // Ctrl+Shift+= and Ctrl+Shift+- (Cmd on a Mac): the characters they make, + and _
+    'mod+plus': 'appZoomIn', 'mod+underscore': 'appZoomOut'
 };
 const KEY_ON = {
     ...Object.fromEntries(Object.entries(KEY_CHORDS).map(([chord, key]) => [`key.${chord}`, [{ command: 'set', target: e('keyPress'), value: key }]])),
@@ -2165,7 +2168,7 @@ function definition() {
         branches: { model: 'magnetic-link', scope: 'person' },
         partData: { model: 'inspector-link', scope: 'person' }
     };
-    return { title: t['editor.title'], data, app: { seeThrough: true }, home: editorScreen(t) };
+    return { title: t['editor.title'], data, app: { seeThrough: true, on: { 'address.moved': [{ command: 'set', target: e('addressMoved'), value: '$event' }] } }, home: editorScreen(t) };
 }
 /**
  * The app's document writes: request effects sent one at a time at the revision the editor holds, each answer moving it
@@ -3077,6 +3080,49 @@ const BLOCKS_LOGIC = {
     'rules.blocksSelect': { when: { path: e('blocksSelect'), if: `${e('blocksSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('blocksSelect')}.path }}`)], runs: 'browser' },
     'rules.blocksChat': { when: { path: e('blocksChat'), if: `${e('blocksChat')} != null` }, do: [setAt(e('chatSent'), `{{ ${e('blocksChat')}.text }}`)], runs: 'browser' }
 };
+/** The screen zooming in shows the running app on: the one picked on the board, else the one worked on, else the address's */
+const ZOOM_PICK = `(${e('boardPick')} != '' ? ${e('boardPick')} : ${e('screenName')} != '' ? ${e('screenName')} : ${e('screenAt')})`;
+/**
+ * The address as the editor's logic (docs/design/editor-all-stateui.md, 6n): the page's address is an `address` browser
+ * effect, read once the app is known and moved as `addressStep` asks; Back and Forward come as the app event
+ * `address.moved`. `addressShown` hands out what the address opens (`openAsked`), the screen it shows (`screenAt`), the
+ * board's address and the running app's query. Ctrl+Shift+= leaves for the running app on the screen picked, and
+ * Ctrl+Shift+- for the board of apps
+ */
+const ADDRESS_LOGIC = {
+    'effects.addressRead': { ...holder('addressRead'), browser: 'address', runs: 'browser' },
+    'rules.addressMoved': {
+        when: { path: e('addressMoved'), if: `${e('addressMoved')} != null` },
+        do: [setAt(e('addressBack'), { address: `{{ ${e('addressMoved')} }}`, at: NOW }), setAt(e('addressMoved'), null)],
+        runs: 'browser'
+    },
+    'computes.addressStep': {
+        inputs: {
+            held: e('addressHeld'), app: e('appId'), read: `${e('addressRead')}.value`, moved: e('addressBack'), open: e('openNow'), go: e('boardGo'),
+            language: e('lookLanguage'), pageLanguage: e('pageLanguage')
+        },
+        run: fn('addressStep'),
+        outputs: { next: e('addressNext') },
+        runs: 'browser'
+    },
+    'rules.addressNext': { when: { path: e('addressNext') }, do: [setAt(e('addressHeld'), `{{ ${e('addressNext')} }}`)], runs: 'browser' },
+    'computes.addressShown': {
+        inputs: { held: e('addressHeld') },
+        run: fn('addressShown'),
+        outputs: { request: `${e('addressRead')}.request`, asked: e('openAsked'), screen: e('screenAt'), board: e('boardAddress'), appQuery: e('appQuery') },
+        runs: 'browser'
+    },
+    'rules.key_appZoomIn': {
+        when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'appZoomIn'` },
+        do: [{ command: 'navigate', target: `{{ '/apps/' + ${e('appId')} + (${ZOOM_PICK} != '' ? '/screens/' + ${ZOOM_PICK} : '') + ${e('appQuery')} }}` }],
+        runs: 'browser'
+    },
+    'rules.key_appZoomOut': {
+        when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'appZoomOut'` },
+        do: [{ command: 'navigate', target: `{{ ${e('boardUrl')} != '' ? ${e('boardUrl')} : '/' }}` }],
+        runs: 'browser'
+    }
+};
 const PLACE_LOGIC = {
     'rules.keyPress': {
         when: { path: e('keyPress'), if: `${e('keyPress')} != ''` },
@@ -3224,7 +3270,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...PLACE_LOGIC, ...ADDRESS_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
     definition
 });
 /** The editor: its panes' flags go to the panes by id, as the other fields that are a node's own state do */

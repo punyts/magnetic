@@ -144,6 +144,15 @@
   "app": {
     "_title": "Editor",
     "seeThrough": true,
+    "on": {
+      "address.moved": [
+        {
+          "command": "set",
+          "target": "$.data.place.addressMoved",
+          "value": "$event"
+        }
+      ]
+    },
     "component": "app"
   },
   "screens": {
@@ -282,6 +291,20 @@
               "command": "set",
               "target": "$.data.place.keyPress",
               "value": "moveDown"
+            }
+          ],
+          "key.mod+plus": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "appZoomIn"
+            }
+          ],
+          "key.mod+underscore": [
+            {
+              "command": "set",
+              "target": "$.data.place.keyPress",
+              "value": "appZoomOut"
             }
           ],
           "key.escape": [
@@ -14617,6 +14640,14 @@
         "method": "POST",
         "route": "/settings/person"
       },
+      "addressRead": {
+        "request": "$.data.place.addressRead.request",
+        "status": "$.data.place.addressRead.status",
+        "value": "$.data.place.addressRead.value",
+        "error": "$.data.place.addressRead.error",
+        "browser": "address",
+        "runs": "browser"
+      },
       "blocksCatalog": {
         "request": "$.data.blocks.blocksCatalog.request",
         "status": "$.data.blocks.blocksCatalog.status",
@@ -18593,6 +18624,67 @@
         ],
         "runs": "browser"
       },
+      "addressMoved": {
+        "when": {
+          "path": "$.data.place.addressMoved",
+          "if": "$.data.place.addressMoved != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.addressBack",
+            "value": {
+              "address": "{{ $.data.place.addressMoved }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.place.addressMoved",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "addressNext": {
+        "when": {
+          "path": "$.data.place.addressNext"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.addressHeld",
+            "value": "{{ $.data.place.addressNext }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_appZoomIn": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'appZoomIn'"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ '/apps/' + $.data.app.appId + (($.data.screensPanel.boardPick != '' ? $.data.screensPanel.boardPick : $.data.screensPanel.screenName != '' ? $.data.screensPanel.screenName : $.data.place.screenAt) != '' ? '/screens/' + ($.data.screensPanel.boardPick != '' ? $.data.screensPanel.boardPick : $.data.screensPanel.screenName != '' ? $.data.screensPanel.screenName : $.data.place.screenAt) : '') + $.data.place.appQuery }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "key_appZoomOut": {
+        "when": {
+          "path": "$.data.place.keyHeard",
+          "if": "$.data.place.keyHeard.key == 'appZoomOut'"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ $.data.app.boardUrl != '' ? $.data.app.boardUrl : '/' }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "blocksPress": {
         "when": {
           "path": "$.data.blocks.blocksPress",
@@ -20342,6 +20434,37 @@
         "run": "$.components.embeddedApp.functions.openShown",
         "outputs": {
           "open": "$.data.place.openNow"
+        },
+        "runs": "browser"
+      },
+      "addressStep": {
+        "inputs": {
+          "held": "$.data.place.addressHeld",
+          "app": "$.data.app.appId",
+          "read": "$.data.place.addressRead.value",
+          "moved": "$.data.place.addressBack",
+          "open": "$.data.place.openNow",
+          "go": "$.data.screensPanel.boardGo",
+          "language": "$.data.appearance.lookLanguage",
+          "pageLanguage": "$.data.app.pageLanguage"
+        },
+        "run": "$.components.embeddedApp.functions.addressStep",
+        "outputs": {
+          "next": "$.data.place.addressNext"
+        },
+        "runs": "browser"
+      },
+      "addressShown": {
+        "inputs": {
+          "held": "$.data.place.addressHeld"
+        },
+        "run": "$.components.embeddedApp.functions.addressShown",
+        "outputs": {
+          "request": "$.data.place.addressRead.request",
+          "asked": "$.data.place.openAsked",
+          "screen": "$.data.place.screenAt",
+          "board": "$.data.screensPanel.boardAddress",
+          "appQuery": "$.data.place.appQuery"
         },
         "runs": "browser"
       },

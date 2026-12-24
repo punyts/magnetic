@@ -39,6 +39,10 @@
       "type": "string",
       "default": ""
     },
+    "appQuery": {
+      "type": "string",
+      "default": ""
+    },
     "openAsked": {
       "type": "object",
       "default": {
@@ -55,6 +59,14 @@
       "default": false
     },
     "copyLink": {
+      "type": "object",
+      "default": {}
+    },
+    "addressRead": {
+      "type": "object",
+      "default": {}
+    },
+    "addressBack": {
       "type": "object",
       "default": {}
     },
@@ -97,6 +109,15 @@
     "boardKeep": {
       "type": "object",
       "default": {}
+    },
+    "addressHeld": {
+      "type": "any"
+    },
+    "addressNext": {
+      "type": "any"
+    },
+    "addressMoved": {
+      "type": "any"
     }
   }
 }

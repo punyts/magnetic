@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The editor's address as its logic.** `ADDRESS_LOGIC` reads and moves the page's address with the `address`
+  browser effect and `addressStep`, hears Back and Forward as `address.moved`, and Ctrl+Shift+= and Ctrl+Shift+- are
+  key bindings that leave for the running app on the screen picked and for the board of apps. Covered by
+  `test/systemSeed.test.ts`.
 - **The editor binds its own keys.** Its screen's root binds each key chord (`KEY_ON`) to the key it names
   (`keyPress`), and `rules.keyPress` turns it into `keyHeard` for the rules that act on it; Escape typed in a field is
   left to the field (`keyEscape`). Presses in the board and the side reach it too. Covered by
