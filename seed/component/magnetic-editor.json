@@ -95,13 +95,6 @@
           "value": "$event"
         }
       ],
-      "message.settings": [
-        {
-          "command": "set",
-          "target": "$.work.choices.settingsHeard",
-          "value": "$event"
-        }
-      ],
       "message.hostKey": [
         {
           "command": "set",
@@ -14818,6 +14811,15 @@
         "crumbPressed": null,
         "crumbAsk": null
       },
+      "appearance": {
+        "settingsHeard": {},
+        "settingsAgain": 0,
+        "settingsNow": {},
+        "settingsWas": {},
+        "settingsWrite": {},
+        "settingsLive": {},
+        "settingsReload": {}
+      },
       "sheets": {
         "shareHidden": true,
         "prefsHidden": true,
@@ -14890,7 +14892,6 @@
         "chatHidden": true,
         "drawerHidden": true,
         "hintHidden": true,
-        "settingsHeard": null,
         "frameWords": {}
       },
       "place": {
@@ -15492,6 +15493,40 @@
         "error": "$.work.talk.budgetRead.error",
         "method": "GET",
         "route": "/edit/{app}/budget"
+      },
+      "settingsHeard": {
+        "request": "$.work.appearance.settingsHeard.request",
+        "status": "$.work.appearance.settingsHeard.status",
+        "value": "$.work.appearance.settingsHeard.value",
+        "error": "$.work.appearance.settingsHeard.error",
+        "runs": "browser",
+        "route": "/settings/person/events",
+        "stream": true
+      },
+      "settingsReload": {
+        "request": "$.work.appearance.settingsReload.request",
+        "status": "$.work.appearance.settingsReload.status",
+        "value": "$.work.appearance.settingsReload.value",
+        "error": "$.work.appearance.settingsReload.error",
+        "runs": "browser",
+        "browser": "address"
+      },
+      "settingsLive": {
+        "request": "$.work.appearance.settingsLive.request",
+        "status": "$.work.appearance.settingsLive.status",
+        "value": "$.work.appearance.settingsLive.value",
+        "error": "$.work.appearance.settingsLive.error",
+        "runs": "browser",
+        "browser": "live"
+      },
+      "settingsWrite": {
+        "request": "$.work.appearance.settingsWrite.request",
+        "status": "$.work.appearance.settingsWrite.status",
+        "value": "$.work.appearance.settingsWrite.value",
+        "error": "$.work.appearance.settingsWrite.error",
+        "runs": "browser",
+        "method": "POST",
+        "route": "/settings/person"
       },
       "addressRead": {
         "request": "$.work.place.addressRead.request",
@@ -18887,41 +18922,297 @@
         ],
         "runs": "browser"
       },
-      "settingsHeard": {
+      "settingsOpen": {
         "when": {
-          "path": "$.work.choices.settingsHeard",
-          "if": "$.work.choices.settingsHeard != null"
+          "path": "$.work.appearance.settingsAgain"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsHeard",
+            "value": {
+              "request": {
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsEnded": {
+        "when": {
+          "path": "$.work.appearance.settingsHeard.status.state",
+          "debounce": 3000,
+          "if": "$.work.appearance.settingsHeard.status.state == 'ready' || $.work.appearance.settingsHeard.status.state == 'error'"
         },
         "do": [
           {
             "command": "set",
+            "target": "$.work.appearance.settingsAgain",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsHeard": {
+        "when": {
+          "path": "$.work.appearance.settingsHeard.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsWas",
+            "value": "{{ $.work.appearance.settingsNow }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsNow",
+            "value": "{{ last($trigger) }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsShown": {
+        "when": {
+          "path": "$.work.appearance.settingsNow",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.theme.active.mode",
+            "value": "{{ $.work.appearance.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "$.theme.active.motion",
+            "value": "{{ $.work.appearance.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
             "target": "#settingsMode.value",
-            "value": "{{ $.work.choices.settingsHeard.mode }}"
+            "value": "{{ $.work.appearance.settingsNow.mode }}"
           },
           {
             "command": "set",
             "target": "#settingsMotion.value",
-            "value": "{{ $.work.choices.settingsHeard.motion }}"
+            "value": "{{ $.work.appearance.settingsNow.motion }}"
           },
           {
             "command": "set",
             "target": "#settingsLanguage.value",
-            "value": "{{ $.work.choices.settingsHeard.language }}"
+            "value": "{{ $.work.appearance.settingsNow.language }}"
           },
           {
             "command": "set",
             "target": "#settingsPersona.value",
-            "value": "{{ $.work.choices.settingsHeard.persona }}"
+            "value": "{{ $.work.appearance.settingsNow.persona == '' ? '-' : $.work.appearance.settingsNow.persona }}"
           },
           {
             "command": "set",
             "target": "#inUsePart.hidden",
-            "value": "{{ $.work.choices.settingsHeard.persona == '-' }}"
+            "value": "{{ $.work.appearance.settingsNow.persona == '' }}"
           },
           {
             "command": "set",
             "target": "#prefsStatusPart._text",
-            "value": "{{ $.work.choices.settingsHeard.refused == true ? $.work.choices.frameWords.prefs_failed : '' }}"
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsLive",
+            "value": {
+              "request": {
+                "settings": {
+                  "mode": "{{ $.work.appearance.settingsNow.mode }}",
+                  "motion": "{{ $.work.appearance.settingsNow.motion }}"
+                },
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsLanguage": {
+        "when": {
+          "path": "$.work.appearance.settingsNow",
+          "if": "!empty($.work.appearance.settingsWas.language) && $.work.appearance.settingsNow.language != $.work.appearance.settingsWas.language"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsReload",
+            "value": {
+              "request": {
+                "reload": true,
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsChose_mode": {
+        "when": {
+          "path": "#settingsMode.value",
+          "if": "!empty($.work.appearance.settingsNow) && $trigger != null && $trigger != $.work.appearance.settingsNow.mode"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsWrite",
+            "value": {
+              "request": {
+                "mode": "{{ $trigger }}",
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsChose_motion": {
+        "when": {
+          "path": "#settingsMotion.value",
+          "if": "!empty($.work.appearance.settingsNow) && $trigger != null && $trigger != $.work.appearance.settingsNow.motion"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsWrite",
+            "value": {
+              "request": {
+                "motion": "{{ $trigger }}",
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsChose_language": {
+        "when": {
+          "path": "#settingsLanguage.value",
+          "if": "!empty($.work.appearance.settingsNow) && $trigger != null && $trigger != $.work.appearance.settingsNow.language"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsWrite",
+            "value": {
+              "request": {
+                "language": "{{ $trigger }}",
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsChose_persona": {
+        "when": {
+          "path": "#settingsPersona.value",
+          "if": "!empty($.work.appearance.settingsNow) && $trigger != null && $trigger != ($.work.appearance.settingsNow.persona == '' ? '-' : $.work.appearance.settingsNow.persona)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsWrite",
+            "value": {
+              "request": {
+                "persona": "{{ $trigger == '-' ? '' : $trigger }}",
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsWritten": {
+        "when": {
+          "path": "$.work.appearance.settingsWrite.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsWas",
+            "value": "{{ $.work.appearance.settingsNow }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsNow",
+            "value": "{{ $trigger }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsRefused": {
+        "when": {
+          "path": "$.work.appearance.settingsWrite.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.theme.active.mode",
+            "value": "{{ $.work.appearance.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "$.theme.active.motion",
+            "value": "{{ $.work.appearance.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
+            "target": "#settingsMode.value",
+            "value": "{{ $.work.appearance.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "#settingsMotion.value",
+            "value": "{{ $.work.appearance.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
+            "target": "#settingsLanguage.value",
+            "value": "{{ $.work.appearance.settingsNow.language }}"
+          },
+          {
+            "command": "set",
+            "target": "#settingsPersona.value",
+            "value": "{{ $.work.appearance.settingsNow.persona == '' ? '-' : $.work.appearance.settingsNow.persona }}"
+          },
+          {
+            "command": "set",
+            "target": "#inUsePart.hidden",
+            "value": "{{ $.work.appearance.settingsNow.persona == '' }}"
+          },
+          {
+            "command": "set",
+            "target": "#prefsStatusPart._text",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.appearance.settingsLive",
+            "value": {
+              "request": {
+                "settings": {
+                  "mode": "{{ $.work.appearance.settingsNow.mode }}",
+                  "motion": "{{ $.work.appearance.settingsNow.motion }}"
+                },
+                "at": "{{ nowMs() }}"
+              }
+            }
+          },
+          {
+            "command": "set",
+            "target": "#prefsStatusPart._text",
+            "value": "{{ $.work.choices.frameWords.prefs_failed }}"
           }
         ],
         "runs": "browser"

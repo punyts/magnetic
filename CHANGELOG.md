@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Each page hears and writes the person's settings itself.** Your apps, the apps board, the running app and the
+  editor take `scripts/system/settingsLogic.mjs`: a streaming read of `/settings/person/events`, the settings in use
+  shown in `$.theme.active`, the page's menus and the live app, the page loaded again for a new language, and a menu's
+  choice posted to `/settings/person`, set back when refused. The editor's `message.settings` rule is gone. Tests:
+  `test/systemSeed.test.ts`; e2e `personas.spec.ts`, `profile.spec.ts`.
+
 - **The system sources use the renamed look properties.** `scripts/system` nodes take `justify`, `variant: outline`
   and the rest of stateui-components' renames; the seed is rebuilt. Test: `test/systemSeed.test.ts`.
 - **The Theme page has a Presentations layer.** Its cards list what each presentation sets; a theme's edit panel picks

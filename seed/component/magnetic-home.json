@@ -2384,10 +2384,383 @@
         "homeEdit": {},
         "homeReset": {},
         "tabKept": {},
-        "signout": {}
+        "signout": {},
+        "settingsHeard": {},
+        "settingsAgain": 0,
+        "settingsNow": {},
+        "settingsWas": {},
+        "settingsWrite": {},
+        "settingsLive": {},
+        "settingsReload": {}
+      }
+    },
+    "effects": {
+      "settingsHeard": {
+        "request": "$.work.home.settingsHeard.request",
+        "status": "$.work.home.settingsHeard.status",
+        "value": "$.work.home.settingsHeard.value",
+        "error": "$.work.home.settingsHeard.error",
+        "runs": "browser",
+        "route": "/settings/person/events",
+        "stream": true
+      },
+      "settingsReload": {
+        "request": "$.work.home.settingsReload.request",
+        "status": "$.work.home.settingsReload.status",
+        "value": "$.work.home.settingsReload.value",
+        "error": "$.work.home.settingsReload.error",
+        "runs": "browser",
+        "browser": "address"
+      },
+      "settingsLive": {
+        "request": "$.work.home.settingsLive.request",
+        "status": "$.work.home.settingsLive.status",
+        "value": "$.work.home.settingsLive.value",
+        "error": "$.work.home.settingsLive.error",
+        "runs": "browser",
+        "browser": "live"
+      },
+      "settingsWrite": {
+        "request": "$.work.home.settingsWrite.request",
+        "status": "$.work.home.settingsWrite.status",
+        "value": "$.work.home.settingsWrite.value",
+        "error": "$.work.home.settingsWrite.error",
+        "runs": "browser",
+        "method": "POST",
+        "route": "/settings/person"
+      },
+      "create": {
+        "request": "$.work.home.create.request",
+        "method": "POST",
+        "route": "/new",
+        "status": "$.work.home.create.status",
+        "value": "$.work.home.create.value",
+        "error": "$.work.home.create.error"
+      },
+      "share": {
+        "request": "$.work.home.share.request",
+        "method": "POST",
+        "route": "/shares/{id}/{answer}",
+        "status": "$.work.home.share.status",
+        "value": "$.work.home.share.value",
+        "error": "$.work.home.share.error"
+      },
+      "invite": {
+        "request": "$.work.home.invite.request",
+        "method": "POST",
+        "route": "/orgs/invites/{id}/{answer}",
+        "status": "$.work.home.invite.status",
+        "value": "$.work.home.invite.value",
+        "error": "$.work.home.invite.error"
+      },
+      "tabKept": {
+        "request": "$.work.home.tabKept.request",
+        "method": "POST",
+        "route": "/home/tab",
+        "status": "$.work.home.tabKept.status",
+        "value": "$.work.home.tabKept.value",
+        "error": "$.work.home.tabKept.error"
+      },
+      "editor": {
+        "request": "$.work.home.editor.request",
+        "method": "POST",
+        "route": "/editor",
+        "status": "$.work.home.editor.status",
+        "value": "$.work.home.editor.value",
+        "error": "$.work.home.editor.error"
+      },
+      "editorReset": {
+        "request": "$.work.home.editorReset.request",
+        "method": "POST",
+        "route": "/editor/reset",
+        "status": "$.work.home.editorReset.status",
+        "value": "$.work.home.editorReset.value",
+        "error": "$.work.home.editorReset.error"
+      },
+      "homeEdit": {
+        "request": "$.work.home.homeEdit.request",
+        "method": "POST",
+        "route": "/home",
+        "status": "$.work.home.homeEdit.status",
+        "value": "$.work.home.homeEdit.value",
+        "error": "$.work.home.homeEdit.error"
+      },
+      "homeReset": {
+        "request": "$.work.home.homeReset.request",
+        "method": "POST",
+        "route": "/home/reset",
+        "status": "$.work.home.homeReset.status",
+        "value": "$.work.home.homeReset.value",
+        "error": "$.work.home.homeReset.error"
+      },
+      "personaSave": {
+        "request": "$.work.home.personaSave.request",
+        "method": "POST",
+        "route": "/settings/person",
+        "status": "$.work.home.personaSave.status",
+        "value": "$.work.home.personaSave.value",
+        "error": "$.work.home.personaSave.error"
+      },
+      "signout": {
+        "request": "$.work.home.signout.request",
+        "method": "POST",
+        "route": "/signout",
+        "status": "$.work.home.signout.status",
+        "value": "$.work.home.signout.value",
+        "error": "$.work.home.signout.error"
       }
     },
     "rules": {
+      "settingsOpen": {
+        "when": {
+          "path": "$.work.home.settingsAgain"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsHeard",
+            "value": {
+              "request": {
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsEnded": {
+        "when": {
+          "path": "$.work.home.settingsHeard.status.state",
+          "debounce": 3000,
+          "if": "$.work.home.settingsHeard.status.state == 'ready' || $.work.home.settingsHeard.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsAgain",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsHeard": {
+        "when": {
+          "path": "$.work.home.settingsHeard.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsWas",
+            "value": "{{ $.work.home.settingsNow }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.settingsNow",
+            "value": "{{ last($trigger) }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsShown": {
+        "when": {
+          "path": "$.work.home.settingsNow",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.theme.active.mode",
+            "value": "{{ $.work.home.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "$.theme.active.motion",
+            "value": "{{ $.work.home.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
+            "target": "$.locale",
+            "value": "{{ $.work.home.settingsNow.language }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.home.persona",
+            "value": "{{ $.work.home.settingsNow.persona == '' ? '-' : $.work.home.settingsNow.persona }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.settingsLive",
+            "value": {
+              "request": {
+                "settings": {
+                  "mode": "{{ $.work.home.settingsNow.mode }}",
+                  "motion": "{{ $.work.home.settingsNow.motion }}"
+                },
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsLanguage": {
+        "when": {
+          "path": "$.work.home.settingsNow",
+          "if": "!empty($.work.home.settingsWas.language) && $.work.home.settingsNow.language != $.work.home.settingsWas.language"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsReload",
+            "value": {
+              "request": {
+                "reload": true,
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsChose_mode": {
+        "when": {
+          "path": "$.theme.active.mode",
+          "if": "!empty($.work.home.settingsNow) && $trigger != null && $trigger != $.work.home.settingsNow.mode"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsWrite",
+            "value": {
+              "request": {
+                "mode": "{{ $trigger }}",
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsChose_motion": {
+        "when": {
+          "path": "$.theme.active.motion",
+          "if": "!empty($.work.home.settingsNow) && $trigger != null && $trigger != $.work.home.settingsNow.motion"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsWrite",
+            "value": {
+              "request": {
+                "motion": "{{ $trigger }}",
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsChose_language": {
+        "when": {
+          "path": "$.locale",
+          "if": "!empty($.work.home.settingsNow) && $trigger != null && $trigger != $.work.home.settingsNow.language"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsWrite",
+            "value": {
+              "request": {
+                "language": "{{ $trigger }}",
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsChose_persona": {
+        "when": {
+          "path": "$.data.home.persona",
+          "if": "!empty($.work.home.settingsNow) && $trigger != null && $trigger != ($.work.home.settingsNow.persona == '' ? '-' : $.work.home.settingsNow.persona)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsWrite",
+            "value": {
+              "request": {
+                "persona": "{{ $trigger == '-' ? '' : $trigger }}",
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsWritten": {
+        "when": {
+          "path": "$.work.home.settingsWrite.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.settingsWas",
+            "value": "{{ $.work.home.settingsNow }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.settingsNow",
+            "value": "{{ $trigger }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsRefused": {
+        "when": {
+          "path": "$.work.home.settingsWrite.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.theme.active.mode",
+            "value": "{{ $.work.home.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "$.theme.active.motion",
+            "value": "{{ $.work.home.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
+            "target": "$.locale",
+            "value": "{{ $.work.home.settingsNow.language }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.home.persona",
+            "value": "{{ $.work.home.settingsNow.persona == '' ? '-' : $.work.home.settingsNow.persona }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.settingsLive",
+            "value": {
+              "request": {
+                "settings": {
+                  "mode": "{{ $.work.home.settingsNow.mode }}",
+                  "motion": "{{ $.work.home.settingsNow.motion }}"
+                },
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
       "show-error": {
         "when": {
           "path": "#pageErrorPart._text"
@@ -3506,88 +3879,6 @@
             "value": ""
           }
         ]
-      }
-    },
-    "effects": {
-      "create": {
-        "request": "$.work.home.create.request",
-        "method": "POST",
-        "route": "/new",
-        "status": "$.work.home.create.status",
-        "value": "$.work.home.create.value",
-        "error": "$.work.home.create.error"
-      },
-      "share": {
-        "request": "$.work.home.share.request",
-        "method": "POST",
-        "route": "/shares/{id}/{answer}",
-        "status": "$.work.home.share.status",
-        "value": "$.work.home.share.value",
-        "error": "$.work.home.share.error"
-      },
-      "invite": {
-        "request": "$.work.home.invite.request",
-        "method": "POST",
-        "route": "/orgs/invites/{id}/{answer}",
-        "status": "$.work.home.invite.status",
-        "value": "$.work.home.invite.value",
-        "error": "$.work.home.invite.error"
-      },
-      "tabKept": {
-        "request": "$.work.home.tabKept.request",
-        "method": "POST",
-        "route": "/home/tab",
-        "status": "$.work.home.tabKept.status",
-        "value": "$.work.home.tabKept.value",
-        "error": "$.work.home.tabKept.error"
-      },
-      "editor": {
-        "request": "$.work.home.editor.request",
-        "method": "POST",
-        "route": "/editor",
-        "status": "$.work.home.editor.status",
-        "value": "$.work.home.editor.value",
-        "error": "$.work.home.editor.error"
-      },
-      "editorReset": {
-        "request": "$.work.home.editorReset.request",
-        "method": "POST",
-        "route": "/editor/reset",
-        "status": "$.work.home.editorReset.status",
-        "value": "$.work.home.editorReset.value",
-        "error": "$.work.home.editorReset.error"
-      },
-      "homeEdit": {
-        "request": "$.work.home.homeEdit.request",
-        "method": "POST",
-        "route": "/home",
-        "status": "$.work.home.homeEdit.status",
-        "value": "$.work.home.homeEdit.value",
-        "error": "$.work.home.homeEdit.error"
-      },
-      "homeReset": {
-        "request": "$.work.home.homeReset.request",
-        "method": "POST",
-        "route": "/home/reset",
-        "status": "$.work.home.homeReset.status",
-        "value": "$.work.home.homeReset.value",
-        "error": "$.work.home.homeReset.error"
-      },
-      "personaSave": {
-        "request": "$.work.home.personaSave.request",
-        "method": "POST",
-        "route": "/settings/person",
-        "status": "$.work.home.personaSave.status",
-        "value": "$.work.home.personaSave.value",
-        "error": "$.work.home.personaSave.error"
-      },
-      "signout": {
-        "request": "$.work.home.signout.request",
-        "method": "POST",
-        "route": "/signout",
-        "status": "$.work.home.signout.status",
-        "value": "$.work.home.signout.value",
-        "error": "$.work.home.signout.error"
       }
     }
   }

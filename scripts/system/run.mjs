@@ -2,6 +2,7 @@
 // away (Ctrl+Shift+-, Cmd on a Mac), which a hint says once in each browser. The server runs the app beside this page
 // (statenet's startEdge.ts, `live`) and writes which app it is into $.data.run.
 import { field } from './pages.mjs';
+import { SETTINGS_FIELDS, settingsLogic } from './settingsLogic.mjs';
 import { SMALL_PAGES_TEXTS, st } from './smallPagesTexts.mjs';
 
 const R = '$.data.run';
@@ -30,7 +31,8 @@ export function runApp() {
                 { op: 'set', field: 'hostKey', type: 'any' },
                 field('phase', 'string', 'idle'),
                 field('hintedRead', 'object', {}),
-                field('hintedKeep', 'object', {})
+                field('hintedKeep', 'object', {}),
+                ...SETTINGS_FIELDS
             ]
         },
         create: {
@@ -58,6 +60,8 @@ export function runApp() {
             }
         },
         logic: {
+            // The person's settings, shown in the page and in the app it runs
+            ...settingsLogic(R),
             // Once the page knows the app, it reads whether this browser was shown the hint; the first time, it shows for
             // five seconds and is kept as shown
             'rules.hintAsk': { when: { path: `${R}.appId`, if: `${R}.appId != ''` }, do: [{ command: 'set', target: `${R}.hintedRead.request`, value: { key: HINTED, at: NOW } }], runs: 'browser' },

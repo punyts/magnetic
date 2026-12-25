@@ -7,6 +7,7 @@ import { STATENET_APP } from './statenet.mjs';
 import { THEME_APP } from './theme.mjs';
 import { COMPONENTS_APP } from './components.mjs';
 import { EDITOR_TEXTS } from './texts.mjs';
+import { SETTINGS_FIELDS, settingsLogic } from '../settingsLogic.mjs';
 /** The name of each person's editor, an app of their own in their workspace */
 export const EDITOR_APP = 'magnetic-editor';
 /**
@@ -105,9 +106,9 @@ const RECORDS = {
         ...flags('noBranchPeople', 'hasBranchPeople')
     ],
     // The Appearance and language sheet: what the last choice said, the look in use that its menus show (the person's
-    // settings, docs/design/person-settings.md; the shell writes it, since the editor's own `$.theme.active` and
-    // `$.locale` are not set while a setting is the system's), and the persona this device uses ('-' for the base
-    // settings) among the person's personas, with the note shown while one is
+    // settings, docs/design/person-settings.md, as the settings logic hears them), and the persona this device uses
+    // ('-' for the base settings) among the person's personas, with the note shown while one is; and the settings
+    // logic's own fields (settingsLogic.mjs)
     appearance: [
         ...texts('prefsStatus'),
         { op: 'set', field: 'lookMode', type: 'string', default: 'system' },
@@ -115,7 +116,8 @@ const RECORDS = {
         { op: 'set', field: 'lookLanguage', type: 'string', default: 'en' },
         { op: 'set', field: 'persona', type: 'string', default: '-' },
         { op: 'set', field: 'personas', type: 'object', default: {} },
-        ...flags('noPersonas', 'noPersonaNote')
+        ...flags('noPersonas', 'noPersonaNote'),
+        ...SETTINGS_FIELDS
     ],
     // The Mounts sheet: what the last change said (docs/design/instance-layers-and-history.md, "Mounts")
     mounting: [...texts('mountsStatus')],
@@ -160,7 +162,6 @@ const RECORDS = {
         { op: 'set', field: 'zoomGo', type: 'object', default: { kind: '', view: '', at: 0 } },
         ...['hintClosed', 'noScreens', 'appView'].map((field) => ({ op: 'set', field, type: 'boolean', default: false })),
         ...['chatHidden', 'drawerHidden', 'hintHidden'].map((field) => ({ op: 'set', field, type: 'boolean', default: true })),
-        { op: 'set', field: 'settingsHeard', type: 'any' },
         { op: 'set', field: 'frameWords', type: 'object', default: {} }
     ],
     // The address's and the keys' logic (PLACE_LOGIC): a key the page heard, a sheet's button pressed, what is open as the
@@ -2208,7 +2209,7 @@ function definition() {
         branches: { model: 'magnetic-link', scope: 'person' },
         partData: { model: 'inspector-link', scope: 'person' }
     };
-    return { title: t['editor.title'], data, app: { seeThrough: true, on: { 'address.moved': [setAt(e('addressMoved'), '$event')], 'message.live': [setAt(e('inspectLive'), '$event')], 'message.settings': [setAt(e('settingsHeard'), '$event')], 'message.hostKey': [setAt(e('hostKey'), '$event')], 'message.liveNode': [setAt(e('liveNode'), '$event')], 'message.liveData': [setAt(e('liveData'), '$event')] } }, home: editorScreen(t) };
+    return { title: t['editor.title'], data, app: { seeThrough: true, on: { 'address.moved': [setAt(e('addressMoved'), '$event')], 'message.live': [setAt(e('inspectLive'), '$event')], 'message.hostKey': [setAt(e('hostKey'), '$event')], 'message.liveNode': [setAt(e('liveNode'), '$event')], 'message.liveData': [setAt(e('liveData'), '$event')] } }, home: editorScreen(t) };
 }
 /**
  * The app's document writes: request effects sent one at a time at the revision the editor holds, each answer moving it
@@ -2865,8 +2866,7 @@ const drawerClose = (path) => ({ when: { path, debounce: 4000, if: `${e('working
  * device and the turn (`frameShown`), the zoom asked of the board (`zoomGo`, which the page carries out), the tools and
  * the layers the rail shows, the chat and the agent's activity opened and closed, the blank app's hint (`hintShown`), the
  * inspector opened by the Select tool and closed by the Use tool, and the Appearance sheet's menus, which show the
- * settings in use as the page tells them (`message.settings`); the page writes a menu's choice (`settingsMode`,
- * `settingsMotion`, `settingsLanguage`, `settingsPersona`) and tells the settings again, refused when not saved
+ * settings in use as the editor hears them and write a choice, said when it is not saved (settingsLogic.mjs)
  */
 /** The editor's keys (pressed on the page while not typing, or named by an app in it): each to the field it sets */
 const KEY_SETS = {
@@ -3592,18 +3592,18 @@ const FRAME_LOGIC = {
         outputs: { hidden: e('hintHidden') },
         runs: 'browser'
     },
-    // The Appearance sheet: the settings in use show in its menus ('-' is the base settings), and a choice not saved
-    // says so; the page writes a choice (app-page.js)
-    'rules.settingsHeard': {
-        when: { path: e('settingsHeard'), if: `${e('settingsHeard')} != null` },
-        do: [
-            ...Object.entries(LOOKS).map(([field, key]) => setAt(e(field), `{{ ${e('settingsHeard')}.${key} }}`)),
-            setAt(e('persona'), `{{ ${e('settingsHeard')}.persona }}`),
-            setAt(e('noPersonaNote'), `{{ ${e('settingsHeard')}.persona == '-' }}`),
-            setAt(e('prefsStatus'), `{{ ${e('settingsHeard')}.refused == true ? ${e('frameWords')}.prefs_failed : '' }}`)
+    // The Appearance sheet: the settings in use show in the editor, its menus and the live app ('-' is the base
+    // settings); a choice is written, and one not saved says so (settingsLogic.mjs)
+    ...settingsLogic('$.data.appearance', {
+        shows: (now) => [
+            ...Object.entries(LOOKS).map(([field, key]) => setAt(e(field), `{{ ${now}.${key} }}`)),
+            setAt(e('persona'), `{{ ${now}.persona == '' ? '-' : ${now}.persona }}`),
+            setAt(e('noPersonaNote'), `{{ ${now}.persona == '' }}`),
+            setAt(e('prefsStatus'), '')
         ],
-        runs: 'browser'
-    },
+        chosen: { ...Object.fromEntries(Object.entries(LOOKS).map(([field, key]) => [key, e(field)])), persona: e('persona') },
+        refused: [setAt(e('prefsStatus'), `{{ ${e('frameWords')}.prefs_failed }}`)]
+    }),
     // The Select tool opens the inspector; the Use tool closes it and lets the selection go: nothing stays outlined in
     // an app being used. Panning with the hand keeps both
     'rules.toolSelect': { when: { path: e('toolNow'), is: 'select' }, do: [setAt(e('sidePanel'), 'inspector')], runs: 'browser' },

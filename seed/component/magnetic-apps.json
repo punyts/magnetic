@@ -162,7 +162,208 @@
     }
   },
   "logic": {
+    "work": {
+      "board": {
+        "settingsHeard": {},
+        "settingsAgain": 0,
+        "settingsNow": {},
+        "settingsWas": {},
+        "settingsWrite": {},
+        "settingsLive": {},
+        "settingsReload": {}
+      }
+    },
+    "effects": {
+      "settingsHeard": {
+        "request": "$.work.board.settingsHeard.request",
+        "status": "$.work.board.settingsHeard.status",
+        "value": "$.work.board.settingsHeard.value",
+        "error": "$.work.board.settingsHeard.error",
+        "runs": "browser",
+        "route": "/settings/person/events",
+        "stream": true
+      },
+      "settingsReload": {
+        "request": "$.work.board.settingsReload.request",
+        "status": "$.work.board.settingsReload.status",
+        "value": "$.work.board.settingsReload.value",
+        "error": "$.work.board.settingsReload.error",
+        "runs": "browser",
+        "browser": "address"
+      },
+      "settingsLive": {
+        "request": "$.work.board.settingsLive.request",
+        "status": "$.work.board.settingsLive.status",
+        "value": "$.work.board.settingsLive.value",
+        "error": "$.work.board.settingsLive.error",
+        "runs": "browser",
+        "browser": "live"
+      },
+      "settingsWrite": {
+        "request": "$.work.board.settingsWrite.request",
+        "status": "$.work.board.settingsWrite.status",
+        "value": "$.work.board.settingsWrite.value",
+        "error": "$.work.board.settingsWrite.error",
+        "runs": "browser",
+        "method": "POST",
+        "route": "/settings/person"
+      }
+    },
     "rules": {
+      "settingsOpen": {
+        "when": {
+          "path": "$.work.board.settingsAgain"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.board.settingsHeard",
+            "value": {
+              "request": {
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsEnded": {
+        "when": {
+          "path": "$.work.board.settingsHeard.status.state",
+          "debounce": 3000,
+          "if": "$.work.board.settingsHeard.status.state == 'ready' || $.work.board.settingsHeard.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.board.settingsAgain",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsHeard": {
+        "when": {
+          "path": "$.work.board.settingsHeard.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.board.settingsWas",
+            "value": "{{ $.work.board.settingsNow }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.board.settingsNow",
+            "value": "{{ last($trigger) }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsShown": {
+        "when": {
+          "path": "$.work.board.settingsNow",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.theme.active.mode",
+            "value": "{{ $.work.board.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "$.theme.active.motion",
+            "value": "{{ $.work.board.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.board.settingsLive",
+            "value": {
+              "request": {
+                "settings": {
+                  "mode": "{{ $.work.board.settingsNow.mode }}",
+                  "motion": "{{ $.work.board.settingsNow.motion }}"
+                },
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsLanguage": {
+        "when": {
+          "path": "$.work.board.settingsNow",
+          "if": "!empty($.work.board.settingsWas.language) && $.work.board.settingsNow.language != $.work.board.settingsWas.language"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.board.settingsReload",
+            "value": {
+              "request": {
+                "reload": true,
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsWritten": {
+        "when": {
+          "path": "$.work.board.settingsWrite.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.board.settingsWas",
+            "value": "{{ $.work.board.settingsNow }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.board.settingsNow",
+            "value": "{{ $trigger }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsRefused": {
+        "when": {
+          "path": "$.work.board.settingsWrite.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.theme.active.mode",
+            "value": "{{ $.work.board.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "$.theme.active.motion",
+            "value": "{{ $.work.board.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.board.settingsLive",
+            "value": {
+              "request": {
+                "settings": {
+                  "mode": "{{ $.work.board.settingsNow.mode }}",
+                  "motion": "{{ $.work.board.settingsNow.motion }}"
+                },
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
       "open": {
         "when": {
           "path": "$.data.board.open",

@@ -164,10 +164,231 @@
         "navigated": null,
         "hostKey": null,
         "hintedRead": {},
-        "hintedKeep": {}
+        "hintedKeep": {},
+        "settingsHeard": {},
+        "settingsAgain": 0,
+        "settingsNow": {},
+        "settingsWas": {},
+        "settingsWrite": {},
+        "settingsLive": {},
+        "settingsReload": {}
+      }
+    },
+    "effects": {
+      "settingsHeard": {
+        "request": "$.work.run.settingsHeard.request",
+        "status": "$.work.run.settingsHeard.status",
+        "value": "$.work.run.settingsHeard.value",
+        "error": "$.work.run.settingsHeard.error",
+        "runs": "browser",
+        "route": "/settings/person/events",
+        "stream": true
+      },
+      "settingsReload": {
+        "request": "$.work.run.settingsReload.request",
+        "status": "$.work.run.settingsReload.status",
+        "value": "$.work.run.settingsReload.value",
+        "error": "$.work.run.settingsReload.error",
+        "runs": "browser",
+        "browser": "address"
+      },
+      "settingsLive": {
+        "request": "$.work.run.settingsLive.request",
+        "status": "$.work.run.settingsLive.status",
+        "value": "$.work.run.settingsLive.value",
+        "error": "$.work.run.settingsLive.error",
+        "runs": "browser",
+        "browser": "live"
+      },
+      "settingsWrite": {
+        "request": "$.work.run.settingsWrite.request",
+        "status": "$.work.run.settingsWrite.status",
+        "value": "$.work.run.settingsWrite.value",
+        "error": "$.work.run.settingsWrite.error",
+        "runs": "browser",
+        "method": "POST",
+        "route": "/settings/person"
+      },
+      "hintedRead": {
+        "request": "$.work.run.hintedRead.request",
+        "status": "$.work.run.hintedRead.status",
+        "value": "$.work.run.hintedRead.value",
+        "error": "$.work.run.hintedRead.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "hintedKeep": {
+        "request": "$.work.run.hintedKeep.request",
+        "status": "$.work.run.hintedKeep.status",
+        "value": "$.work.run.hintedKeep.value",
+        "error": "$.work.run.hintedKeep.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "address": {
+        "request": "$.data.run.address.request",
+        "status": "$.data.run.address.status",
+        "value": "$.data.run.address.value",
+        "error": "$.data.run.address.error",
+        "browser": "address",
+        "runs": "browser"
       }
     },
     "rules": {
+      "settingsOpen": {
+        "when": {
+          "path": "$.work.run.settingsAgain"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.run.settingsHeard",
+            "value": {
+              "request": {
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsEnded": {
+        "when": {
+          "path": "$.work.run.settingsHeard.status.state",
+          "debounce": 3000,
+          "if": "$.work.run.settingsHeard.status.state == 'ready' || $.work.run.settingsHeard.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.run.settingsAgain",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsHeard": {
+        "when": {
+          "path": "$.work.run.settingsHeard.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.run.settingsWas",
+            "value": "{{ $.work.run.settingsNow }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.run.settingsNow",
+            "value": "{{ last($trigger) }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsShown": {
+        "when": {
+          "path": "$.work.run.settingsNow",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.theme.active.mode",
+            "value": "{{ $.work.run.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "$.theme.active.motion",
+            "value": "{{ $.work.run.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.run.settingsLive",
+            "value": {
+              "request": {
+                "settings": {
+                  "mode": "{{ $.work.run.settingsNow.mode }}",
+                  "motion": "{{ $.work.run.settingsNow.motion }}"
+                },
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsLanguage": {
+        "when": {
+          "path": "$.work.run.settingsNow",
+          "if": "!empty($.work.run.settingsWas.language) && $.work.run.settingsNow.language != $.work.run.settingsWas.language"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.run.settingsReload",
+            "value": {
+              "request": {
+                "reload": true,
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsWritten": {
+        "when": {
+          "path": "$.work.run.settingsWrite.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.run.settingsWas",
+            "value": "{{ $.work.run.settingsNow }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.run.settingsNow",
+            "value": "{{ $trigger }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "settingsRefused": {
+        "when": {
+          "path": "$.work.run.settingsWrite.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.theme.active.mode",
+            "value": "{{ $.work.run.settingsNow.mode }}"
+          },
+          {
+            "command": "set",
+            "target": "$.theme.active.motion",
+            "value": "{{ $.work.run.settingsNow.motion }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.run.settingsLive",
+            "value": {
+              "request": {
+                "settings": {
+                  "mode": "{{ $.work.run.settingsNow.mode }}",
+                  "motion": "{{ $.work.run.settingsNow.motion }}"
+                },
+                "at": "{{ nowMs() }}"
+              }
+            }
+          }
+        ],
+        "runs": "browser"
+      },
       "hintAsk": {
         "when": {
           "path": "$.data.run.appId",
@@ -314,32 +535,6 @@
             "target": "{{ '/edit/' + $.data.run.appId + ($.data.run.screen != '' ? '/screens/' + $.data.run.screen : '') + $.data.run.query }}"
           }
         ],
-        "runs": "browser"
-      }
-    },
-    "effects": {
-      "hintedRead": {
-        "request": "$.work.run.hintedRead.request",
-        "status": "$.work.run.hintedRead.status",
-        "value": "$.work.run.hintedRead.value",
-        "error": "$.work.run.hintedRead.error",
-        "browser": "kept",
-        "runs": "browser"
-      },
-      "hintedKeep": {
-        "request": "$.work.run.hintedKeep.request",
-        "status": "$.work.run.hintedKeep.status",
-        "value": "$.work.run.hintedKeep.value",
-        "error": "$.work.run.hintedKeep.error",
-        "browser": "kept",
-        "runs": "browser"
-      },
-      "address": {
-        "request": "$.data.run.address.request",
-        "status": "$.data.run.address.status",
-        "value": "$.data.run.address.value",
-        "error": "$.data.run.address.error",
-        "browser": "address",
         "runs": "browser"
       }
     }

@@ -4,6 +4,7 @@
 // `src/apps/AppsBoard.ts`); the page acts alone: a card, or Ctrl+Shift+= (Cmd on a Mac), opens the card's page, and
 // Ctrl+Shift+- goes out a level.
 import { field } from './pages.mjs';
+import { SETTINGS_FIELDS, settingsLogic } from './settingsLogic.mjs';
 import { textsOf } from './editor/common.mjs';
 import { EDITOR_TEXTS } from './editor/texts.mjs';
 
@@ -38,7 +39,8 @@ export function appsApp() {
                 field('height', 'string', '0px'),
                 field('filled', 'boolean', true),
                 field('open', 'string', ''),
-                field('view', 'object', { x: 0, y: 0, zoom: 1 })
+                field('view', 'object', { x: 0, y: 0, zoom: 1 }),
+                ...SETTINGS_FIELDS
             ]
         },
         create: {
@@ -92,6 +94,8 @@ export function appsApp() {
             }
         },
         logic: {
+            // The person's settings, shown in the page
+            ...settingsLogic(B),
             // A card opens its page; the level bar's first crumb goes up
             'rules.open': { when: { path: `${B}.open`, if: '!empty($trigger)' }, do: [{ command: 'navigate', target: `${B}.open` }] },
             'rules.up': { when: { path: `$.raised.screens.home.children.levels.children.crumbs.select`, if: "$trigger == 'up'" }, do: [{ command: 'navigate', target: `${B}.upHref` }] },

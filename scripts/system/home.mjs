@@ -8,6 +8,7 @@
 // server, whose answers say where to go. A choice of appearance, motion, language or persona the page writes to the person's
 // settings; the persona form posts its edit to them and loads the page again.
 import { answered, brand, field, posted, shownWhile } from './pages.mjs';
+import { SETTINGS_FIELDS, settingsLogic } from './settingsLogic.mjs';
 import { t } from './texts.mjs';
 
 const H = '$.data.home';
@@ -67,7 +68,8 @@ const MODEL = {
         field('homeEdit', 'object', {}),
         field('homeReset', 'object', {}),
         field('tabKept', 'object', {}),
-        field('signout', 'object', {})
+        field('signout', 'object', {}),
+        ...SETTINGS_FIELDS
     ],
     // A card: an app, an org or an invite. No defaults: a binding starts as its model's defaults, which on a map of
     // cards would be keys beside the cards
@@ -169,8 +171,7 @@ function inviteGrid() {
 const button = (title, more = {}) => ({ component: 'button', variant: 'soft', size: 'sm', _title: title, ...more });
 const tab = (title, icon, children) => ({ component: 'panel', padding: 'none', placement: { _tab: title, icon }, layout: { type: 'column', gap: 'lg' }, children });
 const menu = (label, value, options) => ({ component: 'selectField', size: 'sm', _label: label, '<-value': value, options });
-/** A menu that shows a value it does not write (the person's settings, which the page writes): a template of `value` */
-/** A settings menu linked to the look or language in use, which the host sets from the page; a pick raises the change the page writes */
+/** A settings menu linked to the look or language in use: the page's logic shows the settings in use and writes a pick */
 const shows = (label, target, options) => ({ component: 'selectField', size: 'sm', _label: label, '<-value': target, options });
 /** A confirmation over the page: its question, the button that goes on and the one that keeps things as they are */
 const confirm = (question, go, keep) => ({
@@ -439,6 +440,12 @@ export function homeApp() {
             home: homeScreen()
         },
         logic: {
+            // The person's settings: the Appearance, Motion and Language menus show the look and language in use and
+            // write the person's choice, the persona menu the persona this device uses
+            ...settingsLogic(H, {
+                shows: (now) => [set('$.locale', `{{ ${now}.language }}`), set(`${H}.persona`, `{{ ${now}.persona == '' ? '-' : ${now}.persona }}`)],
+                chosen: { mode: '$.theme.active.mode', motion: '$.theme.active.motion', language: '$.locale', persona: `${H}.persona` }
+            }),
             // What shows: each part only while the server's data has it
             ...shownWhile('error', `${H}.error`, node('error')),
             ...shownWhile('invites-waiting', '$.data.invites', node('tabs', 'apps', 'invitesWaiting')),
