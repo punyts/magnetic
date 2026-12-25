@@ -164,6 +164,75 @@
     },
     "componentsWritten": {
       "type": "any"
+    },
+    "liveNode": {
+      "type": "any"
+    },
+    "liveData": {
+      "type": "any"
+    },
+    "liveRevision": {
+      "type": "any"
+    },
+    "liveFollowAsk": {
+      "type": "any"
+    },
+    "liveSetAsk": {
+      "type": "any"
+    },
+    "liveUnitAsking": {
+      "type": "any"
+    },
+    "liveUnitAsked": {
+      "type": "any"
+    },
+    "liveLetGo": {
+      "type": "boolean",
+      "default": false
+    },
+    "previewBackPressed": {
+      "type": "boolean",
+      "default": false
+    },
+    "liveNavigate": {
+      "type": "object",
+      "default": {}
+    },
+    "liveLocale": {
+      "type": "object",
+      "default": {}
+    },
+    "liveTheme": {
+      "type": "object",
+      "default": {}
+    },
+    "liveMode": {
+      "type": "object",
+      "default": {}
+    },
+    "liveDraw": {
+      "type": "object",
+      "default": {}
+    },
+    "liveUndraw": {
+      "type": "object",
+      "default": {}
+    },
+    "liveFollow": {
+      "type": "object",
+      "default": {}
+    },
+    "liveSet": {
+      "type": "object",
+      "default": {}
+    },
+    "editorWritten": {
+      "type": "number",
+      "default": 0
+    },
+    "turnsSeen": {
+      "type": "number",
+      "default": -1
     }
   }
 }

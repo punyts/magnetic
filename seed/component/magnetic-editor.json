@@ -151,6 +151,27 @@
           "target": "$.data.place.addressMoved",
           "value": "$event"
         }
+      ],
+      "message.live": [
+        {
+          "command": "set",
+          "target": "$.data.inspect.inspectLive",
+          "value": "$event"
+        }
+      ],
+      "message.liveNode": [
+        {
+          "command": "set",
+          "target": "$.data.canvas.liveNode",
+          "value": "$event"
+        }
+      ],
+      "message.liveData": [
+        {
+          "command": "set",
+          "target": "$.data.canvas.liveData",
+          "value": "$event"
+        }
       ]
     },
     "component": "app"
@@ -2119,7 +2140,14 @@
                         "variant": "soft",
                         "tone": "accent",
                         "<-_title": "$.data.canvas.backToDefault",
-                        "@id": "previewBack"
+                        "@id": "previewBack",
+                        "on": {
+                          "press": {
+                            "command": "set",
+                            "target": "$.data.canvas.previewBackPressed",
+                            "value": true
+                          }
+                        }
                       }
                     },
                     "theme": {
@@ -5007,7 +5035,14 @@
                             "<-hide": "$.data.inspect.propertiesView.hide",
                             "<-choices": "$.data.inspect.propertiesView.choices",
                             "<-replace": "$.data.inspect.propertiesView.replace",
-                            "<-live": "$.data.inspect.liveState"
+                            "<-live": "$.data.inspect.liveState",
+                            "on": {
+                              "state": {
+                                "command": "set",
+                                "target": "$.data.canvas.liveSetAsk",
+                                "value": "$event"
+                              }
+                            }
                           },
                           "events": {
                             "component": "panel",
@@ -7756,6 +7791,41 @@
                     "_text": "The choice could not be saved.",
                     "@id": "frW_prefs_failed"
                   },
+                  "shownIn": {
+                    "component": "text",
+                    "_text": "Shown in {language}",
+                    "@id": "frW_shownIn"
+                  },
+                  "backToDefault": {
+                    "component": "text",
+                    "_text": "Back to {language}",
+                    "@id": "frW_backToDefault"
+                  },
+                  "value": {
+                    "component": "text",
+                    "_text": "Value: {value}",
+                    "@id": "frW_value"
+                  },
+                  "readBy": {
+                    "component": "text",
+                    "_text": "Read by: {names}",
+                    "@id": "frW_readBy"
+                  },
+                  "writtenBy": {
+                    "component": "text",
+                    "_text": "Written by: {names}",
+                    "@id": "frW_writtenBy"
+                  },
+                  "nothing": {
+                    "component": "text",
+                    "_text": "nothing",
+                    "@id": "frW_nothing"
+                  },
+                  "andMore": {
+                    "component": "text",
+                    "_text": "{list} and {count} more",
+                    "@id": "frW_andMore"
+                  },
                   "view_screens": {
                     "component": "text",
                     "_text": "Screens",
@@ -10041,6 +10111,27 @@
                     "prefs_failed": {
                       "_text": "Die Auswahl konnte nicht gespeichert werden."
                     },
+                    "shownIn": {
+                      "_text": "Gezeigt auf {language}"
+                    },
+                    "backToDefault": {
+                      "_text": "Zurück auf {language}"
+                    },
+                    "value": {
+                      "_text": "Wert: {value}"
+                    },
+                    "readBy": {
+                      "_text": "Gelesen von: {names}"
+                    },
+                    "writtenBy": {
+                      "_text": "Geschrieben von: {names}"
+                    },
+                    "nothing": {
+                      "_text": "nichts"
+                    },
+                    "andMore": {
+                      "_text": "{list} und {count} weitere"
+                    },
                     "view_screens": {
                       "_text": "Bildschirme"
                     },
@@ -12236,6 +12327,27 @@
                   "children": {
                     "prefs_failed": {
                       "_text": "Le choix n’a pas pu être enregistré."
+                    },
+                    "shownIn": {
+                      "_text": "Affiché en {language}"
+                    },
+                    "backToDefault": {
+                      "_text": "Revenir en {language}"
+                    },
+                    "value": {
+                      "_text": "Valeur : {value}"
+                    },
+                    "readBy": {
+                      "_text": "Lu par : {names}"
+                    },
+                    "writtenBy": {
+                      "_text": "Écrit par : {names}"
+                    },
+                    "nothing": {
+                      "_text": "rien"
+                    },
+                    "andMore": {
+                      "_text": "{list} et {count} de plus"
                     },
                     "view_screens": {
                       "_text": "Écrans"
@@ -14433,6 +14545,27 @@
                     "prefs_failed": {
                       "_text": "No se pudo guardar la elección."
                     },
+                    "shownIn": {
+                      "_text": "Mostrado en {language}"
+                    },
+                    "backToDefault": {
+                      "_text": "Volver al {language}"
+                    },
+                    "value": {
+                      "_text": "Valor: {value}"
+                    },
+                    "readBy": {
+                      "_text": "Leído por: {names}"
+                    },
+                    "writtenBy": {
+                      "_text": "Escrito por: {names}"
+                    },
+                    "nothing": {
+                      "_text": "nada"
+                    },
+                    "andMore": {
+                      "_text": "{list} y {count} más"
+                    },
                     "view_screens": {
                       "_text": "Pantallas"
                     },
@@ -14948,6 +15081,70 @@
         "error": "$.data.code.codeWrite.error",
         "method": "POST",
         "route": "/edit/{app}/views/code"
+      },
+      "liveNavigate": {
+        "request": "$.data.canvas.liveNavigate.request",
+        "status": "$.data.canvas.liveNavigate.status",
+        "value": "$.data.canvas.liveNavigate.value",
+        "error": "$.data.canvas.liveNavigate.error",
+        "browser": "live",
+        "runs": "browser"
+      },
+      "liveLocale": {
+        "request": "$.data.canvas.liveLocale.request",
+        "status": "$.data.canvas.liveLocale.status",
+        "value": "$.data.canvas.liveLocale.value",
+        "error": "$.data.canvas.liveLocale.error",
+        "browser": "live",
+        "runs": "browser"
+      },
+      "liveTheme": {
+        "request": "$.data.canvas.liveTheme.request",
+        "status": "$.data.canvas.liveTheme.status",
+        "value": "$.data.canvas.liveTheme.value",
+        "error": "$.data.canvas.liveTheme.error",
+        "browser": "live",
+        "runs": "browser"
+      },
+      "liveMode": {
+        "request": "$.data.canvas.liveMode.request",
+        "status": "$.data.canvas.liveMode.status",
+        "value": "$.data.canvas.liveMode.value",
+        "error": "$.data.canvas.liveMode.error",
+        "browser": "live",
+        "runs": "browser"
+      },
+      "liveDraw": {
+        "request": "$.data.canvas.liveDraw.request",
+        "status": "$.data.canvas.liveDraw.status",
+        "value": "$.data.canvas.liveDraw.value",
+        "error": "$.data.canvas.liveDraw.error",
+        "browser": "live",
+        "runs": "browser"
+      },
+      "liveUndraw": {
+        "request": "$.data.canvas.liveUndraw.request",
+        "status": "$.data.canvas.liveUndraw.status",
+        "value": "$.data.canvas.liveUndraw.value",
+        "error": "$.data.canvas.liveUndraw.error",
+        "browser": "live",
+        "runs": "browser"
+      },
+      "liveFollow": {
+        "request": "$.data.canvas.liveFollow.request",
+        "status": "$.data.canvas.liveFollow.status",
+        "value": "$.data.canvas.liveFollow.value",
+        "error": "$.data.canvas.liveFollow.error",
+        "browser": "live",
+        "runs": "browser"
+      },
+      "liveSet": {
+        "request": "$.data.canvas.liveSet.request",
+        "status": "$.data.canvas.liveSet.status",
+        "value": "$.data.canvas.liveSet.value",
+        "error": "$.data.canvas.liveSet.error",
+        "browser": "live",
+        "runs": "browser"
       }
     },
     "rules": {
@@ -17805,6 +18002,11 @@
             "command": "set",
             "target": "$.data.talk.chatFocusOut",
             "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.data.talk.chatFocusAdd",
+            "value": null
           }
         ],
         "runs": "browser"
@@ -18825,6 +19027,16 @@
             "command": "set",
             "target": "$.data.canvas.view",
             "value": "screens"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveLocale.request",
+            "value": {
+              "view": {
+                "locale": "{{ $.data.canvas.localeAsk.locale }}"
+              },
+              "at": "{{ nowMs() }}"
+            }
           }
         ],
         "runs": "browser"
@@ -20273,6 +20485,599 @@
           }
         ],
         "runs": "browser"
+      },
+      "liveRevised": {
+        "when": {
+          "path": "$.data.canvas.liveRevision",
+          "if": "$.data.canvas.liveRevision != null && $.data.canvas.liveRevision > $.data.writes.heldRevision"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.writes.heldRevision",
+            "value": "{{ $.data.canvas.liveRevision }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveNavigate_screenName": {
+        "when": {
+          "path": "$.data.screensPanel.screenName",
+          "if": "$.data.screensPanel.screenName != '' && $.data.inspect.inspectLive != null && $.data.inspect.inspectLive.screen != $.data.screensPanel.screenName"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveNavigate.request",
+            "value": {
+              "navigate": "{{ $.data.screensPanel.screenName }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveNavigate_liveRevision": {
+        "when": {
+          "path": "$.data.canvas.liveRevision",
+          "if": "$.data.screensPanel.screenName != '' && $.data.inspect.inspectLive != null && $.data.inspect.inspectLive.screen != $.data.screensPanel.screenName"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveNavigate.request",
+            "value": {
+              "navigate": "{{ $.data.screensPanel.screenName }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveLetGo": {
+        "when": {
+          "path": "$.data.canvas.liveLetGo",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectWrite_drawn": {
+        "when": {
+          "path": "$.data.writes.inspectWrite.request",
+          "if": "$.data.writes.inspectWrite.request != null && $.data.writes.inspectWrite.request.operations != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveDraw.request",
+            "value": {
+              "draw": "{{ $.data.writes.inspectWrite.request.operations }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectWrite_undrawn": {
+        "when": {
+          "path": "$.data.writes.inspectWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveUndraw.request",
+            "value": {
+              "undraw": true,
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "placeWrite_drawn": {
+        "when": {
+          "path": "$.data.writes.placeWrite.request",
+          "if": "$.data.writes.placeWrite.request != null && $.data.writes.placeWrite.request.operations != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveDraw.request",
+            "value": {
+              "draw": "{{ $.data.writes.placeWrite.request.operations }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "placeWrite_undrawn": {
+        "when": {
+          "path": "$.data.writes.placeWrite.status.state",
+          "is": "error"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveUndraw.request",
+            "value": {
+              "undraw": true,
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectWrite_written": {
+        "when": {
+          "path": "$.data.writes.inspectWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.editorWritten",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.blank",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.notBlank",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectViewsWrite_written": {
+        "when": {
+          "path": "$.data.writes.inspectViewsWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.editorWritten",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.blank",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.notBlank",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "placeWrite_written": {
+        "when": {
+          "path": "$.data.writes.placeWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.editorWritten",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.blank",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.notBlank",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksWrite_written": {
+        "when": {
+          "path": "$.data.writes.blocksWrite.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.editorWritten",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.blank",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.notBlank",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "historyReplayed": {
+        "when": {
+          "path": "$.data.writes.history.replayed",
+          "if": "$.data.writes.history.replayed > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.editorWritten",
+            "value": "{{ nowMs() }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.blank",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.app.notBlank",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "statenetWritten": {
+        "when": {
+          "path": "$.data.canvas.statenetAgain",
+          "if": "$.data.canvas.statenetAgain > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.editorWritten",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "componentsWritten": {
+        "when": {
+          "path": "$.data.canvas.componentsWritten",
+          "if": "$.data.canvas.componentsWritten == 'ready' || $.data.canvas.componentsWritten.state == 'ready'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.editorWritten",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "turnsWritten": {
+        "when": {
+          "path": "$.data.talk.chatHeld",
+          "if": "$.data.talk.chatHeld != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.editorWritten",
+            "value": "{{ $.data.canvas.turnsSeen >= 0 && ($.data.talk.chatHeld.done ?? 0) > $.data.canvas.turnsSeen ? nowMs() : $.data.canvas.editorWritten }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.turnsSeen",
+            "value": "{{ $.data.talk.chatHeld.done ?? 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveFollow": {
+        "when": {
+          "path": "$.data.canvas.liveFollowAsk",
+          "if": "$.data.canvas.liveFollowAsk != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveFollow.request",
+            "value": {
+              "follow": "{{ $.data.canvas.liveFollowAsk.follow }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveData",
+            "value": "{{ $.data.canvas.liveFollowAsk.follow != null && $.data.canvas.liveFollowAsk.follow.data == true ? $.data.canvas.liveData : null }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveSet": {
+        "when": {
+          "path": "$.data.canvas.liveSetAsk",
+          "if": "$.data.canvas.liveSetAsk != null && $.data.inspect.inspectSelected != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveSet.request",
+            "value": {
+              "set": {
+                "path": "{{ $.data.inspect.inspectSelected }}",
+                "name": "{{ $.data.canvas.liveSetAsk.name }}",
+                "value": "{{ $.data.canvas.liveSetAsk.value }}"
+              },
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveSetAsk",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveTheme": {
+        "when": {
+          "path": "$.data.themesPanel.themesShownName",
+          "if": "$.data.themesPanel.themesShownName != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveTheme.request",
+            "value": {
+              "view": {
+                "theme": "{{ $.data.themesPanel.themesShownName }}"
+              },
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveMode": {
+        "when": {
+          "path": "$.data.themesPanel.themesShownMode",
+          "if": "$.data.themesPanel.themesShownMode != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveMode.request",
+            "value": {
+              "view": {
+                "mode": "{{ $.data.themesPanel.themesShownMode }}"
+              },
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "previewBack": {
+        "when": {
+          "path": "$.data.canvas.previewBackPressed",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveLocale.request",
+            "value": {
+              "view": {
+                "locale": "{{ $.data.inspect.inspectLive.base ?? 'en' }}"
+              },
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.previewBackPressed",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesView": {
+        "when": {
+          "path": "$.data.inspect.writesView",
+          "if": "$.data.inspect.writesView != null && $.data.inspect.writesView.view != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "{{ $.data.inspect.writesView.view }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "writesUnit": {
+        "when": {
+          "path": "$.data.inspect.writesUnit",
+          "if": "$.data.inspect.writesUnit != null && $.data.inspect.writesUnit.unit != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "logic"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveUnitAsking",
+            "value": {
+              "go": "open",
+              "unit": "{{ $.data.inspect.writesUnit.unit }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "logicAsk": {
+        "when": {
+          "path": "$.data.canvas.logicAsk",
+          "if": "$.data.canvas.logicAsk.go != '' && $.data.canvas.logicAsk.at > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveUnitAsking",
+            "value": {
+              "go": "{{ $.data.canvas.logicAsk.go }}",
+              "unit": "{{ $.data.canvas.logicAsk.unit ?? '' }}",
+              "group": "{{ $.data.canvas.logicAsk.group ?? '' }}",
+              "name": "{{ $.data.canvas.logicAsk.name ?? '' }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "relay_box": {
+        "when": {
+          "path": "$.data.screensPanel.boardRelay",
+          "if": "$.data.screensPanel.boardRelay != null && $.data.screensPanel.boardRelay.kind == 'box'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": "{{ $.data.screensPanel.boardRelay.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "relay_xrayRemove": {
+        "when": {
+          "path": "$.data.screensPanel.boardRelay",
+          "if": "$.data.screensPanel.boardRelay != null && $.data.screensPanel.boardRelay.kind == 'xrayRemove'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectAsk",
+            "value": {
+              "kind": "remove",
+              "path": "{{ $.data.screensPanel.boardRelay.value }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "relay_xrayUnit": {
+        "when": {
+          "path": "$.data.screensPanel.boardRelay",
+          "if": "$.data.screensPanel.boardRelay != null && $.data.screensPanel.boardRelay.kind == 'xrayUnit' && $.data.screensPanel.boardRelay.value != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.view",
+            "value": "logic"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveUnitAsking",
+            "value": {
+              "go": "open",
+              "unit": "{{ $.data.screensPanel.boardRelay.value }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "relay_xrayAsk": {
+        "when": {
+          "path": "$.data.screensPanel.boardRelay",
+          "if": "$.data.screensPanel.boardRelay != null && $.data.screensPanel.boardRelay.kind == 'xrayAsk'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.talk.chatFocusAdd",
+            "value": {
+              "path": "{{ $.data.screensPanel.boardRelay.value }}",
+              "label": "{{ $.data.screensPanel.boardRelay.value }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.choices.chatHidden",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveUnitSource": {
+        "when": {
+          "path": "$.data.canvas.liveUnitAsking",
+          "if": "$.data.canvas.liveUnitAsking != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectSource.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveUnitLibrary": {
+        "when": {
+          "path": "$.data.canvas.liveUnitAsking",
+          "if": "$.data.canvas.liveUnitAsking != null && $.data.inspect.inspectLibrary.status.state != 'ready' && $.data.inspect.inspectLibrary.status.state != 'loading'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectLibrary.request",
+            "value": {
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "liveUnitAsked": {
+        "when": {
+          "path": "$.data.canvas.liveUnitAsked",
+          "if": "$.data.canvas.liveUnitAsked != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.sideUnitAsk",
+            "value": "{{ $.data.canvas.liveUnitAsked }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.canvas.liveUnitAsking",
+            "value": null
+          }
+        ],
+        "runs": "browser"
       }
     },
     "computes": {
@@ -20911,7 +21716,8 @@
       "chatFocusOut": {
         "inputs": {
           "focus": "$.data.talk.chatFocus",
-          "out": "$.data.talk.chatFocusOut"
+          "out": "$.data.talk.chatFocusOut",
+          "added": "$.data.talk.chatFocusAdd"
         },
         "run": "$.components.embeddedApp.functions.chatFocusOut",
         "outputs": {
@@ -20938,6 +21744,13 @@
       "frameWords": {
         "inputs": {
           "prefs_failed": "#frW_prefs_failed._text",
+          "shownIn": "#frW_shownIn._text",
+          "backToDefault": "#frW_backToDefault._text",
+          "value": "#frW_value._text",
+          "readBy": "#frW_readBy._text",
+          "writtenBy": "#frW_writtenBy._text",
+          "nothing": "#frW_nothing._text",
+          "andMore": "#frW_andMore._text",
           "view_screens": "#frW_view_screens._text",
           "view_statenet": "#frW_view_statenet._text",
           "view_theme": "#frW_view_theme._text",
@@ -21288,6 +22101,80 @@
           "write": "$.data.code.codeWrite.request",
           "revision": "$.data.code.codeRevision",
           "inspect": "$.data.code.codeInspect"
+        },
+        "runs": "browser"
+      },
+      "liveShown": {
+        "inputs": {
+          "live": "$.data.inspect.inspectLive",
+          "appView": "$.data.choices.appView",
+          "held": "$.data.canvas.languagesHeld",
+          "selected": "$.data.inspect.inspectSelected",
+          "language": "$.data.app.pageLanguage",
+          "words": "$.data.choices.frameWords"
+        },
+        "run": "$.components.embeddedApp.functions.liveShown",
+        "outputs": {
+          "revision": "$.data.canvas.liveRevision",
+          "list": "$.data.screensPanel.boardList",
+          "boardLocale": "$.data.canvas.boardLocale",
+          "noShownIn": "$.data.canvas.noShownIn",
+          "shownIn": "$.data.canvas.shownIn",
+          "backToDefault": "$.data.canvas.backToDefault",
+          "languages": "$.data.inspect.propertiesLanguages",
+          "letGo": "$.data.canvas.liveLetGo"
+        },
+        "runs": "browser"
+      },
+      "liveFollow": {
+        "inputs": {
+          "selected": "$.data.inspect.inspectSelected",
+          "info": "$.data.inspect.nodeInfo",
+          "tab": "$.data.inspector.tab"
+        },
+        "run": "$.components.embeddedApp.functions.liveFollow",
+        "outputs": {
+          "ask": "$.data.canvas.liveFollowAsk"
+        },
+        "runs": "browser"
+      },
+      "liveNodeShown": {
+        "inputs": {
+          "node": "$.data.canvas.liveNode",
+          "selected": "$.data.inspect.inspectSelected"
+        },
+        "run": "$.components.embeddedApp.functions.liveNodeShown",
+        "outputs": {
+          "state": "$.data.inspect.liveState"
+        },
+        "runs": "browser"
+      },
+      "livePartData": {
+        "inputs": {
+          "live": "$.data.inspect.inspectLive",
+          "data": "$.data.canvas.liveData",
+          "library": "$.data.inspect.inspectLibrary.value",
+          "selected": "$.data.inspect.inspectSelected",
+          "words": "$.data.choices.frameWords"
+        },
+        "run": "$.components.embeddedApp.functions.livePartData",
+        "outputs": {
+          "rows": "$.data.partData"
+        },
+        "runs": "browser"
+      },
+      "liveUnitAsk": {
+        "inputs": {
+          "asking": "$.data.canvas.liveUnitAsking",
+          "live": "$.data.inspect.inspectLive",
+          "source": "$.data.inspect.inspectSource.value",
+          "sourceStatus": "$.data.inspect.inspectSource.status",
+          "library": "$.data.inspect.inspectLibrary.value",
+          "libraryStatus": "$.data.inspect.inspectLibrary.status"
+        },
+        "run": "$.components.embeddedApp.functions.liveUnitAsk",
+        "outputs": {
+          "asked": "$.data.canvas.liveUnitAsked"
         },
         "runs": "browser"
       }

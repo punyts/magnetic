@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The live app as the editor's logic.** `LIVE_LOGIC` hears `message.live`, `message.liveNode`
+  and `message.liveData` and asks the live app through `live` effects: the screen shown, the language, theme and
+  mode, a node write drawn before the server answers and let go when refused, the node and data the inspector
+  follows, and a value set in the running app. It holds the revision, lists the screens, fills the Data tab, opens a
+  unit with the app scope, and stamps `editorWritten` when the editor edits itself or Undo replays. Covered by
+  `test/systemSeed.test.ts`.
 - **The editor's canvas and views as its logic.** The stage measures its children, and `CANVAS_LOGIC` places the board
   and Statenet, shows each view's page, the zoom and the chips, keeps the view per app, goes back to Statenet and goes
   where the side panel asks; the canvas pages run the zoom on their own canvas, and the Components view is bound like

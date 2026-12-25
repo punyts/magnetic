@@ -6021,5 +6021,47 @@ export const EDITOR_TEXTS = {
         "de": "Szenen",
         "fr": "Scènes",
         "es": "Escenas"
+    },
+    "shell.shownIn": {
+        "en": "Shown in {language}",
+        "de": "Gezeigt auf {language}",
+        "fr": "Affiché en {language}",
+        "es": "Mostrado en {language}"
+    },
+    "shell.backToDefault": {
+        "en": "Back to {language}",
+        "de": "Zurück auf {language}",
+        "fr": "Revenir en {language}",
+        "es": "Volver al {language}"
+    },
+    "inspect.value": {
+        "en": "Value: {value}",
+        "de": "Wert: {value}",
+        "fr": "Valeur : {value}",
+        "es": "Valor: {value}"
+    },
+    "inspect.readBy": {
+        "en": "Read by: {names}",
+        "de": "Gelesen von: {names}",
+        "fr": "Lu par : {names}",
+        "es": "Leído por: {names}"
+    },
+    "inspect.writtenBy": {
+        "en": "Written by: {names}",
+        "de": "Geschrieben von: {names}",
+        "fr": "Écrit par : {names}",
+        "es": "Escrito por: {names}"
+    },
+    "inspect.nothing": {
+        "en": "nothing",
+        "de": "nichts",
+        "fr": "rien",
+        "es": "nada"
+    },
+    "inspect.andMore": {
+        "en": "{list} and {count} more",
+        "de": "{list} und {count} weitere",
+        "fr": "{list} et {count} de plus",
+        "es": "{list} y {count} más"
     }
 };

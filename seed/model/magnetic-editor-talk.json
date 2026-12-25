@@ -38,6 +38,9 @@
       "type": "array",
       "default": []
     },
+    "chatFocusAdd": {
+      "type": "any"
+    },
     "chatWords": {
       "type": "object",
       "default": {}

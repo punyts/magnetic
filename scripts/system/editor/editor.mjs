@@ -30,6 +30,8 @@ export const EDITOR_APP = 'magnetic-editor';
 export const EDITOR_KEYS = { stage: 'stage', propertyFields: 'propertyFields' };
 /** What the editor keeps in this browser (WINDOW_LOGIC): the frame per app, the layers, the agent's model, the screens' mode per app, the board's settings, the view per app */
 const KEPT = ['frame', 'layers', 'model', 'mode', 'board', 'view'];
+/** What the editor asks of the live app, each a `live` browser effect (LIVE_LOGIC) */
+const LIVE_ASKS = ['liveNavigate', 'liveLocale', 'liveTheme', 'liveMode', 'liveDraw', 'liveUndraw', 'liveFollow', 'liveSet'];
 /**
  * What the page's script hears of the editor (src/http/raised.ts): `<id>.<event>` to the name its code acts on. A
  * node's id is mostly that name; the narrow rail's copies of the wide rail's buttons end in `Top`
@@ -37,7 +39,6 @@ const KEPT = ['frame', 'layers', 'model', 'mode', 'board', 'view'];
 export const EDITOR_HEARING = {
     'views.change': { name: 'view' },
     'viewMenu.change': { name: 'view' },
-    'previewBack.press': { name: 'previewBack' },
     'inspectorClose.press': { name: 'inspectorClose' }
 };
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
@@ -152,6 +153,7 @@ const RECORDS = {
         ...['chatHeld', 'chatNext', 'chatAsk'].map((field) => ({ op: 'set', field, type: 'any' })),
         ...texts('chatSent', 'chatPress', 'chatSaid', 'chatFocusOut'),
         ...['chatFocus', 'chatFocusNext'].map((field) => ({ op: 'set', field, type: 'array', default: [] })),
+        { op: 'set', field: 'chatFocusAdd', type: 'any' },
         { op: 'set', field: 'chatWords', type: 'object', default: {} },
         ...['agentEvents', 'turnsWrite', 'stopWrite', 'budgetRead'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
     ],
@@ -224,7 +226,15 @@ const RECORDS = {
         ...texts('viewLed'),
         { op: 'set', field: 'viewBack', type: 'number', default: 0 },
         { op: 'set', field: 'componentsLook', type: 'object', default: { x: 0, y: 0, zoom: 1 } },
-        { op: 'set', field: 'componentsWritten', type: 'any' }
+        { op: 'set', field: 'componentsWritten', type: 'any' },
+        // The live app (LIVE_LOGIC, 6p): what the page's host says the running app holds of a node and of its data, what
+        // the editor reads of the document shown, what it asks of the live app (each a `live` browser effect's holder), a
+        // unit asked for and the stamp that has the editor drawn again when it edits itself
+        ...['liveNode', 'liveData', 'liveRevision', 'liveFollowAsk', 'liveSetAsk', 'liveUnitAsking', 'liveUnitAsked'].map((field) => ({ op: 'set', field, type: 'any' })),
+        ...['liveLetGo', 'previewBackPressed'].map((field) => ({ op: 'set', field, type: 'boolean', default: false })),
+        ...LIVE_ASKS.map((name) => ({ op: 'set', field: name, type: 'object', default: {} })),
+        { op: 'set', field: 'editorWritten', type: 'number', default: 0 },
+        { op: 'set', field: 'turnsSeen', type: 'number', default: -1 }
     ],
     // Code mode (docs/design/magnetic-code-mode.md): Preview or Code, the part shown ("<kind>:<name>") among the app's
     // parts, Stored or Expanded, the text, the path at the cursor, the problems of the last refused write, and what the
@@ -1017,7 +1027,7 @@ function chatBar(t) {
         // where the library and the inspector lie over it on a narrow window; on a phone it wraps and Back is 44px tall
         shownIn: row({
             text: bound(e('shownIn'), { textRole: 'label' }),
-            back: { component: 'button', size: 'sm', variant: 'soft', tone: 'accent', '<-_title': e('backToDefault'), '@id': 'previewBack' }
+            back: { component: 'button', size: 'sm', variant: 'soft', tone: 'accent', '<-_title': e('backToDefault'), '@id': 'previewBack', on: { press: { command: 'set', target: e('previewBackPressed'), value: true } } }
         }, { layout: { type: 'row', gap: 'sm', align: 'center', wrap: true }, theme: { panel: { padding: '0px 14px' }, size: LOCALE_TOUCH_SIZES }, ...hiddenBy(e('noShownIn')) }),
         status: line({ text: bound(e('status'), { textRole: 'caption', placement: { grow: 1 } }) }, e('noStatus')),
         // Each thing the next request is about is a chip with its own ×; Clear takes them all
@@ -1248,7 +1258,7 @@ function propertiesViewLinks() {
  * the running app holds them, fed what the properties section's compute gives the Properties tab's
  */
 function eventValues() {
-    return { component: 'propertyInspector', show: 'events', '@id': 'eventValues', ...propertiesViewLinks(), '<-live': e('liveState') };
+    return { component: 'propertyInspector', show: 'events', '@id': 'eventValues', ...propertiesViewLinks(), '<-live': e('liveState'), on: { state: { command: 'set', target: e('liveSetAsk'), value: '$event' } } };
 }
 /** The Style tab: what the selected part is, then its component's tokens, each set to the theme's or its own value */
 function styleTab(t) {
@@ -2204,7 +2214,7 @@ function definition() {
         branches: { model: 'magnetic-link', scope: 'person' },
         partData: { model: 'inspector-link', scope: 'person' }
     };
-    return { title: t['editor.title'], data, app: { seeThrough: true, on: { 'address.moved': [{ command: 'set', target: e('addressMoved'), value: '$event' }] } }, home: editorScreen(t) };
+    return { title: t['editor.title'], data, app: { seeThrough: true, on: { 'address.moved': [setAt(e('addressMoved'), '$event')], 'message.live': [setAt(e('inspectLive'), '$event')], 'message.liveNode': [setAt(e('liveNode'), '$event')], 'message.liveData': [setAt(e('liveData'), '$event')] } }, home: editorScreen(t) };
 }
 /**
  * The app's document writes: request effects sent one at a time at the revision the editor holds, each answer moving it
@@ -2809,8 +2819,8 @@ const CHAT_LOGIC = {
     'effects.stopWrite': { ...holder('stopWrite'), method: 'POST', route: '/edit/{app}/stop' },
     // What the next request is about: a chip each, and the one removed let go of
     'computes.chatFocusShown': { inputs: { focus: e('chatFocus') }, run: fn('chatFocusShown'), outputs: { items: e('focusItems'), noFocus: e('noFocus') }, runs: 'browser' },
-    'computes.chatFocusOut': { inputs: { focus: e('chatFocus'), out: e('chatFocusOut') }, run: fn('chatFocusOut'), outputs: { next: e('chatFocusNext') }, runs: 'browser' },
-    'rules.chatFocusNext': { when: { path: e('chatFocusNext') }, do: [setAt(e('chatFocus'), `{{ ${e('chatFocusNext')} }}`), setAt(e('chatFocusOut'), '')], runs: 'browser' },
+    'computes.chatFocusOut': { inputs: { focus: e('chatFocus'), out: e('chatFocusOut'), added: e('chatFocusAdd') }, run: fn('chatFocusOut'), outputs: { next: e('chatFocusNext') }, runs: 'browser' },
+    'rules.chatFocusNext': { when: { path: e('chatFocusNext') }, do: [setAt(e('chatFocus'), `{{ ${e('chatFocusNext')} }}`), setAt(e('chatFocusOut'), ''), setAt(e('chatFocusAdd'), null)], runs: 'browser' },
     // The person's agent use
     'rules.budget_open': { when: { path: e('appId') }, do: [readNow('budgetRead')], runs: 'browser' },
     'effects.budgetRead': { ...holder('budgetRead'), method: 'GET', route: '/edit/{app}/budget' },
@@ -2824,6 +2834,8 @@ const CHAT_LOGIC = {
 /** The words the frame's logic says, each a hidden text of the editor (`frameWords`) */
 const FRAME_WORDS = {
     prefs_failed: 'prefs.failed',
+    shownIn: 'shell.shownIn', backToDefault: 'shell.backToDefault',
+    value: 'inspect.value', readBy: 'inspect.readBy', writtenBy: 'inspect.writtenBy', nothing: 'inspect.nothing', andMore: 'inspect.andMore',
     ...Object.fromEntries(EDITOR_VIEWS.map((view) => [`view_${view}`, `shell.view.${view}`])),
     ...Object.fromEntries(['layout', 'data', 'logic', 'boxes'].map((layer) => [`layer_${layer}`, `shell.layer.${layer}`]))
 };
@@ -3222,6 +3234,153 @@ const VIEW_PANES = { screens: 'boardPane', statenet: 'statenetPane', theme: 'the
 const GO = e('sideGo');
 const goTo = (to, also = '') => ({ path: GO, if: `${GO}.to == '${to}' && ${GO}.at > 0${also}` });
 const LOCALE_ASK = e('localeAsk');
+/** A request of the live app (a `live` browser effect's), stamped */
+const liveAsk = (name, value) => setAt(`${e(name)}.request`, { ...value, at: NOW });
+const LIVE = e('inspectLive');
+/** The node writes drawn in the live app before the server answers, and the writes that change the app */
+const DRAWN_WRITES = ['inspectWrite', 'placeWrite'];
+const APP_WRITES = ['inspectWrite', 'inspectViewsWrite', 'placeWrite', 'blocksWrite'];
+const RELAY = e('boardRelay');
+const relayIs = (kind) => ({ path: RELAY, if: `${RELAY} != null && ${RELAY}.kind == '${kind}'` });
+const UNIT_ASK = e('liveUnitAsking');
+/** A unit to open at the Logic view's side, by its id, from what names it */
+const openUnit = (unit) => [setAt(e('view'), 'logic'), setAt(UNIT_ASK, { go: 'open', unit, at: NOW })];
+/**
+ * The live app as the editor's logic (docs/design/editor-all-stateui.md, 6p). The page's host says what the live app
+ * shows (`message.live`: its document, drawn ahead or the server's, revision and part revision, the app's language and
+ * the one shown, the screen), which the selection reads (`inspectLive`); `liveShown` gives from it the board's list of
+ * screens, the revision the writes send (it only moves on), the line saying the language the board shows the app in,
+ * the languages the properties section translates into, and whether the part selected is on a screen no longer shown.
+ * Each ask of the live app is a `live` browser effect: the screen worked on, the language, theme and mode shown, a node
+ * write drawn before the server answers (taken back when it is refused), what the Events and Data tabs follow
+ * (`message.liveNode`, `message.liveData`) and a value the Events tab sets. A unit asked for by the Logic view, the
+ * inspector or the X-ray opens at the side with the app's scope; an X-ray's ask points the chat at its part. A write of
+ * the app has the app no longer blank and, while the editor edits itself, the editor drawn again (`editorWritten`)
+ */
+const LIVE_LOGIC = {
+    ...Object.fromEntries(LIVE_ASKS.map((name) => [`effects.${name}`, { ...holder(name), browser: 'live', runs: 'browser' }])),
+    'computes.liveShown': {
+        inputs: { live: LIVE, appView: e('appView'), held: e('languagesHeld'), selected: e('inspectSelected'), language: e('pageLanguage'), words: e('frameWords') },
+        run: fn('liveShown'),
+        outputs: {
+            revision: e('liveRevision'), list: e('boardList'), boardLocale: e('boardLocale'), noShownIn: e('noShownIn'), shownIn: e('shownIn'), backToDefault: e('backToDefault'),
+            languages: e('propertiesLanguages'), letGo: e('liveLetGo')
+        },
+        runs: 'browser'
+    },
+    'rules.liveRevised': {
+        when: { path: e('liveRevision'), if: `${e('liveRevision')} != null && ${e('liveRevision')} > ${e('heldRevision')}` },
+        do: [setAt(e('heldRevision'), `{{ ${e('liveRevision')} }}`)],
+        runs: 'browser'
+    },
+    // The live app goes to the screen worked on: when it changes, and with each new document, which may now hold it
+    ...Object.fromEntries(['screenName', 'liveRevision'].map((field) => [`rules.liveNavigate_${field}`, {
+        when: { path: e(field), if: `${e('screenName')} != '' && ${LIVE} != null && ${LIVE}.screen != ${e('screenName')}` },
+        do: [liveAsk('liveNavigate', { navigate: `{{ ${e('screenName')} }}` })],
+        runs: 'browser'
+    }])),
+    // The live app went to another screen: a part of the screen left is let go of
+    'rules.liveLetGo': { when: { path: e('liveLetGo'), is: true }, do: [setAt(e('inspectPath'), '')], runs: 'browser' },
+    ...Object.fromEntries(DRAWN_WRITES.flatMap((name) => [
+        [`rules.${name}_drawn`, {
+            when: { path: `$.data.writes.${name}.request`, if: `$.data.writes.${name}.request != null && $.data.writes.${name}.request.operations != null` },
+            do: [liveAsk('liveDraw', { draw: `{{ $.data.writes.${name}.request.operations }}` })],
+            runs: 'browser'
+        }],
+        [`rules.${name}_undrawn`, { when: { path: `$.data.writes.${name}.status.state`, is: 'error' }, do: [liveAsk('liveUndraw', { undraw: true })], runs: 'browser' }]
+    ])),
+    ...Object.fromEntries(APP_WRITES.map((name) => [`rules.${name}_written`, {
+        when: { path: `$.data.writes.${name}.status.state`, is: 'ready' },
+        do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false), setAt(e('notBlank'), true)],
+        runs: 'browser'
+    }])),
+    // Undo or Redo replayed a step of the history
+    'rules.historyReplayed': {
+        when: { path: `${HISTORY}.replayed`, if: `${HISTORY}.replayed > 0` },
+        do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false), setAt(e('notBlank'), true)],
+        runs: 'browser'
+    },
+    'rules.statenetWritten': { when: { path: e('statenetAgain'), if: `${e('statenetAgain')} > 0` }, do: [setAt(e('editorWritten'), NOW)], runs: 'browser' },
+    'rules.componentsWritten': {
+        when: { path: e('componentsWritten'), if: `${e('componentsWritten')} == 'ready' || ${e('componentsWritten')}.state == 'ready'` },
+        do: [setAt(e('editorWritten'), NOW)],
+        runs: 'browser'
+    },
+    // A turn of the agent ended: the count of turns done moved on since the editor was drawn
+    'rules.turnsWritten': {
+        when: { path: e('chatHeld'), if: `${e('chatHeld')} != null` },
+        do: [
+            setAt(e('editorWritten'), `{{ ${e('turnsSeen')} >= 0 && (${e('chatHeld')}.done ?? 0) > ${e('turnsSeen')} ? nowMs() : ${e('editorWritten')} }}`),
+            setAt(e('turnsSeen'), `{{ ${e('chatHeld')}.done ?? 0 }}`)
+        ],
+        runs: 'browser'
+    },
+    // The Events tab follows the values the part's events write, the Data tab the app's data
+    'computes.liveFollow': { inputs: { selected: e('inspectSelected'), info: e('nodeInfo'), tab: e('tab') }, run: fn('liveFollow'), outputs: { ask: e('liveFollowAsk') }, runs: 'browser' },
+    'rules.liveFollow': {
+        when: { path: e('liveFollowAsk'), if: `${e('liveFollowAsk')} != null` },
+        do: [
+            liveAsk('liveFollow', { follow: `{{ ${e('liveFollowAsk')}.follow }}` }),
+            setAt(e('liveData'), `{{ ${e('liveFollowAsk')}.follow != null && ${e('liveFollowAsk')}.follow.data == true ? ${e('liveData')} : null }}`)
+        ],
+        runs: 'browser'
+    },
+    'computes.liveNodeShown': { inputs: { node: e('liveNode'), selected: e('inspectSelected') }, run: fn('liveNodeShown'), outputs: { state: e('liveState') }, runs: 'browser' },
+    'computes.livePartData': {
+        inputs: { live: LIVE, data: e('liveData'), library: `${LIBRARY_READ}.value`, selected: e('inspectSelected'), words: e('frameWords') },
+        run: fn('livePartData'),
+        outputs: { rows: '$.data.partData' },
+        runs: 'browser'
+    },
+    'rules.liveSet': {
+        when: { path: e('liveSetAsk'), if: `${e('liveSetAsk')} != null && ${e('inspectSelected')} != ''` },
+        do: [liveAsk('liveSet', { set: { path: `{{ ${e('inspectSelected')} }}`, name: `{{ ${e('liveSetAsk')}.name }}`, value: `{{ ${e('liveSetAsk')}.value }}` } }), setAt(e('liveSetAsk'), null)],
+        runs: 'browser'
+    },
+    // The theme and the mode the Themes panel shows the screens in, and Back to the app's own language
+    'rules.liveTheme': { when: { path: e('themesShownName'), if: `${e('themesShownName')} != ''` }, do: [liveAsk('liveTheme', { view: { theme: `{{ ${e('themesShownName')} }}` } })], runs: 'browser' },
+    'rules.liveMode': { when: { path: e('themesShownMode'), if: `${e('themesShownMode')} != ''` }, do: [liveAsk('liveMode', { view: { mode: `{{ ${e('themesShownMode')} }}` } })], runs: 'browser' },
+    'rules.previewBack': {
+        when: { path: e('previewBackPressed'), is: true },
+        do: [liveAsk('liveLocale', { view: { locale: `{{ ${LIVE}.base ?? 'en' }}` } }), setAt(e('previewBackPressed'), false)],
+        runs: 'browser'
+    },
+    // What the inspector's writes ask: a view, a unit open at the Logic view's side
+    'rules.writesView': { when: { path: e('writesView'), if: `${e('writesView')} != null && ${e('writesView')}.view != null` }, do: [setAt(e('view'), `{{ ${e('writesView')}.view }}`)], runs: 'browser' },
+    'rules.writesUnit': { when: { path: e('writesUnit'), if: `${e('writesUnit')} != null && ${e('writesUnit')}.unit != null` }, do: openUnit(`{{ ${e('writesUnit')}.unit }}`), runs: 'browser' },
+    'rules.logicAsk': {
+        when: { path: e('logicAsk'), if: `${e('logicAsk')}.go != '' && ${e('logicAsk')}.at > 0` },
+        do: [setAt(UNIT_ASK, { go: `{{ ${e('logicAsk')}.go }}`, unit: `{{ ${e('logicAsk')}.unit ?? '' }}`, group: `{{ ${e('logicAsk')}.group ?? '' }}`, name: `{{ ${e('logicAsk')}.name ?? '' }}`, at: NOW })],
+        runs: 'browser'
+    },
+    // What the live card relays: a part's box pressed selects it; the X-ray removes a part, opens its unit or asks about it
+    'rules.relay_box': { when: relayIs('box'), do: [setAt(e('inspectPath'), `{{ ${RELAY}.value }}`)], runs: 'browser' },
+    'rules.relay_xrayRemove': { when: relayIs('xrayRemove'), do: [setAt(e('inspectAsk'), { kind: 'remove', path: `{{ ${RELAY}.value }}`, at: NOW })], runs: 'browser' },
+    'rules.relay_xrayUnit': { when: { path: RELAY, if: `${RELAY} != null && ${RELAY}.kind == 'xrayUnit' && ${RELAY}.value != ''` }, do: openUnit(`{{ ${RELAY}.value }}`), runs: 'browser' },
+    'rules.relay_xrayAsk': {
+        when: relayIs('xrayAsk'),
+        do: [setAt(e('chatFocusAdd'), { path: `{{ ${RELAY}.value }}`, label: `{{ ${RELAY}.value }}` }), setAt(e('chatHidden'), false)],
+        runs: 'browser'
+    },
+    // A unit asked for reads the app's source and the library, which give its scope
+    'rules.liveUnitSource': { when: { path: UNIT_ASK, if: `${UNIT_ASK} != null` }, do: SOURCE_ASK, runs: 'browser' },
+    'rules.liveUnitLibrary': {
+        when: { path: UNIT_ASK, if: `${UNIT_ASK} != null && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` },
+        do: [setAt(`${LIBRARY_READ}.request`, { at: NOW })],
+        runs: 'browser'
+    },
+    'computes.liveUnitAsk': {
+        inputs: { asking: UNIT_ASK, live: LIVE, source: `${SOURCE_READ}.value`, sourceStatus: `${SOURCE_READ}.status`, library: `${LIBRARY_READ}.value`, libraryStatus: `${LIBRARY_READ}.status` },
+        run: fn('liveUnitAsk'),
+        outputs: { asked: e('liveUnitAsked') },
+        runs: 'browser'
+    },
+    'rules.liveUnitAsked': {
+        when: { path: e('liveUnitAsked'), if: `${e('liveUnitAsked')} != null` },
+        do: [setAt(e('sideUnitAsk'), `{{ ${e('liveUnitAsked')} }}`), setAt(UNIT_ASK, null)],
+        runs: 'browser'
+    }
+};
 /**
  * The canvas and the views as the editor's logic (docs/design/editor-all-stateui.md, 6o). The stage measures its
  * children (a panel's `boxes`), and `canvasShown` gives from them and the view what the board and Statenet are
@@ -3304,8 +3463,12 @@ const CANVAS_LOGIC = {
         do: [setAt(e('boardAsk'), { ask: 'go', value: `{{ ${GO}.screen }}`, at: NOW })],
         runs: 'browser'
     },
-    // Show on the board shows the Screens view (the board's language is the page's until 6p); Open the run page opens the app in it in a new tab
-    'rules.localeAsk_board': { when: { path: LOCALE_ASK, if: `${LOCALE_ASK}.go == 'board' && ${LOCALE_ASK}.locale != ''` }, do: [setAt(e('view'), 'screens')], runs: 'browser' },
+    // Show on the board shows the Screens view with the live app in the language chosen; Open the run page opens the app in it in a new tab
+    'rules.localeAsk_board': {
+        when: { path: LOCALE_ASK, if: `${LOCALE_ASK}.go == 'board' && ${LOCALE_ASK}.locale != ''` },
+        do: [setAt(e('view'), 'screens'), liveAsk('liveLocale', { view: { locale: `{{ ${LOCALE_ASK}.locale }}` } })],
+        runs: 'browser'
+    },
     'rules.localeAsk_run': {
         when: { path: LOCALE_ASK, if: `${LOCALE_ASK}.go == 'run' && ${LOCALE_ASK}.locale != ''` },
         do: [{ command: 'navigate', target: `{{ '/apps/' + ${e('appId')} + '?locale=' + ${LOCALE_ASK}.locale }}`, tab: true }],
@@ -3405,7 +3568,7 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...CANVAS_LOGIC, ...PLACE_LOGIC, ...ADDRESS_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...CANVAS_LOGIC, ...PLACE_LOGIC, ...ADDRESS_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC, ...LIVE_LOGIC },
     definition
 });
 /** The editor */
