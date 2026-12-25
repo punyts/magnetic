@@ -9,12 +9,7 @@
     "themes": [
       "magnetic"
     ],
-    "data": {
-      "screens": {
-        "model": "magnetic-screens",
-        "scope": "person"
-      }
-    }
+    "data": {}
   },
   "start": "home",
   "app": {
@@ -41,31 +36,25 @@
               "height": "calc(100vh - 7px)"
             },
             "_label": "The screens canvas",
-            "<-x": "$.data.screens.view.x",
-            "<-y": "$.data.screens.view.y",
-            "<-zoom": "$.data.screens.view.zoom",
-            "<-inset": "$.data.screens.inset",
-            "<-hand": "$.data.screens.hand",
-            "<-hidden": "$.data.screens.unplaced",
             "on": {
               "key.space": [
                 {
                   "command": "set",
-                  "target": "$.data.screens.space",
+                  "target": "$.work.screens.space",
                   "value": true
                 }
               ],
               "keyup.space": [
                 {
                   "command": "set",
-                  "target": "$.data.screens.space",
+                  "target": "$.work.screens.space",
                   "value": false
                 }
               ],
               "press": [
                 {
                   "command": "set",
-                  "target": "$.data.screens.on.canvas",
+                  "target": "$.work.screens.on.canvas",
                   "value": true
                 }
               ]
@@ -78,14 +67,11 @@
               "orderField": "row",
               "labelField": "title",
               "bare": true,
-              "<-columns": "$.data.screens.lanes",
-              "<-records": "$.data.screens.tiles",
-              "<-movable": "$.data.screens.names",
               "on": {
                 "move": [
                   {
                     "command": "set",
-                    "target": "$.data.screens.on.move",
+                    "target": "$.work.screens.on.move",
                     "value": "$event"
                   }
                 ]
@@ -154,7 +140,7 @@
                               "change": [
                                 {
                                   "command": "set",
-                                  "target": "$.data.screens.on.codeMode",
+                                  "target": "$.work.screens.on.codeMode",
                                   "value": "$event"
                                 }
                               ]
@@ -173,7 +159,7 @@
                               "press": [
                                 {
                                   "command": "set",
-                                  "target": "$.data.screens.on.menu",
+                                  "target": "$.work.screens.on.menu",
                                   "value": "$row.id"
                                 }
                               ]
@@ -202,21 +188,21 @@
                           "press": [
                             {
                               "command": "set",
-                              "target": "$.data.screens.on.press",
+                              "target": "$.work.screens.on.press",
                               "value": "$event"
                             }
                           ],
                           "menu": [
                             {
                               "command": "set",
-                              "target": "$.data.screens.on.menu",
+                              "target": "$.work.screens.on.menu",
                               "value": "$event"
                             }
                           ],
                           "navigated": [
                             {
                               "command": "set",
-                              "target": "$.data.screens.on.navigated",
+                              "target": "$.work.screens.on.navigated",
                               "value": "$event"
                             }
                           ]
@@ -279,7 +265,7 @@
                                       "press": [
                                         {
                                           "command": "set",
-                                          "target": "$.data.screens.on.box",
+                                          "target": "$.work.screens.on.box",
                                           "value": "$row.path"
                                         }
                                       ]
@@ -337,14 +323,14 @@
                                       "press": [
                                         {
                                           "command": "set",
-                                          "target": "$.data.screens.on.box",
+                                          "target": "$.work.screens.on.box",
                                           "value": "$row.path"
                                         }
                                       ],
                                       "hover": [
                                         {
                                           "command": "set",
-                                          "target": "$.data.screens.on.hover",
+                                          "target": "$.work.screens.on.hover",
                                           "value": "$row"
                                         }
                                       ]
@@ -494,31 +480,31 @@
                                       "hover": [
                                         {
                                           "command": "set",
-                                          "target": "$.data.screens.on.dropHover",
+                                          "target": "$.work.screens.on.dropHover",
                                           "value": "$row.key"
                                         }
                                       ],
                                       "press": [
                                         {
                                           "command": "set",
-                                          "target": "$.data.screens.on.point",
+                                          "target": "$.work.screens.on.point",
                                           "value": "$event"
                                         },
                                         {
                                           "command": "set",
-                                          "target": "$.data.screens.on.dropZone",
+                                          "target": "$.work.screens.on.dropZone",
                                           "value": "$row"
                                         }
                                       ],
                                       "drop": [
                                         {
                                           "command": "set",
-                                          "target": "$.data.screens.on.point",
+                                          "target": "$.work.screens.on.point",
                                           "value": "$event"
                                         },
                                         {
                                           "command": "set",
-                                          "target": "$.data.screens.on.dropZone",
+                                          "target": "$.work.screens.on.dropZone",
                                           "value": "$row"
                                         }
                                       ]
@@ -649,7 +635,7 @@
                                                     "press": [
                                                       {
                                                         "command": "set",
-                                                        "target": "$.data.screens.on.xray",
+                                                        "target": "$.work.screens.on.xray",
                                                         "value": "$row.path"
                                                       }
                                                     ]
@@ -691,7 +677,7 @@
                                               "press": [
                                                 {
                                                   "command": "set",
-                                                  "target": "$.data.screens.on.box",
+                                                  "target": "$.work.screens.on.box",
                                                   "value": "$row.path"
                                                 }
                                               ]
@@ -711,7 +697,7 @@
                                               "press": [
                                                 {
                                                   "command": "set",
-                                                  "target": "$.data.screens.on.xrayRemove",
+                                                  "target": "$.work.screens.on.xrayRemove",
                                                   "value": "$row.path"
                                                 }
                                               ]
@@ -781,7 +767,7 @@
                                                     "press": [
                                                       {
                                                         "command": "set",
-                                                        "target": "$.data.screens.on.xrayUnit",
+                                                        "target": "$.work.screens.on.xrayUnit",
                                                         "value": "$row.unit"
                                                       }
                                                     ]
@@ -848,7 +834,7 @@
                                                     "press": [
                                                       {
                                                         "command": "set",
-                                                        "target": "$.data.screens.on.xray",
+                                                        "target": "$.work.screens.on.xray",
                                                         "value": "$row.path"
                                                       }
                                                     ]
@@ -866,7 +852,7 @@
                                                     "press": [
                                                       {
                                                         "command": "set",
-                                                        "target": "$.data.screens.on.box",
+                                                        "target": "$.work.screens.on.box",
                                                         "value": "$row.path"
                                                       }
                                                     ]
@@ -893,7 +879,7 @@
                                                     "press": [
                                                       {
                                                         "command": "set",
-                                                        "target": "$.data.screens.on.box",
+                                                        "target": "$.work.screens.on.box",
                                                         "value": "$row.path"
                                                       }
                                                     ]
@@ -913,7 +899,7 @@
                                                     "press": [
                                                       {
                                                         "command": "set",
-                                                        "target": "$.data.screens.on.xrayRemove",
+                                                        "target": "$.work.screens.on.xrayRemove",
                                                         "value": "$row.path"
                                                       }
                                                     ]
@@ -983,7 +969,7 @@
                                                           "press": [
                                                             {
                                                               "command": "set",
-                                                              "target": "$.data.screens.on.xrayUnit",
+                                                              "target": "$.work.screens.on.xrayUnit",
                                                               "value": "$row.unit"
                                                             }
                                                           ]
@@ -1076,7 +1062,7 @@
                                                               "press": [
                                                                 {
                                                                   "command": "set",
-                                                                  "target": "$.data.screens.on.xray",
+                                                                  "target": "$.work.screens.on.xray",
                                                                   "value": "$row.path"
                                                                 }
                                                               ]
@@ -1094,7 +1080,7 @@
                                                               "press": [
                                                                 {
                                                                   "command": "set",
-                                                                  "target": "$.data.screens.on.box",
+                                                                  "target": "$.work.screens.on.box",
                                                                   "value": "$row.path"
                                                                 }
                                                               ]
@@ -1121,7 +1107,7 @@
                                                               "press": [
                                                                 {
                                                                   "command": "set",
-                                                                  "target": "$.data.screens.on.box",
+                                                                  "target": "$.work.screens.on.box",
                                                                   "value": "$row.path"
                                                                 }
                                                               ]
@@ -1141,7 +1127,7 @@
                                                               "press": [
                                                                 {
                                                                   "command": "set",
-                                                                  "target": "$.data.screens.on.xrayRemove",
+                                                                  "target": "$.work.screens.on.xrayRemove",
                                                                   "value": "$row.path"
                                                                 }
                                                               ]
@@ -1211,7 +1197,7 @@
                                                                     "press": [
                                                                       {
                                                                         "command": "set",
-                                                                        "target": "$.data.screens.on.xrayUnit",
+                                                                        "target": "$.work.screens.on.xrayUnit",
                                                                         "value": "$row.unit"
                                                                       }
                                                                     ]
@@ -1281,7 +1267,7 @@
                                                     "press": [
                                                       {
                                                         "command": "set",
-                                                        "target": "$.data.screens.on.xrayAdd",
+                                                        "target": "$.work.screens.on.xrayAdd",
                                                         "value": "$row"
                                                       }
                                                     ]
@@ -1313,7 +1299,7 @@
                                           "press": [
                                             {
                                               "command": "set",
-                                              "target": "$.data.screens.on.xrayAdd",
+                                              "target": "$.work.screens.on.xrayAdd",
                                               "value": "$row"
                                             }
                                           ]
@@ -1353,7 +1339,7 @@
                                                 "press": [
                                                   {
                                                     "command": "set",
-                                                    "target": "$.data.screens.on.xrayAsk",
+                                                    "target": "$.work.screens.on.xrayAsk",
                                                     "value": "$row.path"
                                                   }
                                                 ]
@@ -1370,7 +1356,7 @@
                                                 "press": [
                                                   {
                                                     "command": "set",
-                                                    "target": "$.data.screens.on.xrayUnit",
+                                                    "target": "$.work.screens.on.xrayUnit",
                                                     "value": "$row.path"
                                                   }
                                                 ]
@@ -1399,7 +1385,7 @@
                           "press": [
                             {
                               "command": "set",
-                              "target": "$.data.screens.on.add",
+                              "target": "$.work.screens.on.add",
                               "value": true
                             }
                           ]
@@ -1436,7 +1422,7 @@
                           "press": [
                             {
                               "command": "set",
-                              "target": "$.data.screens.on.menu",
+                              "target": "$.work.screens.on.menu",
                               "value": "$row.id"
                             }
                           ]
@@ -1456,7 +1442,7 @@
                           "press": [
                             {
                               "command": "set",
-                              "target": "$.data.screens.on.deselect",
+                              "target": "$.work.screens.on.deselect",
                               "value": "$row.id"
                             }
                           ]
@@ -1466,19 +1452,28 @@
                   }
                 }
               },
-              "@id": "board"
-            }
+              "@id": "board",
+              "records": [],
+              "columns": {},
+              "movable": false
+            },
+            "inset": {
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "left": 0
+            },
+            "hand": false,
+            "hidden": true
           },
           "zones": {
             "component": "drawing",
-            "<-hidden": "$.data.screens.noZones",
             "placement": {
               "x": "0px",
               "y": "0px",
               "right": "0px",
               "bottom": "0px"
             },
-            "<-viewBox": "$.data.screens.zonesBox",
             "fit": "stretch",
             "theme": {
               "drawing": {
@@ -1489,7 +1484,6 @@
             "children": {
               "areas": {
                 "component": "drawRepeat",
-                "<-records": "$.data.screens.zoneRects",
                 "row": {
                   "component": "rect",
                   "<-x": "$row.x",
@@ -1511,23 +1505,24 @@
                     "press": [
                       {
                         "command": "set",
-                        "target": "$.data.screens.on.blockZone",
+                        "target": "$.work.screens.on.blockZone",
                         "value": "$row.at"
                       }
                     ],
                     "drop": [
                       {
                         "command": "set",
-                        "target": "$.data.screens.on.blockZone",
+                        "target": "$.work.screens.on.blockZone",
                         "value": "$row.at"
                       }
                     ]
                   }
-                }
+                },
+                "@id": "areasPart",
+                "records": []
               },
               "labels": {
                 "component": "drawRepeat",
-                "<-records": "$.data.screens.zoneRects",
                 "row": {
                   "component": "drawText",
                   "<-x": "$row.labelX",
@@ -1536,21 +1531,30 @@
                   "baseline": "hanging",
                   "<-fontSize": "$row.tagSize",
                   "fill": "{color.accent.base}"
-                }
+                },
+                "records": [],
+                "@id": "labelsPart"
               }
+            },
+            "@id": "zonesPart",
+            "hidden": true,
+            "viewBox": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
             }
           },
           "menu": {
             "component": "modal",
             "width": "sm",
-            "<-_title": "$.data.screens.menu.label",
             "_closeLabel": "Cancel",
             "@id": "screenMenu",
             "on": {
               "close": [
                 {
                   "command": "set",
-                  "target": "$.data.screens.on.menuClosed",
+                  "target": "$.work.screens.on.menuClosed",
                   "value": true
                 }
               ]
@@ -1566,7 +1570,6 @@
                 "actions": {
                   "component": "panel",
                   "padding": "none",
-                  "<-hidden": "$.data.screens.menu.confirming",
                   "layout": {
                     "type": "column",
                     "gap": "md"
@@ -1575,14 +1578,13 @@
                     "workOn": {
                       "component": "button",
                       "variant": "soft",
-                      "<-_title": "$.data.screens.menu.workOn",
                       "tone": "accent",
                       "@id": "menuWorkOn",
                       "on": {
                         "press": [
                           {
                             "command": "set",
-                            "target": "$.data.screens.on.menuWorkOn",
+                            "target": "$.work.screens.on.menuWorkOn",
                             "value": true
                           }
                         ]
@@ -1601,7 +1603,6 @@
                         "field": {
                           "component": "textField",
                           "_label": "Title",
-                          "<-value": "$.data.screens.menu.title",
                           "placement": {
                             "grow": 1
                           },
@@ -1610,7 +1611,7 @@
                             "change": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuTitleText",
+                                "target": "$.work.screens.on.menuTitleText",
                                 "value": "$event.value"
                               }
                             ]
@@ -1625,7 +1626,7 @@
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuTitle",
+                                "target": "$.work.screens.on.menuTitle",
                                 "value": true
                               }
                             ]
@@ -1646,7 +1647,6 @@
                         "field": {
                           "component": "textField",
                           "_label": "Name",
-                          "<-value": "$.data.screens.menu.name",
                           "placement": {
                             "grow": 1
                           },
@@ -1655,7 +1655,7 @@
                             "change": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuNameText",
+                                "target": "$.work.screens.on.menuNameText",
                                 "value": "$event.value"
                               }
                             ]
@@ -1670,7 +1670,7 @@
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuName",
+                                "target": "$.work.screens.on.menuName",
                                 "value": true
                               }
                             ]
@@ -1692,13 +1692,12 @@
                           "component": "button",
                           "variant": "soft",
                           "_title": "Move earlier",
-                          "<-hidden": "$.data.screens.menu.noEarlier",
                           "@id": "menuEarlier",
                           "on": {
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuEarlier",
+                                "target": "$.work.screens.on.menuEarlier",
                                 "value": true
                               }
                             ]
@@ -1708,13 +1707,12 @@
                           "component": "button",
                           "variant": "soft",
                           "_title": "Move later",
-                          "<-hidden": "$.data.screens.menu.noLater",
                           "@id": "menuLater",
                           "on": {
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuLater",
+                                "target": "$.work.screens.on.menuLater",
                                 "value": true
                               }
                             ]
@@ -1736,13 +1734,12 @@
                           "component": "button",
                           "variant": "soft",
                           "_title": "Open on it",
-                          "<-hidden": "$.data.screens.menu.noHome",
                           "@id": "menuHome",
                           "on": {
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuHome",
+                                "target": "$.work.screens.on.menuHome",
                                 "value": true
                               }
                             ]
@@ -1757,7 +1754,7 @@
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuCopy",
+                                "target": "$.work.screens.on.menuCopy",
                                 "value": true
                               }
                             ]
@@ -1773,7 +1770,7 @@
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuDelete",
+                                "target": "$.work.screens.on.menuDelete",
                                 "value": true
                               }
                             ]
@@ -1781,12 +1778,12 @@
                         }
                       }
                     }
-                  }
+                  },
+                  "@id": "actionsPart"
                 },
                 "confirm": {
                   "component": "panel",
                   "padding": "none",
-                  "<-hidden": "$.data.screens.menu.notConfirming",
                   "layout": {
                     "type": "column",
                     "gap": "md"
@@ -1794,7 +1791,7 @@
                   "children": {
                     "question": {
                       "component": "text",
-                      "<-_text": "$.data.screens.menu.question"
+                      "@id": "questionPart"
                     },
                     "answer": {
                       "component": "panel",
@@ -1816,7 +1813,7 @@
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuConfirm",
+                                "target": "$.work.screens.on.menuConfirm",
                                 "value": true
                               }
                             ]
@@ -1831,7 +1828,7 @@
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.screens.on.menuCancel",
+                                "target": "$.work.screens.on.menuCancel",
                                 "value": true
                               }
                             ]
@@ -1839,14 +1836,14 @@
                         }
                       }
                     }
-                  }
+                  },
+                  "@id": "confirmPart"
                 },
                 "status": {
                   "component": "text",
                   "textRole": "caption",
                   "tone": "danger",
-                  "<-_text": "$.data.screens.menu.status",
-                  "<-hidden": "$.data.screens.menu.noStatus"
+                  "@id": "statusPart"
                 }
               }
             }
@@ -2684,11 +2681,93 @@
     }
   },
   "logic": {
+    "work": {
+      "screens": {
+        "app": "",
+        "editing": true,
+        "tool": "use",
+        "layers": {},
+        "mark": null,
+        "codeMode": "",
+        "list": {},
+        "frame": {},
+        "area": {},
+        "inset": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "address": {},
+        "settings": {},
+        "ask": {},
+        "zoomGo": {},
+        "pan": {},
+        "dropping": null,
+        "escape": 0,
+        "writeStatus": {},
+        "writeValue": null,
+        "writeError": null,
+        "held": null,
+        "next": null,
+        "shownView": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "words": {},
+        "on": {},
+        "got": {},
+        "written": {},
+        "kept": {},
+        "keptRead": {},
+        "keepWrite": {},
+        "space": false,
+        "view": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "hand": false,
+        "menu": {
+          "open": false,
+          "label": "",
+          "workOn": "",
+          "title": "",
+          "name": "",
+          "question": "",
+          "status": "",
+          "noStatus": true,
+          "confirming": false,
+          "notConfirming": true,
+          "noEarlier": true,
+          "noLater": true,
+          "noHome": true
+        },
+        "rows": {},
+        "current": "",
+        "isHome": false,
+        "notHome": true,
+        "status": "",
+        "noStatus": true,
+        "noScreens": false,
+        "clearNew": 0,
+        "go": null,
+        "zoom": 1,
+        "pick": "",
+        "places": {},
+        "write": null,
+        "keep": null,
+        "relay": null,
+        "blockZones": "",
+        "codeAsk": null
+      }
+    },
     "rules": {
       "zoom_zoomIn": {
         "when": {
-          "path": "$.data.screens.zoomGo",
-          "if": "$.data.screens.zoomGo.view == 'screens' && $.data.screens.zoomGo.kind == 'zoomIn'"
+          "path": "$.work.screens.zoomGo",
+          "if": "$.work.screens.zoomGo.view == 'screens' && $.work.screens.zoomGo.kind == 'zoomIn'"
         },
         "do": [
           {
@@ -2701,8 +2780,8 @@
       },
       "zoom_zoomOut": {
         "when": {
-          "path": "$.data.screens.zoomGo",
-          "if": "$.data.screens.zoomGo.view == 'screens' && $.data.screens.zoomGo.kind == 'zoomOut'"
+          "path": "$.work.screens.zoomGo",
+          "if": "$.work.screens.zoomGo.view == 'screens' && $.work.screens.zoomGo.kind == 'zoomOut'"
         },
         "do": [
           {
@@ -2715,8 +2794,8 @@
       },
       "zoom_zoomReset": {
         "when": {
-          "path": "$.data.screens.zoomGo",
-          "if": "$.data.screens.zoomGo.view == 'screens' && $.data.screens.zoomGo.kind == 'zoomReset'"
+          "path": "$.work.screens.zoomGo",
+          "if": "$.work.screens.zoomGo.view == 'screens' && $.work.screens.zoomGo.kind == 'zoomReset'"
         },
         "do": [
           {
@@ -2729,13 +2808,13 @@
       },
       "zoom_zoomFit": {
         "when": {
-          "path": "$.data.screens.zoomGo",
-          "if": "$.data.screens.zoomGo.view == 'screens' && $.data.screens.zoomGo.kind == 'zoomFit'"
+          "path": "$.work.screens.zoomGo",
+          "if": "$.work.screens.zoomGo.view == 'screens' && $.work.screens.zoomGo.kind == 'zoomFit'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.ask",
+            "target": "$.work.screens.ask",
             "value": {
               "ask": "fit",
               "at": "{{ nowMs() }}"
@@ -2746,21 +2825,21 @@
       },
       "raised_press": {
         "when": {
-          "path": "$.data.screens.on.press",
-          "if": "$.data.screens.on.press != null"
+          "path": "$.work.screens.on.press",
+          "if": "$.work.screens.on.press != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.press",
+            "target": "$.work.screens.got.press",
             "value": {
-              "value": "{{ $.data.screens.on.press }}",
+              "value": "{{ $.work.screens.on.press }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.press",
+            "target": "$.work.screens.on.press",
             "value": null
           }
         ],
@@ -2768,21 +2847,21 @@
       },
       "raised_menu": {
         "when": {
-          "path": "$.data.screens.on.menu",
-          "if": "$.data.screens.on.menu != null"
+          "path": "$.work.screens.on.menu",
+          "if": "$.work.screens.on.menu != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menu",
+            "target": "$.work.screens.got.menu",
             "value": {
-              "value": "{{ $.data.screens.on.menu }}",
+              "value": "{{ $.work.screens.on.menu }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menu",
+            "target": "$.work.screens.on.menu",
             "value": null
           }
         ],
@@ -2790,21 +2869,21 @@
       },
       "raised_navigated": {
         "when": {
-          "path": "$.data.screens.on.navigated",
-          "if": "$.data.screens.on.navigated != null"
+          "path": "$.work.screens.on.navigated",
+          "if": "$.work.screens.on.navigated != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.navigated",
+            "target": "$.work.screens.got.navigated",
             "value": {
-              "value": "{{ $.data.screens.on.navigated }}",
+              "value": "{{ $.work.screens.on.navigated }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.navigated",
+            "target": "$.work.screens.on.navigated",
             "value": null
           }
         ],
@@ -2812,21 +2891,21 @@
       },
       "raised_deselect": {
         "when": {
-          "path": "$.data.screens.on.deselect",
-          "if": "$.data.screens.on.deselect != null"
+          "path": "$.work.screens.on.deselect",
+          "if": "$.work.screens.on.deselect != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.deselect",
+            "target": "$.work.screens.got.deselect",
             "value": {
-              "value": "{{ $.data.screens.on.deselect }}",
+              "value": "{{ $.work.screens.on.deselect }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.deselect",
+            "target": "$.work.screens.on.deselect",
             "value": null
           }
         ],
@@ -2834,21 +2913,21 @@
       },
       "raised_canvas": {
         "when": {
-          "path": "$.data.screens.on.canvas",
-          "if": "$.data.screens.on.canvas != null"
+          "path": "$.work.screens.on.canvas",
+          "if": "$.work.screens.on.canvas != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.canvas",
+            "target": "$.work.screens.got.canvas",
             "value": {
-              "value": "{{ $.data.screens.on.canvas }}",
+              "value": "{{ $.work.screens.on.canvas }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.canvas",
+            "target": "$.work.screens.on.canvas",
             "value": null
           }
         ],
@@ -2856,21 +2935,21 @@
       },
       "raised_add": {
         "when": {
-          "path": "$.data.screens.on.add",
-          "if": "$.data.screens.on.add != null"
+          "path": "$.work.screens.on.add",
+          "if": "$.work.screens.on.add != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.add",
+            "target": "$.work.screens.got.add",
             "value": {
-              "value": "{{ $.data.screens.on.add }}",
+              "value": "{{ $.work.screens.on.add }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.add",
+            "target": "$.work.screens.on.add",
             "value": null
           }
         ],
@@ -2878,21 +2957,21 @@
       },
       "raised_move": {
         "when": {
-          "path": "$.data.screens.on.move",
-          "if": "$.data.screens.on.move != null"
+          "path": "$.work.screens.on.move",
+          "if": "$.work.screens.on.move != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.move",
+            "target": "$.work.screens.got.move",
             "value": {
-              "value": "{{ $.data.screens.on.move }}",
+              "value": "{{ $.work.screens.on.move }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.move",
+            "target": "$.work.screens.on.move",
             "value": null
           }
         ],
@@ -2900,21 +2979,21 @@
       },
       "raised_hover": {
         "when": {
-          "path": "$.data.screens.on.hover",
-          "if": "$.data.screens.on.hover != null"
+          "path": "$.work.screens.on.hover",
+          "if": "$.work.screens.on.hover != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.hover",
+            "target": "$.work.screens.got.hover",
             "value": {
-              "value": "{{ $.data.screens.on.hover }}",
+              "value": "{{ $.work.screens.on.hover }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.hover",
+            "target": "$.work.screens.on.hover",
             "value": null
           }
         ],
@@ -2922,21 +3001,21 @@
       },
       "raised_dropHover": {
         "when": {
-          "path": "$.data.screens.on.dropHover",
-          "if": "$.data.screens.on.dropHover != null"
+          "path": "$.work.screens.on.dropHover",
+          "if": "$.work.screens.on.dropHover != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.dropHover",
+            "target": "$.work.screens.got.dropHover",
             "value": {
-              "value": "{{ $.data.screens.on.dropHover }}",
+              "value": "{{ $.work.screens.on.dropHover }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.dropHover",
+            "target": "$.work.screens.on.dropHover",
             "value": null
           }
         ],
@@ -2944,21 +3023,21 @@
       },
       "raised_xray": {
         "when": {
-          "path": "$.data.screens.on.xray",
-          "if": "$.data.screens.on.xray != null"
+          "path": "$.work.screens.on.xray",
+          "if": "$.work.screens.on.xray != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.xray",
+            "target": "$.work.screens.got.xray",
             "value": {
-              "value": "{{ $.data.screens.on.xray }}",
+              "value": "{{ $.work.screens.on.xray }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.xray",
+            "target": "$.work.screens.on.xray",
             "value": null
           }
         ],
@@ -2966,21 +3045,21 @@
       },
       "raised_codeMode": {
         "when": {
-          "path": "$.data.screens.on.codeMode",
-          "if": "$.data.screens.on.codeMode != null"
+          "path": "$.work.screens.on.codeMode",
+          "if": "$.work.screens.on.codeMode != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.codeMode",
+            "target": "$.work.screens.got.codeMode",
             "value": {
-              "value": "{{ $.data.screens.on.codeMode }}",
+              "value": "{{ $.work.screens.on.codeMode }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.codeMode",
+            "target": "$.work.screens.on.codeMode",
             "value": null
           }
         ],
@@ -2988,21 +3067,21 @@
       },
       "raised_menuClosed": {
         "when": {
-          "path": "$.data.screens.on.menuClosed",
-          "if": "$.data.screens.on.menuClosed != null"
+          "path": "$.work.screens.on.menuClosed",
+          "if": "$.work.screens.on.menuClosed != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuClosed",
+            "target": "$.work.screens.got.menuClosed",
             "value": {
-              "value": "{{ $.data.screens.on.menuClosed }}",
+              "value": "{{ $.work.screens.on.menuClosed }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuClosed",
+            "target": "$.work.screens.on.menuClosed",
             "value": null
           }
         ],
@@ -3010,21 +3089,21 @@
       },
       "raised_menuWorkOn": {
         "when": {
-          "path": "$.data.screens.on.menuWorkOn",
-          "if": "$.data.screens.on.menuWorkOn != null"
+          "path": "$.work.screens.on.menuWorkOn",
+          "if": "$.work.screens.on.menuWorkOn != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuWorkOn",
+            "target": "$.work.screens.got.menuWorkOn",
             "value": {
-              "value": "{{ $.data.screens.on.menuWorkOn }}",
+              "value": "{{ $.work.screens.on.menuWorkOn }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuWorkOn",
+            "target": "$.work.screens.on.menuWorkOn",
             "value": null
           }
         ],
@@ -3032,21 +3111,21 @@
       },
       "raised_menuTitleText": {
         "when": {
-          "path": "$.data.screens.on.menuTitleText",
-          "if": "$.data.screens.on.menuTitleText != null"
+          "path": "$.work.screens.on.menuTitleText",
+          "if": "$.work.screens.on.menuTitleText != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuTitleText",
+            "target": "$.work.screens.got.menuTitleText",
             "value": {
-              "value": "{{ $.data.screens.on.menuTitleText }}",
+              "value": "{{ $.work.screens.on.menuTitleText }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuTitleText",
+            "target": "$.work.screens.on.menuTitleText",
             "value": null
           }
         ],
@@ -3054,21 +3133,21 @@
       },
       "raised_menuTitle": {
         "when": {
-          "path": "$.data.screens.on.menuTitle",
-          "if": "$.data.screens.on.menuTitle != null"
+          "path": "$.work.screens.on.menuTitle",
+          "if": "$.work.screens.on.menuTitle != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuTitle",
+            "target": "$.work.screens.got.menuTitle",
             "value": {
-              "value": "{{ $.data.screens.on.menuTitle }}",
+              "value": "{{ $.work.screens.on.menuTitle }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuTitle",
+            "target": "$.work.screens.on.menuTitle",
             "value": null
           }
         ],
@@ -3076,21 +3155,21 @@
       },
       "raised_menuNameText": {
         "when": {
-          "path": "$.data.screens.on.menuNameText",
-          "if": "$.data.screens.on.menuNameText != null"
+          "path": "$.work.screens.on.menuNameText",
+          "if": "$.work.screens.on.menuNameText != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuNameText",
+            "target": "$.work.screens.got.menuNameText",
             "value": {
-              "value": "{{ $.data.screens.on.menuNameText }}",
+              "value": "{{ $.work.screens.on.menuNameText }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuNameText",
+            "target": "$.work.screens.on.menuNameText",
             "value": null
           }
         ],
@@ -3098,21 +3177,21 @@
       },
       "raised_menuName": {
         "when": {
-          "path": "$.data.screens.on.menuName",
-          "if": "$.data.screens.on.menuName != null"
+          "path": "$.work.screens.on.menuName",
+          "if": "$.work.screens.on.menuName != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuName",
+            "target": "$.work.screens.got.menuName",
             "value": {
-              "value": "{{ $.data.screens.on.menuName }}",
+              "value": "{{ $.work.screens.on.menuName }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuName",
+            "target": "$.work.screens.on.menuName",
             "value": null
           }
         ],
@@ -3120,21 +3199,21 @@
       },
       "raised_menuEarlier": {
         "when": {
-          "path": "$.data.screens.on.menuEarlier",
-          "if": "$.data.screens.on.menuEarlier != null"
+          "path": "$.work.screens.on.menuEarlier",
+          "if": "$.work.screens.on.menuEarlier != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuEarlier",
+            "target": "$.work.screens.got.menuEarlier",
             "value": {
-              "value": "{{ $.data.screens.on.menuEarlier }}",
+              "value": "{{ $.work.screens.on.menuEarlier }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuEarlier",
+            "target": "$.work.screens.on.menuEarlier",
             "value": null
           }
         ],
@@ -3142,21 +3221,21 @@
       },
       "raised_menuLater": {
         "when": {
-          "path": "$.data.screens.on.menuLater",
-          "if": "$.data.screens.on.menuLater != null"
+          "path": "$.work.screens.on.menuLater",
+          "if": "$.work.screens.on.menuLater != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuLater",
+            "target": "$.work.screens.got.menuLater",
             "value": {
-              "value": "{{ $.data.screens.on.menuLater }}",
+              "value": "{{ $.work.screens.on.menuLater }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuLater",
+            "target": "$.work.screens.on.menuLater",
             "value": null
           }
         ],
@@ -3164,21 +3243,21 @@
       },
       "raised_menuHome": {
         "when": {
-          "path": "$.data.screens.on.menuHome",
-          "if": "$.data.screens.on.menuHome != null"
+          "path": "$.work.screens.on.menuHome",
+          "if": "$.work.screens.on.menuHome != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuHome",
+            "target": "$.work.screens.got.menuHome",
             "value": {
-              "value": "{{ $.data.screens.on.menuHome }}",
+              "value": "{{ $.work.screens.on.menuHome }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuHome",
+            "target": "$.work.screens.on.menuHome",
             "value": null
           }
         ],
@@ -3186,21 +3265,21 @@
       },
       "raised_menuCopy": {
         "when": {
-          "path": "$.data.screens.on.menuCopy",
-          "if": "$.data.screens.on.menuCopy != null"
+          "path": "$.work.screens.on.menuCopy",
+          "if": "$.work.screens.on.menuCopy != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuCopy",
+            "target": "$.work.screens.got.menuCopy",
             "value": {
-              "value": "{{ $.data.screens.on.menuCopy }}",
+              "value": "{{ $.work.screens.on.menuCopy }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuCopy",
+            "target": "$.work.screens.on.menuCopy",
             "value": null
           }
         ],
@@ -3208,21 +3287,21 @@
       },
       "raised_menuDelete": {
         "when": {
-          "path": "$.data.screens.on.menuDelete",
-          "if": "$.data.screens.on.menuDelete != null"
+          "path": "$.work.screens.on.menuDelete",
+          "if": "$.work.screens.on.menuDelete != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuDelete",
+            "target": "$.work.screens.got.menuDelete",
             "value": {
-              "value": "{{ $.data.screens.on.menuDelete }}",
+              "value": "{{ $.work.screens.on.menuDelete }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuDelete",
+            "target": "$.work.screens.on.menuDelete",
             "value": null
           }
         ],
@@ -3230,21 +3309,21 @@
       },
       "raised_menuConfirm": {
         "when": {
-          "path": "$.data.screens.on.menuConfirm",
-          "if": "$.data.screens.on.menuConfirm != null"
+          "path": "$.work.screens.on.menuConfirm",
+          "if": "$.work.screens.on.menuConfirm != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuConfirm",
+            "target": "$.work.screens.got.menuConfirm",
             "value": {
-              "value": "{{ $.data.screens.on.menuConfirm }}",
+              "value": "{{ $.work.screens.on.menuConfirm }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuConfirm",
+            "target": "$.work.screens.on.menuConfirm",
             "value": null
           }
         ],
@@ -3252,21 +3331,21 @@
       },
       "raised_menuCancel": {
         "when": {
-          "path": "$.data.screens.on.menuCancel",
-          "if": "$.data.screens.on.menuCancel != null"
+          "path": "$.work.screens.on.menuCancel",
+          "if": "$.work.screens.on.menuCancel != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.got.menuCancel",
+            "target": "$.work.screens.got.menuCancel",
             "value": {
-              "value": "{{ $.data.screens.on.menuCancel }}",
+              "value": "{{ $.work.screens.on.menuCancel }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.menuCancel",
+            "target": "$.work.screens.on.menuCancel",
             "value": null
           }
         ],
@@ -3274,23 +3353,23 @@
       },
       "relayed_box": {
         "when": {
-          "path": "$.data.screens.on.box",
-          "if": "$.data.screens.on.box != null"
+          "path": "$.work.screens.on.box",
+          "if": "$.work.screens.on.box != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.relay",
+            "target": "$.work.screens.relay",
             "value": {
               "kind": "box",
-              "value": "{{ $.data.screens.on.box }}",
-              "point": "{{ $.data.screens.on.point }}",
+              "value": "{{ $.work.screens.on.box }}",
+              "point": "{{ $.work.screens.on.point }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.box",
+            "target": "$.work.screens.on.box",
             "value": null
           }
         ],
@@ -3298,23 +3377,23 @@
       },
       "relayed_xrayRemove": {
         "when": {
-          "path": "$.data.screens.on.xrayRemove",
-          "if": "$.data.screens.on.xrayRemove != null"
+          "path": "$.work.screens.on.xrayRemove",
+          "if": "$.work.screens.on.xrayRemove != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.relay",
+            "target": "$.work.screens.relay",
             "value": {
               "kind": "xrayRemove",
-              "value": "{{ $.data.screens.on.xrayRemove }}",
-              "point": "{{ $.data.screens.on.point }}",
+              "value": "{{ $.work.screens.on.xrayRemove }}",
+              "point": "{{ $.work.screens.on.point }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.xrayRemove",
+            "target": "$.work.screens.on.xrayRemove",
             "value": null
           }
         ],
@@ -3322,23 +3401,23 @@
       },
       "relayed_xrayAdd": {
         "when": {
-          "path": "$.data.screens.on.xrayAdd",
-          "if": "$.data.screens.on.xrayAdd != null"
+          "path": "$.work.screens.on.xrayAdd",
+          "if": "$.work.screens.on.xrayAdd != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.relay",
+            "target": "$.work.screens.relay",
             "value": {
               "kind": "xrayAdd",
-              "value": "{{ $.data.screens.on.xrayAdd }}",
-              "point": "{{ $.data.screens.on.point }}",
+              "value": "{{ $.work.screens.on.xrayAdd }}",
+              "point": "{{ $.work.screens.on.point }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.xrayAdd",
+            "target": "$.work.screens.on.xrayAdd",
             "value": null
           }
         ],
@@ -3346,23 +3425,23 @@
       },
       "relayed_xrayUnit": {
         "when": {
-          "path": "$.data.screens.on.xrayUnit",
-          "if": "$.data.screens.on.xrayUnit != null"
+          "path": "$.work.screens.on.xrayUnit",
+          "if": "$.work.screens.on.xrayUnit != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.relay",
+            "target": "$.work.screens.relay",
             "value": {
               "kind": "xrayUnit",
-              "value": "{{ $.data.screens.on.xrayUnit }}",
-              "point": "{{ $.data.screens.on.point }}",
+              "value": "{{ $.work.screens.on.xrayUnit }}",
+              "point": "{{ $.work.screens.on.point }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.xrayUnit",
+            "target": "$.work.screens.on.xrayUnit",
             "value": null
           }
         ],
@@ -3370,23 +3449,23 @@
       },
       "relayed_xrayAsk": {
         "when": {
-          "path": "$.data.screens.on.xrayAsk",
-          "if": "$.data.screens.on.xrayAsk != null"
+          "path": "$.work.screens.on.xrayAsk",
+          "if": "$.work.screens.on.xrayAsk != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.relay",
+            "target": "$.work.screens.relay",
             "value": {
               "kind": "xrayAsk",
-              "value": "{{ $.data.screens.on.xrayAsk }}",
-              "point": "{{ $.data.screens.on.point }}",
+              "value": "{{ $.work.screens.on.xrayAsk }}",
+              "point": "{{ $.work.screens.on.point }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.xrayAsk",
+            "target": "$.work.screens.on.xrayAsk",
             "value": null
           }
         ],
@@ -3394,23 +3473,23 @@
       },
       "relayed_dropZone": {
         "when": {
-          "path": "$.data.screens.on.dropZone",
-          "if": "$.data.screens.on.dropZone != null"
+          "path": "$.work.screens.on.dropZone",
+          "if": "$.work.screens.on.dropZone != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.relay",
+            "target": "$.work.screens.relay",
             "value": {
               "kind": "dropZone",
-              "value": "{{ $.data.screens.on.dropZone }}",
-              "point": "{{ $.data.screens.on.point }}",
+              "value": "{{ $.work.screens.on.dropZone }}",
+              "point": "{{ $.work.screens.on.point }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.dropZone",
+            "target": "$.work.screens.on.dropZone",
             "value": null
           }
         ],
@@ -3418,23 +3497,23 @@
       },
       "relayed_blockZone": {
         "when": {
-          "path": "$.data.screens.on.blockZone",
-          "if": "$.data.screens.on.blockZone != null"
+          "path": "$.work.screens.on.blockZone",
+          "if": "$.work.screens.on.blockZone != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.relay",
+            "target": "$.work.screens.relay",
             "value": {
               "kind": "blockZone",
-              "value": "{{ $.data.screens.on.blockZone }}",
-              "point": "{{ $.data.screens.on.point }}",
+              "value": "{{ $.work.screens.on.blockZone }}",
+              "point": "{{ $.work.screens.on.point }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.screens.on.blockZone",
+            "target": "$.work.screens.on.blockZone",
             "value": null
           }
         ],
@@ -3442,14 +3521,14 @@
       },
       "codeMode": {
         "when": {
-          "path": "$.data.screens.got.codeMode"
+          "path": "$.work.screens.got.codeMode"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.codeAsk",
+            "target": "$.work.screens.codeAsk",
             "value": {
-              "mode": "{{ $.data.screens.got.codeMode.value.value ?? $.data.screens.got.codeMode.value }}",
+              "mode": "{{ $.work.screens.got.codeMode.value.value ?? $.work.screens.got.codeMode.value }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -3458,16 +3537,16 @@
       },
       "written": {
         "when": {
-          "path": "$.data.screens.writeStatus.state",
+          "path": "$.work.screens.writeStatus.state",
           "is": "ready"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.written",
+            "target": "$.work.screens.written",
             "value": {
               "state": "ready",
-              "value": "{{ $.data.screens.writeValue }}",
+              "value": "{{ $.work.screens.writeValue }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -3476,16 +3555,16 @@
       },
       "refused": {
         "when": {
-          "path": "$.data.screens.writeStatus.state",
+          "path": "$.work.screens.writeStatus.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.written",
+            "target": "$.work.screens.written",
             "value": {
               "state": "error",
-              "error": "{{ $.data.screens.writeError }}",
+              "error": "{{ $.work.screens.writeError }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -3494,54 +3573,54 @@
       },
       "boardNext": {
         "when": {
-          "path": "$.data.screens.next"
+          "path": "$.work.screens.next"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.held",
-            "value": "{{ $.data.screens.next }}"
+            "target": "$.work.screens.held",
+            "value": "{{ $.work.screens.next }}"
           }
         ],
         "runs": "browser"
       },
       "boardMenu": {
         "when": {
-          "path": "$.data.screens.menu"
+          "path": "$.work.screens.menu"
         },
         "do": [
           {
             "command": "set",
             "target": "#screenMenu.open",
-            "value": "{{ $.data.screens.menu.open }}"
+            "value": "{{ $.work.screens.menu.open }}"
           }
         ],
         "runs": "browser"
       },
       "boardView": {
         "when": {
-          "path": "$.data.screens.shownView"
+          "path": "$.work.screens.shownView"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.view",
-            "value": "{{ $.data.screens.shownView }}"
+            "target": "$.work.screens.view",
+            "value": "{{ $.work.screens.shownView }}"
           }
         ],
         "runs": "browser"
       },
       "place": {
         "when": {
-          "path": "$.data.screens.app",
-          "if": "$.data.screens.app != ''"
+          "path": "$.work.screens.app",
+          "if": "$.work.screens.app != ''"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.keptRead.request",
+            "target": "$.work.screens.keptRead.request",
             "value": {
-              "app": "{{ $.data.screens.app }}",
+              "app": "{{ $.work.screens.app }}",
               "view": "screens"
             }
           }
@@ -3550,15 +3629,15 @@
       },
       "placed": {
         "when": {
-          "path": "$.data.screens.keptRead.status.state",
+          "path": "$.work.screens.keptRead.status.state",
           "is": "ready"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.kept",
+            "target": "$.work.screens.kept",
             "value": {
-              "value": "{{ $.data.screens.keptRead.value.place ?? null }}",
+              "value": "{{ $.work.screens.keptRead.value.place ?? null }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -3567,13 +3646,13 @@
       },
       "notPlaced": {
         "when": {
-          "path": "$.data.screens.keptRead.status.state",
+          "path": "$.work.screens.keptRead.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.kept",
+            "target": "$.work.screens.kept",
             "value": {
               "value": null,
               "at": "{{ nowMs() }}"
@@ -3584,17 +3663,333 @@
       },
       "keep": {
         "when": {
-          "path": "$.data.screens.keep",
+          "path": "$.work.screens.keep",
           "debounce": 600,
-          "if": "$.data.screens.keep != null"
+          "if": "$.work.screens.keep != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.screens.keepWrite.request",
-            "value": "{{ $.data.screens.keep }}"
+            "target": "$.work.screens.keepWrite.request",
+            "value": "{{ $.work.screens.keep }}"
           }
         ],
+        "runs": "browser"
+      },
+      "shown_canvas_inset": {
+        "when": {
+          "path": "$.work.screens.inset"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.inset",
+            "value": "{{ $.work.screens.inset }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_canvas_hand": {
+        "when": {
+          "path": "$.work.screens.hand"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.hand",
+            "value": "{{ $.work.screens.hand }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "follow_areasPart_records_labelsPart_records": {
+        "when": {
+          "path": "#areasPart.records"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#labelsPart.records",
+            "value": "{{ #areasPart.records }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvas_x": {
+        "when": {
+          "path": "$.work.screens.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.x",
+            "value": "{{ $.work.screens.view.x }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_x": {
+        "when": {
+          "path": "#canvas.x"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.screens.view.x",
+            "value": "{{ #canvas.x }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvas_y": {
+        "when": {
+          "path": "$.work.screens.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.y",
+            "value": "{{ $.work.screens.view.y }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_y": {
+        "when": {
+          "path": "#canvas.y"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.screens.view.y",
+            "value": "{{ #canvas.y }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvas_zoom": {
+        "when": {
+          "path": "$.work.screens.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.zoom",
+            "value": "{{ $.work.screens.view.zoom }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_zoom": {
+        "when": {
+          "path": "#canvas.zoom"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.screens.view.zoom",
+            "value": "{{ #canvas.zoom }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_screenMenu_title": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#screenMenu._title",
+            "value": "{{ $.work.screens.menu.label }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_actionsPart_hidden": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#actionsPart.hidden",
+            "value": "{{ $.work.screens.menu.confirming }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_menuWorkOn_title": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#menuWorkOn._title",
+            "value": "{{ $.work.screens.menu.workOn }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_menuTitle_value": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#menuTitle.value",
+            "value": "{{ $.work.screens.menu.title }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_menuTitle_value": {
+        "when": {
+          "path": "#menuTitle.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.screens.menu.title",
+            "value": "{{ #menuTitle.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_menuName_value": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#menuName.value",
+            "value": "{{ $.work.screens.menu.name }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_menuName_value": {
+        "when": {
+          "path": "#menuName.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.screens.menu.name",
+            "value": "{{ #menuName.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_menuEarlier_hidden": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#menuEarlier.hidden",
+            "value": "{{ $.work.screens.menu.noEarlier }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_menuLater_hidden": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#menuLater.hidden",
+            "value": "{{ $.work.screens.menu.noLater }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_menuHome_hidden": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#menuHome.hidden",
+            "value": "{{ $.work.screens.menu.noHome }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_confirmPart_hidden": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#confirmPart.hidden",
+            "value": "{{ $.work.screens.menu.notConfirming }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_questionPart_text": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#questionPart._text",
+            "value": "{{ $.work.screens.menu.question }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_statusPart_text": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#statusPart._text",
+            "value": "{{ $.work.screens.menu.status }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_statusPart_hidden": {
+        "when": {
+          "path": "$.work.screens.menu"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#statusPart.hidden",
+            "value": "{{ $.work.screens.menu.noStatus }}"
+          }
+        ],
+        "onLoad": true,
         "runs": "browser"
       }
     },
@@ -3619,74 +4014,74 @@
         },
         "run": "$.components.embeddedApp.functions.sideWords",
         "outputs": {
-          "words": "$.data.screens.words"
+          "words": "$.work.screens.words"
         },
         "runs": "browser"
       },
       "boardStep": {
         "inputs": {
-          "held": "$.data.screens.held",
-          "frame": "$.data.screens.frame",
-          "settings": "$.data.screens.settings",
-          "area": "$.data.screens.area",
-          "address": "$.data.screens.address",
-          "kept": "$.data.screens.kept",
-          "list": "$.data.screens.list",
-          "written": "$.data.screens.written",
-          "dropping": "$.data.screens.dropping",
-          "tool": "$.data.screens.tool",
-          "view": "$.data.screens.view",
-          "pan": "$.data.screens.pan",
-          "escape": "$.data.screens.escape",
-          "ask": "$.data.screens.ask",
-          "got": "$.data.screens.got",
-          "words": "$.data.screens.words"
+          "held": "$.work.screens.held",
+          "frame": "$.work.screens.frame",
+          "settings": "$.work.screens.settings",
+          "area": "$.work.screens.area",
+          "address": "$.work.screens.address",
+          "kept": "$.work.screens.kept",
+          "list": "$.work.screens.list",
+          "written": "$.work.screens.written",
+          "dropping": "$.work.screens.dropping",
+          "tool": "$.work.screens.tool",
+          "view": "$.work.screens.view",
+          "pan": "$.work.screens.pan",
+          "escape": "$.work.screens.escape",
+          "ask": "$.work.screens.ask",
+          "got": "$.work.screens.got",
+          "words": "$.work.screens.words"
         },
         "run": "$.components.embeddedApp.functions.boardStep",
         "outputs": {
-          "next": "$.data.screens.next"
+          "next": "$.work.screens.next"
         },
         "runs": "browser"
       },
       "boardShown": {
         "inputs": {
-          "held": "$.data.screens.held",
-          "app": "$.data.screens.app",
-          "editing": "$.data.screens.editing",
-          "tool": "$.data.screens.tool",
-          "layers": "$.data.screens.layers",
-          "mark": "$.data.screens.mark",
-          "codeMode": "$.data.screens.codeMode",
-          "space": "$.data.screens.space",
-          "blockZones": "$.data.screens.blockZones",
-          "words": "$.data.screens.words"
+          "held": "$.work.screens.held",
+          "app": "$.work.screens.app",
+          "editing": "$.work.screens.editing",
+          "tool": "$.work.screens.tool",
+          "layers": "$.work.screens.layers",
+          "mark": "$.work.screens.mark",
+          "codeMode": "$.work.screens.codeMode",
+          "space": "$.work.screens.space",
+          "blockZones": "$.work.screens.blockZones",
+          "words": "$.work.screens.words"
         },
         "run": "$.components.embeddedApp.functions.boardShown",
         "outputs": {
-          "tiles": "$.data.screens.tiles",
-          "lanes": "$.data.screens.lanes",
-          "names": "$.data.screens.names",
-          "view": "$.data.screens.shownView",
-          "hand": "$.data.screens.hand",
-          "menu": "$.data.screens.menu",
-          "rows": "$.data.screens.rows",
-          "current": "$.data.screens.current",
-          "isHome": "$.data.screens.isHome",
-          "notHome": "$.data.screens.notHome",
-          "status": "$.data.screens.status",
-          "noStatus": "$.data.screens.noStatus",
-          "noScreens": "$.data.screens.noScreens",
-          "clearNew": "$.data.screens.clearNew",
-          "go": "$.data.screens.go",
-          "zoom": "$.data.screens.zoom",
-          "pick": "$.data.screens.pick",
-          "places": "$.data.screens.places",
-          "write": "$.data.screens.write",
-          "keep": "$.data.screens.keep",
-          "unplaced": "$.data.screens.unplaced",
-          "zoneRects": "$.data.screens.zoneRects",
-          "noZones": "$.data.screens.noZones",
-          "zonesBox": "$.data.screens.zonesBox",
+          "tiles": "#board.records",
+          "lanes": "#board.columns",
+          "names": "#board.movable",
+          "view": "$.work.screens.shownView",
+          "hand": "$.work.screens.hand",
+          "menu": "$.work.screens.menu",
+          "rows": "$.work.screens.rows",
+          "current": "$.work.screens.current",
+          "isHome": "$.work.screens.isHome",
+          "notHome": "$.work.screens.notHome",
+          "status": "$.work.screens.status",
+          "noStatus": "$.work.screens.noStatus",
+          "noScreens": "$.work.screens.noScreens",
+          "clearNew": "$.work.screens.clearNew",
+          "go": "$.work.screens.go",
+          "zoom": "$.work.screens.zoom",
+          "pick": "$.work.screens.pick",
+          "places": "$.work.screens.places",
+          "write": "$.work.screens.write",
+          "keep": "$.work.screens.keep",
+          "unplaced": "#canvas.hidden",
+          "zoneRects": "#areasPart.records",
+          "noZones": "#zonesPart.hidden",
+          "zonesBox": "#zonesPart.viewBox",
           "theme": "#board.theme"
         },
         "runs": "browser"
@@ -3694,19 +4089,19 @@
     },
     "effects": {
       "boardKept": {
-        "request": "$.data.screens.keptRead.request",
+        "request": "$.work.screens.keptRead.request",
         "method": "GET",
         "route": "/edit/{app}/views/kept",
-        "status": "$.data.screens.keptRead.status",
-        "value": "$.data.screens.keptRead.value",
-        "error": "$.data.screens.keptRead.error"
+        "status": "$.work.screens.keptRead.status",
+        "value": "$.work.screens.keptRead.value",
+        "error": "$.work.screens.keptRead.error"
       },
       "boardKeep": {
-        "request": "$.data.screens.keepWrite.request",
+        "request": "$.work.screens.keepWrite.request",
         "method": "POST",
         "route": "/edit/{app}/views/kept",
-        "status": "$.data.screens.keepWrite.status",
-        "error": "$.data.screens.keepWrite.error"
+        "status": "$.work.screens.keepWrite.status",
+        "error": "$.work.screens.keepWrite.error"
       }
     }
   }

@@ -9,12 +9,7 @@
     "themes": [
       "magnetic"
     ],
-    "data": {
-      "logic": {
-        "model": "magnetic-logic",
-        "scope": "person"
-      }
-    }
+    "data": {}
   },
   "start": "home",
   "app": {
@@ -54,7 +49,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.logic.backPressed",
+                      "target": "$.work.logic.backPressed",
                       "value": true
                     }
                   ]
@@ -82,14 +77,16 @@
                     "_label": "Effect"
                   }
                 },
-                "<-value": "$.data.logic.group"
+                "@id": "groupPart",
+                "value": "rules"
               },
               "unitName": {
                 "component": "textField",
                 "_label": "Its name",
                 "width": "18ch",
                 "size": "sm",
-                "<-value": "$.data.logic.unitName"
+                "@id": "unitNamePart",
+                "value": ""
               },
               "create": {
                 "component": "button",
@@ -100,7 +97,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.logic.press",
+                      "target": "$.work.logic.press",
                       "value": "create"
                     }
                   ]
@@ -114,23 +111,21 @@
                   "grow": 1
                 },
                 "align": "end",
-                "<-_text": "$.data.logic.said.status"
+                "@id": "statusPart"
               }
             }
           },
           "refused": {
             "component": "alert",
             "tone": "danger",
-            "<-_text": "$.data.logic.said.refusal",
             "dismissible": true,
-            "<-hidden": "$.data.logic.said.noRefusal",
             "@id": "lgRefused"
           },
           "none": {
             "component": "text",
             "muted": true,
             "_text": "The app has no logic yet.",
-            "<-hidden": "$.data.logic.view.hasUnits"
+            "@id": "nonePart"
           },
           "notes": {
             "component": "panel",
@@ -162,6 +157,7 @@
           },
           "lanes": {
             "component": "board",
+            "@id": "lgLanes",
             "columnField": "runs",
             "orderField": "order",
             "labelField": "title",
@@ -180,7 +176,6 @@
                 "_title": "Browser"
               }
             },
-            "<-records": "$.data.logic.view.units",
             "card": {
               "component": "card",
               "interactive": true,
@@ -196,12 +191,12 @@
                 "press": [
                   {
                     "command": "set",
-                    "target": "$.data.logic.pressed",
+                    "target": "$.work.logic.pressed",
                     "value": "$row.id"
                   },
                   {
                     "command": "set",
-                    "target": "$.data.logic.press",
+                    "target": "$.work.logic.press",
                     "value": "open"
                   }
                 ]
@@ -262,6 +257,11 @@
                         "command": "set",
                         "target": "$row.runs",
                         "value": "server"
+                      },
+                      {
+                        "command": "set",
+                        "target": "$.work.logic.moved",
+                        "value": true
                       }
                     ]
                   }
@@ -280,6 +280,11 @@
                         "command": "set",
                         "target": "$row.runs",
                         "value": "browser"
+                      },
+                      {
+                        "command": "set",
+                        "target": "$.work.logic.moved",
+                        "value": true
                       }
                     ]
                   }
@@ -297,7 +302,7 @@
                     "press": [
                       {
                         "command": "set",
-                        "target": "$.data.logic.deleting",
+                        "target": "$.work.logic.deleting",
                         "value": "$row.id"
                       },
                       {
@@ -315,14 +320,14 @@
             "component": "text",
             "textRole": "label",
             "_text": "Handlers on the screens",
-            "<-hidden": "$.data.logic.view.noHandlers"
+            "@id": "handlersTitlePart"
           },
           "handlersNote": {
             "component": "text",
             "textRole": "caption",
             "muted": true,
             "_text": "What a press, a change or a submit does. They run in the browser.",
-            "<-hidden": "$.data.logic.view.noHandlers"
+            "@id": "handlersNotePart"
           },
           "handlers": {
             "component": "list",
@@ -330,8 +335,6 @@
             "placement": {
               "height": "160px"
             },
-            "<-hidden": "$.data.logic.view.noHandlers",
-            "<-items": "$.data.logic.view.handlers",
             "row": {
               "component": "panel",
               "padding": "none",
@@ -355,7 +358,8 @@
                   "<-_text": "$row.does"
                 }
               }
-            }
+            },
+            "@id": "handlersPart"
           },
           "confirm": {
             "component": "modal",
@@ -367,14 +371,14 @@
               "close": [
                 {
                   "command": "set",
-                  "target": "$.data.logic.press",
+                  "target": "$.work.logic.press",
                   "value": "closed"
                 }
               ]
             },
             "body": {
               "component": "text",
-              "<-_text": "$.data.logic.writing.question"
+              "@id": "bodyPart"
             },
             "footer": {
               "component": "panel",
@@ -399,7 +403,7 @@
                       },
                       {
                         "command": "set",
-                        "target": "$.data.logic.deleting",
+                        "target": "$.work.logic.deleting",
                         "value": ""
                       }
                     ]
@@ -414,7 +418,7 @@
                     "press": [
                       {
                         "command": "set",
-                        "target": "$.data.logic.go",
+                        "target": "$.work.logic.go",
                         "value": "delete"
                       },
                       {
@@ -1041,34 +1045,85 @@
     }
   },
   "logic": {
+    "work": {
+      "logic": {
+        "app": "",
+        "appRevision": 0,
+        "shown": "",
+        "noBack": true,
+        "backPressed": false,
+        "goBack": 0,
+        "chosen": "",
+        "written": {},
+        "stale": 0,
+        "read": {},
+        "redraw": 0,
+        "moved": false,
+        "view": {
+          "units": [],
+          "handlers": [],
+          "hasUnits": true,
+          "noHandlers": true
+        },
+        "new": {
+          "group": "rules",
+          "name": "",
+          "refusal": ""
+        },
+        "deleting": "",
+        "go": "",
+        "write": {},
+        "writing": {
+          "refusal": "",
+          "question": ""
+        },
+        "mine": "",
+        "mineAt": 0,
+        "said": {
+          "status": "",
+          "refusal": "",
+          "noRefusal": true,
+          "refusalOpen": false
+        },
+        "ask": {
+          "go": "",
+          "unit": "",
+          "group": "",
+          "name": "",
+          "at": 0
+        },
+        "press": "",
+        "pressed": ""
+      }
+    },
     "rules": {
       "noBack": {
         "when": {
-          "path": "$.data.logic.noBack"
+          "path": "$.work.logic.noBack"
         },
         "do": [
           {
             "command": "set",
             "target": "#back.hidden",
-            "value": "{{ $.data.logic.noBack }}"
+            "value": "{{ $.work.logic.noBack }}"
           }
         ],
         "runs": "browser"
       },
       "backPressed": {
         "when": {
-          "path": "$.data.logic.backPressed",
+          "path": "$.work.logic.backPressed",
           "is": true
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.logic.goBack",
+            "target": "$.work.logic.goBack",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.backPressed",
+            "target": "$.work.logic.backPressed",
             "value": false
           }
         ],
@@ -1076,13 +1131,13 @@
       },
       "shown": {
         "when": {
-          "path": "$.data.logic.shown",
+          "path": "$.work.logic.shown",
           "is": "logic"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.logic.stale",
+            "target": "$.work.logic.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1090,37 +1145,56 @@
       },
       "revised": {
         "when": {
-          "path": "$.data.logic.appRevision",
-          "if": "$.data.logic.shown == 'logic'"
+          "path": "$.work.logic.appRevision",
+          "if": "$.work.logic.shown == 'logic'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.logic.stale",
+            "target": "$.work.logic.stale",
             "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "moved": {
+        "when": {
+          "path": "$.work.logic.moved",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.logic.view.units",
+            "value": "{{ #lgLanes.records }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.logic.moved",
+            "value": false
           }
         ],
         "runs": "browser"
       },
       "moveRefused": {
         "when": {
-          "path": "$.data.logic.writing.refusal",
-          "if": "$.data.logic.writing.refusal != ''"
+          "path": "$.work.logic.writing.refusal",
+          "if": "$.work.logic.writing.refusal != ''"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.logic.mine",
-            "value": "{{ $.data.logic.writing.refusal }}"
+            "target": "$.work.logic.mine",
+            "value": "{{ $.work.logic.writing.refusal }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.mineAt",
+            "target": "$.work.logic.mineAt",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.redraw",
+            "target": "$.work.logic.redraw",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1128,95 +1202,95 @@
       },
       "written": {
         "when": {
-          "path": "$.data.logic.written.status.state",
-          "if": "$.data.logic.written.status.state == 'ready' || $.data.logic.written.status.state == 'error'"
+          "path": "$.work.logic.written.status.state",
+          "if": "$.work.logic.written.status.state == 'ready' || $.work.logic.written.status.state == 'error'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.logic.go",
+            "target": "$.work.logic.go",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.logic.deleting",
+            "target": "$.work.logic.deleting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.logic.redraw",
-            "value": "{{ $.data.logic.written.status.state == 'error' ? nowMs() : $.data.logic.redraw }}"
+            "target": "$.work.logic.redraw",
+            "value": "{{ $.work.logic.written.status.state == 'error' ? nowMs() : $.work.logic.redraw }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.stale",
-            "value": "{{ $.data.logic.written.status.state == 'error' ? nowMs() : $.data.logic.stale }}"
+            "target": "$.work.logic.stale",
+            "value": "{{ $.work.logic.written.status.state == 'error' ? nowMs() : $.work.logic.stale }}"
           }
         ],
         "runs": "browser"
       },
       "refused": {
         "when": {
-          "path": "$.data.logic.said.refusalOpen"
+          "path": "$.work.logic.said.refusalOpen"
         },
         "do": [
           {
             "command": "set",
             "target": "#lgRefused.open",
-            "value": "{{ $.data.logic.said.refusalOpen }}"
+            "value": "{{ $.work.logic.said.refusalOpen }}"
           }
         ],
         "runs": "browser"
       },
       "press_create": {
         "when": {
-          "path": "$.data.logic.press",
+          "path": "$.work.logic.press",
           "is": "create"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.logic.mine",
-            "value": "{{ $.data.logic.new.refusal }}"
+            "target": "$.work.logic.mine",
+            "value": "{{ $.work.logic.new.refusal }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.mineAt",
+            "target": "$.work.logic.mineAt",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.go",
-            "value": "{{ $.data.logic.new.refusal == '' ? 'new' : '' }}"
+            "target": "$.work.logic.ask.go",
+            "value": "{{ $.work.logic.new.refusal == '' ? 'new' : '' }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.unit",
+            "target": "$.work.logic.ask.unit",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.group",
-            "value": "{{ $.data.logic.new.group }}"
+            "target": "$.work.logic.ask.group",
+            "value": "{{ $.work.logic.new.group }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.name",
-            "value": "{{ $.data.logic.new.name }}"
+            "target": "$.work.logic.ask.name",
+            "value": "{{ $.work.logic.new.name }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.at",
+            "target": "$.work.logic.ask.at",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.unitName",
-            "value": "{{ $.data.logic.new.refusal == '' ? '' : $.data.logic.unitName }}"
+            "target": "#unitNamePart.value",
+            "value": "{{ $.work.logic.new.refusal == '' ? '' : #unitNamePart.value }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.press",
+            "target": "$.work.logic.press",
             "value": ""
           }
         ],
@@ -1224,38 +1298,38 @@
       },
       "press_open": {
         "when": {
-          "path": "$.data.logic.press",
+          "path": "$.work.logic.press",
           "is": "open"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.logic.ask.go",
+            "target": "$.work.logic.ask.go",
             "value": "open"
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.unit",
-            "value": "{{ $.data.logic.pressed }}"
+            "target": "$.work.logic.ask.unit",
+            "value": "{{ $.work.logic.pressed }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.group",
+            "target": "$.work.logic.ask.group",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.name",
+            "target": "$.work.logic.ask.name",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.logic.ask.at",
+            "target": "$.work.logic.ask.at",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.press",
+            "target": "$.work.logic.press",
             "value": ""
           }
         ],
@@ -1263,41 +1337,181 @@
       },
       "press_closed": {
         "when": {
-          "path": "$.data.logic.press",
+          "path": "$.work.logic.press",
           "is": "closed"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.logic.deleting",
-            "value": "{{ $.data.logic.go == 'delete' ? $.data.logic.deleting : '' }}"
+            "target": "$.work.logic.deleting",
+            "value": "{{ $.work.logic.go == 'delete' ? $.work.logic.deleting : '' }}"
           },
           {
             "command": "set",
-            "target": "$.data.logic.press",
+            "target": "$.work.logic.press",
             "value": ""
           }
         ],
+        "runs": "browser"
+      },
+      "shown_statusPart_text": {
+        "when": {
+          "path": "$.work.logic.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#statusPart._text",
+            "value": "{{ $.work.logic.said.status }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lgRefused_text": {
+        "when": {
+          "path": "$.work.logic.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lgRefused._text",
+            "value": "{{ $.work.logic.said.refusal }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lgRefused_hidden": {
+        "when": {
+          "path": "$.work.logic.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lgRefused.hidden",
+            "value": "{{ $.work.logic.said.noRefusal }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_nonePart_hidden": {
+        "when": {
+          "path": "$.work.logic.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#nonePart.hidden",
+            "value": "{{ $.work.logic.view.hasUnits }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lgLanes_records": {
+        "when": {
+          "path": "$.work.logic.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lgLanes.records",
+            "value": "{{ $.work.logic.view.units }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_handlersTitlePart_hidden": {
+        "when": {
+          "path": "$.work.logic.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#handlersTitlePart.hidden",
+            "value": "{{ $.work.logic.view.noHandlers }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_handlersNotePart_hidden": {
+        "when": {
+          "path": "$.work.logic.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#handlersNotePart.hidden",
+            "value": "{{ $.work.logic.view.noHandlers }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_handlersPart_hidden": {
+        "when": {
+          "path": "$.work.logic.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#handlersPart.hidden",
+            "value": "{{ $.work.logic.view.noHandlers }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_handlersPart_items": {
+        "when": {
+          "path": "$.work.logic.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#handlersPart.items",
+            "value": "{{ $.work.logic.view.handlers }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_bodyPart_text": {
+        "when": {
+          "path": "$.work.logic.writing"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#bodyPart._text",
+            "value": "{{ $.work.logic.writing.question }}"
+          }
+        ],
+        "onLoad": true,
         "runs": "browser"
       }
     },
     "computes": {
       "logicRead": {
         "inputs": {
-          "app": "$.data.logic.app",
-          "stale": "$.data.logic.stale"
+          "app": "$.work.logic.app",
+          "stale": "$.work.logic.stale"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.data.logic.read.request"
+          "request": "$.work.logic.read.request"
         },
         "runs": "browser"
       },
       "logicView": {
         "inputs": {
-          "read": "$.data.logic.read.value",
-          "chosen": "$.data.logic.chosen",
-          "redraw": "$.data.logic.redraw",
+          "read": "$.work.logic.read.value",
+          "chosen": "$.work.logic.chosen",
+          "redraw": "$.work.logic.redraw",
           "machine": "#lgW_machine._text",
           "rule": "#lgW_rule._text",
           "table": "#lgW_table._text",
@@ -1323,20 +1537,20 @@
         },
         "run": "$.components.embeddedApp.functions.logicView",
         "outputs": {
-          "units": "$.data.logic.view.units",
-          "handlers": "$.data.logic.view.handlers",
-          "hasUnits": "$.data.logic.view.hasUnits",
-          "noHandlers": "$.data.logic.view.noHandlers"
+          "units": "$.work.logic.view.units",
+          "handlers": "$.work.logic.view.handlers",
+          "hasUnits": "$.work.logic.view.hasUnits",
+          "noHandlers": "$.work.logic.view.noHandlers"
         },
         "runs": "browser"
       },
       "logicWrite": {
         "inputs": {
-          "app": "$.data.logic.app",
-          "read": "$.data.logic.read.value",
-          "cards": "$.data.logic.view.units",
-          "deleting": "$.data.logic.deleting",
-          "go": "$.data.logic.go",
+          "app": "$.work.logic.app",
+          "read": "$.work.logic.read.value",
+          "cards": "$.work.logic.view.units",
+          "deleting": "$.work.logic.deleting",
+          "go": "$.work.logic.go",
           "machine": "#lgW_machine._text",
           "rule": "#lgW_rule._text",
           "table": "#lgW_table._text",
@@ -1362,17 +1576,17 @@
         },
         "run": "$.components.embeddedApp.functions.logicWrite",
         "outputs": {
-          "request": "$.data.logic.write.request",
-          "refusal": "$.data.logic.writing.refusal",
-          "question": "$.data.logic.writing.question"
+          "request": "$.work.logic.write.request",
+          "refusal": "$.work.logic.writing.refusal",
+          "question": "$.work.logic.writing.question"
         },
         "runs": "browser"
       },
       "logicNew": {
         "inputs": {
-          "read": "$.data.logic.read.value",
-          "kind": "$.data.logic.group",
-          "typed": "$.data.logic.unitName",
+          "read": "$.work.logic.read.value",
+          "kind": "#groupPart.value",
+          "typed": "#unitNamePart.value",
           "machine": "#lgW_machine._text",
           "rule": "#lgW_rule._text",
           "table": "#lgW_table._text",
@@ -1398,18 +1612,18 @@
         },
         "run": "$.components.embeddedApp.functions.logicNew",
         "outputs": {
-          "group": "$.data.logic.new.group",
-          "name": "$.data.logic.new.name",
-          "refusal": "$.data.logic.new.refusal"
+          "group": "$.work.logic.new.group",
+          "name": "$.work.logic.new.name",
+          "refusal": "$.work.logic.new.refusal"
         },
         "runs": "browser"
       },
       "logicSaid": {
         "inputs": {
-          "write": "$.data.logic.written.status",
-          "writeError": "$.data.logic.written.error",
-          "mine": "$.data.logic.mine",
-          "mineAt": "$.data.logic.mineAt",
+          "write": "$.work.logic.written.status",
+          "writeError": "$.work.logic.written.error",
+          "mine": "$.work.logic.mine",
+          "mineAt": "$.work.logic.mineAt",
           "machine": "#lgW_machine._text",
           "rule": "#lgW_rule._text",
           "table": "#lgW_table._text",
@@ -1435,22 +1649,22 @@
         },
         "run": "$.components.embeddedApp.functions.logicSaid",
         "outputs": {
-          "status": "$.data.logic.said.status",
-          "refusal": "$.data.logic.said.refusal",
-          "noRefusal": "$.data.logic.said.noRefusal",
-          "refusalOpen": "$.data.logic.said.refusalOpen"
+          "status": "$.work.logic.said.status",
+          "refusal": "$.work.logic.said.refusal",
+          "noRefusal": "$.work.logic.said.noRefusal",
+          "refusalOpen": "$.work.logic.said.refusalOpen"
         },
         "runs": "browser"
       }
     },
     "effects": {
       "logicRead": {
-        "request": "$.data.logic.read.request",
+        "request": "$.work.logic.read.request",
         "method": "GET",
         "route": "/edit/{app}/views/logic",
-        "status": "$.data.logic.read.status",
-        "value": "$.data.logic.read.value",
-        "error": "$.data.logic.read.error"
+        "status": "$.work.logic.read.status",
+        "value": "$.work.logic.read.value",
+        "error": "$.work.logic.read.error"
       }
     }
   }

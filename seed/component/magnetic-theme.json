@@ -8,12 +8,7 @@
     "themes": [
       "magnetic"
     ],
-    "data": {
-      "theme": {
-        "model": "magnetic-theme",
-        "scope": "person"
-      }
-    }
+    "data": {}
   },
   "start": "home",
   "app": {
@@ -39,9 +34,6 @@
               "height": "calc(100vh - 7px)"
             },
             "_label": "Theme parts",
-            "<-x": "$.data.theme.view.x",
-            "<-y": "$.data.theme.view.y",
-            "<-zoom": "$.data.theme.view.zoom",
             "content": {
               "component": "panel",
               "padding": "none",
@@ -65,7 +57,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.themes"
+                      "@id": "l_themesHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -89,7 +81,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.themes",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -135,7 +126,7 @@
                                               "press": [
                                                 {
                                                   "command": "set",
-                                                  "target": "$.data.theme.chosen",
+                                                  "target": "$.work.theme.chosen",
                                                   "value": "$row.name"
                                                 }
                                               ]
@@ -1943,7 +1934,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_themesCardsInnerGridPart"
                             }
                           }
                         }
@@ -1965,7 +1957,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.palettes"
+                      "@id": "l_palettesHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -1989,7 +1981,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.palettes",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -3259,7 +3250,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_palettesCardsInnerGridPart"
                             }
                           }
                         }
@@ -3281,7 +3273,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.typography"
+                      "@id": "l_typographyHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -3305,7 +3297,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.typography",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -3408,7 +3399,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_typographyCardsInnerGridPart"
                             }
                           }
                         }
@@ -3430,7 +3422,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.shapes"
+                      "@id": "l_shapesHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -3454,7 +3446,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.shapes",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -3570,7 +3561,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_shapesCardsInnerGridPart"
                             }
                           }
                         }
@@ -3592,7 +3584,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.elevation"
+                      "@id": "l_elevationHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -3616,7 +3608,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.elevation",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -4104,7 +4095,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_elevationCardsInnerGridPart"
                             }
                           }
                         }
@@ -4126,7 +4118,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.spacing"
+                      "@id": "l_spacingHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -4150,7 +4142,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.spacing",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -4276,7 +4267,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_spacingCardsInnerGridPart"
                             }
                           }
                         }
@@ -4298,7 +4290,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.motion"
+                      "@id": "l_motionHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -4322,7 +4314,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.motion",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -4441,7 +4432,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_motionCardsInnerGridPart"
                             }
                           }
                         }
@@ -4463,7 +4455,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.materials"
+                      "@id": "l_materialsHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -4487,7 +4479,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.materials",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -4659,7 +4650,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_materialsCardsInnerGridPart"
                             }
                           }
                         }
@@ -4681,7 +4673,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.diagrams"
+                      "@id": "l_diagramsHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -4705,7 +4697,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.diagrams",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -4813,7 +4804,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_diagramsCardsInnerGridPart"
                             }
                           }
                         }
@@ -4835,7 +4827,7 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.theme.layers.titles.presentations"
+                      "@id": "l_presentationsHeadingPart"
                     },
                     "cards": {
                       "component": "panel",
@@ -4859,7 +4851,6 @@
                               "component": "repeat",
                               "direction": "wrap",
                               "gap": "lg",
-                              "<-items": "$.data.theme.layers.presentations",
                               "row": {
                                 "component": "panel",
                                 "padding": "none",
@@ -4917,7 +4908,8 @@
                                     }
                                   }
                                 }
-                              }
+                              },
+                              "@id": "l_presentationsCardsInnerGridPart"
                             }
                           }
                         }
@@ -4956,7 +4948,7 @@
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.theme.layer",
+                                "target": "$.work.theme.layer",
                                 "value": "themes"
                               }
                             ]
@@ -4965,12 +4957,12 @@
                         "title": {
                           "component": "text",
                           "textRole": "title",
-                          "<-_text": "$.data.theme.drill.title"
+                          "@id": "l_drillHeadTitlePart"
                         },
                         "note": {
                           "component": "text",
                           "muted": true,
-                          "<-_text": "$.data.theme.drill.note"
+                          "@id": "notePart"
                         }
                       }
                     },
@@ -5015,7 +5007,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.palettes",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -5061,7 +5052,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -6301,7 +6292,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "palettesGridPart"
                                 }
                               }
                             },
@@ -6323,7 +6315,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.typography",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -6369,7 +6360,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -6442,7 +6433,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "typographyGridPart"
                                 }
                               }
                             },
@@ -6464,7 +6456,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.shapes",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -6510,7 +6501,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -6596,7 +6587,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "shapesGridPart"
                                 }
                               }
                             },
@@ -6618,7 +6610,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.elevation",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -6664,7 +6655,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -7122,7 +7113,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "elevationGridPart"
                                 }
                               }
                             },
@@ -7144,7 +7136,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.spacing",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -7190,7 +7181,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -7286,7 +7277,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "spacingGridPart"
                                 }
                               }
                             },
@@ -7308,7 +7300,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.motion",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -7354,7 +7345,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -7443,7 +7434,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "motionGridPart"
                                 }
                               }
                             },
@@ -7465,7 +7457,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.materials",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -7511,7 +7502,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -7653,7 +7644,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "materialsGridPart"
                                 }
                               }
                             },
@@ -7675,7 +7667,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.diagrams",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -7721,7 +7712,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -7799,7 +7790,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "diagramsGridPart"
                                 }
                               }
                             },
@@ -7821,7 +7813,6 @@
                                   "component": "repeat",
                                   "direction": "column",
                                   "gap": "md",
-                                  "<-items": "$.data.theme.drill.parts.presentations",
                                   "row": {
                                     "component": "panel",
                                     "padding": "none",
@@ -7867,7 +7858,7 @@
                                                   "press": [
                                                     {
                                                       "command": "set",
-                                                      "target": "$.data.theme.part",
+                                                      "target": "$.work.theme.part",
                                                       "value": "$row.kind"
                                                     }
                                                   ]
@@ -7895,7 +7886,8 @@
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "presentationsGridPart"
                                 }
                               }
                             }
@@ -7906,7 +7898,8 @@
                   }
                 }
               }
-            }
+            },
+            "@id": "canvasPart"
           },
           "partPanel": {
             "component": "card",
@@ -7940,7 +7933,7 @@
                     "placement": {
                       "grow": 1
                     },
-                    "<-_text": "$.data.theme.drill.partTitle"
+                    "@id": "partPanelHeadTitlePart"
                   },
                   "close": {
                     "component": "button",
@@ -7953,7 +7946,7 @@
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.theme.part",
+                          "target": "$.work.theme.part",
                           "value": ""
                         }
                       ]
@@ -7964,8 +7957,8 @@
               "facet": {
                 "component": "selectField",
                 "_label": "Takes its values from",
-                "<-options": "$.data.theme.drill.options",
-                "<-value": "$.data.theme.choice"
+                "@id": "facetPart",
+                "value": ""
               },
               "note": {
                 "component": "text",
@@ -7977,7 +7970,6 @@
                 "component": "alert",
                 "tone": "danger",
                 "hidden": true,
-                "<-_text": "$.data.theme.write.error.reason",
                 "@id": "refused"
               }
             }
@@ -8011,7 +8003,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.backPressed",
+                      "target": "$.work.theme.backPressed",
                       "value": true
                     }
                   ]
@@ -8023,12 +8015,11 @@
                 "tone": "neutral",
                 "icon": "palette",
                 "variant": "soft",
-                "<-_title": "$.data.theme.layers.titles.themes",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "themes"
                     }
                   ]
@@ -8041,12 +8032,11 @@
                 "tone": "neutral",
                 "icon": "droplet",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.palettes",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "palettes"
                     }
                   ]
@@ -8059,12 +8049,11 @@
                 "tone": "neutral",
                 "icon": "baseline",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.typography",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "typography"
                     }
                   ]
@@ -8077,12 +8066,11 @@
                 "tone": "neutral",
                 "icon": "square",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.shapes",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "shapes"
                     }
                   ]
@@ -8095,12 +8083,11 @@
                 "tone": "neutral",
                 "icon": "stack-2",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.elevation",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "elevation"
                     }
                   ]
@@ -8113,12 +8100,11 @@
                 "tone": "neutral",
                 "icon": "spacing-horizontal",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.spacing",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "spacing"
                     }
                   ]
@@ -8131,12 +8117,11 @@
                 "tone": "neutral",
                 "icon": "activity",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.motion",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "motion"
                     }
                   ]
@@ -8149,12 +8134,11 @@
                 "tone": "neutral",
                 "icon": "box",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.materials",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "materials"
                     }
                   ]
@@ -8167,12 +8151,11 @@
                 "tone": "neutral",
                 "icon": "git-branch",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.diagrams",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "diagrams"
                     }
                   ]
@@ -8185,12 +8168,11 @@
                 "tone": "neutral",
                 "icon": "adjustments-horizontal",
                 "variant": "ghost",
-                "<-_title": "$.data.theme.layers.titles.presentations",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.theme.layer",
+                      "target": "$.work.theme.layer",
                       "value": "presentations"
                     }
                   ]
@@ -10668,34 +10650,102 @@
     }
   },
   "logic": {
+    "work": {
+      "theme": {
+        "app": "",
+        "appName": "",
+        "appRevision": 0,
+        "stale": 0,
+        "shown": "",
+        "mapSelected": "",
+        "chosen": "",
+        "layer": "themes",
+        "view": {
+          "x": 112,
+          "y": 96,
+          "zoom": 0.5
+        },
+        "read": {},
+        "layers": {
+          "themes": {},
+          "palettes": {},
+          "typography": {},
+          "shapes": {},
+          "elevation": {},
+          "spacing": {},
+          "motion": {},
+          "materials": {},
+          "diagrams": {},
+          "presentations": {},
+          "titles": {
+            "themes": "",
+            "palettes": "",
+            "typography": "",
+            "shapes": "",
+            "elevation": "",
+            "spacing": "",
+            "motion": "",
+            "materials": "",
+            "diagrams": "",
+            "presentations": ""
+          }
+        },
+        "part": "",
+        "drill": {
+          "title": "",
+          "note": "",
+          "parts": {
+            "palettes": {},
+            "typography": {},
+            "shapes": {},
+            "elevation": {},
+            "spacing": {},
+            "motion": {},
+            "materials": {},
+            "diagrams": {},
+            "presentations": {}
+          },
+          "partTitle": "",
+          "options": {}
+        },
+        "write": {
+          "error": {
+            "reason": ""
+          }
+        },
+        "noBack": true,
+        "backPressed": false,
+        "goBack": 0
+      }
+    },
     "rules": {
       "noBack": {
         "when": {
-          "path": "$.data.theme.noBack"
+          "path": "$.work.theme.noBack"
         },
         "do": [
           {
             "command": "set",
             "target": "#back.hidden",
-            "value": "{{ $.data.theme.noBack }}"
+            "value": "{{ $.work.theme.noBack }}"
           }
         ],
         "runs": "browser"
       },
       "backPressed": {
         "when": {
-          "path": "$.data.theme.backPressed",
+          "path": "$.work.theme.backPressed",
           "is": true
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.theme.goBack",
+            "target": "$.work.theme.goBack",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.theme.backPressed",
+            "target": "$.work.theme.backPressed",
             "value": false
           }
         ],
@@ -10703,122 +10753,122 @@
       },
       "pick": {
         "when": {
-          "path": "$.data.theme.layer"
+          "path": "$.work.theme.layer"
         },
         "do": [
           {
             "command": "set",
             "target": "#lb_themes.variant",
-            "value": "{{ $.data.theme.layer == 'themes' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'themes' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_themes.hidden",
-            "value": "{{ $.data.theme.layer != 'themes' }}"
+            "value": "{{ $.work.theme.layer != 'themes' }}"
           },
           {
             "command": "set",
             "target": "#lb_palettes.variant",
-            "value": "{{ $.data.theme.layer == 'palettes' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'palettes' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_palettes.hidden",
-            "value": "{{ $.data.theme.layer != 'palettes' }}"
+            "value": "{{ $.work.theme.layer != 'palettes' }}"
           },
           {
             "command": "set",
             "target": "#lb_typography.variant",
-            "value": "{{ $.data.theme.layer == 'typography' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'typography' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_typography.hidden",
-            "value": "{{ $.data.theme.layer != 'typography' }}"
+            "value": "{{ $.work.theme.layer != 'typography' }}"
           },
           {
             "command": "set",
             "target": "#lb_shapes.variant",
-            "value": "{{ $.data.theme.layer == 'shapes' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'shapes' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_shapes.hidden",
-            "value": "{{ $.data.theme.layer != 'shapes' }}"
+            "value": "{{ $.work.theme.layer != 'shapes' }}"
           },
           {
             "command": "set",
             "target": "#lb_elevation.variant",
-            "value": "{{ $.data.theme.layer == 'elevation' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'elevation' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_elevation.hidden",
-            "value": "{{ $.data.theme.layer != 'elevation' }}"
+            "value": "{{ $.work.theme.layer != 'elevation' }}"
           },
           {
             "command": "set",
             "target": "#lb_spacing.variant",
-            "value": "{{ $.data.theme.layer == 'spacing' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'spacing' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_spacing.hidden",
-            "value": "{{ $.data.theme.layer != 'spacing' }}"
+            "value": "{{ $.work.theme.layer != 'spacing' }}"
           },
           {
             "command": "set",
             "target": "#lb_motion.variant",
-            "value": "{{ $.data.theme.layer == 'motion' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'motion' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_motion.hidden",
-            "value": "{{ $.data.theme.layer != 'motion' }}"
+            "value": "{{ $.work.theme.layer != 'motion' }}"
           },
           {
             "command": "set",
             "target": "#lb_materials.variant",
-            "value": "{{ $.data.theme.layer == 'materials' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'materials' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_materials.hidden",
-            "value": "{{ $.data.theme.layer != 'materials' }}"
+            "value": "{{ $.work.theme.layer != 'materials' }}"
           },
           {
             "command": "set",
             "target": "#lb_diagrams.variant",
-            "value": "{{ $.data.theme.layer == 'diagrams' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'diagrams' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_diagrams.hidden",
-            "value": "{{ $.data.theme.layer != 'diagrams' }}"
+            "value": "{{ $.work.theme.layer != 'diagrams' }}"
           },
           {
             "command": "set",
             "target": "#lb_presentations.variant",
-            "value": "{{ $.data.theme.layer == 'presentations' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.theme.layer == 'presentations' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_presentations.hidden",
-            "value": "{{ $.data.theme.layer != 'presentations' }}"
+            "value": "{{ $.work.theme.layer != 'presentations' }}"
           },
           {
             "command": "set",
             "target": "#ll_drill.hidden",
-            "value": "{{ $.data.theme.layer != 'drill' }}"
+            "value": "{{ $.work.theme.layer != 'drill' }}"
           },
           {
             "command": "set",
-            "target": "$.data.theme.chosen",
-            "value": "{{ $.data.theme.layer == 'drill' ? $.data.theme.chosen : '' }}"
+            "target": "$.work.theme.chosen",
+            "value": "{{ $.work.theme.layer == 'drill' ? $.work.theme.chosen : '' }}"
           },
           {
             "command": "set",
-            "target": "$.data.theme.view",
+            "target": "$.work.theme.view",
             "value": {
               "x": 112,
               "y": 96,
@@ -10830,31 +10880,31 @@
       },
       "drill": {
         "when": {
-          "path": "$.data.theme.chosen"
+          "path": "$.work.theme.chosen"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.theme.part",
+            "target": "$.work.theme.part",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.theme.layer",
-            "value": "{{ $.data.theme.chosen == '' ? $.data.theme.layer : 'drill' }}"
+            "target": "$.work.theme.layer",
+            "value": "{{ $.work.theme.chosen == '' ? $.work.theme.layer : 'drill' }}"
           }
         ],
         "runs": "browser"
       },
       "shown": {
         "when": {
-          "path": "$.data.theme.shown",
+          "path": "$.work.theme.shown",
           "is": "theme"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.theme.stale",
+            "target": "$.work.theme.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -10862,13 +10912,13 @@
       },
       "revised": {
         "when": {
-          "path": "$.data.theme.appRevision",
-          "if": "$.data.theme.shown == 'theme'"
+          "path": "$.work.theme.appRevision",
+          "if": "$.work.theme.shown == 'theme'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.theme.stale",
+            "target": "$.work.theme.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -10876,51 +10926,748 @@
       },
       "opened": {
         "when": {
-          "path": "$.data.theme.mapSelected"
+          "path": "$.work.theme.mapSelected"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.theme.chosen",
-            "value": "{{ $.data.theme.mapSelected }}"
+            "target": "$.work.theme.chosen",
+            "value": "{{ $.work.theme.mapSelected }}"
           }
         ],
         "runs": "browser"
       },
       "written": {
         "when": {
-          "path": "$.data.theme.write.status.state"
+          "path": "$.work.theme.write.status.state"
         },
         "do": [
           {
             "command": "set",
             "target": "#refused.hidden",
-            "value": "{{ $.data.theme.write.status.state != 'error' }}"
+            "value": "{{ $.work.theme.write.status.state != 'error' }}"
           },
           {
             "command": "set",
-            "target": "$.data.theme.stale",
-            "value": "{{ $.data.theme.write.status.state == 'ready' ? nowMs() : $.data.theme.stale }}"
+            "target": "$.work.theme.stale",
+            "value": "{{ $.work.theme.write.status.state == 'ready' ? nowMs() : $.work.theme.stale }}"
           }
         ],
+        "runs": "browser"
+      },
+      "shown_canvasPart_x": {
+        "when": {
+          "path": "$.work.theme.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvasPart.x",
+            "value": "{{ $.work.theme.view.x }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvasPart_x": {
+        "when": {
+          "path": "#canvasPart.x"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.theme.view.x",
+            "value": "{{ #canvasPart.x }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvasPart_y": {
+        "when": {
+          "path": "$.work.theme.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvasPart.y",
+            "value": "{{ $.work.theme.view.y }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvasPart_y": {
+        "when": {
+          "path": "#canvasPart.y"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.theme.view.y",
+            "value": "{{ #canvasPart.y }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvasPart_zoom": {
+        "when": {
+          "path": "$.work.theme.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvasPart.zoom",
+            "value": "{{ $.work.theme.view.zoom }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvasPart_zoom": {
+        "when": {
+          "path": "#canvasPart.zoom"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.theme.view.zoom",
+            "value": "{{ #canvasPart.zoom }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_l_themesHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_themesHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.themes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_themesCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_themesCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.themes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_palettesHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_palettesHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.palettes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_palettesCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_palettesCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.palettes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_typographyHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_typographyHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.typography }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_typographyCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_typographyCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.typography }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_shapesHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_shapesHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.shapes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_shapesCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_shapesCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.shapes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_elevationHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_elevationHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.elevation }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_elevationCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_elevationCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.elevation }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_spacingHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_spacingHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.spacing }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_spacingCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_spacingCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.spacing }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_motionHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_motionHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.motion }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_motionCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_motionCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.motion }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_materialsHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_materialsHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.materials }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_materialsCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_materialsCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.materials }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_diagramsHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_diagramsHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.diagrams }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_diagramsCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_diagramsCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.diagrams }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_presentationsHeadingPart_text": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_presentationsHeadingPart._text",
+            "value": "{{ $.work.theme.layers.titles.presentations }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_presentationsCardsInnerGridPart_items": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_presentationsCardsInnerGridPart.items",
+            "value": "{{ $.work.theme.layers.presentations }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_l_drillHeadTitlePart_text": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_drillHeadTitlePart._text",
+            "value": "{{ $.work.theme.drill.title }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_notePart_text": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#notePart._text",
+            "value": "{{ $.work.theme.drill.note }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_palettesGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#palettesGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.palettes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_typographyGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#typographyGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.typography }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_shapesGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#shapesGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.shapes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_elevationGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#elevationGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.elevation }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_spacingGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#spacingGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.spacing }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_motionGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#motionGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.motion }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_materialsGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#materialsGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.materials }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_diagramsGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#diagramsGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.diagrams }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_presentationsGridPart_items": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#presentationsGridPart.items",
+            "value": "{{ $.work.theme.drill.parts.presentations }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_partPanelHeadTitlePart_text": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#partPanelHeadTitlePart._text",
+            "value": "{{ $.work.theme.drill.partTitle }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_facetPart_options": {
+        "when": {
+          "path": "$.work.theme.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#facetPart.options",
+            "value": "{{ $.work.theme.drill.options }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_refused_text": {
+        "when": {
+          "path": "$.work.theme.write"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#refused._text",
+            "value": "{{ $.work.theme.write.error.reason }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_themes_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_themes._title",
+            "value": "{{ $.work.theme.layers.titles.themes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_palettes_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_palettes._title",
+            "value": "{{ $.work.theme.layers.titles.palettes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_typography_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_typography._title",
+            "value": "{{ $.work.theme.layers.titles.typography }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_shapes_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_shapes._title",
+            "value": "{{ $.work.theme.layers.titles.shapes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_elevation_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_elevation._title",
+            "value": "{{ $.work.theme.layers.titles.elevation }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_spacing_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_spacing._title",
+            "value": "{{ $.work.theme.layers.titles.spacing }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_motion_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_motion._title",
+            "value": "{{ $.work.theme.layers.titles.motion }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_materials_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_materials._title",
+            "value": "{{ $.work.theme.layers.titles.materials }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_diagrams_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_diagrams._title",
+            "value": "{{ $.work.theme.layers.titles.diagrams }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_presentations_title": {
+        "when": {
+          "path": "$.work.theme.layers"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_presentations._title",
+            "value": "{{ $.work.theme.layers.titles.presentations }}"
+          }
+        ],
+        "onLoad": true,
         "runs": "browser"
       }
     },
     "computes": {
       "themeRead": {
         "inputs": {
-          "app": "$.data.theme.app",
-          "stale": "$.data.theme.stale"
+          "app": "$.work.theme.app",
+          "stale": "$.work.theme.stale"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.data.theme.read.request"
+          "request": "$.work.theme.read.request"
         },
         "runs": "browser"
       },
       "themeLayers": {
         "inputs": {
-          "read": "$.data.theme.read.value",
+          "read": "$.work.theme.read.value",
           "usedBy": "#thW_usedBy._text",
           "names": "#thW_names._text",
           "namedBy": "#thW_namedBy._text",
@@ -10938,25 +11685,25 @@
         },
         "run": "$.components.embeddedApp.functions.themeLayers",
         "outputs": {
-          "themes": "$.data.theme.layers.themes",
-          "palettes": "$.data.theme.layers.palettes",
-          "typography": "$.data.theme.layers.typography",
-          "shapes": "$.data.theme.layers.shapes",
-          "elevation": "$.data.theme.layers.elevation",
-          "spacing": "$.data.theme.layers.spacing",
-          "motion": "$.data.theme.layers.motion",
-          "materials": "$.data.theme.layers.materials",
-          "diagrams": "$.data.theme.layers.diagrams",
-          "presentations": "$.data.theme.layers.presentations",
-          "titles": "$.data.theme.layers.titles"
+          "themes": "$.work.theme.layers.themes",
+          "palettes": "$.work.theme.layers.palettes",
+          "typography": "$.work.theme.layers.typography",
+          "shapes": "$.work.theme.layers.shapes",
+          "elevation": "$.work.theme.layers.elevation",
+          "spacing": "$.work.theme.layers.spacing",
+          "motion": "$.work.theme.layers.motion",
+          "materials": "$.work.theme.layers.materials",
+          "diagrams": "$.work.theme.layers.diagrams",
+          "presentations": "$.work.theme.layers.presentations",
+          "titles": "$.work.theme.layers.titles"
         },
         "runs": "browser"
       },
       "themeDrill": {
         "inputs": {
-          "read": "$.data.theme.read.value",
-          "chosen": "$.data.theme.chosen",
-          "part": "$.data.theme.part",
+          "read": "$.work.theme.read.value",
+          "chosen": "$.work.theme.chosen",
+          "part": "$.work.theme.part",
           "usedBy": "#thW_usedBy._text",
           "unused": "#thW_unused._text",
           "ownValues": "#thW_ownValues._text",
@@ -10975,47 +11722,47 @@
         },
         "run": "$.components.embeddedApp.functions.themeDrill",
         "outputs": {
-          "title": "$.data.theme.drill.title",
-          "note": "$.data.theme.drill.note",
-          "parts": "$.data.theme.drill.parts",
-          "partTitle": "$.data.theme.drill.partTitle",
-          "options": "$.data.theme.drill.options",
-          "choice": "$.data.theme.choice",
+          "title": "$.work.theme.drill.title",
+          "note": "$.work.theme.drill.note",
+          "parts": "$.work.theme.drill.parts",
+          "partTitle": "$.work.theme.drill.partTitle",
+          "options": "$.work.theme.drill.options",
+          "choice": "#facetPart.value",
           "noPart": "#partPanel.hidden"
         },
         "runs": "browser"
       },
       "themeFacetWrite": {
         "inputs": {
-          "app": "$.data.theme.app",
-          "read": "$.data.theme.read.value",
-          "chosen": "$.data.theme.chosen",
-          "part": "$.data.theme.part",
-          "choice": "$.data.theme.choice"
+          "app": "$.work.theme.app",
+          "read": "$.work.theme.read.value",
+          "chosen": "$.work.theme.chosen",
+          "part": "$.work.theme.part",
+          "choice": "#facetPart.value"
         },
         "run": "$.components.embeddedApp.functions.themeFacetWrite",
         "outputs": {
-          "request": "$.data.theme.write.request"
+          "request": "$.work.theme.write.request"
         },
         "runs": "browser"
       }
     },
     "effects": {
       "themeRead": {
-        "request": "$.data.theme.read.request",
+        "request": "$.work.theme.read.request",
         "method": "GET",
         "route": "/edit/{app}/views/theme",
-        "status": "$.data.theme.read.status",
-        "value": "$.data.theme.read.value",
-        "error": "$.data.theme.read.error"
+        "status": "$.work.theme.read.status",
+        "value": "$.work.theme.read.value",
+        "error": "$.work.theme.read.error"
       },
       "themeFacetWrite": {
-        "request": "$.data.theme.write.request",
+        "request": "$.work.theme.write.request",
         "method": "POST",
         "route": "/edit/{app}/views/theme",
-        "status": "$.data.theme.write.status",
-        "value": "$.data.theme.write.value",
-        "error": "$.data.theme.write.error"
+        "status": "$.work.theme.write.status",
+        "value": "$.work.theme.write.value",
+        "error": "$.work.theme.write.error"
       }
     }
   }

@@ -1,4 +1,4 @@
-import { hearingIds, pageSpec, pressOf, pressRulesOf, textsOf, zoomRules } from './common.mjs';
+import { hearingIds, pressOf, pressRulesOf, textsOf, zoomRules } from './common.mjs';
 /** The app name of Statenet's page, in every workspace that has it */
 export const STATENET_APP = 'magnetic-statenet';
 /** The node the page finds by its key wherever it is: the viewport, whose commands the editor's zoom runs */
@@ -161,8 +161,10 @@ function card() {
  * inputs, and takes back where the view is (`view`) and what the page asks (`ask`: open, close or add, with the card's id)
  * through its outputs. The editor's zoom runs the commands of the node keyed `canvas`
  * (`STATENET_KEYS`), wherever it is
+ *
+ * Its source: the editor splits it with what it binds into it (pages.mjs).
  */
-export const STATENET = pageSpec({
+export const STATENET_SOURCE = {
     records: [{ path: N, model: STATENET_APP }],
     name: STATENET_APP,
     title: 'Statenet',
@@ -262,4 +264,4 @@ export const STATENET = pageSpec({
             }
         };
     }
-});
+};

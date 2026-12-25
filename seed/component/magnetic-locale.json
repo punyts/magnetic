@@ -9,12 +9,7 @@
     "themes": [
       "magnetic"
     ],
-    "data": {
-      "locale": {
-        "model": "magnetic-locale",
-        "scope": "person"
-      }
-    }
+    "data": {}
   },
   "start": "home",
   "app": {
@@ -62,7 +57,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.backPressed",
+                      "target": "$.work.locale.backPressed",
                       "value": true
                     }
                   ]
@@ -76,16 +71,14 @@
                   "grow": 1
                 },
                 "align": "end",
-                "<-_text": "$.data.locale.said.status"
+                "@id": "statusPart"
               }
             }
           },
           "refused": {
             "component": "alert",
             "tone": "danger",
-            "<-_text": "$.data.locale.said.refusal",
             "dismissible": true,
-            "<-hidden": "$.data.locale.said.noRefusal",
             "@id": "lcRefused"
           },
           "languagesTitle": {
@@ -102,7 +95,6 @@
               "align": "center",
               "collapseBelow": "sm"
             },
-            "<-hidden": "$.data.locale.view.noStale",
             "children": {
               "stale": {
                 "component": "alert",
@@ -110,7 +102,7 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-_text": "$.data.locale.view.stale"
+                "@id": "stalePart"
               },
               "removeStale": {
                 "component": "button",
@@ -121,13 +113,14 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.go",
+                      "target": "$.work.locale.go",
                       "value": "stale"
                     }
                   ]
                 }
               }
-            }
+            },
+            "@id": "staleLinePart"
           },
           "languages": {
             "component": "recordGrid",
@@ -137,7 +130,6 @@
                 "itemheight": "calc({size.control.md} * 1.5)"
               }
             },
-            "<-records": "$.data.locale.view.languages",
             "row": {
               "component": "panel",
               "padding": "none",
@@ -194,12 +186,12 @@
                         "press": [
                           {
                             "command": "set",
-                            "target": "$.data.locale.choice.language",
+                            "target": "$.work.locale.choice.language",
                             "value": "$row.code"
                           },
                           {
                             "command": "set",
-                            "target": "$.data.locale.choice.shown",
+                            "target": "$.work.locale.choice.shown",
                             "value": 100
                           }
                         ]
@@ -215,7 +207,7 @@
                         "press": [
                           {
                             "command": "set",
-                            "target": "$.data.locale.removing",
+                            "target": "$.work.locale.removing",
                             "value": "$row.code"
                           }
                         ]
@@ -224,7 +216,8 @@
                   }
                 }
               }
-            }
+            },
+            "@id": "languagesPart"
           },
           "add": {
             "component": "panel",
@@ -242,8 +235,7 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-options": "$.data.locale.view.addOptions",
-                "<-value": "$.data.locale.choice.newLanguage"
+                "@id": "newLanguagePart"
               },
               "otherLanguage": {
                 "component": "textField",
@@ -252,8 +244,7 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-value": "$.data.locale.choice.otherLanguage",
-                "<-hidden": "$.data.locale.view.noOther"
+                "@id": "otherLanguagePart"
               },
               "addLanguage": {
                 "component": "button",
@@ -263,7 +254,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.press",
+                      "target": "$.work.locale.press",
                       "value": "add"
                     }
                   ]
@@ -287,8 +278,7 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-options": "$.data.locale.view.defaultOptions",
-                "<-value": "$.data.locale.choice.defaultLanguage"
+                "@id": "defaultLanguagePart"
               },
               "setDefault": {
                 "component": "button",
@@ -298,7 +288,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.go",
+                      "target": "$.work.locale.go",
                       "value": "default"
                     }
                   ]
@@ -327,8 +317,7 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-options": "$.data.locale.view.languageOptions",
-                "<-value": "$.data.locale.choice.language"
+                "@id": "languagePart"
               },
               "where": {
                 "component": "selectField",
@@ -336,8 +325,7 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-options": "$.data.locale.view.whereOptions",
-                "<-value": "$.data.locale.choice.where"
+                "@id": "wherePart"
               },
               "onlyMissing": {
                 "component": "checkField",
@@ -345,17 +333,17 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-checked": "$.data.locale.choice.onlyMissing"
+                "@id": "onlyMissingPart"
               }
             }
           },
           "empty": {
             "component": "text",
             "muted": true,
-            "<-_text": "$.data.locale.view.empty",
-            "<-hidden": "$.data.locale.view.hasRows"
+            "@id": "emptyPart"
           },
           "rows": {
+            "@id": "localeRows",
             "component": "recordGrid",
             "theme": {
               "recordgrid": {
@@ -363,8 +351,6 @@
                 "itemheight": "calc({size.control.md} * 3)"
               }
             },
-            "<-hidden": "$.data.locale.view.noRows",
-            "<-records": "$.data.locale.view.rows",
             "row": {
               "component": "panel",
               "padding": "none",
@@ -394,7 +380,7 @@
                     "leave": [
                       {
                         "command": "set",
-                        "target": "$.data.locale.left",
+                        "target": "$.work.locale.left",
                         "value": true
                       }
                     ]
@@ -408,23 +394,22 @@
             "size": "sm",
             "variant": "outline",
             "_title": "Show more",
-            "<-hidden": "$.data.locale.view.noMore",
             "on": {
               "press": [
                 {
                   "command": "set",
-                  "target": "$.data.locale.press",
+                  "target": "$.work.locale.press",
                   "value": "more"
                 }
               ]
-            }
+            },
+            "@id": "moreRowsPart"
           },
           "linked": {
             "component": "text",
             "textRole": "caption",
             "muted": true,
-            "<-_text": "$.data.locale.view.linked",
-            "<-hidden": "$.data.locale.view.noLinked"
+            "@id": "linkedPart"
           },
           "showIn": {
             "component": "panel",
@@ -442,8 +427,7 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-options": "$.data.locale.view.previewOptions",
-                "<-value": "$.data.locale.choice.preview"
+                "@id": "previewLanguagePart"
               },
               "previewBoard": {
                 "component": "button",
@@ -453,7 +437,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.press",
+                      "target": "$.work.locale.press",
                       "value": "board"
                     }
                   ]
@@ -467,7 +451,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.locale.press",
+                      "target": "$.work.locale.press",
                       "value": "run"
                     }
                   ]
@@ -483,7 +467,7 @@
               "close": [
                 {
                   "command": "set",
-                  "target": "$.data.locale.press",
+                  "target": "$.work.locale.press",
                   "value": "closed"
                 }
               ]
@@ -492,7 +476,7 @@
             "_closeLabel": "Cancel",
             "body": {
               "component": "text",
-              "<-_text": "$.data.locale.act.removeQuestion"
+              "@id": "bodyPart"
             },
             "footer": {
               "component": "panel",
@@ -517,7 +501,7 @@
                       },
                       {
                         "command": "set",
-                        "target": "$.data.locale.removing",
+                        "target": "$.work.locale.removing",
                         "value": ""
                       }
                     ]
@@ -532,7 +516,7 @@
                     "press": [
                       {
                         "command": "set",
-                        "target": "$.data.locale.go",
+                        "target": "$.work.locale.go",
                         "value": "remove"
                       },
                       {
@@ -1265,34 +1249,110 @@
     }
   },
   "logic": {
+    "work": {
+      "locale": {
+        "app": "",
+        "appRevision": 0,
+        "shown": "",
+        "noBack": true,
+        "backPressed": false,
+        "goBack": 0,
+        "board": "",
+        "stale": 0,
+        "read": {},
+        "choice": {
+          "language": "",
+          "where": "all",
+          "onlyMissing": false,
+          "shown": 100,
+          "added": [],
+          "newLanguage": "",
+          "otherLanguage": "",
+          "defaultLanguage": "",
+          "preview": ""
+        },
+        "view": {
+          "languages": [],
+          "addOptions": {},
+          "noOther": true,
+          "defaultOptions": {},
+          "stale": "",
+          "noStale": true,
+          "languageOptions": {},
+          "whereOptions": {},
+          "rows": [],
+          "hasRows": false,
+          "noRows": true,
+          "empty": "",
+          "noMore": true,
+          "linked": "",
+          "noLinked": true,
+          "previewOptions": {},
+          "settled": {}
+        },
+        "act": {
+          "held": [],
+          "addCode": null,
+          "addRefusal": "",
+          "addedWith": [],
+          "removeHeld": false,
+          "addedWithout": [],
+          "removeQuestion": "",
+          "removeFor": ""
+        },
+        "removing": "",
+        "changeRetry": 0,
+        "retried": false,
+        "press": "",
+        "go": "",
+        "change": {},
+        "typed": [],
+        "left": false,
+        "retry": 0,
+        "save": {},
+        "addRefusal": "",
+        "addAt": 0,
+        "said": {
+          "status": "",
+          "refusal": "",
+          "noRefusal": true,
+          "refusalOpen": false
+        },
+        "ask": {
+          "go": "",
+          "locale": "",
+          "at": 0
+        }
+      }
+    },
     "rules": {
       "noBack": {
         "when": {
-          "path": "$.data.locale.noBack"
+          "path": "$.work.locale.noBack"
         },
         "do": [
           {
             "command": "set",
             "target": "#back.hidden",
-            "value": "{{ $.data.locale.noBack }}"
+            "value": "{{ $.work.locale.noBack }}"
           }
         ],
         "runs": "browser"
       },
       "backPressed": {
         "when": {
-          "path": "$.data.locale.backPressed",
+          "path": "$.work.locale.backPressed",
           "is": true
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.goBack",
+            "target": "$.work.locale.goBack",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.backPressed",
+            "target": "$.work.locale.backPressed",
             "value": false
           }
         ],
@@ -1300,45 +1360,45 @@
       },
       "settled": {
         "when": {
-          "path": "$.data.locale.view.settled"
+          "path": "$.work.locale.view.settled"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.choice.language",
-            "value": "{{ $.data.locale.view.settled.language }}"
+            "target": "$.work.locale.choice.language",
+            "value": "{{ $.work.locale.view.settled.language }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.where",
-            "value": "{{ $.data.locale.view.settled.where }}"
+            "target": "$.work.locale.choice.where",
+            "value": "{{ $.work.locale.view.settled.where }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.preview",
-            "value": "{{ $.data.locale.view.settled.preview }}"
+            "target": "$.work.locale.choice.preview",
+            "value": "{{ $.work.locale.view.settled.preview }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.newLanguage",
-            "value": "{{ $.data.locale.view.settled.newLanguage }}"
+            "target": "$.work.locale.choice.newLanguage",
+            "value": "{{ $.work.locale.view.settled.newLanguage }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.defaultLanguage",
-            "value": "{{ $.data.locale.view.settled.defaultLanguage }}"
+            "target": "$.work.locale.choice.defaultLanguage",
+            "value": "{{ $.work.locale.view.settled.defaultLanguage }}"
           }
         ],
         "runs": "browser"
       },
       "language": {
         "when": {
-          "path": "$.data.locale.choice.language"
+          "path": "$.work.locale.choice.language"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.choice.shown",
+            "target": "$.work.locale.choice.shown",
             "value": 100
           }
         ],
@@ -1346,12 +1406,12 @@
       },
       "where": {
         "when": {
-          "path": "$.data.locale.choice.where"
+          "path": "$.work.locale.choice.where"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.choice.shown",
+            "target": "$.work.locale.choice.shown",
             "value": 100
           }
         ],
@@ -1359,12 +1419,12 @@
       },
       "missing": {
         "when": {
-          "path": "$.data.locale.choice.onlyMissing"
+          "path": "$.work.locale.choice.onlyMissing"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.choice.shown",
+            "target": "$.work.locale.choice.shown",
             "value": 100
           }
         ],
@@ -1372,13 +1432,13 @@
       },
       "shown": {
         "when": {
-          "path": "$.data.locale.shown",
+          "path": "$.work.locale.shown",
           "is": "locale"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.stale",
+            "target": "$.work.locale.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1386,13 +1446,13 @@
       },
       "revised": {
         "when": {
-          "path": "$.data.locale.appRevision",
-          "if": "$.data.locale.shown == 'locale'"
+          "path": "$.work.locale.appRevision",
+          "if": "$.work.locale.shown == 'locale'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.stale",
+            "target": "$.work.locale.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1400,82 +1460,82 @@
       },
       "removing": {
         "when": {
-          "path": "$.data.locale.act.removeFor",
-          "if": "$.data.locale.act.removeFor != ''"
+          "path": "$.work.locale.act.removeFor",
+          "if": "$.work.locale.act.removeFor != ''"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.choice.added",
-            "value": "{{ $.data.locale.act.removeHeld ? $.data.locale.act.addedWithout : $.data.locale.choice.added }}"
+            "target": "$.work.locale.choice.added",
+            "value": "{{ $.work.locale.act.removeHeld ? $.work.locale.act.addedWithout : $.work.locale.choice.added }}"
           },
           {
             "command": "set",
             "target": "#lcConfirm.open",
-            "value": "{{ !$.data.locale.act.removeHeld }}"
+            "value": "{{ !$.work.locale.act.removeHeld }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.removing",
-            "value": "{{ $.data.locale.act.removeHeld ? '' : $.data.locale.removing }}"
+            "target": "$.work.locale.removing",
+            "value": "{{ $.work.locale.act.removeHeld ? '' : $.work.locale.removing }}"
           }
         ],
         "runs": "browser"
       },
       "refused": {
         "when": {
-          "path": "$.data.locale.said.refusalOpen"
+          "path": "$.work.locale.said.refusalOpen"
         },
         "do": [
           {
             "command": "set",
             "target": "#lcRefused.open",
-            "value": "{{ $.data.locale.said.refusalOpen }}"
+            "value": "{{ $.work.locale.said.refusalOpen }}"
           }
         ],
         "runs": "browser"
       },
       "typed": {
         "when": {
-          "path": "$.data.locale.view.rows",
+          "path": "$.work.locale.view.rows",
           "debounce": 600
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.typed",
-            "value": "{{ $.data.locale.view.rows }}"
+            "target": "$.work.locale.typed",
+            "value": "{{ $.work.locale.view.rows }}"
           }
         ],
         "runs": "browser"
       },
       "typedSwitch": {
         "when": {
-          "path": "$.data.locale.choice.language"
+          "path": "$.work.locale.choice.language"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.typed",
-            "value": "{{ $.data.locale.view.rows }}"
+            "target": "$.work.locale.typed",
+            "value": "{{ #localeRows.records }}"
           }
         ],
         "runs": "browser"
       },
       "left": {
         "when": {
-          "path": "$.data.locale.left",
+          "path": "$.work.locale.left",
           "is": true
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.typed",
-            "value": "{{ $.data.locale.view.rows }}"
+            "target": "$.work.locale.typed",
+            "value": "{{ #localeRows.records }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.left",
+            "target": "$.work.locale.left",
             "value": false
           }
         ],
@@ -1483,13 +1543,13 @@
       },
       "saveRefused": {
         "when": {
-          "path": "$.data.locale.save.status.state",
-          "if": "$.data.locale.save.status.state == 'error' && $.data.locale.save.error.status == 409"
+          "path": "$.work.locale.save.status.state",
+          "if": "$.work.locale.save.status.state == 'error' && $.work.locale.save.error.status == 409"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.stale",
+            "target": "$.work.locale.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1497,18 +1557,18 @@
       },
       "retry": {
         "when": {
-          "path": "$.data.locale.read.status.state",
-          "if": "$.data.locale.read.status.state == 'ready' && $.data.locale.save.status.state == 'error' && $.data.locale.save.error.status == 409 && $.data.locale.retried == false"
+          "path": "$.work.locale.read.status.state",
+          "if": "$.work.locale.read.status.state == 'ready' && $.work.locale.save.status.state == 'error' && $.work.locale.save.error.status == 409 && $.work.locale.retried == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.retried",
+            "target": "$.work.locale.retried",
             "value": true
           },
           {
             "command": "set",
-            "target": "$.data.locale.retry",
+            "target": "$.work.locale.retry",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1516,13 +1576,13 @@
       },
       "saved": {
         "when": {
-          "path": "$.data.locale.save.status.state",
+          "path": "$.work.locale.save.status.state",
           "is": "ready"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.retried",
+            "target": "$.work.locale.retried",
             "value": false
           }
         ],
@@ -1530,13 +1590,13 @@
       },
       "changeRetry": {
         "when": {
-          "path": "$.data.locale.appRevision",
-          "if": "$.data.locale.change.status.state == 'error' && $.data.locale.change.error.status == 409 && $.data.locale.go != ''"
+          "path": "$.work.locale.appRevision",
+          "if": "$.work.locale.change.status.state == 'error' && $.work.locale.change.error.status == 409 && $.work.locale.go != ''"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.changeRetry",
+            "target": "$.work.locale.changeRetry",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1544,38 +1604,38 @@
       },
       "changed": {
         "when": {
-          "path": "$.data.locale.change.status.state",
-          "if": "$.data.locale.change.status.state == 'ready' || ($.data.locale.change.status.state == 'error' && $.data.locale.change.error.status != 409)"
+          "path": "$.work.locale.change.status.state",
+          "if": "$.work.locale.change.status.state == 'ready' || ($.work.locale.change.status.state == 'error' && $.work.locale.change.error.status != 409)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.choice.added",
-            "value": "{{ $.data.locale.go == 'remove' ? $.data.locale.act.addedWithout : $.data.locale.choice.added }}"
+            "target": "$.work.locale.choice.added",
+            "value": "{{ $.work.locale.go == 'remove' ? $.work.locale.act.addedWithout : $.work.locale.choice.added }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.typed",
+            "target": "$.work.locale.typed",
             "value": []
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.defaultLanguage",
-            "value": "{{ $.data.locale.go == 'default' && $.data.locale.change.status.state == 'error' ? '' : $.data.locale.choice.defaultLanguage }}"
+            "target": "$.work.locale.choice.defaultLanguage",
+            "value": "{{ $.work.locale.go == 'default' && $.work.locale.change.status.state == 'error' ? $.work.locale.read.value.locale : $.work.locale.choice.defaultLanguage }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.go",
+            "target": "$.work.locale.go",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.locale.removing",
+            "target": "$.work.locale.removing",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.locale.stale",
+            "target": "$.work.locale.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1583,43 +1643,43 @@
       },
       "press_add": {
         "when": {
-          "path": "$.data.locale.press",
+          "path": "$.work.locale.press",
           "is": "add"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.addRefusal",
-            "value": "{{ $.data.locale.act.addRefusal }}"
+            "target": "$.work.locale.addRefusal",
+            "value": "{{ $.work.locale.act.addRefusal }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.addAt",
+            "target": "$.work.locale.addAt",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.added",
-            "value": "{{ $.data.locale.act.addedWith }}"
+            "target": "$.work.locale.choice.added",
+            "value": "{{ $.work.locale.act.addedWith }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.language",
-            "value": "{{ $.data.locale.act.addCode != null ? $.data.locale.act.addCode : $.data.locale.choice.language }}"
+            "target": "$.work.locale.choice.language",
+            "value": "{{ $.work.locale.act.addCode != null ? $.work.locale.act.addCode : $.work.locale.choice.language }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.otherLanguage",
-            "value": "{{ $.data.locale.act.addCode != null ? '' : $.data.locale.choice.otherLanguage }}"
+            "target": "$.work.locale.choice.otherLanguage",
+            "value": "{{ $.work.locale.act.addCode != null ? '' : $.work.locale.choice.otherLanguage }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.choice.newLanguage",
-            "value": "{{ $.data.locale.act.addCode != null ? '' : $.data.locale.choice.newLanguage }}"
+            "target": "$.work.locale.choice.newLanguage",
+            "value": "{{ $.work.locale.act.addCode != null ? '' : $.work.locale.choice.newLanguage }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.press",
+            "target": "$.work.locale.press",
             "value": ""
           }
         ],
@@ -1627,18 +1687,18 @@
       },
       "press_more": {
         "when": {
-          "path": "$.data.locale.press",
+          "path": "$.work.locale.press",
           "is": "more"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.choice.shown",
-            "value": "{{ $.data.locale.choice.shown + 100 }}"
+            "target": "$.work.locale.choice.shown",
+            "value": "{{ $.work.locale.choice.shown + 100 }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.press",
+            "target": "$.work.locale.press",
             "value": ""
           }
         ],
@@ -1646,28 +1706,28 @@
       },
       "press_board": {
         "when": {
-          "path": "$.data.locale.press",
+          "path": "$.work.locale.press",
           "is": "board"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.ask.go",
+            "target": "$.work.locale.ask.go",
             "value": "board"
           },
           {
             "command": "set",
-            "target": "$.data.locale.ask.locale",
-            "value": "{{ $.data.locale.choice.preview }}"
+            "target": "$.work.locale.ask.locale",
+            "value": "{{ $.work.locale.choice.preview }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.ask.at",
+            "target": "$.work.locale.ask.at",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.press",
+            "target": "$.work.locale.press",
             "value": ""
           }
         ],
@@ -1675,28 +1735,28 @@
       },
       "press_run": {
         "when": {
-          "path": "$.data.locale.press",
+          "path": "$.work.locale.press",
           "is": "run"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.ask.go",
+            "target": "$.work.locale.ask.go",
             "value": "run"
           },
           {
             "command": "set",
-            "target": "$.data.locale.ask.locale",
-            "value": "{{ $.data.locale.choice.preview }}"
+            "target": "$.work.locale.ask.locale",
+            "value": "{{ $.work.locale.choice.preview }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.ask.at",
+            "target": "$.work.locale.ask.at",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.press",
+            "target": "$.work.locale.press",
             "value": ""
           }
         ],
@@ -1704,41 +1764,510 @@
       },
       "press_closed": {
         "when": {
-          "path": "$.data.locale.press",
+          "path": "$.work.locale.press",
           "is": "closed"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.locale.removing",
-            "value": "{{ $.data.locale.go == 'remove' ? $.data.locale.removing : '' }}"
+            "target": "$.work.locale.removing",
+            "value": "{{ $.work.locale.go == 'remove' ? $.work.locale.removing : '' }}"
           },
           {
             "command": "set",
-            "target": "$.data.locale.press",
+            "target": "$.work.locale.press",
             "value": ""
           }
         ],
+        "runs": "browser"
+      },
+      "shown_statusPart_text": {
+        "when": {
+          "path": "$.work.locale.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#statusPart._text",
+            "value": "{{ $.work.locale.said.status }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lcRefused_text": {
+        "when": {
+          "path": "$.work.locale.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lcRefused._text",
+            "value": "{{ $.work.locale.said.refusal }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lcRefused_hidden": {
+        "when": {
+          "path": "$.work.locale.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lcRefused.hidden",
+            "value": "{{ $.work.locale.said.noRefusal }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_staleLinePart_hidden": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#staleLinePart.hidden",
+            "value": "{{ $.work.locale.view.noStale }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_stalePart_text": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#stalePart._text",
+            "value": "{{ $.work.locale.view.stale }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_languagesPart_records": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#languagesPart.records",
+            "value": "{{ $.work.locale.view.languages }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_newLanguagePart_options": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#newLanguagePart.options",
+            "value": "{{ $.work.locale.view.addOptions }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_newLanguagePart_value": {
+        "when": {
+          "path": "$.work.locale.choice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#newLanguagePart.value",
+            "value": "{{ $.work.locale.choice.newLanguage }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_newLanguagePart_value": {
+        "when": {
+          "path": "#newLanguagePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.locale.choice.newLanguage",
+            "value": "{{ #newLanguagePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_otherLanguagePart_value": {
+        "when": {
+          "path": "$.work.locale.choice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#otherLanguagePart.value",
+            "value": "{{ $.work.locale.choice.otherLanguage }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_otherLanguagePart_value": {
+        "when": {
+          "path": "#otherLanguagePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.locale.choice.otherLanguage",
+            "value": "{{ #otherLanguagePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_otherLanguagePart_hidden": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#otherLanguagePart.hidden",
+            "value": "{{ $.work.locale.view.noOther }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_defaultLanguagePart_options": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#defaultLanguagePart.options",
+            "value": "{{ $.work.locale.view.defaultOptions }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_defaultLanguagePart_value": {
+        "when": {
+          "path": "$.work.locale.choice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#defaultLanguagePart.value",
+            "value": "{{ $.work.locale.choice.defaultLanguage }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_defaultLanguagePart_value": {
+        "when": {
+          "path": "#defaultLanguagePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.locale.choice.defaultLanguage",
+            "value": "{{ #defaultLanguagePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_languagePart_options": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#languagePart.options",
+            "value": "{{ $.work.locale.view.languageOptions }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_languagePart_value": {
+        "when": {
+          "path": "$.work.locale.choice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#languagePart.value",
+            "value": "{{ $.work.locale.choice.language }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_languagePart_value": {
+        "when": {
+          "path": "#languagePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.locale.choice.language",
+            "value": "{{ #languagePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_wherePart_options": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#wherePart.options",
+            "value": "{{ $.work.locale.view.whereOptions }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_wherePart_value": {
+        "when": {
+          "path": "$.work.locale.choice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#wherePart.value",
+            "value": "{{ $.work.locale.choice.where }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_wherePart_value": {
+        "when": {
+          "path": "#wherePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.locale.choice.where",
+            "value": "{{ #wherePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_onlyMissingPart_checked": {
+        "when": {
+          "path": "$.work.locale.choice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#onlyMissingPart.checked",
+            "value": "{{ $.work.locale.choice.onlyMissing }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_onlyMissingPart_checked": {
+        "when": {
+          "path": "#onlyMissingPart.checked"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.locale.choice.onlyMissing",
+            "value": "{{ #onlyMissingPart.checked }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_emptyPart_text": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#emptyPart._text",
+            "value": "{{ $.work.locale.view.empty }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_emptyPart_hidden": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#emptyPart.hidden",
+            "value": "{{ $.work.locale.view.hasRows }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_localeRows_hidden": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#localeRows.hidden",
+            "value": "{{ $.work.locale.view.noRows }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_localeRows_records": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#localeRows.records",
+            "value": "{{ $.work.locale.view.rows }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_moreRowsPart_hidden": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#moreRowsPart.hidden",
+            "value": "{{ $.work.locale.view.noMore }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_linkedPart_text": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#linkedPart._text",
+            "value": "{{ $.work.locale.view.linked }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_linkedPart_hidden": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#linkedPart.hidden",
+            "value": "{{ $.work.locale.view.noLinked }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_previewLanguagePart_options": {
+        "when": {
+          "path": "$.work.locale.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#previewLanguagePart.options",
+            "value": "{{ $.work.locale.view.previewOptions }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_previewLanguagePart_value": {
+        "when": {
+          "path": "$.work.locale.choice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#previewLanguagePart.value",
+            "value": "{{ $.work.locale.choice.preview }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_previewLanguagePart_value": {
+        "when": {
+          "path": "#previewLanguagePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.locale.choice.preview",
+            "value": "{{ #previewLanguagePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_bodyPart_text": {
+        "when": {
+          "path": "$.work.locale.act"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#bodyPart._text",
+            "value": "{{ $.work.locale.act.removeQuestion }}"
+          }
+        ],
+        "onLoad": true,
         "runs": "browser"
       }
     },
     "computes": {
       "localeRead": {
         "inputs": {
-          "app": "$.data.locale.app",
-          "stale": "$.data.locale.stale"
+          "app": "$.work.locale.app",
+          "stale": "$.work.locale.stale"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.data.locale.read.request"
+          "request": "$.work.locale.read.request"
         },
         "runs": "browser"
       },
       "localeView": {
         "inputs": {
-          "read": "$.data.locale.read.value",
-          "pick": "$.data.locale.choice",
-          "board": "$.data.locale.board",
+          "read": "$.work.locale.read.value",
+          "pick": "$.work.locale.choice",
+          "board": "$.work.locale.board",
           "default": "#lcW_default._text",
           "translated": "#lcW_translated._text",
           "unsaved": "#lcW_unsaved._text",
@@ -1772,31 +2301,31 @@
         },
         "run": "$.components.embeddedApp.functions.localeView",
         "outputs": {
-          "languages": "$.data.locale.view.languages",
-          "addOptions": "$.data.locale.view.addOptions",
-          "noOther": "$.data.locale.view.noOther",
-          "defaultOptions": "$.data.locale.view.defaultOptions",
-          "stale": "$.data.locale.view.stale",
-          "noStale": "$.data.locale.view.noStale",
-          "languageOptions": "$.data.locale.view.languageOptions",
-          "whereOptions": "$.data.locale.view.whereOptions",
-          "rows": "$.data.locale.view.rows",
-          "hasRows": "$.data.locale.view.hasRows",
-          "noRows": "$.data.locale.view.noRows",
-          "empty": "$.data.locale.view.empty",
-          "noMore": "$.data.locale.view.noMore",
-          "linked": "$.data.locale.view.linked",
-          "noLinked": "$.data.locale.view.noLinked",
-          "previewOptions": "$.data.locale.view.previewOptions",
-          "settled": "$.data.locale.view.settled"
+          "languages": "$.work.locale.view.languages",
+          "addOptions": "$.work.locale.view.addOptions",
+          "noOther": "$.work.locale.view.noOther",
+          "defaultOptions": "$.work.locale.view.defaultOptions",
+          "stale": "$.work.locale.view.stale",
+          "noStale": "$.work.locale.view.noStale",
+          "languageOptions": "$.work.locale.view.languageOptions",
+          "whereOptions": "$.work.locale.view.whereOptions",
+          "rows": "$.work.locale.view.rows",
+          "hasRows": "$.work.locale.view.hasRows",
+          "noRows": "$.work.locale.view.noRows",
+          "empty": "$.work.locale.view.empty",
+          "noMore": "$.work.locale.view.noMore",
+          "linked": "$.work.locale.view.linked",
+          "noLinked": "$.work.locale.view.noLinked",
+          "previewOptions": "$.work.locale.view.previewOptions",
+          "settled": "$.work.locale.view.settled"
         },
         "runs": "browser"
       },
       "localeAct": {
         "inputs": {
-          "read": "$.data.locale.read.value",
-          "pick": "$.data.locale.choice",
-          "removing": "$.data.locale.removing",
+          "read": "$.work.locale.read.value",
+          "pick": "$.work.locale.choice",
+          "removing": "$.work.locale.removing",
           "default": "#lcW_default._text",
           "translated": "#lcW_translated._text",
           "unsaved": "#lcW_unsaved._text",
@@ -1830,57 +2359,57 @@
         },
         "run": "$.components.embeddedApp.functions.localeAct",
         "outputs": {
-          "held": "$.data.locale.act.held",
-          "addCode": "$.data.locale.act.addCode",
-          "addRefusal": "$.data.locale.act.addRefusal",
-          "addedWith": "$.data.locale.act.addedWith",
-          "removeHeld": "$.data.locale.act.removeHeld",
-          "addedWithout": "$.data.locale.act.addedWithout",
-          "removeQuestion": "$.data.locale.act.removeQuestion",
-          "removeFor": "$.data.locale.act.removeFor"
+          "held": "$.work.locale.act.held",
+          "addCode": "$.work.locale.act.addCode",
+          "addRefusal": "$.work.locale.act.addRefusal",
+          "addedWith": "$.work.locale.act.addedWith",
+          "removeHeld": "$.work.locale.act.removeHeld",
+          "addedWithout": "$.work.locale.act.addedWithout",
+          "removeQuestion": "$.work.locale.act.removeQuestion",
+          "removeFor": "$.work.locale.act.removeFor"
         },
         "runs": "browser"
       },
       "localeSave": {
         "inputs": {
-          "app": "$.data.locale.app",
-          "read": "$.data.locale.read.value",
-          "typed": "$.data.locale.typed",
-          "language": "$.data.locale.choice.language",
-          "retry": "$.data.locale.retry",
-          "removing": "$.data.locale.removing"
+          "app": "$.work.locale.app",
+          "read": "$.work.locale.read.value",
+          "typed": "$.work.locale.typed",
+          "language": "$.work.locale.choice.language",
+          "retry": "$.work.locale.retry",
+          "removing": "$.work.locale.removing"
         },
         "run": "$.components.embeddedApp.functions.localeSave",
         "outputs": {
-          "request": "$.data.locale.save.request"
+          "request": "$.work.locale.save.request"
         },
         "runs": "browser"
       },
       "localeChange": {
         "inputs": {
-          "app": "$.data.locale.app",
-          "read": "$.data.locale.read.value",
-          "pick": "$.data.locale.choice",
-          "go": "$.data.locale.go",
-          "removing": "$.data.locale.removing",
-          "retry": "$.data.locale.changeRetry"
+          "app": "$.work.locale.app",
+          "read": "$.work.locale.read.value",
+          "pick": "$.work.locale.choice",
+          "go": "$.work.locale.go",
+          "removing": "$.work.locale.removing",
+          "retry": "$.work.locale.changeRetry"
         },
         "run": "$.components.embeddedApp.functions.localeChange",
         "outputs": {
-          "request": "$.data.locale.change.request"
+          "request": "$.work.locale.change.request"
         },
         "runs": "browser"
       },
       "localeSaid": {
         "inputs": {
-          "save": "$.data.locale.save.status",
-          "saveError": "$.data.locale.save.error",
-          "change": "$.data.locale.change.status",
-          "changeError": "$.data.locale.change.error",
-          "addRefusal": "$.data.locale.addRefusal",
-          "addAt": "$.data.locale.addAt",
-          "pick": "$.data.locale.choice",
-          "read": "$.data.locale.read.value",
+          "save": "$.work.locale.save.status",
+          "saveError": "$.work.locale.save.error",
+          "change": "$.work.locale.change.status",
+          "changeError": "$.work.locale.change.error",
+          "addRefusal": "$.work.locale.addRefusal",
+          "addAt": "$.work.locale.addAt",
+          "pick": "$.work.locale.choice",
+          "read": "$.work.locale.read.value",
           "default": "#lcW_default._text",
           "translated": "#lcW_translated._text",
           "unsaved": "#lcW_unsaved._text",
@@ -1914,44 +2443,44 @@
         },
         "run": "$.components.embeddedApp.functions.localeSaid",
         "outputs": {
-          "status": "$.data.locale.said.status",
-          "refusal": "$.data.locale.said.refusal",
-          "noRefusal": "$.data.locale.said.noRefusal",
-          "refusalOpen": "$.data.locale.said.refusalOpen"
+          "status": "$.work.locale.said.status",
+          "refusal": "$.work.locale.said.refusal",
+          "noRefusal": "$.work.locale.said.noRefusal",
+          "refusalOpen": "$.work.locale.said.refusalOpen"
         },
         "runs": "browser"
       }
     },
     "effects": {
       "localeRead": {
-        "request": "$.data.locale.read.request",
+        "request": "$.work.locale.read.request",
         "method": "GET",
         "route": "/edit/{app}/views/locale",
-        "status": "$.data.locale.read.status",
-        "value": "$.data.locale.read.value",
-        "error": "$.data.locale.read.error"
+        "status": "$.work.locale.read.status",
+        "value": "$.work.locale.read.value",
+        "error": "$.work.locale.read.error"
       },
       "localeSave": {
-        "request": "$.data.locale.save.request",
+        "request": "$.work.locale.save.request",
         "method": "POST",
         "route": "/edit/{app}/views/locale",
-        "status": "$.data.locale.save.status",
-        "value": "$.data.locale.save.value",
-        "error": "$.data.locale.save.error",
+        "status": "$.work.locale.save.status",
+        "value": "$.work.locale.save.value",
+        "error": "$.work.locale.save.error",
         "revision": {
-          "at": "$.data.locale.appRevision",
+          "at": "$.work.locale.appRevision",
           "from": "appRevision"
         }
       },
       "localeChange": {
-        "request": "$.data.locale.change.request",
+        "request": "$.work.locale.change.request",
         "method": "POST",
         "route": "/edit/{app}/views/locale",
-        "status": "$.data.locale.change.status",
-        "value": "$.data.locale.change.value",
-        "error": "$.data.locale.change.error",
+        "status": "$.work.locale.change.status",
+        "value": "$.work.locale.change.value",
+        "error": "$.work.locale.change.error",
         "revision": {
-          "at": "$.data.locale.appRevision",
+          "at": "$.work.locale.appRevision",
           "from": "appRevision"
         }
       }

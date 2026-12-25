@@ -1,4 +1,4 @@
-import { backPress, backRules, hearingIds, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
+import { backPress, backRules, hearingIds, pressOf, pressRulesOf, textsOf } from './common.mjs';
 /** The app name of the Logic view's page, in every workspace that has it */
 export const LOGIC_APP = 'magnetic-logic';
 /** The groups of a logic module's units and the kind of unit each holds, in the order New offers them */
@@ -54,6 +54,8 @@ const LOGIC_LOGIC = {
         outputs: { request: `${L}.write.request`, refusal: `${L}.writing.refusal`, question: `${L}.writing.question` },
         runs: 'browser'
     },
+    // A card's button writes its lane in the board's own records: the cards are read back from them
+    'rules.moved': { when: { path: `${L}.moved`, is: true }, do: [set(`${L}.view.units`, '{{ #lgLanes.records }}'), set(`${L}.moved`, false)], runs: 'browser' },
     // A move refused is said, and its card goes back to its lane
     'rules.moveRefused': {
         when: { path: `${L}.writing.refusal`, if: `${L}.writing.refusal != ''` },
@@ -138,8 +140,9 @@ function unitCard(t) {
                     failed: { component: 'text', textRole: 'caption', tone: 'danger', truncate: 2, '<-_text': '$row.failure', '<-hidden': '$row.noFailure' }
                 }
             },
-            toServer: action('chevron-left', t['views.moveToServer'], '$row.noServer', [set('$row.runs', 'server')]),
-            toBrowser: action('chevron-right', t['views.moveToBrowser'], '$row.noBrowser', [set('$row.runs', 'browser')]),
+            // The lane is written in the board's own records, which `rules.moved` reads back into the cards the write hears
+            toServer: action('chevron-left', t['views.moveToServer'], '$row.noServer', [set('$row.runs', 'server'), set(`${L}.moved`, true)]),
+            toBrowser: action('chevron-right', t['views.moveToBrowser'], '$row.noBrowser', [set('$row.runs', 'browser'), set(`${L}.moved`, true)]),
             delete: action('trash', t['views.delete'], '$row.fixed', [set(`${L}.deleting`, '$row.id'), set('#lgConfirm.open', true)], 'danger')
         }
     };
@@ -153,8 +156,10 @@ function unitCard(t) {
  * pressed) through its outputs. Its data holds the read's holder `read`, what it shows (`view`), the kind and name of a new
  * unit (`group`, `unitName`, `new`), the unit Delete was pressed for (`deleting`), the delete confirmed (`go`),
  * what the write says (`writing`), its own refusal (`mine` at `mineAt`) and the line it says (`said`)
+ *
+ * Its source: the editor splits it with what it binds into it (pages.mjs).
  */
-export const LOGIC = pageSpec({
+export const LOGIC_SOURCE = {
     records: [{ path: L, model: LOGIC_APP }],
     name: LOGIC_APP,
     title: 'Logic',
@@ -187,6 +192,7 @@ export const LOGIC = pageSpec({
             field('stale', 'number', 0),
             field('read', 'object', {}),
             field('redraw', 'number', 0),
+            field('moved', 'boolean', false),
             field('view', 'object', { units: [], handlers: [], hasUnits: true, noHandlers: true }),
             field('group', 'string', 'rules'),
             field('unitName', 'string', ''),
@@ -246,6 +252,7 @@ export const LOGIC = pageSpec({
                     },
                     lanes: {
                         component: 'board',
+                        '@id': 'lgLanes',
                         columnField: 'runs',
                         orderField: 'order',
                         labelField: 'title',
@@ -297,4 +304,4 @@ export const LOGIC = pageSpec({
             }
         };
     }
-});
+};

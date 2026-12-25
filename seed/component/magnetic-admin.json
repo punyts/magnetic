@@ -271,7 +271,7 @@
                                   "on": {
                                     "press": {
                                       "command": "set",
-                                      "target": "$.data.admin.done",
+                                      "target": "$.work.admin.done",
                                       "value": "$row.id"
                                     }
                                   }
@@ -291,7 +291,7 @@
                                   "on": {
                                     "press": {
                                       "command": "set",
-                                      "target": "$.data.admin.reopen",
+                                      "target": "$.work.admin.reopen",
                                       "value": "$row.id"
                                     }
                                   }
@@ -355,16 +355,18 @@
                                 "<-options": "$.data.people",
                                 "optionValue": "id",
                                 "optionLabel": "name",
-                                "<-value": "$.data.admin.giveTo",
                                 "placement": {
                                   "grow": 1
-                                }
+                                },
+                                "@id": "toPart",
+                                "value": ""
                               },
                               "dollars": {
                                 "component": "textField",
                                 "_label": "Dollars",
                                 "_placeholder": "$",
-                                "<-value": "$.data.admin.dollars"
+                                "@id": "dollarsPart",
+                                "value": ""
                               },
                               "note": {
                                 "component": "textField",
@@ -564,7 +566,7 @@
                                   "on": {
                                     "press": {
                                       "command": "set",
-                                      "target": "$.data.admin.editPage",
+                                      "target": "$.work.admin.editPage",
                                       "value": "$row.id"
                                     }
                                   }
@@ -578,7 +580,7 @@
                                   "on": {
                                     "press": {
                                       "command": "set",
-                                      "target": "$.data.admin.publishPage",
+                                      "target": "$.work.admin.publishPage",
                                       "value": "$row.id"
                                     }
                                   }
@@ -591,7 +593,7 @@
                                   "on": {
                                     "press": {
                                       "command": "set",
-                                      "target": "$.data.admin.resetPage",
+                                      "target": "$.work.admin.resetPage",
                                       "value": "$row.id"
                                     }
                                   }
@@ -612,6 +614,16 @@
     }
   },
   "logic": {
+    "work": {
+      "admin": {
+        "give": {},
+        "done": "",
+        "reopen": "",
+        "editPage": "",
+        "publishPage": "",
+        "resetPage": ""
+      }
+    },
     "rules": {
       "show-notice": {
         "when": {
@@ -684,7 +696,7 @@
       },
       "done": {
         "when": {
-          "path": "$.data.admin.done",
+          "path": "$.work.admin.done",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -704,7 +716,7 @@
       },
       "reopen": {
         "when": {
-          "path": "$.data.admin.reopen",
+          "path": "$.work.admin.reopen",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -729,11 +741,11 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.admin.give",
+            "target": "$.work.admin.give",
             "value": {
               "request": {
-                "id": "{{ $.data.admin.giveTo }}",
-                "dollars": "{{ $.data.admin.dollars }}",
+                "id": "{{ #toPart.value }}",
+                "dollars": "{{ #dollarsPart.value }}",
                 "note": "{{ $.data.admin.note }}",
                 "at": "{{ now() }}"
               }
@@ -743,7 +755,7 @@
       },
       "edit": {
         "when": {
-          "path": "$.data.admin.editPage",
+          "path": "$.work.admin.editPage",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -762,7 +774,7 @@
       },
       "publish": {
         "when": {
-          "path": "$.data.admin.publishPage",
+          "path": "$.work.admin.publishPage",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -781,7 +793,7 @@
       },
       "reset": {
         "when": {
-          "path": "$.data.admin.resetPage",
+          "path": "$.work.admin.resetPage",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -844,46 +856,46 @@
           },
           {
             "command": "set",
-            "target": "$.data.admin.done",
+            "target": "$.work.admin.done",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.reopen",
+            "target": "$.work.admin.reopen",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.editPage",
+            "target": "$.work.admin.editPage",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.publishPage",
+            "target": "$.work.admin.publishPage",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.resetPage",
+            "target": "$.work.admin.resetPage",
             "value": ""
           }
         ]
       },
       "give-next": {
         "when": {
-          "path": "$.data.admin.give.value.next",
+          "path": "$.work.admin.give.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.admin.give.value.next"
+            "target": "$.work.admin.give.value.next"
           }
         ]
       },
       "give-error": {
         "when": {
-          "path": "$.data.admin.give.error",
+          "path": "$.work.admin.give.error",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -894,27 +906,27 @@
           },
           {
             "command": "set",
-            "target": "$.data.admin.done",
+            "target": "$.work.admin.done",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.reopen",
+            "target": "$.work.admin.reopen",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.editPage",
+            "target": "$.work.admin.editPage",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.publishPage",
+            "target": "$.work.admin.publishPage",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.resetPage",
+            "target": "$.work.admin.resetPage",
             "value": ""
           }
         ]
@@ -944,27 +956,27 @@
           },
           {
             "command": "set",
-            "target": "$.data.admin.done",
+            "target": "$.work.admin.done",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.reopen",
+            "target": "$.work.admin.reopen",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.editPage",
+            "target": "$.work.admin.editPage",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.publishPage",
+            "target": "$.work.admin.publishPage",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.resetPage",
+            "target": "$.work.admin.resetPage",
             "value": ""
           }
         ]
@@ -994,27 +1006,27 @@
           },
           {
             "command": "set",
-            "target": "$.data.admin.done",
+            "target": "$.work.admin.done",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.reopen",
+            "target": "$.work.admin.reopen",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.editPage",
+            "target": "$.work.admin.editPage",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.publishPage",
+            "target": "$.work.admin.publishPage",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.admin.resetPage",
+            "target": "$.work.admin.resetPage",
             "value": ""
           }
         ]
@@ -1030,12 +1042,12 @@
         "error": "$.data.admin.feedback.error"
       },
       "give": {
-        "request": "$.data.admin.give.request",
+        "request": "$.work.admin.give.request",
         "method": "POST",
         "route": "/admin/people/{id}/give",
-        "status": "$.data.admin.give.status",
-        "value": "$.data.admin.give.value",
-        "error": "$.data.admin.give.error"
+        "status": "$.work.admin.give.status",
+        "value": "$.work.admin.give.value",
+        "error": "$.work.admin.give.error"
       },
       "page": {
         "request": "$.data.admin.page.request",

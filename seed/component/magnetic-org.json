@@ -138,7 +138,7 @@
                     "children": {
                       "logo": {
                         "component": "image",
-                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQogIDx0aXRsZT5NYWduZXRpYzwvdGl0bGU+DQogIDxkZWZzPg0KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPg0KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2QyZmQ2Ii8+DQogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3YTJmZDYiLz4NCiAgICA8L2xpbmVhckdyYWRpZW50Pg0KICA8L2RlZnM+DQogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI3RpbGUpIi8+DQogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPg0KICA8cGF0aCBkPSJNMTY2IDMyNiBWMjA2IEE5MCA5MCAwIDAgMSAzNDYgMjA2IFYzMjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI3MiIvPg0KICA8cmVjdCB4PSIxMzAiIHk9IjI4NiIgd2lkdGg9IjcyIiBoZWlnaHQ9IjQ0IiBmaWxsPSIjZmY3YTU5Ii8+DQogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4NCiAgPCEtLSBUaGUgcHVsbDogYSBidWlsZGluZyBibG9jayBkcmF3biB1cCB0b3dhcmQgdGhlIHBvbGVzIC0tPg0KICA8ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC43Ij4NCiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+DQogICAgPGxpbmUgeDE9IjI1NiIgeTE9IjM0NCIgeDI9IjI1NiIgeTI9IjM2NiIvPg0KICAgIDxsaW5lIHgxPSIyODYiIHkxPSIzNTAiIHgyPSIyODYiIHkyPSIzNjYiLz4NCiAgPC9nPg0KICA8cmVjdCB4PSIyMDYiIHk9IjM4NCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI2NCIgcng9IjE2IiBmaWxsPSIjZmZmZmZmIi8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDAwIiB3aWR0aD0iNDQiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjM2QyZmQ2Ii8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4NCjwvc3ZnPg0K",
+                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHRpdGxlPk1hZ25ldGljPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzZDJmZDYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2EyZmQ2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCN0aWxlKSIvPgogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPgogIDxwYXRoIGQ9Ik0xNjYgMzI2IFYyMDYgQTkwIDkwIDAgMCAxIDM0NiAyMDYgVjMyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjcyIi8+CiAgPHJlY3QgeD0iMTMwIiB5PSIyODYiIHdpZHRoPSI3MiIgaGVpZ2h0PSI0NCIgZmlsbD0iI2ZmN2E1OSIvPgogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4KICA8IS0tIFRoZSBwdWxsOiBhIGJ1aWxkaW5nIGJsb2NrIGRyYXduIHVwIHRvd2FyZCB0aGUgcG9sZXMgLS0+CiAgPGcgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNyI+CiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjU2IiB5MT0iMzQ0IiB4Mj0iMjU2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjg2IiB5MT0iMzUwIiB4Mj0iMjg2IiB5Mj0iMzY2Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjIwNiIgeT0iMzg0IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiNmZmZmZmYiLz4KICA8cmVjdCB4PSIyMjIiIHk9IjQwMCIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzNkMmZkNiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4KPC9zdmc+Cg==",
                         "decorative": true,
                         "ratio": "1:1",
                         "fit": "contain",
@@ -168,7 +168,7 @@
                     "on": {
                       "press": {
                         "command": "toggle",
-                        "target": "$.data.org.doAll"
+                        "target": "$.work.org.doAll"
                       }
                     }
                   },
@@ -180,7 +180,7 @@
                     "on": {
                       "press": {
                         "command": "toggle",
-                        "target": "$.data.org.doHome"
+                        "target": "$.work.org.doHome"
                       }
                     }
                   }
@@ -326,7 +326,7 @@
                                       "on": {
                                         "press": {
                                           "command": "set",
-                                          "target": "$.data.org.pickRemove",
+                                          "target": "$.work.org.pickRemove",
                                           "from": "$row"
                                         }
                                       },
@@ -346,7 +346,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doLeave"
+                                "target": "$.work.org.doLeave"
                               }
                             },
                             "variant": "soft",
@@ -521,7 +521,7 @@
                                   "on": {
                                     "press": {
                                       "command": "set",
-                                      "target": "$.data.org.pickOpen",
+                                      "target": "$.work.org.pickOpen",
                                       "from": "$row"
                                     }
                                   }
@@ -568,10 +568,11 @@
                             "<-options": "$.data.principals",
                             "optionValue": "id",
                             "optionLabel": "name",
-                            "<-value": "$.data.org.accessWho",
                             "placement": {
                               "grow": 1
-                            }
+                            },
+                            "@id": "homePageTabsAppsAccessWhoPart",
+                            "value": ""
                           },
                           "permission": {
                             "component": "selectField",
@@ -589,7 +590,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doAccess"
+                                "target": "$.work.org.doAccess"
                               }
                             }
                           }
@@ -716,7 +717,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doMakeApp"
+                                    "target": "$.work.org.doMakeApp"
                                   }
                                 }
                               }
@@ -758,7 +759,7 @@
                                     "on": {
                                       "press": {
                                         "command": "toggle",
-                                        "target": "$.data.org.doMoveIn"
+                                        "target": "$.work.org.doMoveIn"
                                       }
                                     }
                                   }
@@ -1360,7 +1361,7 @@
                     "children": {
                       "logo": {
                         "component": "image",
-                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQogIDx0aXRsZT5NYWduZXRpYzwvdGl0bGU+DQogIDxkZWZzPg0KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPg0KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2QyZmQ2Ii8+DQogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3YTJmZDYiLz4NCiAgICA8L2xpbmVhckdyYWRpZW50Pg0KICA8L2RlZnM+DQogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI3RpbGUpIi8+DQogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPg0KICA8cGF0aCBkPSJNMTY2IDMyNiBWMjA2IEE5MCA5MCAwIDAgMSAzNDYgMjA2IFYzMjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI3MiIvPg0KICA8cmVjdCB4PSIxMzAiIHk9IjI4NiIgd2lkdGg9IjcyIiBoZWlnaHQ9IjQ0IiBmaWxsPSIjZmY3YTU5Ii8+DQogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4NCiAgPCEtLSBUaGUgcHVsbDogYSBidWlsZGluZyBibG9jayBkcmF3biB1cCB0b3dhcmQgdGhlIHBvbGVzIC0tPg0KICA8ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC43Ij4NCiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+DQogICAgPGxpbmUgeDE9IjI1NiIgeTE9IjM0NCIgeDI9IjI1NiIgeTI9IjM2NiIvPg0KICAgIDxsaW5lIHgxPSIyODYiIHkxPSIzNTAiIHgyPSIyODYiIHkyPSIzNjYiLz4NCiAgPC9nPg0KICA8cmVjdCB4PSIyMDYiIHk9IjM4NCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI2NCIgcng9IjE2IiBmaWxsPSIjZmZmZmZmIi8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDAwIiB3aWR0aD0iNDQiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjM2QyZmQ2Ii8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4NCjwvc3ZnPg0K",
+                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHRpdGxlPk1hZ25ldGljPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzZDJmZDYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2EyZmQ2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCN0aWxlKSIvPgogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPgogIDxwYXRoIGQ9Ik0xNjYgMzI2IFYyMDYgQTkwIDkwIDAgMCAxIDM0NiAyMDYgVjMyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjcyIi8+CiAgPHJlY3QgeD0iMTMwIiB5PSIyODYiIHdpZHRoPSI3MiIgaGVpZ2h0PSI0NCIgZmlsbD0iI2ZmN2E1OSIvPgogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4KICA8IS0tIFRoZSBwdWxsOiBhIGJ1aWxkaW5nIGJsb2NrIGRyYXduIHVwIHRvd2FyZCB0aGUgcG9sZXMgLS0+CiAgPGcgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNyI+CiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjU2IiB5MT0iMzQ0IiB4Mj0iMjU2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjg2IiB5MT0iMzUwIiB4Mj0iMjg2IiB5Mj0iMzY2Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjIwNiIgeT0iMzg0IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiNmZmZmZmYiLz4KICA8cmVjdCB4PSIyMjIiIHk9IjQwMCIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzNkMmZkNiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4KPC9zdmc+Cg==",
                         "decorative": true,
                         "ratio": "1:1",
                         "fit": "contain",
@@ -1390,7 +1391,7 @@
                     "on": {
                       "press": {
                         "command": "toggle",
-                        "target": "$.data.org.doAll"
+                        "target": "$.work.org.doAll"
                       }
                     }
                   },
@@ -1402,7 +1403,7 @@
                     "on": {
                       "press": {
                         "command": "toggle",
-                        "target": "$.data.org.doHome"
+                        "target": "$.work.org.doHome"
                       }
                     }
                   }
@@ -1548,7 +1549,7 @@
                                       "on": {
                                         "press": {
                                           "command": "set",
-                                          "target": "$.data.org.pickRemove",
+                                          "target": "$.work.org.pickRemove",
                                           "from": "$row"
                                         }
                                       },
@@ -1598,7 +1599,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doRole"
+                                    "target": "$.work.org.doRole"
                                   }
                                 }
                               }
@@ -1612,7 +1613,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doLeave"
+                                "target": "$.work.org.doLeave"
                               }
                             },
                             "variant": "soft",
@@ -1723,10 +1724,11 @@
                                 "<-options": "$.data.people",
                                 "optionValue": "id",
                                 "optionLabel": "name",
-                                "<-value": "$.data.org.groupPerson",
                                 "placement": {
                                   "grow": 1
-                                }
+                                },
+                                "@id": "adminPageTabsPeopleGroupsMembersPersonPart",
+                                "value": ""
                               },
                               "add": {
                                 "component": "button",
@@ -1735,7 +1737,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doGroup"
+                                    "target": "$.work.org.doGroup"
                                   }
                                 }
                               },
@@ -1746,7 +1748,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doUngroup"
+                                    "target": "$.work.org.doUngroup"
                                   }
                                 },
                                 "variant": "soft",
@@ -1768,10 +1770,11 @@
                               "name": {
                                 "component": "textField",
                                 "_label": "Group name",
-                                "<-value": "$.data.org.groupName",
                                 "placement": {
                                   "grow": 1
-                                }
+                                },
+                                "@id": "adminPageTabsPeopleGroupsMakeNamePart",
+                                "value": ""
                               },
                               "go": {
                                 "component": "button",
@@ -1780,7 +1783,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doMakeGroup"
+                                    "target": "$.work.org.doMakeGroup"
                                   }
                                 }
                               }
@@ -1818,14 +1821,16 @@
                             "children": {
                               "line": {
                                 "component": "text",
-                                "<-_text": "$.data.org.invitedLine"
+                                "@id": "adminPageTabsPeopleInviteInvitedLinePart",
+                                "_text": ""
                               },
                               "link": {
                                 "component": "textField",
                                 "readonly": true,
                                 "_label": "Invite someone",
                                 "titlePosition": "hidden",
-                                "<-value": "$.data.org.invitedLink"
+                                "@id": "adminPageTabsPeopleInviteInvitedLinkPart",
+                                "value": ""
                               },
                               "waits": {
                                 "component": "text",
@@ -1837,7 +1842,8 @@
                           "email": {
                             "component": "textField",
                             "_label": "Email",
-                            "<-value": "$.data.org.inviteEmail"
+                            "@id": "adminPageTabsPeopleInviteEmailPart",
+                            "value": ""
                           },
                           "role": {
                             "component": "selectField",
@@ -1853,8 +1859,9 @@
                             "<-options": "$.data.inviteGroups",
                             "optionValue": "id",
                             "optionLabel": "name",
-                            "<-value": "$.data.org.inviteGroups",
-                            "<-hidden": "$.data.org.noInviteGroups"
+                            "<-hidden": "$.data.org.noInviteGroups",
+                            "@id": "adminPageTabsPeopleInviteGroupsPart",
+                            "value": []
                           },
                           "go": {
                             "component": "button",
@@ -1862,7 +1869,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doInvite"
+                                "target": "$.work.org.doInvite"
                               }
                             }
                           }
@@ -1955,7 +1962,7 @@
                                   "on": {
                                     "press": {
                                       "command": "set",
-                                      "target": "$.data.org.pickOpen",
+                                      "target": "$.work.org.pickOpen",
                                       "from": "$row"
                                     }
                                   }
@@ -2002,10 +2009,11 @@
                             "<-options": "$.data.principals",
                             "optionValue": "id",
                             "optionLabel": "name",
-                            "<-value": "$.data.org.accessWho",
                             "placement": {
                               "grow": 1
-                            }
+                            },
+                            "value": "",
+                            "@id": "adminPageTabsAppsAccessWhoPart"
                           },
                           "permission": {
                             "component": "selectField",
@@ -2023,7 +2031,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doAccess"
+                                "target": "$.work.org.doAccess"
                               }
                             }
                           }
@@ -2150,7 +2158,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doMakeApp"
+                                    "target": "$.work.org.doMakeApp"
                                   }
                                 }
                               }
@@ -2192,7 +2200,7 @@
                                     "on": {
                                       "press": {
                                         "command": "toggle",
-                                        "target": "$.data.org.doMoveIn"
+                                        "target": "$.work.org.doMoveIn"
                                       }
                                     }
                                   }
@@ -2351,7 +2359,7 @@
                         "on": {
                           "press": {
                             "command": "toggle",
-                            "target": "$.data.org.doPolicy"
+                            "target": "$.work.org.doPolicy"
                           }
                         }
                       }
@@ -2784,6 +2792,9 @@
                             },
                             "invited": {
                               "children": {
+                                "line": {
+                                  "_text": ""
+                                },
                                 "link": {
                                   "_label": "Jemanden einladen"
                                 },
@@ -3219,6 +3230,9 @@
                             },
                             "invited": {
                               "children": {
+                                "line": {
+                                  "_text": ""
+                                },
                                 "link": {
                                   "_label": "Inviter quelqu’un"
                                 },
@@ -3654,6 +3668,9 @@
                             },
                             "invited": {
                               "children": {
+                                "line": {
+                                  "_text": ""
+                                },
                                 "link": {
                                   "_label": "Invitar a alguien"
                                 },
@@ -4008,7 +4025,7 @@
                     "children": {
                       "logo": {
                         "component": "image",
-                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQogIDx0aXRsZT5NYWduZXRpYzwvdGl0bGU+DQogIDxkZWZzPg0KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPg0KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2QyZmQ2Ii8+DQogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3YTJmZDYiLz4NCiAgICA8L2xpbmVhckdyYWRpZW50Pg0KICA8L2RlZnM+DQogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI3RpbGUpIi8+DQogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPg0KICA8cGF0aCBkPSJNMTY2IDMyNiBWMjA2IEE5MCA5MCAwIDAgMSAzNDYgMjA2IFYzMjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI3MiIvPg0KICA8cmVjdCB4PSIxMzAiIHk9IjI4NiIgd2lkdGg9IjcyIiBoZWlnaHQ9IjQ0IiBmaWxsPSIjZmY3YTU5Ii8+DQogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4NCiAgPCEtLSBUaGUgcHVsbDogYSBidWlsZGluZyBibG9jayBkcmF3biB1cCB0b3dhcmQgdGhlIHBvbGVzIC0tPg0KICA8ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC43Ij4NCiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+DQogICAgPGxpbmUgeDE9IjI1NiIgeTE9IjM0NCIgeDI9IjI1NiIgeTI9IjM2NiIvPg0KICAgIDxsaW5lIHgxPSIyODYiIHkxPSIzNTAiIHgyPSIyODYiIHkyPSIzNjYiLz4NCiAgPC9nPg0KICA8cmVjdCB4PSIyMDYiIHk9IjM4NCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI2NCIgcng9IjE2IiBmaWxsPSIjZmZmZmZmIi8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDAwIiB3aWR0aD0iNDQiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjM2QyZmQ2Ii8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4NCjwvc3ZnPg0K",
+                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHRpdGxlPk1hZ25ldGljPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzZDJmZDYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2EyZmQ2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCN0aWxlKSIvPgogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPgogIDxwYXRoIGQ9Ik0xNjYgMzI2IFYyMDYgQTkwIDkwIDAgMCAxIDM0NiAyMDYgVjMyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjcyIi8+CiAgPHJlY3QgeD0iMTMwIiB5PSIyODYiIHdpZHRoPSI3MiIgaGVpZ2h0PSI0NCIgZmlsbD0iI2ZmN2E1OSIvPgogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4KICA8IS0tIFRoZSBwdWxsOiBhIGJ1aWxkaW5nIGJsb2NrIGRyYXduIHVwIHRvd2FyZCB0aGUgcG9sZXMgLS0+CiAgPGcgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNyI+CiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjU2IiB5MT0iMzQ0IiB4Mj0iMjU2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjg2IiB5MT0iMzUwIiB4Mj0iMjg2IiB5Mj0iMzY2Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjIwNiIgeT0iMzg0IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiNmZmZmZmYiLz4KICA8cmVjdCB4PSIyMjIiIHk9IjQwMCIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzNkMmZkNiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4KPC9zdmc+Cg==",
                         "decorative": true,
                         "ratio": "1:1",
                         "fit": "contain",
@@ -4038,7 +4055,7 @@
                     "on": {
                       "press": {
                         "command": "toggle",
-                        "target": "$.data.org.doAll"
+                        "target": "$.work.org.doAll"
                       }
                     }
                   },
@@ -4050,7 +4067,7 @@
                     "on": {
                       "press": {
                         "command": "toggle",
-                        "target": "$.data.org.doHome"
+                        "target": "$.work.org.doHome"
                       }
                     }
                   }
@@ -4196,7 +4213,7 @@
                                       "on": {
                                         "press": {
                                           "command": "set",
-                                          "target": "$.data.org.pickRemove",
+                                          "target": "$.work.org.pickRemove",
                                           "from": "$row"
                                         }
                                       },
@@ -4246,7 +4263,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doRole"
+                                    "target": "$.work.org.doRole"
                                   }
                                 }
                               }
@@ -4260,7 +4277,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doLeave"
+                                "target": "$.work.org.doLeave"
                               }
                             },
                             "variant": "soft",
@@ -4371,10 +4388,11 @@
                                 "<-options": "$.data.people",
                                 "optionValue": "id",
                                 "optionLabel": "name",
-                                "<-value": "$.data.org.groupPerson",
                                 "placement": {
                                   "grow": 1
-                                }
+                                },
+                                "value": "",
+                                "@id": "ownerPageTabsPeopleGroupsMembersPersonPart"
                               },
                               "add": {
                                 "component": "button",
@@ -4383,7 +4401,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doGroup"
+                                    "target": "$.work.org.doGroup"
                                   }
                                 }
                               },
@@ -4394,7 +4412,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doUngroup"
+                                    "target": "$.work.org.doUngroup"
                                   }
                                 },
                                 "variant": "soft",
@@ -4416,10 +4434,11 @@
                               "name": {
                                 "component": "textField",
                                 "_label": "Group name",
-                                "<-value": "$.data.org.groupName",
                                 "placement": {
                                   "grow": 1
-                                }
+                                },
+                                "value": "",
+                                "@id": "ownerPageTabsPeopleGroupsMakeNamePart"
                               },
                               "go": {
                                 "component": "button",
@@ -4428,7 +4447,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doMakeGroup"
+                                    "target": "$.work.org.doMakeGroup"
                                   }
                                 }
                               }
@@ -4466,14 +4485,16 @@
                             "children": {
                               "line": {
                                 "component": "text",
-                                "<-_text": "$.data.org.invitedLine"
+                                "_text": "",
+                                "@id": "ownerPageTabsPeopleInviteInvitedLinePart"
                               },
                               "link": {
                                 "component": "textField",
                                 "readonly": true,
                                 "_label": "Invite someone",
                                 "titlePosition": "hidden",
-                                "<-value": "$.data.org.invitedLink"
+                                "value": "",
+                                "@id": "ownerPageTabsPeopleInviteInvitedLinkPart"
                               },
                               "waits": {
                                 "component": "text",
@@ -4485,7 +4506,8 @@
                           "email": {
                             "component": "textField",
                             "_label": "Email",
-                            "<-value": "$.data.org.inviteEmail"
+                            "value": "",
+                            "@id": "ownerPageTabsPeopleInviteEmailPart"
                           },
                           "role": {
                             "component": "selectField",
@@ -4501,8 +4523,9 @@
                             "<-options": "$.data.inviteGroups",
                             "optionValue": "id",
                             "optionLabel": "name",
-                            "<-value": "$.data.org.inviteGroups",
-                            "<-hidden": "$.data.org.noInviteGroups"
+                            "<-hidden": "$.data.org.noInviteGroups",
+                            "value": [],
+                            "@id": "ownerPageTabsPeopleInviteGroupsPart"
                           },
                           "go": {
                             "component": "button",
@@ -4510,7 +4533,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doInvite"
+                                "target": "$.work.org.doInvite"
                               }
                             }
                           }
@@ -4603,7 +4626,7 @@
                                   "on": {
                                     "press": {
                                       "command": "set",
-                                      "target": "$.data.org.pickOpen",
+                                      "target": "$.work.org.pickOpen",
                                       "from": "$row"
                                     }
                                   }
@@ -4650,10 +4673,11 @@
                             "<-options": "$.data.principals",
                             "optionValue": "id",
                             "optionLabel": "name",
-                            "<-value": "$.data.org.accessWho",
                             "placement": {
                               "grow": 1
-                            }
+                            },
+                            "value": "",
+                            "@id": "ownerPageTabsAppsAccessWhoPart"
                           },
                           "permission": {
                             "component": "selectField",
@@ -4671,7 +4695,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doAccess"
+                                "target": "$.work.org.doAccess"
                               }
                             }
                           }
@@ -4798,7 +4822,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doMakeApp"
+                                    "target": "$.work.org.doMakeApp"
                                   }
                                 }
                               }
@@ -4840,7 +4864,7 @@
                                     "on": {
                                       "press": {
                                         "command": "toggle",
-                                        "target": "$.data.org.doMoveIn"
+                                        "target": "$.work.org.doMoveIn"
                                       }
                                     }
                                   }
@@ -4998,7 +5022,7 @@
                         "on": {
                           "press": {
                             "command": "toggle",
-                            "target": "$.data.org.doPolicy"
+                            "target": "$.work.org.doPolicy"
                           }
                         }
                       }
@@ -5095,7 +5119,7 @@
                                       "on": {
                                         "press": {
                                           "command": "set",
-                                          "target": "$.data.org.pickVerify",
+                                          "target": "$.work.org.pickVerify",
                                           "from": "$row"
                                         }
                                       },
@@ -5108,7 +5132,7 @@
                                       "on": {
                                         "press": {
                                           "command": "set",
-                                          "target": "$.data.org.pickRemoveDomain",
+                                          "target": "$.work.org.pickRemoveDomain",
                                           "from": "$row"
                                         }
                                       },
@@ -5154,7 +5178,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doAddDomain"
+                                    "target": "$.work.org.doAddDomain"
                                   }
                                 }
                               }
@@ -5225,8 +5249,9 @@
                               "secret": {
                                 "component": "textField",
                                 "_label": "Client secret (empty: keep the one saved)",
-                                "<-value": "$.data.org.clientSecret",
-                                "inputType": "password"
+                                "inputType": "password",
+                                "@id": "secretPart",
+                                "value": ""
                               },
                               "enabled": {
                                 "component": "switchField",
@@ -5240,7 +5265,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doSso"
+                                    "target": "$.work.org.doSso"
                                   }
                                 }
                               }
@@ -5301,7 +5326,8 @@
                             "component": "textareaField",
                             "rows": 4,
                             "_label": "Or the metadata XML",
-                            "<-value": "$.data.org.metadataXml"
+                            "@id": "xmlPart",
+                            "value": ""
                           },
                           "keep": {
                             "component": "text",
@@ -5326,7 +5352,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doSaml"
+                                "target": "$.work.org.doSaml"
                               }
                             }
                           }
@@ -5362,7 +5388,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doScimOn"
+                                "target": "$.work.org.doScimOn"
                               }
                             },
                             "<-hidden": "$.data.org.scimIsOn"
@@ -5399,7 +5425,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doScimToken"
+                                    "target": "$.work.org.doScimToken"
                                   }
                                 }
                               },
@@ -5415,7 +5441,7 @@
                                 "on": {
                                   "press": {
                                     "command": "toggle",
-                                    "target": "$.data.org.doScimOff"
+                                    "target": "$.work.org.doScimOff"
                                   }
                                 },
                                 "variant": "soft",
@@ -5542,7 +5568,7 @@
                         "on": {
                           "press": {
                             "command": "toggle",
-                            "target": "$.data.org.doExport"
+                            "target": "$.work.org.doExport"
                           }
                         }
                       },
@@ -5564,11 +5590,12 @@
                           "confirm": {
                             "component": "textField",
                             "_label": "Short name",
-                            "<-value": "$.data.org.confirm",
                             "<-_placeholder": "$.data.org.slug",
                             "placement": {
                               "grow": 1
-                            }
+                            },
+                            "@id": "confirmPart",
+                            "value": ""
                           },
                           "go": {
                             "component": "button",
@@ -5577,7 +5604,7 @@
                             "on": {
                               "press": {
                                 "command": "toggle",
-                                "target": "$.data.org.doDelete"
+                                "target": "$.work.org.doDelete"
                               }
                             },
                             "variant": "soft",
@@ -5720,6 +5747,9 @@
                             },
                             "invited": {
                               "children": {
+                                "line": {
+                                  "_text": ""
+                                },
                                 "link": {
                                   "_label": "Jemanden einladen"
                                 },
@@ -6247,6 +6277,9 @@
                             },
                             "invited": {
                               "children": {
+                                "line": {
+                                  "_text": ""
+                                },
                                 "link": {
                                   "_label": "Inviter quelqu’un"
                                 },
@@ -6774,6 +6807,9 @@
                             },
                             "invited": {
                               "children": {
+                                "line": {
+                                  "_text": ""
+                                },
                                 "link": {
                                   "_label": "Invitar a alguien"
                                 },
@@ -7179,10 +7215,39 @@
     }
   },
   "logic": {
+    "work": {
+      "org": {
+        "change": {},
+        "pickRemove": {},
+        "pickOpen": {},
+        "pickVerify": {},
+        "pickRemoveDomain": {},
+        "doHome": false,
+        "doAll": false,
+        "doRole": false,
+        "doGroup": false,
+        "doUngroup": false,
+        "doAccess": false,
+        "doLeave": false,
+        "doMakeGroup": false,
+        "doInvite": false,
+        "doMakeApp": false,
+        "doMoveIn": false,
+        "doPolicy": false,
+        "doAddDomain": false,
+        "doSso": false,
+        "doSaml": false,
+        "doScimOn": false,
+        "doScimToken": false,
+        "doScimOff": false,
+        "doExport": false,
+        "doDelete": false
+      }
+    },
     "rules": {
       "home": {
         "when": {
-          "path": "$.data.org.doHome",
+          "path": "$.work.org.doHome",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
@@ -7194,7 +7259,7 @@
       },
       "all": {
         "when": {
-          "path": "$.data.org.doAll",
+          "path": "$.work.org.doAll",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
@@ -7206,7 +7271,7 @@
       },
       "export": {
         "when": {
-          "path": "$.data.org.doExport",
+          "path": "$.work.org.doExport",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
@@ -7230,13 +7295,13 @@
       },
       "role": {
         "when": {
-          "path": "$.data.org.doRole",
+          "path": "$.work.org.doRole",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7251,13 +7316,13 @@
       },
       "remove": {
         "when": {
-          "path": "$.data.org.pickRemove",
+          "path": "$.work.org.pickRemove",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7271,13 +7336,13 @@
       },
       "leave": {
         "when": {
-          "path": "$.data.org.doLeave",
+          "path": "$.work.org.doLeave",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7290,18 +7355,18 @@
       },
       "make-group": {
         "when": {
-          "path": "$.data.org.doMakeGroup",
+          "path": "$.work.org.doMakeGroup",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "makeGroup",
-                "name": "{{ $.data.org.groupName }}",
+                "name": "{{ #adminPageTabsPeopleGroupsMakeNamePart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -7310,19 +7375,19 @@
       },
       "group": {
         "when": {
-          "path": "$.data.org.doGroup",
+          "path": "$.work.org.doGroup",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "group",
                 "groupId": "{{ $.data.org.groupPick }}",
-                "userId": "{{ $.data.org.groupPerson }}",
+                "userId": "{{ #adminPageTabsPeopleGroupsMembersPersonPart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -7331,19 +7396,19 @@
       },
       "ungroup": {
         "when": {
-          "path": "$.data.org.doUngroup",
+          "path": "$.work.org.doUngroup",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "ungroup",
                 "groupId": "{{ $.data.org.groupPick }}",
-                "userId": "{{ $.data.org.groupPerson }}",
+                "userId": "{{ #adminPageTabsPeopleGroupsMembersPersonPart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -7352,20 +7417,20 @@
       },
       "invite": {
         "when": {
-          "path": "$.data.org.doInvite",
+          "path": "$.work.org.doInvite",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "invite",
-                "email": "{{ $.data.org.inviteEmail }}",
+                "email": "{{ #adminPageTabsPeopleInviteEmailPart.value }}",
                 "role": "{{ $.data.org.inviteRole }}",
-                "groups": "{{ join($.data.org.inviteGroups, ',') }}",
+                "groups": "{{ join(#adminPageTabsPeopleInviteGroupsPart.value, ',') }}",
                 "at": "{{ now() }}"
               }
             }
@@ -7374,19 +7439,19 @@
       },
       "access": {
         "when": {
-          "path": "$.data.org.doAccess",
+          "path": "$.work.org.doAccess",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "access",
                 "appId": "{{ $.data.org.accessApp }}",
-                "principal": "{{ $.data.org.accessWho }}",
+                "principal": "{{ #homePageTabsAppsAccessWhoPart.value }}",
                 "permission": "{{ $.data.org.accessPermission }}",
                 "at": "{{ now() }}"
               }
@@ -7396,13 +7461,13 @@
       },
       "open-to-org": {
         "when": {
-          "path": "$.data.org.pickOpen",
+          "path": "$.work.org.pickOpen",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7417,13 +7482,13 @@
       },
       "make-app": {
         "when": {
-          "path": "$.data.org.doMakeApp",
+          "path": "$.work.org.doMakeApp",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7437,13 +7502,13 @@
       },
       "move-in": {
         "when": {
-          "path": "$.data.org.doMoveIn",
+          "path": "$.work.org.doMoveIn",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7457,13 +7522,13 @@
       },
       "policy": {
         "when": {
-          "path": "$.data.org.doPolicy",
+          "path": "$.work.org.doPolicy",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7487,13 +7552,13 @@
       },
       "add-domain": {
         "when": {
-          "path": "$.data.org.doAddDomain",
+          "path": "$.work.org.doAddDomain",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7507,13 +7572,13 @@
       },
       "verify-domain": {
         "when": {
-          "path": "$.data.org.pickVerify",
+          "path": "$.work.org.pickVerify",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7527,13 +7592,13 @@
       },
       "remove-domain": {
         "when": {
-          "path": "$.data.org.pickRemoveDomain",
+          "path": "$.work.org.pickRemoveDomain",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7547,20 +7612,20 @@
       },
       "sso": {
         "when": {
-          "path": "$.data.org.doSso",
+          "path": "$.work.org.doSso",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "sso",
                 "issuer": "{{ $.data.org.issuer }}",
                 "clientId": "{{ $.data.org.clientId }}",
-                "clientSecret": "{{ $.data.org.clientSecret }}",
+                "clientSecret": "{{ #secretPart.value }}",
                 "enabled": "{{ $.data.org.ssoEnabled }}",
                 "at": "{{ now() }}"
               }
@@ -7570,19 +7635,19 @@
       },
       "saml": {
         "when": {
-          "path": "$.data.org.doSaml",
+          "path": "$.work.org.doSaml",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "saml",
                 "metadataUrl": "{{ $.data.org.metadataUrl }}",
-                "metadataXml": "{{ $.data.org.metadataXml }}",
+                "metadataXml": "{{ #xmlPart.value }}",
                 "emailAttribute": "{{ $.data.org.emailAttribute }}",
                 "enabled": "{{ $.data.org.samlEnabled }}",
                 "at": "{{ now() }}"
@@ -7593,13 +7658,13 @@
       },
       "scim-on": {
         "when": {
-          "path": "$.data.org.doScimOn",
+          "path": "$.work.org.doScimOn",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7612,13 +7677,13 @@
       },
       "scim-token": {
         "when": {
-          "path": "$.data.org.doScimToken",
+          "path": "$.work.org.doScimToken",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7631,13 +7696,13 @@
       },
       "scim-off": {
         "when": {
-          "path": "$.data.org.doScimOff",
+          "path": "$.work.org.doScimOff",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
@@ -7650,18 +7715,18 @@
       },
       "delete": {
         "when": {
-          "path": "$.data.org.doDelete",
+          "path": "$.work.org.doDelete",
           "if": "$trigger == true || $trigger == false"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.change",
+            "target": "$.work.org.change",
             "value": {
               "request": {
                 "org": "{{ $.data.org.id }}",
                 "do": "deleteOrg",
-                "confirm": "{{ $.data.org.confirm }}",
+                "confirm": "{{ #confirmPart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -7670,30 +7735,30 @@
       },
       "change-next": {
         "when": {
-          "path": "$.data.org.change.value.next",
+          "path": "$.work.org.change.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.org.change.value.next"
+            "target": "$.work.org.change.value.next"
           }
         ]
       },
       "invited": {
         "when": {
-          "path": "$.data.org.change.value.invited",
+          "path": "$.work.org.change.value.invited",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.org.invitedLine",
+            "target": "#adminPageTabsPeopleInviteInvitedLinePart._text",
             "value": "{{ $trigger.line }}"
           },
           {
             "command": "set",
-            "target": "$.data.org.invitedLink",
+            "target": "#adminPageTabsPeopleInviteInvitedLinkPart.value",
             "value": "{{ $trigger.link }}"
           },
           {
@@ -7703,7 +7768,7 @@
           },
           {
             "command": "set",
-            "target": "$.data.org.inviteEmail",
+            "target": "#adminPageTabsPeopleInviteEmailPart.value",
             "value": ""
           },
           {
@@ -7715,7 +7780,7 @@
       },
       "scim-token-made": {
         "when": {
-          "path": "$.data.org.change.value.scimToken",
+          "path": "$.work.org.change.value.scimToken",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -7748,7 +7813,7 @@
       },
       "change-error": {
         "when": {
-          "path": "$.data.org.change.error",
+          "path": "$.work.org.change.error",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -7769,22 +7834,22 @@
           },
           {
             "command": "set",
-            "target": "$.data.org.pickRemove",
+            "target": "$.work.org.pickRemove",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.org.pickOpen",
+            "target": "$.work.org.pickOpen",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.org.pickVerify",
+            "target": "$.work.org.pickVerify",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.org.pickRemoveDomain",
+            "target": "$.work.org.pickRemoveDomain",
             "value": ""
           },
           {
@@ -7793,16 +7858,211 @@
             "value": ""
           }
         ]
+      },
+      "follow_adminPageTabsPeopleInviteInvitedLinePart__text_ownerPageTabsPeopleInviteInvitedLinePart__text": {
+        "when": {
+          "path": "#adminPageTabsPeopleInviteInvitedLinePart._text"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleInviteInvitedLinePart._text",
+            "value": "{{ #adminPageTabsPeopleInviteInvitedLinePart._text }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleInviteInvitedLinkPart_value_ownerPageTabsPeopleInviteInvitedLinkPart_value": {
+        "when": {
+          "path": "#adminPageTabsPeopleInviteInvitedLinkPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleInviteInvitedLinkPart.value",
+            "value": "{{ #adminPageTabsPeopleInviteInvitedLinkPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_ownerPageTabsPeopleInviteInvitedLinkPart_value_adminPageTabsPeopleInviteInvitedLinkPart_value": {
+        "when": {
+          "path": "#ownerPageTabsPeopleInviteInvitedLinkPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleInviteInvitedLinkPart.value",
+            "value": "{{ #ownerPageTabsPeopleInviteInvitedLinkPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleGroupsMakeNamePart_value_ownerPageTabsPeopleGroupsMakeNamePart_value": {
+        "when": {
+          "path": "#adminPageTabsPeopleGroupsMakeNamePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleGroupsMakeNamePart.value",
+            "value": "{{ #adminPageTabsPeopleGroupsMakeNamePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_ownerPageTabsPeopleGroupsMakeNamePart_value_adminPageTabsPeopleGroupsMakeNamePart_value": {
+        "when": {
+          "path": "#ownerPageTabsPeopleGroupsMakeNamePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleGroupsMakeNamePart.value",
+            "value": "{{ #ownerPageTabsPeopleGroupsMakeNamePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleInviteEmailPart_value_ownerPageTabsPeopleInviteEmailPart_value": {
+        "when": {
+          "path": "#adminPageTabsPeopleInviteEmailPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleInviteEmailPart.value",
+            "value": "{{ #adminPageTabsPeopleInviteEmailPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_ownerPageTabsPeopleInviteEmailPart_value_adminPageTabsPeopleInviteEmailPart_value": {
+        "when": {
+          "path": "#ownerPageTabsPeopleInviteEmailPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleInviteEmailPart.value",
+            "value": "{{ #ownerPageTabsPeopleInviteEmailPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleGroupsMembersPersonPart_value_ownerPageTabsPeopleGroupsMembersPersonPart_value": {
+        "when": {
+          "path": "#adminPageTabsPeopleGroupsMembersPersonPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleGroupsMembersPersonPart.value",
+            "value": "{{ #adminPageTabsPeopleGroupsMembersPersonPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_ownerPageTabsPeopleGroupsMembersPersonPart_value_adminPageTabsPeopleGroupsMembersPersonPart_value": {
+        "when": {
+          "path": "#ownerPageTabsPeopleGroupsMembersPersonPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleGroupsMembersPersonPart.value",
+            "value": "{{ #ownerPageTabsPeopleGroupsMembersPersonPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsAccessWhoPart_value_adminPageTabsAppsAccessWhoPart_value": {
+        "when": {
+          "path": "#homePageTabsAppsAccessWhoPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsAppsAccessWhoPart.value",
+            "value": "{{ #homePageTabsAppsAccessWhoPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsAppsAccessWhoPart_value_homePageTabsAppsAccessWhoPart_value": {
+        "when": {
+          "path": "#adminPageTabsAppsAccessWhoPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsAppsAccessWhoPart.value",
+            "value": "{{ #adminPageTabsAppsAccessWhoPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsAccessWhoPart_value_ownerPageTabsAppsAccessWhoPart_value": {
+        "when": {
+          "path": "#homePageTabsAppsAccessWhoPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsAppsAccessWhoPart.value",
+            "value": "{{ #homePageTabsAppsAccessWhoPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_ownerPageTabsAppsAccessWhoPart_value_homePageTabsAppsAccessWhoPart_value": {
+        "when": {
+          "path": "#ownerPageTabsAppsAccessWhoPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsAppsAccessWhoPart.value",
+            "value": "{{ #ownerPageTabsAppsAccessWhoPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleInviteGroupsPart_value_ownerPageTabsPeopleInviteGroupsPart_value": {
+        "when": {
+          "path": "#adminPageTabsPeopleInviteGroupsPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleInviteGroupsPart.value",
+            "value": "{{ #adminPageTabsPeopleInviteGroupsPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_ownerPageTabsPeopleInviteGroupsPart_value_adminPageTabsPeopleInviteGroupsPart_value": {
+        "when": {
+          "path": "#ownerPageTabsPeopleInviteGroupsPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleInviteGroupsPart.value",
+            "value": "{{ #ownerPageTabsPeopleInviteGroupsPart.value }}"
+          }
+        ],
+        "runs": "browser"
       }
     },
     "effects": {
       "change": {
-        "request": "$.data.org.change.request",
+        "request": "$.work.org.change.request",
         "method": "POST",
         "route": "/settings/orgs/{org}",
-        "status": "$.data.org.change.status",
-        "value": "$.data.org.change.value",
-        "error": "$.data.org.change.error"
+        "status": "$.work.org.change.status",
+        "value": "$.work.org.change.value",
+        "error": "$.work.org.change.error"
       }
     }
   }

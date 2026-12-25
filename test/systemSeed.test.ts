@@ -97,13 +97,13 @@ describe('the system seed', () => {
         const page = SYSTEM_PAGES().find((candidate) => candidate.name === SCREENS_APP);
 
         // Act
-        const canvas = (page?.create['home'] as { children: Record<string, unknown> }).children[SCREENS_KEYS.canvas] as { component: string; '<-hand'?: string; on: Record<string, unknown>; '@id': string };
+        const canvas = (page?.create['home'] as { children: Record<string, unknown> }).children[SCREENS_KEYS.canvas] as { component: string; hand?: boolean; on: Record<string, unknown>; '@id': string };
 
         // Assert
-        expect(canvas).toMatchObject({ component: 'viewport', '@id': 'canvas', '<-hand': '$.data.screens.hand' });
+        expect(canvas).toMatchObject({ component: 'viewport', '@id': 'canvas', hand: false });
         expect(canvas.on).toMatchObject({
-            'key.space': [{ command: 'set', target: '$.data.screens.space', value: true }],
-            'keyup.space': [{ command: 'set', target: '$.data.screens.space', value: false }]
+            'key.space': [{ command: 'set', target: '$.work.screens.space', value: true }],
+            'keyup.space': [{ command: 'set', target: '$.work.screens.space', value: false }]
         });
         expect(SCREENS.keys).toContain('canvas');
     });

@@ -32,18 +32,6 @@
     "noError": {
       "type": "boolean",
       "default": true
-    },
-    "revoke": {
-      "type": "object",
-      "default": {}
-    },
-    "pick": {
-      "type": "string",
-      "default": ""
-    },
-    "doHome": {
-      "type": "boolean",
-      "default": false
     }
   }
 }

@@ -33,10 +33,6 @@
       "type": "boolean",
       "default": true
     },
-    "change": {
-      "type": "object",
-      "default": {}
-    },
     "section": {
       "type": "string",
       "default": "people"
@@ -49,23 +45,7 @@
       "type": "string",
       "default": ""
     },
-    "invitedLine": {
-      "type": "string",
-      "default": ""
-    },
-    "invitedLink": {
-      "type": "string",
-      "default": ""
-    },
     "scimToken": {
-      "type": "string",
-      "default": ""
-    },
-    "groupName": {
-      "type": "string",
-      "default": ""
-    },
-    "inviteEmail": {
       "type": "string",
       "default": ""
     },
@@ -117,10 +97,6 @@
       "type": "string",
       "default": ""
     },
-    "clientSecret": {
-      "type": "string",
-      "default": ""
-    },
     "samlLine": {
       "type": "string",
       "default": ""
@@ -138,10 +114,6 @@
       "default": ""
     },
     "metadataUrl": {
-      "type": "string",
-      "default": ""
-    },
-    "metadataXml": {
       "type": "string",
       "default": ""
     },
@@ -165,10 +137,6 @@
       "type": "string",
       "default": ""
     },
-    "confirm": {
-      "type": "string",
-      "default": ""
-    },
     "exportHref": {
       "type": "string",
       "default": ""
@@ -189,41 +157,13 @@
       "type": "string",
       "default": ""
     },
-    "groupPerson": {
-      "type": "string",
-      "default": ""
-    },
     "accessApp": {
-      "type": "string",
-      "default": ""
-    },
-    "accessWho": {
       "type": "string",
       "default": ""
     },
     "accessPermission": {
       "type": "string",
       "default": "use"
-    },
-    "pickRemove": {
-      "type": "object",
-      "default": {}
-    },
-    "pickOpen": {
-      "type": "object",
-      "default": {}
-    },
-    "pickVerify": {
-      "type": "object",
-      "default": {}
-    },
-    "pickRemoveDomain": {
-      "type": "object",
-      "default": {}
-    },
-    "inviteGroups": {
-      "type": "array",
-      "default": []
     },
     "agentModels": {
       "type": "array",
@@ -330,86 +270,6 @@
       "default": false
     },
     "samlEnabled": {
-      "type": "boolean",
-      "default": false
-    },
-    "doHome": {
-      "type": "boolean",
-      "default": false
-    },
-    "doAll": {
-      "type": "boolean",
-      "default": false
-    },
-    "doRole": {
-      "type": "boolean",
-      "default": false
-    },
-    "doGroup": {
-      "type": "boolean",
-      "default": false
-    },
-    "doUngroup": {
-      "type": "boolean",
-      "default": false
-    },
-    "doAccess": {
-      "type": "boolean",
-      "default": false
-    },
-    "doLeave": {
-      "type": "boolean",
-      "default": false
-    },
-    "doMakeGroup": {
-      "type": "boolean",
-      "default": false
-    },
-    "doInvite": {
-      "type": "boolean",
-      "default": false
-    },
-    "doMakeApp": {
-      "type": "boolean",
-      "default": false
-    },
-    "doMoveIn": {
-      "type": "boolean",
-      "default": false
-    },
-    "doPolicy": {
-      "type": "boolean",
-      "default": false
-    },
-    "doAddDomain": {
-      "type": "boolean",
-      "default": false
-    },
-    "doSso": {
-      "type": "boolean",
-      "default": false
-    },
-    "doSaml": {
-      "type": "boolean",
-      "default": false
-    },
-    "doScimOn": {
-      "type": "boolean",
-      "default": false
-    },
-    "doScimToken": {
-      "type": "boolean",
-      "default": false
-    },
-    "doScimOff": {
-      "type": "boolean",
-      "default": false
-    },
-    "doExport": {
-      "type": "boolean",
-      "default": false
-    },
-    "doDelete": {
       "type": "boolean",
       "default": false
     }

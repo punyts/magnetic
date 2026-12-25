@@ -33,10 +33,6 @@
       "type": "boolean",
       "default": true
     },
-    "join": {
-      "type": "object",
-      "default": {}
-    },
     "token": {
       "type": "string",
       "default": ""
@@ -58,10 +54,6 @@
       "default": false
     },
     "signedIn": {
-      "type": "boolean",
-      "default": false
-    },
-    "doJoin": {
       "type": "boolean",
       "default": false
     }

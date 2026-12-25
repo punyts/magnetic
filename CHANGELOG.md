@@ -6,6 +6,19 @@
   and the rest of stateui-components' renames; the seed is rebuilt. Test: `test/systemSeed.test.ts`.
 - **The Theme page has a Presentations layer.** Its cards list what each presentation sets; a theme's edit panel picks
   one as it picks a palette (`views.layer.presentations`). Test: `test/` (the seed is the build).
+- **Every page keeps only data in `$.data` (6s).** `scripts/system/pageData.mjs` names each page's data: what the
+  edge writes into it, a whole namespace for a list of records. `splitPage` (`editor/split.mjs`) splits each other
+  page as the editor is split: a field a node shows whole becomes that node's own setting, any other a working value
+  of its logic (`$.work`). The canvas views (Screens, Statenet, Theme, Components, Logic, Locale, the side) hold no data:
+  the fields the editor binds into them are working values, and the editor's `inputs` and `outputs` are keyed by where
+  they went (`editor/pages.mjs`). Fifteen view models are gone. The split reads which properties a component writes
+  from the catalog (`writtenOn`), and a node that shows part of a working value its component writes (a viewport's
+  `x`, `y`, `zoom`) sets it back by a rule. A namespace the logic writes whole (the side's `sideShow`) stays one
+  working value. What is typed in a list's rows stays in the list's own items, so the rules that act on it read them
+  there: the Locale grid (`#localeRows`), the side's new record, records, fields and unit lines (`#sdRecord`,
+  `#sdRecords`, `#sdFields`, `#sdUnitLines`), the Logic board's lanes (`#lgLanes`, `rules.moved`) and the Components
+  view's try settings (`#ctSettings`, `rules.trialTyped`). Tests: `test/systemSeed.test.ts`; e2e `views.spec.ts`,
+  `locale-view.spec.ts`, `logic-forms.spec.ts`, `build-by-hand.spec.ts`.
 - **The editor's e2e failures after the all-StateUI editor.** Fixes in the editor's logic:
   - The Locale view saves a translation when its field is left as well as when typing pauses, in the language it was
     typed in; one still waiting for its pause in a language being removed goes with it. A language picked keeps what was typed

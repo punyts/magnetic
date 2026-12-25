@@ -8,12 +8,7 @@
     "themes": [
       "magnetic"
     ],
-    "data": {
-      "components": {
-        "model": "magnetic-components",
-        "scope": "person"
-      }
-    }
+    "data": {}
   },
   "start": "home",
   "app": {
@@ -39,15 +34,12 @@
               "height": "calc(100vh - 7px)"
             },
             "_label": "Components",
-            "<-x": "$.data.components.view.x",
-            "<-y": "$.data.components.view.y",
-            "<-zoom": "$.data.components.view.zoom",
             "@id": "canvas",
             "on": {
               "press": [
                 {
                   "command": "set",
-                  "target": "$.data.components.tool",
+                  "target": "$.work.components.tool",
                   "value": ""
                 }
               ]
@@ -80,13 +72,13 @@
                     "heading": {
                       "component": "text",
                       "textRole": "title",
-                      "<-_text": "$.data.components.board.title"
+                      "@id": "l_boardHeadingPart"
                     },
                     "empty": {
                       "component": "text",
                       "muted": true,
                       "_text": "No component here matches the filter.",
-                      "<-hidden": "$.data.components.board.some"
+                      "@id": "emptyPart"
                     },
                     "board": {
                       "component": "board",
@@ -96,8 +88,6 @@
                       "labelField": "label",
                       "bare": true,
                       "movable": false,
-                      "<-columns": "$.data.components.board.lanes",
-                      "<-records": "$.data.components.board.cards",
                       "card": {
                         "component": "panel",
                         "padding": "none",
@@ -164,7 +154,7 @@
                                       "press": [
                                         {
                                           "command": "set",
-                                          "target": "$.data.components.chosen",
+                                          "target": "$.work.components.chosen",
                                           "value": "$row.name"
                                         }
                                       ]
@@ -261,7 +251,7 @@
                             "press": [
                               {
                                 "command": "set",
-                                "target": "$.data.components.chosen",
+                                "target": "$.work.components.chosen",
                                 "value": ""
                               }
                             ]
@@ -270,12 +260,12 @@
                         "title": {
                           "component": "text",
                           "textRole": "title",
-                          "<-_text": "$.data.components.drill.title"
+                          "@id": "titlePart"
                         },
                         "note": {
                           "component": "text",
                           "muted": true,
-                          "<-_text": "$.data.components.drill.note"
+                          "@id": "notePart"
                         }
                       }
                     },
@@ -334,7 +324,7 @@
                                       }
                                     }
                                   },
-                                  "<-content": "$.data.components.trial.node"
+                                  "@id": "stagePart"
                                 },
                                 "settings": {
                                   "component": "panel",
@@ -347,7 +337,6 @@
                                     "type": "column",
                                     "gap": "sm"
                                   },
-                                  "<-hidden": "$.data.components.trial.noSettings",
                                   "children": {
                                     "note": {
                                       "component": "text",
@@ -357,9 +346,9 @@
                                     },
                                     "list": {
                                       "component": "repeat",
+                                      "@id": "ctSettings",
                                       "direction": "column",
                                       "gap": "sm",
-                                      "<-items": "$.data.components.trial.settings",
                                       "row": {
                                         "component": "panel",
                                         "padding": "none",
@@ -372,31 +361,68 @@
                                             "component": "checkField",
                                             "<-_label": "$row.label",
                                             "<-checked": "$row.value",
-                                            "<-hidden": "$row.notBoolean"
+                                            "<-hidden": "$row.notBoolean",
+                                            "on": {
+                                              "change": [
+                                                {
+                                                  "command": "set",
+                                                  "target": "$.work.components.trial.typed",
+                                                  "value": true
+                                                }
+                                              ]
+                                            }
                                           },
                                           "number": {
                                             "component": "numberField",
                                             "<-_label": "$row.label",
                                             "<-value": "$row.value",
-                                            "<-hidden": "$row.notNumber"
+                                            "<-hidden": "$row.notNumber",
+                                            "on": {
+                                              "change": [
+                                                {
+                                                  "command": "set",
+                                                  "target": "$.work.components.trial.typed",
+                                                  "value": true
+                                                }
+                                              ]
+                                            }
                                           },
                                           "choice": {
                                             "component": "selectField",
                                             "<-_label": "$row.label",
                                             "<-options": "$row.options",
                                             "<-value": "$row.value",
-                                            "<-hidden": "$row.notChoice"
+                                            "<-hidden": "$row.notChoice",
+                                            "on": {
+                                              "change": [
+                                                {
+                                                  "command": "set",
+                                                  "target": "$.work.components.trial.typed",
+                                                  "value": true
+                                                }
+                                              ]
+                                            }
                                           },
                                           "text": {
                                             "component": "textField",
                                             "<-_label": "$row.label",
                                             "<-value": "$row.value",
-                                            "<-hidden": "$row.notText"
+                                            "<-hidden": "$row.notText",
+                                            "on": {
+                                              "change": [
+                                                {
+                                                  "command": "set",
+                                                  "target": "$.work.components.trial.typed",
+                                                  "value": true
+                                                }
+                                              ]
+                                            }
                                           }
                                         }
                                       }
                                     }
-                                  }
+                                  },
+                                  "@id": "settingsPart"
                                 }
                               }
                             }
@@ -437,7 +463,7 @@
                                   "language": "json",
                                   "rows": 28,
                                   "_label": "Tree",
-                                  "<-value": "$.data.components.form.tree"
+                                  "@id": "editorPart"
                                 },
                                 "save": {
                                   "component": "panel",
@@ -457,7 +483,7 @@
                                         "press": [
                                           {
                                             "command": "set",
-                                            "target": "$.data.components.go",
+                                            "target": "$.work.components.go",
                                             "value": "tree"
                                           }
                                         ]
@@ -497,7 +523,7 @@
                                     "summary": {
                                       "component": "textField",
                                       "_label": "Summary",
-                                      "<-value": "$.data.components.form.summary"
+                                      "@id": "summaryPart"
                                     },
                                     "category": {
                                       "component": "selectField",
@@ -531,7 +557,7 @@
                                           "_label": "Graphics"
                                         }
                                       },
-                                      "<-value": "$.data.components.form.category"
+                                      "@id": "categoryPart"
                                     },
                                     "scope": {
                                       "component": "selectField",
@@ -547,7 +573,7 @@
                                           "_label": "Another app only"
                                         }
                                       },
-                                      "<-value": "$.data.components.form.scope"
+                                      "@id": "detailsScopePart"
                                     },
                                     "purposes": {
                                       "component": "codeEditor",
@@ -555,7 +581,7 @@
                                       "rows": 5,
                                       "lineNumbers": false,
                                       "_label": "Purposes, one per line",
-                                      "<-value": "$.data.components.form.purposes"
+                                      "@id": "purposesPart"
                                     },
                                     "save": {
                                       "component": "panel",
@@ -575,7 +601,7 @@
                                             "press": [
                                               {
                                                 "command": "set",
-                                                "target": "$.data.components.go",
+                                                "target": "$.work.components.go",
                                                 "value": "details"
                                               }
                                             ]
@@ -603,7 +629,6 @@
                                       "component": "repeat",
                                       "direction": "column",
                                       "gap": "sm",
-                                      "<-items": "$.data.components.drill.exposes",
                                       "row": {
                                         "component": "panel",
                                         "padding": "none",
@@ -625,7 +650,8 @@
                                             "<-_text": "$row.description"
                                           }
                                         }
-                                      }
+                                      },
+                                      "@id": "listPart"
                                     }
                                   }
                                 },
@@ -645,7 +671,7 @@
                                     },
                                     "used": {
                                       "component": "text",
-                                      "<-_text": "$.data.components.drill.used"
+                                      "@id": "usedPart"
                                     },
                                     "note": {
                                       "component": "text",
@@ -674,7 +700,7 @@
                                             "press": [
                                               {
                                                 "command": "set",
-                                                "target": "$.data.components.go",
+                                                "target": "$.work.components.go",
                                                 "value": "delete"
                                               }
                                             ]
@@ -705,8 +731,8 @@
               "width": "520px",
               "z": 3
             },
-            "<-_text": "$.data.components.failed",
-            "@id": "refused"
+            "@id": "refused",
+            "_text": ""
           },
           "layers": {
             "component": "card",
@@ -735,7 +761,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.press",
+                      "target": "$.work.components.press",
                       "value": "settings"
                     }
                   ]
@@ -752,12 +778,11 @@
                 "tone": "neutral",
                 "icon": "layout",
                 "variant": "soft",
-                "<-_title": "$.data.components.board.titles.layout",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "layout"
                     }
                   ]
@@ -770,12 +795,11 @@
                 "tone": "neutral",
                 "icon": "compass",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.navigation",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "navigation"
                     }
                   ]
@@ -788,12 +812,11 @@
                 "tone": "neutral",
                 "icon": "forms",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.forms",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "forms"
                     }
                   ]
@@ -806,12 +829,11 @@
                 "tone": "neutral",
                 "icon": "table",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.data",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "data"
                     }
                   ]
@@ -824,12 +846,11 @@
                 "tone": "neutral",
                 "icon": "bell",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.feedback",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "feedback"
                     }
                   ]
@@ -842,12 +863,11 @@
                 "tone": "neutral",
                 "icon": "stack-2",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.overlays",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "overlays"
                     }
                   ]
@@ -860,12 +880,11 @@
                 "tone": "neutral",
                 "icon": "article",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.content",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "content"
                     }
                   ]
@@ -878,12 +897,11 @@
                 "tone": "neutral",
                 "icon": "message",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.conversation",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "conversation"
                     }
                   ]
@@ -896,12 +914,11 @@
                 "tone": "neutral",
                 "icon": "shape",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.graphics",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "graphics"
                     }
                   ]
@@ -914,12 +931,11 @@
                 "tone": "neutral",
                 "icon": "puzzle",
                 "variant": "ghost",
-                "<-_title": "$.data.components.board.titles.none",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.layer",
+                      "target": "$.work.components.layer",
                       "value": "none"
                     }
                   ]
@@ -941,7 +957,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.press",
+                      "target": "$.work.components.press",
                       "value": "filter"
                     }
                   ]
@@ -959,7 +975,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.components.press",
+                      "target": "$.work.components.press",
                       "value": "add"
                     }
                   ]
@@ -997,7 +1013,7 @@
                 "max": 8,
                 "step": 1,
                 "showValue": true,
-                "<-value": "$.data.components.settings.lanes"
+                "@id": "lanesPart"
               },
               "names": {
                 "component": "sliderField",
@@ -1007,7 +1023,7 @@
                 "step": 0.05,
                 "format": "percent",
                 "showValue": true,
-                "<-value": "$.data.components.settings.namesBelow"
+                "@id": "namesPart"
               }
             }
           },
@@ -1036,7 +1052,7 @@
               "text": {
                 "component": "textField",
                 "_label": "Name or summary",
-                "<-value": "$.data.components.filter.text"
+                "@id": "textPart"
               },
               "show": {
                 "component": "panel",
@@ -1063,27 +1079,27 @@
                       "builtin": {
                         "component": "checkField",
                         "_label": "Built in",
-                        "<-checked": "$.data.components.filter.show.builtin"
+                        "@id": "builtinPart"
                       },
                       "library": {
                         "component": "checkField",
                         "_label": "Library",
-                        "<-checked": "$.data.components.filter.show.library"
+                        "@id": "libraryPart"
                       },
                       "universal": {
                         "component": "checkField",
                         "_label": "Universal",
-                        "<-checked": "$.data.components.filter.show.universal"
+                        "@id": "universalPart"
                       },
                       "yours": {
                         "component": "checkField",
                         "_label": "Yours",
-                        "<-checked": "$.data.components.filter.show.yours"
+                        "@id": "yoursPart"
                       },
                       "app": {
                         "component": "checkField",
                         "_label": "This app",
-                        "<-checked": "$.data.components.filter.show.app"
+                        "@id": "appPart"
                       }
                     }
                   }
@@ -1111,13 +1127,13 @@
               "heading": {
                 "component": "text",
                 "textRole": "label",
-                "<-_text": "$.data.components.board.title"
+                "@id": "addCardHeadingPart"
               },
               "name": {
                 "component": "textField",
                 "_label": "New component",
                 "_placeholder": "price-card",
-                "<-value": "$.data.components.form.name"
+                "@id": "namePart"
               },
               "scope": {
                 "component": "segmented",
@@ -1130,7 +1146,7 @@
                     "_label": "Every app here"
                   }
                 },
-                "<-value": "$.data.components.form.scope"
+                "@id": "addCardScopePart"
               },
               "make": {
                 "component": "panel",
@@ -1150,7 +1166,7 @@
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.components.go",
+                          "target": "$.work.components.go",
                           "value": "create"
                         }
                       ]
@@ -1461,6 +1477,9 @@
                   }
                 }
               }
+            },
+            "refused": {
+              "_text": ""
             },
             "layers": {
               "children": {
@@ -1806,6 +1825,9 @@
                 }
               }
             },
+            "refused": {
+              "_text": ""
+            },
             "layers": {
               "children": {
                 "t_settings": {
@@ -2150,6 +2172,9 @@
                 }
               }
             },
+            "refused": {
+              "_text": ""
+            },
             "layers": {
               "children": {
                 "t_settings": {
@@ -2311,11 +2336,105 @@
     }
   },
   "logic": {
+    "work": {
+      "components": {
+        "app": "",
+        "shown": "",
+        "appRevision": null,
+        "zoomGo": {},
+        "stale": 0,
+        "chosen": "",
+        "layer": "layout",
+        "home": "layout",
+        "view": {
+          "x": 112,
+          "y": 96,
+          "zoom": 1
+        },
+        "names": false,
+        "tool": "",
+        "press": "",
+        "filter": {
+          "text": "",
+          "show": {
+            "builtin": true,
+            "library": true,
+            "universal": true,
+            "yours": true,
+            "app": true
+          }
+        },
+        "settings": {
+          "lanes": 3,
+          "namesBelow": 0.4
+        },
+        "read": {},
+        "library": {},
+        "board": {
+          "cards": {},
+          "lanes": {
+            "l0": {
+              "_title": ""
+            },
+            "l1": {
+              "_title": ""
+            },
+            "l2": {
+              "_title": ""
+            }
+          },
+          "titles": {
+            "layout": "",
+            "navigation": "",
+            "forms": "",
+            "data": "",
+            "feedback": "",
+            "overlays": "",
+            "content": "",
+            "conversation": "",
+            "graphics": "",
+            "none": ""
+          },
+          "title": "",
+          "empty": true,
+          "some": false
+        },
+        "drill": {
+          "title": "",
+          "note": "",
+          "exposes": {},
+          "used": ""
+        },
+        "form": {
+          "name": "",
+          "scope": "app",
+          "tree": "",
+          "summary": "",
+          "category": "",
+          "purposes": ""
+        },
+        "previews": {},
+        "focus": {},
+        "trial": {
+          "node": null,
+          "none": true,
+          "noSettings": true,
+          "settings": {},
+          "typed": false
+        },
+        "go": "",
+        "write": {
+          "error": {
+            "reason": ""
+          }
+        }
+      }
+    },
     "rules": {
       "zoom_zoomIn": {
         "when": {
-          "path": "$.data.components.zoomGo",
-          "if": "$.data.components.zoomGo.view == 'components' && $.data.components.zoomGo.kind == 'zoomIn'"
+          "path": "$.work.components.zoomGo",
+          "if": "$.work.components.zoomGo.view == 'components' && $.work.components.zoomGo.kind == 'zoomIn'"
         },
         "do": [
           {
@@ -2328,8 +2447,8 @@
       },
       "zoom_zoomOut": {
         "when": {
-          "path": "$.data.components.zoomGo",
-          "if": "$.data.components.zoomGo.view == 'components' && $.data.components.zoomGo.kind == 'zoomOut'"
+          "path": "$.work.components.zoomGo",
+          "if": "$.work.components.zoomGo.view == 'components' && $.work.components.zoomGo.kind == 'zoomOut'"
         },
         "do": [
           {
@@ -2342,8 +2461,8 @@
       },
       "zoom_zoomReset": {
         "when": {
-          "path": "$.data.components.zoomGo",
-          "if": "$.data.components.zoomGo.view == 'components' && $.data.components.zoomGo.kind == 'zoomReset'"
+          "path": "$.work.components.zoomGo",
+          "if": "$.work.components.zoomGo.view == 'components' && $.work.components.zoomGo.kind == 'zoomReset'"
         },
         "do": [
           {
@@ -2356,8 +2475,8 @@
       },
       "zoom_zoomFit": {
         "when": {
-          "path": "$.data.components.zoomGo",
-          "if": "$.data.components.zoomGo.view == 'components' && $.data.components.zoomGo.kind == 'zoomFit'"
+          "path": "$.work.components.zoomGo",
+          "if": "$.work.components.zoomGo.view == 'components' && $.work.components.zoomGo.kind == 'zoomFit'"
         },
         "do": [
           {
@@ -2370,13 +2489,13 @@
       },
       "shown": {
         "when": {
-          "path": "$.data.components.shown",
+          "path": "$.work.components.shown",
           "is": "components"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.stale",
+            "target": "$.work.components.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -2384,13 +2503,13 @@
       },
       "revised": {
         "when": {
-          "path": "$.data.components.appRevision",
-          "if": "$.data.components.shown == 'components'"
+          "path": "$.work.components.appRevision",
+          "if": "$.work.components.shown == 'components'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.stale",
+            "target": "$.work.components.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -2398,13 +2517,13 @@
       },
       "names": {
         "when": {
-          "path": "$.data.components.view"
+          "path": "$.work.components.view"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.names",
-            "value": "{{ $.data.components.view.zoom < $.data.components.settings.namesBelow }}"
+            "target": "$.work.components.names",
+            "value": "{{ $.work.components.view.zoom < $.work.components.settings.namesBelow }}"
           },
           {
             "command": "set",
@@ -2412,7 +2531,7 @@
             "value": {
               "text": {
                 "display": {
-                  "size": "{{ $.data.components.view.zoom < 0.35 ? 40 : round(14 / $.data.components.view.zoom) }}px"
+                  "size": "{{ $.work.components.view.zoom < 0.35 ? 40 : round(14 / $.work.components.view.zoom) }}px"
                 }
               }
             }
@@ -2422,100 +2541,100 @@
       },
       "namesAt": {
         "when": {
-          "path": "$.data.components.settings.namesBelow"
+          "path": "$.work.components.settings.namesBelow"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.names",
-            "value": "{{ $.data.components.view.zoom < $.data.components.settings.namesBelow }}"
+            "target": "$.work.components.names",
+            "value": "{{ $.work.components.view.zoom < $.work.components.settings.namesBelow }}"
           }
         ],
         "runs": "browser"
       },
       "pick": {
         "when": {
-          "path": "$.data.components.layer"
+          "path": "$.work.components.layer"
         },
         "do": [
           {
             "command": "set",
             "target": "#lb_layout.variant",
-            "value": "{{ $.data.components.layer == 'layout' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'layout' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_navigation.variant",
-            "value": "{{ $.data.components.layer == 'navigation' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'navigation' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_forms.variant",
-            "value": "{{ $.data.components.layer == 'forms' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'forms' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_data.variant",
-            "value": "{{ $.data.components.layer == 'data' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'data' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_feedback.variant",
-            "value": "{{ $.data.components.layer == 'feedback' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'feedback' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_overlays.variant",
-            "value": "{{ $.data.components.layer == 'overlays' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'overlays' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_content.variant",
-            "value": "{{ $.data.components.layer == 'content' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'content' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_conversation.variant",
-            "value": "{{ $.data.components.layer == 'conversation' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'conversation' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_graphics.variant",
-            "value": "{{ $.data.components.layer == 'graphics' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'graphics' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#lb_none.variant",
-            "value": "{{ $.data.components.layer == 'none' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.layer == 'none' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#ll_board.hidden",
-            "value": "{{ $.data.components.layer == 'drill' }}"
+            "value": "{{ $.work.components.layer == 'drill' }}"
           },
           {
             "command": "set",
             "target": "#ll_drill.hidden",
-            "value": "{{ $.data.components.layer != 'drill' }}"
+            "value": "{{ $.work.components.layer != 'drill' }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.home",
-            "value": "{{ $.data.components.layer == 'drill' ? $.data.components.home : $.data.components.layer }}"
+            "target": "$.work.components.home",
+            "value": "{{ $.work.components.layer == 'drill' ? $.work.components.home : $.work.components.layer }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.chosen",
-            "value": "{{ $.data.components.layer == 'drill' ? $.data.components.chosen : '' }}"
+            "target": "$.work.components.chosen",
+            "value": "{{ $.work.components.layer == 'drill' ? $.work.components.chosen : '' }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.tool",
-            "value": "{{ $.data.components.layer == 'drill' ? '' : $.data.components.tool }}"
+            "target": "$.work.components.tool",
+            "value": "{{ $.work.components.layer == 'drill' ? '' : $.work.components.tool }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.view",
+            "target": "$.work.components.view",
             "value": {
               "x": 112,
               "y": 96,
@@ -2527,22 +2646,22 @@
       },
       "tool": {
         "when": {
-          "path": "$.data.components.press"
+          "path": "$.work.components.press"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.tool",
-            "value": "{{ $.data.components.press == '' ? $.data.components.tool : ($.data.components.tool == $.data.components.press ? '' : $.data.components.press) }}"
+            "target": "$.work.components.tool",
+            "value": "{{ $.work.components.press == '' ? $.work.components.tool : ($.work.components.tool == $.work.components.press ? '' : $.work.components.press) }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.form.scope",
-            "value": "{{ $.data.components.press == 'add' ? 'app' : $.data.components.form.scope }}"
+            "target": "$.work.components.form.scope",
+            "value": "{{ $.work.components.press == 'add' ? 'app' : $.work.components.form.scope }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.press",
+            "target": "$.work.components.press",
             "value": ""
           }
         ],
@@ -2550,109 +2669,128 @@
       },
       "tools": {
         "when": {
-          "path": "$.data.components.tool"
+          "path": "$.work.components.tool"
         },
         "do": [
           {
             "command": "set",
             "target": "#tb_settings.variant",
-            "value": "{{ $.data.components.tool == 'settings' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.tool == 'settings' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#tc_settings.hidden",
-            "value": "{{ $.data.components.tool != 'settings' }}"
+            "value": "{{ $.work.components.tool != 'settings' }}"
           },
           {
             "command": "set",
             "target": "#tb_filter.variant",
-            "value": "{{ $.data.components.tool == 'filter' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.tool == 'filter' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#tc_filter.hidden",
-            "value": "{{ $.data.components.tool != 'filter' }}"
+            "value": "{{ $.work.components.tool != 'filter' }}"
           },
           {
             "command": "set",
             "target": "#tb_add.variant",
-            "value": "{{ $.data.components.tool == 'add' ? 'soft' : 'ghost' }}"
+            "value": "{{ $.work.components.tool == 'add' ? 'soft' : 'ghost' }}"
           },
           {
             "command": "set",
             "target": "#tc_add.hidden",
-            "value": "{{ $.data.components.tool != 'add' }}"
+            "value": "{{ $.work.components.tool != 'add' }}"
           }
         ],
         "runs": "browser"
       },
       "drill": {
         "when": {
-          "path": "$.data.components.chosen"
+          "path": "$.work.components.chosen"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.layer",
-            "value": "{{ $.data.components.chosen == '' ? ($.data.components.layer == 'drill' ? $.data.components.home : $.data.components.layer) : 'drill' }}"
+            "target": "$.work.components.layer",
+            "value": "{{ $.work.components.chosen == '' ? ($.work.components.layer == 'drill' ? $.work.components.home : $.work.components.layer) : 'drill' }}"
           }
         ],
         "runs": "browser"
       },
       "trySettings": {
         "when": {
-          "path": "$.data.components.focus.value"
+          "path": "$.work.components.focus.value"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.trial.settings",
-            "value": "{{ $.data.components.focus.value.settings }}"
+            "target": "$.work.components.trial.settings",
+            "value": "{{ $.work.components.focus.value.settings }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "trialTyped": {
+        "when": {
+          "path": "$.work.components.trial.typed",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.trial.settings",
+            "value": "{{ #ctSettings.items }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.components.trial.typed",
+            "value": false
           }
         ],
         "runs": "browser"
       },
       "written": {
         "when": {
-          "path": "$.data.components.write.status.state"
+          "path": "$.work.components.write.status.state"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.failed",
-            "value": "{{ $.data.components.write.status.state == 'error' ? $.data.components.write.error.reason : ($.data.components.write.status.state == 'ready' ? '' : $.data.components.failed) }}"
+            "target": "#refused._text",
+            "value": "{{ $.work.components.write.status.state == 'error' ? $.work.components.write.error.reason : ($.work.components.write.status.state == 'ready' ? '' : #refused._text) }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.stale",
-            "value": "{{ $.data.components.write.status.state == 'ready' ? nowMs() : $.data.components.stale }}"
+            "target": "$.work.components.stale",
+            "value": "{{ $.work.components.write.status.state == 'ready' ? nowMs() : $.work.components.stale }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.form.name",
-            "value": "{{ $.data.components.write.status.state == 'ready' && $.data.components.go == 'create' ? '' : $.data.components.form.name }}"
+            "target": "$.work.components.form.name",
+            "value": "{{ $.work.components.write.status.state == 'ready' && $.work.components.go == 'create' ? '' : $.work.components.form.name }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.chosen",
-            "value": "{{ $.data.components.write.status.state != 'ready' ? $.data.components.chosen : ($.data.components.go == 'create' ? $.data.components.write.value.component : ($.data.components.go == 'delete' ? '' : $.data.components.chosen)) }}"
+            "target": "$.work.components.chosen",
+            "value": "{{ $.work.components.write.status.state != 'ready' ? $.work.components.chosen : ($.work.components.go == 'create' ? $.work.components.write.value.component : ($.work.components.go == 'delete' ? '' : $.work.components.chosen)) }}"
           },
           {
             "command": "set",
-            "target": "$.data.components.go",
-            "value": "{{ $.data.components.write.status.state == 'ready' || $.data.components.write.status.state == 'error' ? '' : $.data.components.go }}"
+            "target": "$.work.components.go",
+            "value": "{{ $.work.components.write.status.state == 'ready' || $.work.components.write.status.state == 'error' ? '' : $.work.components.go }}"
           }
         ],
         "runs": "browser"
       },
       "calm": {
         "when": {
-          "path": "$.data.components.layer"
+          "path": "$.work.components.layer"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.components.failed",
+            "target": "#refused._text",
             "value": ""
           }
         ],
@@ -2660,13 +2798,807 @@
       },
       "refused": {
         "when": {
-          "path": "$.data.components.failed"
+          "path": "#refused._text"
         },
         "do": [
           {
             "command": "set",
             "target": "#refused.hidden",
-            "value": "{{ $.data.components.failed == '' }}"
+            "value": "{{ #refused._text == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvas_x": {
+        "when": {
+          "path": "$.work.components.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.x",
+            "value": "{{ $.work.components.view.x }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_x": {
+        "when": {
+          "path": "#canvas.x"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.view.x",
+            "value": "{{ #canvas.x }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvas_y": {
+        "when": {
+          "path": "$.work.components.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.y",
+            "value": "{{ $.work.components.view.y }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_y": {
+        "when": {
+          "path": "#canvas.y"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.view.y",
+            "value": "{{ #canvas.y }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvas_zoom": {
+        "when": {
+          "path": "$.work.components.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.zoom",
+            "value": "{{ $.work.components.view.zoom }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_zoom": {
+        "when": {
+          "path": "#canvas.zoom"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.view.zoom",
+            "value": "{{ #canvas.zoom }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_l_boardHeadingPart_text": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#l_boardHeadingPart._text",
+            "value": "{{ $.work.components.board.title }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_emptyPart_hidden": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#emptyPart.hidden",
+            "value": "{{ $.work.components.board.some }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_board_columns": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#board.columns",
+            "value": "{{ $.work.components.board.lanes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_board_records": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#board.records",
+            "value": "{{ $.work.components.board.cards }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_titlePart_text": {
+        "when": {
+          "path": "$.work.components.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#titlePart._text",
+            "value": "{{ $.work.components.drill.title }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_notePart_text": {
+        "when": {
+          "path": "$.work.components.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#notePart._text",
+            "value": "{{ $.work.components.drill.note }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_stagePart_content": {
+        "when": {
+          "path": "$.work.components.trial"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#stagePart.content",
+            "value": "{{ $.work.components.trial.node }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_settingsPart_hidden": {
+        "when": {
+          "path": "$.work.components.trial"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#settingsPart.hidden",
+            "value": "{{ $.work.components.trial.noSettings }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_ctSettings_items": {
+        "when": {
+          "path": "$.work.components.trial"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ctSettings.items",
+            "value": "{{ $.work.components.trial.settings }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_editorPart_value": {
+        "when": {
+          "path": "$.work.components.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#editorPart.value",
+            "value": "{{ $.work.components.form.tree }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_editorPart_value": {
+        "when": {
+          "path": "#editorPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.form.tree",
+            "value": "{{ #editorPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_summaryPart_value": {
+        "when": {
+          "path": "$.work.components.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#summaryPart.value",
+            "value": "{{ $.work.components.form.summary }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_summaryPart_value": {
+        "when": {
+          "path": "#summaryPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.form.summary",
+            "value": "{{ #summaryPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_categoryPart_value": {
+        "when": {
+          "path": "$.work.components.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#categoryPart.value",
+            "value": "{{ $.work.components.form.category }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_categoryPart_value": {
+        "when": {
+          "path": "#categoryPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.form.category",
+            "value": "{{ #categoryPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_detailsScopePart_value": {
+        "when": {
+          "path": "$.work.components.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#detailsScopePart.value",
+            "value": "{{ $.work.components.form.scope }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_detailsScopePart_value": {
+        "when": {
+          "path": "#detailsScopePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.form.scope",
+            "value": "{{ #detailsScopePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_purposesPart_value": {
+        "when": {
+          "path": "$.work.components.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#purposesPart.value",
+            "value": "{{ $.work.components.form.purposes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_purposesPart_value": {
+        "when": {
+          "path": "#purposesPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.form.purposes",
+            "value": "{{ #purposesPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_listPart_items": {
+        "when": {
+          "path": "$.work.components.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#listPart.items",
+            "value": "{{ $.work.components.drill.exposes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_usedPart_text": {
+        "when": {
+          "path": "$.work.components.drill"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#usedPart._text",
+            "value": "{{ $.work.components.drill.used }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_layout_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_layout._title",
+            "value": "{{ $.work.components.board.titles.layout }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_navigation_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_navigation._title",
+            "value": "{{ $.work.components.board.titles.navigation }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_forms_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_forms._title",
+            "value": "{{ $.work.components.board.titles.forms }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_data_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_data._title",
+            "value": "{{ $.work.components.board.titles.data }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_feedback_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_feedback._title",
+            "value": "{{ $.work.components.board.titles.feedback }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_overlays_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_overlays._title",
+            "value": "{{ $.work.components.board.titles.overlays }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_content_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_content._title",
+            "value": "{{ $.work.components.board.titles.content }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_conversation_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_conversation._title",
+            "value": "{{ $.work.components.board.titles.conversation }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_graphics_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_graphics._title",
+            "value": "{{ $.work.components.board.titles.graphics }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lb_none_title": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lb_none._title",
+            "value": "{{ $.work.components.board.titles.none }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_lanesPart_value": {
+        "when": {
+          "path": "$.work.components.settings"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#lanesPart.value",
+            "value": "{{ $.work.components.settings.lanes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_lanesPart_value": {
+        "when": {
+          "path": "#lanesPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.settings.lanes",
+            "value": "{{ #lanesPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_namesPart_value": {
+        "when": {
+          "path": "$.work.components.settings"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#namesPart.value",
+            "value": "{{ $.work.components.settings.namesBelow }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_namesPart_value": {
+        "when": {
+          "path": "#namesPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.settings.namesBelow",
+            "value": "{{ #namesPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_textPart_value": {
+        "when": {
+          "path": "$.work.components.filter"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#textPart.value",
+            "value": "{{ $.work.components.filter.text }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_textPart_value": {
+        "when": {
+          "path": "#textPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.filter.text",
+            "value": "{{ #textPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_builtinPart_checked": {
+        "when": {
+          "path": "$.work.components.filter"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#builtinPart.checked",
+            "value": "{{ $.work.components.filter.show.builtin }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_builtinPart_checked": {
+        "when": {
+          "path": "#builtinPart.checked"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.filter.show.builtin",
+            "value": "{{ #builtinPart.checked }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_libraryPart_checked": {
+        "when": {
+          "path": "$.work.components.filter"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#libraryPart.checked",
+            "value": "{{ $.work.components.filter.show.library }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_libraryPart_checked": {
+        "when": {
+          "path": "#libraryPart.checked"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.filter.show.library",
+            "value": "{{ #libraryPart.checked }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_universalPart_checked": {
+        "when": {
+          "path": "$.work.components.filter"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#universalPart.checked",
+            "value": "{{ $.work.components.filter.show.universal }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_universalPart_checked": {
+        "when": {
+          "path": "#universalPart.checked"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.filter.show.universal",
+            "value": "{{ #universalPart.checked }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_yoursPart_checked": {
+        "when": {
+          "path": "$.work.components.filter"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#yoursPart.checked",
+            "value": "{{ $.work.components.filter.show.yours }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_yoursPart_checked": {
+        "when": {
+          "path": "#yoursPart.checked"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.filter.show.yours",
+            "value": "{{ #yoursPart.checked }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_appPart_checked": {
+        "when": {
+          "path": "$.work.components.filter"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#appPart.checked",
+            "value": "{{ $.work.components.filter.show.app }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_appPart_checked": {
+        "when": {
+          "path": "#appPart.checked"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.filter.show.app",
+            "value": "{{ #appPart.checked }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_addCardHeadingPart_text": {
+        "when": {
+          "path": "$.work.components.board"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#addCardHeadingPart._text",
+            "value": "{{ $.work.components.board.title }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_namePart_value": {
+        "when": {
+          "path": "$.work.components.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#namePart.value",
+            "value": "{{ $.work.components.form.name }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_namePart_value": {
+        "when": {
+          "path": "#namePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.form.name",
+            "value": "{{ #namePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_addCardScopePart_value": {
+        "when": {
+          "path": "$.work.components.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#addCardScopePart.value",
+            "value": "{{ $.work.components.form.scope }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_addCardScopePart_value": {
+        "when": {
+          "path": "#addCardScopePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.components.form.scope",
+            "value": "{{ #addCardScopePart.value }}"
           }
         ],
         "runs": "browser"
@@ -2675,34 +3607,34 @@
     "computes": {
       "componentsRead": {
         "inputs": {
-          "app": "$.data.components.app",
-          "stale": "$.data.components.stale"
+          "app": "$.work.components.app",
+          "stale": "$.work.components.stale"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.data.components.read.request"
+          "request": "$.work.components.read.request"
         },
         "runs": "browser"
       },
       "libraryRead": {
         "inputs": {
-          "app": "$.data.components.app"
+          "app": "$.work.components.app"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.data.components.library.request"
+          "request": "$.work.components.library.request"
         },
         "runs": "browser"
       },
       "componentCards": {
         "inputs": {
-          "read": "$.data.components.read.value",
-          "library": "$.data.components.library.value",
-          "layer": "$.data.components.home",
-          "filter": "$.data.components.filter",
-          "names": "$.data.components.names",
-          "lanes": "$.data.components.settings.lanes",
-          "previews": "$.data.components.previews.value",
+          "read": "$.work.components.read.value",
+          "library": "$.work.components.library.value",
+          "layer": "$.work.components.home",
+          "filter": "$.work.components.filter",
+          "names": "$.work.components.names",
+          "lanes": "$.work.components.settings.lanes",
+          "previews": "$.work.components.previews.value",
           "title_layout": "#cpW_title_layout._text",
           "title_navigation": "#cpW_title_navigation._text",
           "title_forms": "#cpW_title_forms._text",
@@ -2727,58 +3659,58 @@
         },
         "run": "$.components.embeddedApp.functions.componentCards",
         "outputs": {
-          "cards": "$.data.components.board.cards",
-          "titles": "$.data.components.board.titles",
-          "title": "$.data.components.board.title",
-          "empty": "$.data.components.board.empty",
-          "some": "$.data.components.board.some",
-          "columns": "$.data.components.board.lanes",
+          "cards": "$.work.components.board.cards",
+          "titles": "$.work.components.board.titles",
+          "title": "$.work.components.board.title",
+          "empty": "$.work.components.board.empty",
+          "some": "$.work.components.board.some",
+          "columns": "$.work.components.board.lanes",
           "theme": "#board.theme"
         },
         "runs": "browser"
       },
       "previewAsk": {
         "inputs": {
-          "app": "$.data.components.app",
-          "cards": "$.data.components.board.cards",
-          "view": "$.data.components.view",
-          "names": "$.data.components.names"
+          "app": "$.work.components.app",
+          "cards": "$.work.components.board.cards",
+          "view": "$.work.components.view",
+          "names": "$.work.components.names"
         },
         "run": "$.components.embeddedApp.functions.componentPreviewAsk",
         "outputs": {
-          "request": "$.data.components.previews.request"
+          "request": "$.work.components.previews.request"
         },
         "runs": "browser"
       },
       "focusAsk": {
         "inputs": {
-          "app": "$.data.components.app",
-          "name": "$.data.components.chosen"
+          "app": "$.work.components.app",
+          "name": "$.work.components.chosen"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.data.components.focus.request"
+          "request": "$.work.components.focus.request"
         },
         "runs": "browser"
       },
       "componentTrial": {
         "inputs": {
-          "focus": "$.data.components.focus.value",
-          "settings": "$.data.components.trial.settings"
+          "focus": "$.work.components.focus.value",
+          "settings": "$.work.components.trial.settings"
         },
         "run": "$.components.embeddedApp.functions.componentTrial",
         "outputs": {
-          "node": "$.data.components.trial.node",
-          "none": "$.data.components.trial.none",
-          "noSettings": "$.data.components.trial.noSettings"
+          "node": "$.work.components.trial.node",
+          "none": "$.work.components.trial.none",
+          "noSettings": "$.work.components.trial.noSettings"
         },
         "runs": "browser"
       },
       "componentDrill": {
         "inputs": {
-          "read": "$.data.components.read.value",
-          "chosen": "$.data.components.chosen",
-          "library": "$.data.components.library.value",
+          "read": "$.work.components.read.value",
+          "chosen": "$.work.components.chosen",
+          "library": "$.work.components.library.value",
           "title_layout": "#cpW_title_layout._text",
           "title_navigation": "#cpW_title_navigation._text",
           "title_forms": "#cpW_title_forms._text",
@@ -2803,15 +3735,15 @@
         },
         "run": "$.components.embeddedApp.functions.componentDrill",
         "outputs": {
-          "title": "$.data.components.drill.title",
-          "note": "$.data.components.drill.note",
-          "exposes": "$.data.components.drill.exposes",
-          "used": "$.data.components.drill.used",
-          "tree": "$.data.components.form.tree",
-          "summary": "$.data.components.form.summary",
-          "category": "$.data.components.form.category",
-          "purposes": "$.data.components.form.purposes",
-          "scope": "$.data.components.form.scope",
+          "title": "$.work.components.drill.title",
+          "note": "$.work.components.drill.note",
+          "exposes": "$.work.components.drill.exposes",
+          "used": "$.work.components.drill.used",
+          "tree": "$.work.components.form.tree",
+          "summary": "$.work.components.form.summary",
+          "category": "$.work.components.form.category",
+          "purposes": "$.work.components.form.purposes",
+          "scope": "$.work.components.form.scope",
           "noDelete": "#delete.hidden",
           "notOwn": "#cd_own.hidden"
         },
@@ -2819,60 +3751,60 @@
       },
       "componentWrite": {
         "inputs": {
-          "app": "$.data.components.app",
-          "read": "$.data.components.read.value",
-          "chosen": "$.data.components.chosen",
-          "go": "$.data.components.go",
-          "form": "$.data.components.form",
-          "layer": "$.data.components.home"
+          "app": "$.work.components.app",
+          "read": "$.work.components.read.value",
+          "chosen": "$.work.components.chosen",
+          "go": "$.work.components.go",
+          "form": "$.work.components.form",
+          "layer": "$.work.components.home"
         },
         "run": "$.components.embeddedApp.functions.componentWrite",
         "outputs": {
-          "request": "$.data.components.write.request"
+          "request": "$.work.components.write.request"
         },
         "runs": "browser"
       }
     },
     "effects": {
       "componentsRead": {
-        "request": "$.data.components.read.request",
+        "request": "$.work.components.read.request",
         "method": "GET",
         "route": "/edit/{app}/views/components",
-        "status": "$.data.components.read.status",
-        "value": "$.data.components.read.value",
-        "error": "$.data.components.read.error"
+        "status": "$.work.components.read.status",
+        "value": "$.work.components.read.value",
+        "error": "$.work.components.read.error"
       },
       "libraryRead": {
-        "request": "$.data.components.library.request",
+        "request": "$.work.components.library.request",
         "method": "GET",
         "route": "/edit/{app}/components",
-        "status": "$.data.components.library.status",
-        "value": "$.data.components.library.value",
-        "error": "$.data.components.library.error"
+        "status": "$.work.components.library.status",
+        "value": "$.work.components.library.value",
+        "error": "$.work.components.library.error"
       },
       "previews": {
-        "request": "$.data.components.previews.request",
+        "request": "$.work.components.previews.request",
         "method": "GET",
         "route": "/edit/{app}/views/previews",
-        "status": "$.data.components.previews.status",
-        "value": "$.data.components.previews.value",
-        "error": "$.data.components.previews.error"
+        "status": "$.work.components.previews.status",
+        "value": "$.work.components.previews.value",
+        "error": "$.work.components.previews.error"
       },
       "focus": {
-        "request": "$.data.components.focus.request",
+        "request": "$.work.components.focus.request",
         "method": "GET",
         "route": "/edit/{app}/views/previews",
-        "status": "$.data.components.focus.status",
-        "value": "$.data.components.focus.value",
-        "error": "$.data.components.focus.error"
+        "status": "$.work.components.focus.status",
+        "value": "$.work.components.focus.value",
+        "error": "$.work.components.focus.error"
       },
       "componentWrite": {
-        "request": "$.data.components.write.request",
+        "request": "$.work.components.write.request",
         "method": "POST",
         "route": "/edit/{app}/views/components",
-        "status": "$.data.components.write.status",
-        "value": "$.data.components.write.value",
-        "error": "$.data.components.write.error"
+        "status": "$.work.components.write.status",
+        "value": "$.work.components.write.value",
+        "error": "$.work.components.write.error"
       }
     }
   }

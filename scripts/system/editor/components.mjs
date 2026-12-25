@@ -1,4 +1,4 @@
-import { COMPONENT_CATEGORIES as CATEGORIES, hearingIds, pageSpec, textsOf, zoomRules } from './common.mjs';
+import { COMPONENT_CATEGORIES as CATEGORIES, hearingIds, textsOf, zoomRules } from './common.mjs';
 
 /** The app name of the Components view's page, in every workspace that has it */
 export const COMPONENTS_APP = 'magnetic-components';
@@ -152,6 +152,8 @@ const COMPONENTS_LOGIC = {
         do: [{ command: 'set', target: `${C}.trial.settings`, value: `{{ ${C}.focus.value.settings }}` }],
         runs: 'browser'
     },
+    // A setting typed is in the list's own rows: they are read back into the settings the trial hears
+    'rules.trialTyped': { when: { path: `${C}.trial.typed`, is: true }, do: [{ command: 'set', target: `${C}.trial.settings`, value: '{{ #ctSettings.items }}' }, { command: 'set', target: `${C}.trial.typed`, value: false }], runs: 'browser' },
     'computes.componentTrial': { inputs: { focus: `${C}.focus.value`, settings: `${C}.trial.settings` }, run: fn('componentTrial'), outputs: { node: `${C}.trial.node`, none: `${C}.trial.none`, noSettings: `${C}.trial.noSettings` }, runs: 'browser' },
     'computes.componentDrill': {
         inputs: { read: `${C}.read.value`, chosen: `${C}.chosen`, library: `${C}.library.value`, ...wordInputs },
@@ -276,8 +278,10 @@ const actions = (children) => ({ component: 'panel', padding: 'none', layout: { 
  * holds `layer` (a category or `drill`), `home` (the category shown), `chosen`, `view` (linked to the canvas), `names`,
  * `tool` and `press` (the rail's tools), `filter`, `stale`, the reads' holders `read` and `library`, `board`, `drill`,
  * `form` (what the forms hold), `go` (the write asked for), `write` and `failed` (the refusal shown).
+ *
+ * Its source: the editor splits it with what it binds into it (pages.mjs).
  */
-export const COMPONENTS = pageSpec({
+export const COMPONENTS_SOURCE = {
     records: [{ path: C, model: COMPONENTS_APP }],
     name: COMPONENTS_APP,
     title: 'Components',
@@ -325,7 +329,7 @@ export const COMPONENTS = pageSpec({
             field('form', 'object', { name: '', scope: 'app', tree: '', summary: '', category: '', purposes: '' }),
             field('previews', 'object', {}),
             field('focus', 'object', {}),
-            field('trial', 'object', { node: null, none: true, noSettings: true, settings: {} }),
+            field('trial', 'object', { node: null, none: true, noSettings: true, settings: {}, typed: false }),
             field('go', 'string', ''),
             field('failed', 'string', ''),
             field('write', 'object', { error: { reason: '' } })
@@ -476,6 +480,7 @@ export const COMPONENTS = pageSpec({
                                                                     note: { component: 'text', textRole: 'caption', muted: true, _text: t['components.trySettings'] },
                                                                     list: {
                                                                         component: 'repeat',
+                                                                        '@id': 'ctSettings',
                                                                         direction: 'column',
                                                                         gap: 'sm',
                                                                         '<-items': `${C}.trial.settings`,
@@ -484,10 +489,10 @@ export const COMPONENTS = pageSpec({
                                                                             padding: 'none',
                                                                             layout: { type: 'column', gap: 'none' },
                                                                             children: {
-                                                                                check: { component: 'checkField', '<-_label': '$row.label', '<-checked': '$row.value', '<-hidden': '$row.notBoolean' },
-                                                                                number: { component: 'numberField', '<-_label': '$row.label', '<-value': '$row.value', '<-hidden': '$row.notNumber' },
-                                                                                choice: { component: 'selectField', '<-_label': '$row.label', '<-options': '$row.options', '<-value': '$row.value', '<-hidden': '$row.notChoice' },
-                                                                                text: { component: 'textField', '<-_label': '$row.label', '<-value': '$row.value', '<-hidden': '$row.notText' }
+                                                                                check: { component: 'checkField', '<-_label': '$row.label', '<-checked': '$row.value', '<-hidden': '$row.notBoolean', on: { change: [{ command: 'set', target: `${C}.trial.typed`, value: true }] } },
+                                                                                number: { component: 'numberField', '<-_label': '$row.label', '<-value': '$row.value', '<-hidden': '$row.notNumber', on: { change: [{ command: 'set', target: `${C}.trial.typed`, value: true }] } },
+                                                                                choice: { component: 'selectField', '<-_label': '$row.label', '<-options': '$row.options', '<-value': '$row.value', '<-hidden': '$row.notChoice', on: { change: [{ command: 'set', target: `${C}.trial.typed`, value: true }] } },
+                                                                                text: { component: 'textField', '<-_label': '$row.label', '<-value': '$row.value', '<-hidden': '$row.notText', on: { change: [{ command: 'set', target: `${C}.trial.typed`, value: true }] } }
                                                                             }
                                                                         }
                                                                     }
@@ -576,4 +581,4 @@ export const COMPONENTS = pageSpec({
             }
         };
     }
-});
+};

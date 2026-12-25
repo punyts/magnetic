@@ -86,8 +86,8 @@ export const MODES = ['system', 'light', 'dark'];
  */
 export function pageSpec(source) {
     if (source.data !== undefined) {
-        const { records, data, ...rest } = source;
-        const split = () => splitState({ definition: source.definition(), models: source.models, records, logic: source.logic, sample: source.sample, data });
+        const { records, data, bound, ...rest } = source;
+        const split = () => splitState({ definition: source.definition(), models: source.models, records, logic: source.logic, sample: source.sample, data, bound: source.bound });
         const made = split();
         return { ...rest, models: made.models, definition: () => split().definition, logic: made.logic, ...(source.sample !== undefined && { sample: made.sample }), moved: made.moved };
     }

@@ -1,4 +1,4 @@
-import { hearingIds, pageSpec, textsOf, zoomRules } from './common.mjs';
+import { hearingIds, textsOf, zoomRules } from './common.mjs';
 /** The app name of the screens board's page, in every workspace that has it */
 export const SCREENS_APP = 'magnetic-screens';
 /**
@@ -550,8 +550,10 @@ function menuDialog(t) {
  *   fields) is kept at `on.<kind>` and taken as `got.<kind>`, stamped, so the same press again is a change.
  * - A screen's menu is the dialog `screenMenu`, whose nodes link the fields of `menu`.
  * - The editor's zoom runs the commands of the node keyed `canvas` (`SCREENS_KEYS`), wherever it is.
+ *
+ * Its source: the editor splits it with what it binds into it (pages.mjs).
  */
-export const SCREENS = pageSpec({
+export const SCREENS_SOURCE = {
     records: [{ path: S, model: SCREENS_APP }],
     name: SCREENS_APP,
     title: 'Screens',
@@ -706,4 +708,4 @@ export const SCREENS = pageSpec({
             }
         };
     }
-});
+};

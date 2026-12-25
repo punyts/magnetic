@@ -23,7 +23,7 @@
       "message.hostKey": [
         {
           "command": "set",
-          "target": "$.data.run.hostKey",
+          "target": "$.work.run.hostKey",
           "value": "$event"
         }
       ]
@@ -43,7 +43,7 @@
           "key.mod+underscore": [
             {
               "command": "set",
-              "target": "$.data.run.zoomOut",
+              "target": "$.work.run.zoomOut",
               "value": true
             }
           ]
@@ -76,7 +76,7 @@
                   "navigated": [
                     {
                       "command": "set",
-                      "target": "$.data.run.navigated",
+                      "target": "$.work.run.navigated",
                       "value": "$event.screen"
                     }
                   ]
@@ -157,6 +157,16 @@
     }
   },
   "logic": {
+    "work": {
+      "run": {
+        "zoomOut": false,
+        "shown": "",
+        "navigated": null,
+        "hostKey": null,
+        "hintedRead": {},
+        "hintedKeep": {}
+      }
+    },
     "rules": {
       "hintAsk": {
         "when": {
@@ -166,7 +176,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.run.hintedRead.request",
+            "target": "$.work.run.hintedRead.request",
             "value": {
               "key": "magnetic.hinted",
               "at": "{{ nowMs() }}"
@@ -177,8 +187,8 @@
       },
       "hintShow": {
         "when": {
-          "path": "$.data.run.hintedRead.status.state",
-          "if": "$.data.run.hintedRead.status.state == 'ready' && $.data.run.hintedRead.value == null"
+          "path": "$.work.run.hintedRead.status.state",
+          "if": "$.work.run.hintedRead.status.state == 'ready' && $.work.run.hintedRead.value == null"
         },
         "do": [
           {
@@ -188,7 +198,7 @@
           },
           {
             "command": "set",
-            "target": "$.data.run.hintedKeep.request",
+            "target": "$.work.run.hintedKeep.request",
             "value": {
               "key": "magnetic.hinted",
               "value": true,
@@ -225,18 +235,18 @@
       },
       "firstShown": {
         "when": {
-          "path": "$.data.run.navigated",
-          "if": "$.data.run.navigated != null && $.data.run.shown == '' && $.data.run.navigated == $.data.run.screen && $.data.run.screen != ''"
+          "path": "$.work.run.navigated",
+          "if": "$.work.run.navigated != null && $.work.run.shown == '' && $.work.run.navigated == $.data.run.screen && $.data.run.screen != ''"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.run.shown",
-            "value": "{{ $.data.run.navigated }}"
+            "target": "$.work.run.shown",
+            "value": "{{ $.work.run.navigated }}"
           },
           {
             "command": "set",
-            "target": "$.data.run.navigated",
+            "target": "$.work.run.navigated",
             "value": null
           }
         ],
@@ -244,15 +254,15 @@
       },
       "navigated": {
         "when": {
-          "path": "$.data.run.navigated",
-          "if": "$.data.run.navigated != null && $.data.run.navigated != '' && $.data.run.navigated != $.data.run.shown && ($.data.run.shown != '' || $.data.run.navigated != $.data.run.screen)"
+          "path": "$.work.run.navigated",
+          "if": "$.work.run.navigated != null && $.work.run.navigated != '' && $.work.run.navigated != $.work.run.shown && ($.work.run.shown != '' || $.work.run.navigated != $.data.run.screen)"
         },
         "do": [
           {
             "command": "set",
             "target": "$.data.run.address.request",
             "value": {
-              "go": "{{ '/apps/' + $.data.run.appId + '/screens/' + $.data.run.navigated + $.data.run.query }}",
+              "go": "{{ '/apps/' + $.data.run.appId + '/screens/' + $.work.run.navigated + $.data.run.query }}",
               "push": true,
               "at": "{{ nowMs() }}"
             }
@@ -260,16 +270,16 @@
           {
             "command": "set",
             "target": "$.data.run.screen",
-            "value": "{{ $.data.run.navigated }}"
+            "value": "{{ $.work.run.navigated }}"
           },
           {
             "command": "set",
-            "target": "$.data.run.shown",
-            "value": "{{ $.data.run.navigated }}"
+            "target": "$.work.run.shown",
+            "value": "{{ $.work.run.navigated }}"
           },
           {
             "command": "set",
-            "target": "$.data.run.navigated",
+            "target": "$.work.run.navigated",
             "value": null
           }
         ],
@@ -277,13 +287,13 @@
       },
       "zoomOut": {
         "when": {
-          "path": "$.data.run.zoomOut",
+          "path": "$.work.run.zoomOut",
           "is": true
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.run.zoomOut",
+            "target": "$.work.run.zoomOut",
             "value": false
           },
           {
@@ -295,8 +305,8 @@
       },
       "hostKey": {
         "when": {
-          "path": "$.data.run.hostKey",
-          "if": "$.data.run.hostKey != null && $.data.run.hostKey.key == 'mod+shift+-'"
+          "path": "$.work.run.hostKey",
+          "if": "$.work.run.hostKey != null && $.work.run.hostKey.key == 'mod+shift+-'"
         },
         "do": [
           {
@@ -309,18 +319,18 @@
     },
     "effects": {
       "hintedRead": {
-        "request": "$.data.run.hintedRead.request",
-        "status": "$.data.run.hintedRead.status",
-        "value": "$.data.run.hintedRead.value",
-        "error": "$.data.run.hintedRead.error",
+        "request": "$.work.run.hintedRead.request",
+        "status": "$.work.run.hintedRead.status",
+        "value": "$.work.run.hintedRead.value",
+        "error": "$.work.run.hintedRead.error",
         "browser": "kept",
         "runs": "browser"
       },
       "hintedKeep": {
-        "request": "$.data.run.hintedKeep.request",
-        "status": "$.data.run.hintedKeep.status",
-        "value": "$.data.run.hintedKeep.value",
-        "error": "$.data.run.hintedKeep.error",
+        "request": "$.work.run.hintedKeep.request",
+        "status": "$.work.run.hintedKeep.status",
+        "value": "$.work.run.hintedKeep.value",
+        "error": "$.work.run.hintedKeep.error",
         "browser": "kept",
         "runs": "browser"
       },

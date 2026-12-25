@@ -77,10 +77,6 @@
       "type": "string",
       "default": ""
     },
-    "secretValue": {
-      "type": "string",
-      "default": ""
-    },
     "canConnect": {
       "type": "boolean",
       "default": false
@@ -97,31 +93,7 @@
       "type": "string",
       "default": ""
     },
-    "params": {
-      "type": "string",
-      "default": ""
-    },
-    "triedLine": {
-      "type": "string",
-      "default": ""
-    },
-    "triedBody": {
-      "type": "string",
-      "default": ""
-    },
     "deleteBox": {
-      "type": "string",
-      "default": ""
-    },
-    "confirm": {
-      "type": "boolean",
-      "default": false
-    },
-    "go": {
-      "type": "string",
-      "default": ""
-    },
-    "drop": {
       "type": "string",
       "default": ""
     },
@@ -161,99 +133,7 @@
       "type": "string",
       "default": ""
     },
-    "endpointName": {
-      "type": "string",
-      "default": ""
-    },
-    "endpointMethod": {
-      "type": "string",
-      "default": "GET"
-    },
-    "endpointPath": {
-      "type": "string",
-      "default": ""
-    },
-    "endpointQuery": {
-      "type": "string",
-      "default": ""
-    },
-    "endpointBody": {
-      "type": "string",
-      "default": ""
-    },
-    "endpointRecords": {
-      "type": "string",
-      "default": ""
-    },
-    "newName": {
-      "type": "string",
-      "default": ""
-    },
-    "newBaseUrl": {
-      "type": "string",
-      "default": ""
-    },
-    "newKind": {
-      "type": "string",
-      "default": "none"
-    },
-    "newKeyIn": {
-      "type": "string",
-      "default": "header"
-    },
-    "newKeyName": {
-      "type": "string",
-      "default": ""
-    },
-    "newKeyPrefix": {
-      "type": "string",
-      "default": ""
-    },
-    "newClientId": {
-      "type": "string",
-      "default": ""
-    },
-    "newTokenUrl": {
-      "type": "string",
-      "default": ""
-    },
-    "newAuthorizeUrl": {
-      "type": "string",
-      "default": ""
-    },
-    "newScope": {
-      "type": "string",
-      "default": ""
-    },
-    "newSecret": {
-      "type": "string",
-      "default": ""
-    },
-    "create": {
-      "type": "object",
-      "default": {}
-    },
     "secret": {
-      "type": "object",
-      "default": {}
-    },
-    "update": {
-      "type": "object",
-      "default": {}
-    },
-    "addEndpoint": {
-      "type": "object",
-      "default": {}
-    },
-    "removeEndpoint": {
-      "type": "object",
-      "default": {}
-    },
-    "remove": {
-      "type": "object",
-      "default": {}
-    },
-    "try": {
       "type": "object",
       "default": {}
     }

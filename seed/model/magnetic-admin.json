@@ -13,10 +13,6 @@
       "type": "object",
       "default": {}
     },
-    "give": {
-      "type": "object",
-      "default": {}
-    },
     "page": {
       "type": "object",
       "default": {}
@@ -85,35 +81,7 @@
       "type": "string",
       "default": ""
     },
-    "giveTo": {
-      "type": "string",
-      "default": ""
-    },
-    "dollars": {
-      "type": "string",
-      "default": ""
-    },
     "note": {
-      "type": "string",
-      "default": ""
-    },
-    "done": {
-      "type": "string",
-      "default": ""
-    },
-    "reopen": {
-      "type": "string",
-      "default": ""
-    },
-    "editPage": {
-      "type": "string",
-      "default": ""
-    },
-    "publishPage": {
-      "type": "string",
-      "default": ""
-    },
-    "resetPage": {
       "type": "string",
       "default": ""
     },

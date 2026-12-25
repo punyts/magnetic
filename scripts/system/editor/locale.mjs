@@ -1,4 +1,4 @@
-import { backPress, backRules, hearingIds, hiddenBy, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
+import { backPress, backRules, hearingIds, hiddenBy, pressOf, pressRulesOf, textsOf } from './common.mjs';
 /** The app name of the Locale view's page, in every workspace that has it */
 export const LOCALE_APP = 'magnetic-locale';
 /** The most texts the list shows before Show more, and how many more each press shows (stateui-components' `LOCALE_PAGE_ROWS`) */
@@ -83,10 +83,11 @@ const LOCALE_LOGIC = {
     // A translation typed is saved once its field is left, or once typing pauses
     'rules.typed': { when: { path: `${L}.view.rows`, debounce: 600 }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`)], runs: 'browser' },
     // Another language picked: what was typed in the one before goes before its rows are drawn again
-    'rules.typedSwitch': { when: { path: `${L}.choice.language` }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`)], runs: 'browser' },
+    // The rows as typed are the list's own (`#localeRows.records`): the list is set from the view's rows and keeps what is typed
+    'rules.typedSwitch': { when: { path: `${L}.choice.language` }, do: [set(`${L}.typed`, '{{ #localeRows.records }}')], runs: 'browser' },
     // A field left saves at once, so a Remove that took the focus counts it; a translation still waiting for its pause in
     // a language being removed goes with it (`localeSave`'s `removing`)
-    'rules.left': { when: { path: `${L}.left`, is: true }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`), set(`${L}.left`, false)], runs: 'browser' },
+    'rules.left': { when: { path: `${L}.left`, is: true }, do: [set(`${L}.typed`, '{{ #localeRows.records }}'), set(`${L}.left`, false)], runs: 'browser' },
     'computes.localeSave': {
         inputs: { app: `${L}.app`, read: `${L}.read.value`, typed: `${L}.typed`, language: `${L}.choice.language`, retry: `${L}.retry`, removing: `${L}.removing` },
         run: fn('localeSave'),
@@ -117,8 +118,9 @@ const LOCALE_LOGIC = {
             set(`${L}.choice.added`, `{{ ${L}.go == 'remove' ? ${L}.act.addedWithout : ${L}.choice.added }}`),
             // The rows typed were of the language as it was: saved again, they would write a removed language back
             set(`${L}.typed`, []),
-            // A default refused shows the app's default again, which the read says
-            set(`${L}.choice.defaultLanguage`, `{{ ${L}.go == 'default' && ${state('change')} == 'error' ? '' : ${L}.choice.defaultLanguage }}`),
+            // A default refused shows the app's default again, which the read says: set here, since the select follows the
+            // choice by a rule, which fires once in a chain and would miss the value settled after it
+            set(`${L}.choice.defaultLanguage`, `{{ ${L}.go == 'default' && ${state('change')} == 'error' ? ${L}.read.value.locale : ${L}.choice.defaultLanguage }}`),
             set(`${L}.go`, ''),
             set(`${L}.removing`, ''),
             set(`${L}.stale`, '{{ nowMs() }}')
@@ -221,8 +223,10 @@ function textRow() {
  * (`view`: `languages`, the choices' options, `rows` and the lines), what Add and Remove do (`act`), the language
  * Remove was pressed for (`removing`), which a dialog confirms for a language the app holds, the change asked (`go`) and
  * its holder `change`, the rows as typing paused (`typed`) and their holder `save`, and the line it says (`said`)
+ *
+ * Its source: the editor splits it with what it binds into it (pages.mjs).
  */
-export const LOCALE = pageSpec({
+export const LOCALE_SOURCE = {
     records: [{ path: L, model: LOCALE_APP }],
     name: LOCALE_APP,
     title: 'Locale',
@@ -363,6 +367,7 @@ export const LOCALE = pageSpec({
                     empty: { component: 'text', muted: true, '<-_text': `${L}.view.empty`, '<-hidden': `${L}.view.hasRows` },
                     // One column of rows that grow with their text: a long text wraps instead of being cut off
                     rows: {
+                        '@id': 'localeRows',
                         component: 'recordGrid',
                         theme: { recordgrid: { itemmin: '100%', itemheight: 'calc({size.control.md} * 3)' } },
                         '<-hidden': `${L}.view.noRows`,
@@ -407,4 +412,4 @@ export const LOCALE = pageSpec({
             }
         };
     }
-});
+};

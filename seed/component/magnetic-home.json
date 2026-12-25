@@ -68,7 +68,7 @@
                 "children": {
                   "logo": {
                     "component": "image",
-                    "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQogIDx0aXRsZT5NYWduZXRpYzwvdGl0bGU+DQogIDxkZWZzPg0KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPg0KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2QyZmQ2Ii8+DQogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3YTJmZDYiLz4NCiAgICA8L2xpbmVhckdyYWRpZW50Pg0KICA8L2RlZnM+DQogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI3RpbGUpIi8+DQogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPg0KICA8cGF0aCBkPSJNMTY2IDMyNiBWMjA2IEE5MCA5MCAwIDAgMSAzNDYgMjA2IFYzMjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI3MiIvPg0KICA8cmVjdCB4PSIxMzAiIHk9IjI4NiIgd2lkdGg9IjcyIiBoZWlnaHQ9IjQ0IiBmaWxsPSIjZmY3YTU5Ii8+DQogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4NCiAgPCEtLSBUaGUgcHVsbDogYSBidWlsZGluZyBibG9jayBkcmF3biB1cCB0b3dhcmQgdGhlIHBvbGVzIC0tPg0KICA8ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC43Ij4NCiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+DQogICAgPGxpbmUgeDE9IjI1NiIgeTE9IjM0NCIgeDI9IjI1NiIgeTI9IjM2NiIvPg0KICAgIDxsaW5lIHgxPSIyODYiIHkxPSIzNTAiIHgyPSIyODYiIHkyPSIzNjYiLz4NCiAgPC9nPg0KICA8cmVjdCB4PSIyMDYiIHk9IjM4NCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI2NCIgcng9IjE2IiBmaWxsPSIjZmZmZmZmIi8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDAwIiB3aWR0aD0iNDQiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjM2QyZmQ2Ii8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4NCjwvc3ZnPg0K",
+                    "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHRpdGxlPk1hZ25ldGljPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzZDJmZDYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2EyZmQ2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCN0aWxlKSIvPgogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPgogIDxwYXRoIGQ9Ik0xNjYgMzI2IFYyMDYgQTkwIDkwIDAgMCAxIDM0NiAyMDYgVjMyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjcyIi8+CiAgPHJlY3QgeD0iMTMwIiB5PSIyODYiIHdpZHRoPSI3MiIgaGVpZ2h0PSI0NCIgZmlsbD0iI2ZmN2E1OSIvPgogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4KICA8IS0tIFRoZSBwdWxsOiBhIGJ1aWxkaW5nIGJsb2NrIGRyYXduIHVwIHRvd2FyZCB0aGUgcG9sZXMgLS0+CiAgPGcgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNyI+CiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjU2IiB5MT0iMzQ0IiB4Mj0iMjU2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjg2IiB5MT0iMzUwIiB4Mj0iMjg2IiB5Mj0iMzY2Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjIwNiIgeT0iMzg0IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiNmZmZmZmYiLz4KICA8cmVjdCB4PSIyMjIiIHk9IjQwMCIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzNkMmZkNiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4KPC9zdmc+Cg==",
                     "decorative": true,
                     "ratio": "1:1",
                     "fit": "contain",
@@ -89,8 +89,9 @@
               "error": {
                 "component": "alert",
                 "tone": "danger",
-                "<-_text": "$.data.home.error",
-                "hidden": true
+                "hidden": true,
+                "@id": "pageErrorPart",
+                "_text": ""
               },
               "tabs": {
                 "component": "tabs",
@@ -178,7 +179,8 @@
                                 },
                                 "_label": "Name",
                                 "_placeholder": "Such as Reading list",
-                                "<-value": "$.data.home.make"
+                                "@id": "makePart",
+                                "value": ""
                               },
                               "create": {
                                 "component": "button",
@@ -216,7 +218,7 @@
                           "on": {
                             "press": {
                               "command": "set",
-                              "target": "$.data.home.open",
+                              "target": "$.work.home.open",
                               "value": "$row.id"
                             }
                           },
@@ -294,7 +296,7 @@
                                 "on": {
                                   "press": {
                                     "command": "set",
-                                    "target": "$.data.home.accepting",
+                                    "target": "$.work.home.accepting",
                                     "value": "$row.id"
                                   }
                                 }
@@ -310,7 +312,7 @@
                                 "on": {
                                   "press": {
                                     "command": "set",
-                                    "target": "$.data.home.rejecting",
+                                    "target": "$.work.home.rejecting",
                                     "value": "$row.id"
                                   }
                                 }
@@ -382,7 +384,7 @@
                                       "on": {
                                         "press": {
                                           "command": "set",
-                                          "target": "$.data.home.joining",
+                                          "target": "$.work.home.joining",
                                           "value": "$row.id"
                                         }
                                       }
@@ -395,7 +397,7 @@
                                       "on": {
                                         "press": {
                                           "command": "set",
-                                          "target": "$.data.home.declining",
+                                          "target": "$.work.home.declining",
                                           "value": "$row.id"
                                         }
                                       }
@@ -455,7 +457,7 @@
                           "on": {
                             "press": {
                               "command": "set",
-                              "target": "$.data.home.openOrg",
+                              "target": "$.work.home.openOrg",
                               "value": "$row.id"
                             }
                           }
@@ -779,7 +781,7 @@
                               "on": {
                                 "press": {
                                   "command": "set",
-                                  "target": "$.data.home.editing",
+                                  "target": "$.work.home.editing",
                                   "value": "$row.id"
                                 }
                               }
@@ -956,13 +958,13 @@
                       "maxLength": 40,
                       "_label": "Name",
                       "_help": "Start with a letter, then letters, digits, - or _.",
-                      "<-value": "$.data.home.personaName"
+                      "@id": "namePart",
+                      "value": ""
                     },
                     "mode": {
                       "component": "selectField",
                       "size": "sm",
                       "_label": "Appearance",
-                      "<-value": "$.data.home.personaMode",
                       "options": {
                         "-": {
                           "_label": "As in the base settings"
@@ -976,13 +978,14 @@
                         "dark": {
                           "_label": "Dark"
                         }
-                      }
+                      },
+                      "@id": "modePart",
+                      "value": "-"
                     },
                     "motion": {
                       "component": "selectField",
                       "size": "sm",
                       "_label": "Motion",
-                      "<-value": "$.data.home.personaMotion",
                       "options": {
                         "-": {
                           "_label": "As in the base settings"
@@ -996,13 +999,14 @@
                         "full": {
                           "_label": "Full"
                         }
-                      }
+                      },
+                      "@id": "motionPart",
+                      "value": "-"
                     },
                     "language": {
                       "component": "selectField",
                       "size": "sm",
                       "_label": "Language",
-                      "<-value": "$.data.home.personaLanguage",
                       "options": {
                         "-": {
                           "_label": "As in the base settings"
@@ -1019,13 +1023,16 @@
                         "es": {
                           "_label": "Español"
                         }
-                      }
+                      },
+                      "@id": "languagePart",
+                      "value": "-"
                     },
                     "error": {
                       "component": "alert",
                       "tone": "danger",
-                      "<-_text": "$.data.home.personaError",
-                      "hidden": true
+                      "hidden": true,
+                      "@id": "bodyErrorPart",
+                      "_text": ""
                     }
                   }
                 },
@@ -1079,6 +1086,9 @@
                       "_text": "Magnetic"
                     }
                   }
+                },
+                "error": {
+                  "_text": ""
                 },
                 "tabs": {
                   "children": {
@@ -1470,6 +1480,9 @@
                             "_label": "Español"
                           }
                         }
+                      },
+                      "error": {
+                        "_text": ""
                       }
                     }
                   },
@@ -1501,6 +1514,9 @@
                       "_text": "Magnetic"
                     }
                   }
+                },
+                "error": {
+                  "_text": ""
                 },
                 "tabs": {
                   "children": {
@@ -1892,6 +1908,9 @@
                             "_label": "Español"
                           }
                         }
+                      },
+                      "error": {
+                        "_text": ""
                       }
                     }
                   },
@@ -1923,6 +1942,9 @@
                       "_text": "Magnetic"
                     }
                   }
+                },
+                "error": {
+                  "_text": ""
                 },
                 "tabs": {
                   "children": {
@@ -2314,6 +2336,9 @@
                             "_label": "Español"
                           }
                         }
+                      },
+                      "error": {
+                        "_text": ""
                       }
                     }
                   },
@@ -2339,10 +2364,33 @@
     }
   },
   "logic": {
+    "work": {
+      "home": {
+        "nameMissing": false,
+        "editing": "",
+        "personaWas": "",
+        "personaSave": {},
+        "open": "",
+        "accepting": "",
+        "rejecting": "",
+        "joining": "",
+        "declining": "",
+        "openOrg": "",
+        "create": {},
+        "share": {},
+        "invite": {},
+        "editor": {},
+        "editorReset": {},
+        "homeEdit": {},
+        "homeReset": {},
+        "tabKept": {},
+        "signout": {}
+      }
+    },
     "rules": {
       "show-error": {
         "when": {
-          "path": "$.data.home.error"
+          "path": "#pageErrorPart._text"
         },
         "onLoad": true,
         "do": [
@@ -2407,7 +2455,7 @@
       },
       "show-name-first": {
         "when": {
-          "path": "$.data.home.nameMissing"
+          "path": "$.work.home.nameMissing"
         },
         "onLoad": true,
         "do": [
@@ -2420,7 +2468,7 @@
       },
       "show-editor-reset": {
         "when": {
-          "path": "$.data.home.editorReset.value"
+          "path": "$.work.home.editorReset.value"
         },
         "onLoad": true,
         "do": [
@@ -2446,7 +2494,7 @@
       },
       "open": {
         "when": {
-          "path": "$.data.home.open",
+          "path": "$.work.home.open",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2461,7 +2509,7 @@
       },
       "open-org": {
         "when": {
-          "path": "$.data.home.openOrg",
+          "path": "$.work.home.openOrg",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2565,12 +2613,12 @@
       "create-unnamed": {
         "when": {
           "path": "$.raised.screens.home.children.page.children.tabs.children.apps.children.new.children.row.children.create.press",
-          "if": "empty($.data.home.make)"
+          "if": "empty(#makePart.value)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.nameMissing",
+            "target": "$.work.home.nameMissing",
             "value": true
           }
         ]
@@ -2578,20 +2626,20 @@
       "create": {
         "when": {
           "path": "$.raised.screens.home.children.page.children.tabs.children.apps.children.new.children.row.children.create.press",
-          "if": "!empty($.data.home.make)"
+          "if": "!empty(#makePart.value)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.nameMissing",
+            "target": "$.work.home.nameMissing",
             "value": false
           },
           {
             "command": "set",
-            "target": "$.data.home.create",
+            "target": "$.work.home.create",
             "value": {
               "request": {
-                "name": "{{ $.data.home.make }}",
+                "name": "{{ #makePart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -2600,7 +2648,7 @@
       },
       "created": {
         "when": {
-          "path": "$.data.home.create.value.id",
+          "path": "$.work.home.create.value.id",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2615,13 +2663,13 @@
       },
       "accept": {
         "when": {
-          "path": "$.data.home.accepting",
+          "path": "$.work.home.accepting",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.share",
+            "target": "$.work.home.share",
             "value": {
               "request": {
                 "id": "{{ $trigger }}",
@@ -2634,7 +2682,7 @@
       },
       "reject-ask": {
         "when": {
-          "path": "$.data.home.rejecting",
+          "path": "$.work.home.rejecting",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2652,10 +2700,10 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.share",
+            "target": "$.work.home.share",
             "value": {
               "request": {
-                "id": "{{ $.data.home.rejecting }}",
+                "id": "{{ $.work.home.rejecting }}",
                 "answer": "reject",
                 "at": "{{ now() }}"
               }
@@ -2675,7 +2723,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.rejecting",
+            "target": "$.work.home.rejecting",
             "value": ""
           },
           {
@@ -2687,7 +2735,7 @@
       },
       "shared": {
         "when": {
-          "path": "$.data.home.share.value",
+          "path": "$.work.home.share.value",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2699,13 +2747,13 @@
       },
       "join": {
         "when": {
-          "path": "$.data.home.joining",
+          "path": "$.work.home.joining",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.invite",
+            "target": "$.work.home.invite",
             "value": {
               "request": {
                 "id": "{{ $trigger }}",
@@ -2718,13 +2766,13 @@
       },
       "decline": {
         "when": {
-          "path": "$.data.home.declining",
+          "path": "$.work.home.declining",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.invite",
+            "target": "$.work.home.invite",
             "value": {
               "request": {
                 "id": "{{ $trigger }}",
@@ -2737,7 +2785,7 @@
       },
       "joined": {
         "when": {
-          "path": "$.data.home.invite.value.id",
+          "path": "$.work.home.invite.value.id",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2752,7 +2800,7 @@
       },
       "declined": {
         "when": {
-          "path": "$.data.home.invite.value.ok",
+          "path": "$.work.home.invite.value.ok",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2775,7 +2823,7 @@
           },
           {
             "command": "set",
-            "target": "$.data.home.tabKept",
+            "target": "$.work.home.tabKept",
             "value": {
               "request": {
                 "tab": "{{ $trigger }}",
@@ -2792,7 +2840,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.editor",
+            "target": "$.work.home.editor",
             "value": {
               "request": {
                 "at": "{{ now() }}"
@@ -2803,7 +2851,7 @@
       },
       "editor-open": {
         "when": {
-          "path": "$.data.home.editor.value.id",
+          "path": "$.work.home.editor.value.id",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2835,7 +2883,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.editorReset",
+            "target": "$.work.home.editorReset",
             "value": {
               "request": {
                 "at": "{{ now() }}"
@@ -2868,7 +2916,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.homeEdit",
+            "target": "$.work.home.homeEdit",
             "value": {
               "request": {
                 "at": "{{ now() }}"
@@ -2879,7 +2927,7 @@
       },
       "home-open": {
         "when": {
-          "path": "$.data.home.homeEdit.value.id",
+          "path": "$.work.home.homeEdit.value.id",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2911,7 +2959,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.homeReset",
+            "target": "$.work.home.homeReset",
             "value": {
               "request": {
                 "at": "{{ now() }}"
@@ -2939,7 +2987,7 @@
       },
       "home-reset": {
         "when": {
-          "path": "$.data.home.homeReset.value.id",
+          "path": "$.work.home.homeReset.value.id",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2977,7 +3025,7 @@
       },
       "show-persona-delete": {
         "when": {
-          "path": "$.data.home.personaWas"
+          "path": "$.work.home.personaWas"
         },
         "onLoad": true,
         "do": [
@@ -2990,7 +3038,7 @@
       },
       "show-persona-error": {
         "when": {
-          "path": "$.data.home.personaError"
+          "path": "#bodyErrorPart._text"
         },
         "onLoad": true,
         "do": [
@@ -3008,32 +3056,32 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.personaWas",
+            "target": "$.work.home.personaWas",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.personaName",
+            "target": "#namePart.value",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.personaMode",
+            "target": "#modePart.value",
             "value": "-"
           },
           {
             "command": "set",
-            "target": "$.data.home.personaMotion",
+            "target": "#motionPart.value",
             "value": "-"
           },
           {
             "command": "set",
-            "target": "$.data.home.personaLanguage",
+            "target": "#languagePart.value",
             "value": "-"
           },
           {
             "command": "set",
-            "target": "$.data.home.personaError",
+            "target": "#bodyErrorPart._text",
             "value": ""
           },
           {
@@ -3045,49 +3093,49 @@
       },
       "persona-edit": {
         "when": {
-          "path": "$.data.home.editing",
+          "path": "$.work.home.editing",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.personaWas",
+            "target": "$.work.home.personaWas",
             "value": "{{ $trigger }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.personaName",
+            "target": "#namePart.value",
             "value": "{{ $trigger }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.personaMode",
+            "target": "#modePart.value",
             "value": {
               "record": "$.data.home.personaSets.{{ $trigger }}.mode"
             }
           },
           {
             "command": "set",
-            "target": "$.data.home.personaMotion",
+            "target": "#motionPart.value",
             "value": {
               "record": "$.data.home.personaSets.{{ $trigger }}.motion"
             }
           },
           {
             "command": "set",
-            "target": "$.data.home.personaLanguage",
+            "target": "#languagePart.value",
             "value": {
               "record": "$.data.home.personaSets.{{ $trigger }}.language"
             }
           },
           {
             "command": "set",
-            "target": "$.data.home.personaError",
+            "target": "#bodyErrorPart._text",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.editing",
+            "target": "$.work.home.editing",
             "value": ""
           },
           {
@@ -3104,20 +3152,20 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.personaError",
+            "target": "#bodyErrorPart._text",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.personaSave",
+            "target": "$.work.home.personaSave",
             "value": {
               "request": {
                 "edit": {
-                  "was": "{{ $.data.home.personaWas }}",
-                  "name": "{{ trim($.data.home.personaName) }}",
-                  "mode": "{{ $.data.home.personaMode == '-' ? '' : $.data.home.personaMode }}",
-                  "motion": "{{ $.data.home.personaMotion == '-' ? '' : $.data.home.personaMotion }}",
-                  "language": "{{ $.data.home.personaLanguage == '-' ? '' : $.data.home.personaLanguage }}"
+                  "was": "{{ $.work.home.personaWas }}",
+                  "name": "{{ trim(#namePart.value) }}",
+                  "mode": "{{ #modePart.value == '-' ? '' : #modePart.value }}",
+                  "motion": "{{ #motionPart.value == '-' ? '' : #motionPart.value }}",
+                  "language": "{{ #languagePart.value == '-' ? '' : #languagePart.value }}"
                 },
                 "at": "{{ now() }}"
               }
@@ -3132,16 +3180,16 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.personaError",
+            "target": "#bodyErrorPart._text",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.personaSave",
+            "target": "$.work.home.personaSave",
             "value": {
               "request": {
                 "edit": {
-                  "was": "{{ $.data.home.personaWas }}",
+                  "was": "{{ $.work.home.personaWas }}",
                   "name": ""
                 },
                 "at": "{{ now() }}"
@@ -3164,7 +3212,7 @@
       },
       "persona-saved": {
         "when": {
-          "path": "$.data.home.personaSave.value",
+          "path": "$.work.home.personaSave.value",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -3176,13 +3224,13 @@
       },
       "persona-refused": {
         "when": {
-          "path": "$.data.home.personaSave.error",
+          "path": "$.work.home.personaSave.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.personaError",
+            "target": "#bodyErrorPart._text",
             "value": "{{ $trigger.reason }}"
           }
         ]
@@ -3194,7 +3242,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.signout",
+            "target": "$.work.home.signout",
             "value": {
               "request": {
                 "at": "{{ now() }}"
@@ -3205,256 +3253,256 @@
       },
       "signout-next": {
         "when": {
-          "path": "$.data.home.signout.value.next",
+          "path": "$.work.home.signout.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.home.signout.value.next"
+            "target": "$.work.home.signout.value.next"
           }
         ]
       },
       "signout-error": {
         "when": {
-          "path": "$.data.home.signout.error",
+          "path": "$.work.home.signout.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.error",
+            "target": "#pageErrorPart._text",
             "value": "{{ $trigger.reason }}"
           }
         ]
       },
       "create-error": {
         "when": {
-          "path": "$.data.home.create.error",
+          "path": "$.work.home.create.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.error",
+            "target": "#pageErrorPart._text",
             "value": "{{ $trigger.reason }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.accepting",
+            "target": "$.work.home.accepting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.rejecting",
+            "target": "$.work.home.rejecting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.joining",
+            "target": "$.work.home.joining",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.declining",
+            "target": "$.work.home.declining",
             "value": ""
           }
         ]
       },
       "share-error": {
         "when": {
-          "path": "$.data.home.share.error",
+          "path": "$.work.home.share.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.error",
+            "target": "#pageErrorPart._text",
             "value": "{{ $trigger.reason }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.accepting",
+            "target": "$.work.home.accepting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.rejecting",
+            "target": "$.work.home.rejecting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.joining",
+            "target": "$.work.home.joining",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.declining",
+            "target": "$.work.home.declining",
             "value": ""
           }
         ]
       },
       "invite-error": {
         "when": {
-          "path": "$.data.home.invite.error",
+          "path": "$.work.home.invite.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.error",
+            "target": "#pageErrorPart._text",
             "value": "{{ $trigger.reason }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.accepting",
+            "target": "$.work.home.accepting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.rejecting",
+            "target": "$.work.home.rejecting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.joining",
+            "target": "$.work.home.joining",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.declining",
+            "target": "$.work.home.declining",
             "value": ""
           }
         ]
       },
       "editor-error": {
         "when": {
-          "path": "$.data.home.editor.error",
+          "path": "$.work.home.editor.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.error",
+            "target": "#pageErrorPart._text",
             "value": "{{ $trigger.reason }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.accepting",
+            "target": "$.work.home.accepting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.rejecting",
+            "target": "$.work.home.rejecting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.joining",
+            "target": "$.work.home.joining",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.declining",
+            "target": "$.work.home.declining",
             "value": ""
           }
         ]
       },
       "editorReset-error": {
         "when": {
-          "path": "$.data.home.editorReset.error",
+          "path": "$.work.home.editorReset.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.error",
+            "target": "#pageErrorPart._text",
             "value": "{{ $trigger.reason }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.accepting",
+            "target": "$.work.home.accepting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.rejecting",
+            "target": "$.work.home.rejecting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.joining",
+            "target": "$.work.home.joining",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.declining",
+            "target": "$.work.home.declining",
             "value": ""
           }
         ]
       },
       "homeEdit-error": {
         "when": {
-          "path": "$.data.home.homeEdit.error",
+          "path": "$.work.home.homeEdit.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.error",
+            "target": "#pageErrorPart._text",
             "value": "{{ $trigger.reason }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.accepting",
+            "target": "$.work.home.accepting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.rejecting",
+            "target": "$.work.home.rejecting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.joining",
+            "target": "$.work.home.joining",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.declining",
+            "target": "$.work.home.declining",
             "value": ""
           }
         ]
       },
       "homeReset-error": {
         "when": {
-          "path": "$.data.home.homeReset.error",
+          "path": "$.work.home.homeReset.error",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.error",
+            "target": "#pageErrorPart._text",
             "value": "{{ $trigger.reason }}"
           },
           {
             "command": "set",
-            "target": "$.data.home.accepting",
+            "target": "$.work.home.accepting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.rejecting",
+            "target": "$.work.home.rejecting",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.joining",
+            "target": "$.work.home.joining",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.home.declining",
+            "target": "$.work.home.declining",
             "value": ""
           }
         ]
@@ -3462,84 +3510,84 @@
     },
     "effects": {
       "create": {
-        "request": "$.data.home.create.request",
+        "request": "$.work.home.create.request",
         "method": "POST",
         "route": "/new",
-        "status": "$.data.home.create.status",
-        "value": "$.data.home.create.value",
-        "error": "$.data.home.create.error"
+        "status": "$.work.home.create.status",
+        "value": "$.work.home.create.value",
+        "error": "$.work.home.create.error"
       },
       "share": {
-        "request": "$.data.home.share.request",
+        "request": "$.work.home.share.request",
         "method": "POST",
         "route": "/shares/{id}/{answer}",
-        "status": "$.data.home.share.status",
-        "value": "$.data.home.share.value",
-        "error": "$.data.home.share.error"
+        "status": "$.work.home.share.status",
+        "value": "$.work.home.share.value",
+        "error": "$.work.home.share.error"
       },
       "invite": {
-        "request": "$.data.home.invite.request",
+        "request": "$.work.home.invite.request",
         "method": "POST",
         "route": "/orgs/invites/{id}/{answer}",
-        "status": "$.data.home.invite.status",
-        "value": "$.data.home.invite.value",
-        "error": "$.data.home.invite.error"
+        "status": "$.work.home.invite.status",
+        "value": "$.work.home.invite.value",
+        "error": "$.work.home.invite.error"
       },
       "tabKept": {
-        "request": "$.data.home.tabKept.request",
+        "request": "$.work.home.tabKept.request",
         "method": "POST",
         "route": "/home/tab",
-        "status": "$.data.home.tabKept.status",
-        "value": "$.data.home.tabKept.value",
-        "error": "$.data.home.tabKept.error"
+        "status": "$.work.home.tabKept.status",
+        "value": "$.work.home.tabKept.value",
+        "error": "$.work.home.tabKept.error"
       },
       "editor": {
-        "request": "$.data.home.editor.request",
+        "request": "$.work.home.editor.request",
         "method": "POST",
         "route": "/editor",
-        "status": "$.data.home.editor.status",
-        "value": "$.data.home.editor.value",
-        "error": "$.data.home.editor.error"
+        "status": "$.work.home.editor.status",
+        "value": "$.work.home.editor.value",
+        "error": "$.work.home.editor.error"
       },
       "editorReset": {
-        "request": "$.data.home.editorReset.request",
+        "request": "$.work.home.editorReset.request",
         "method": "POST",
         "route": "/editor/reset",
-        "status": "$.data.home.editorReset.status",
-        "value": "$.data.home.editorReset.value",
-        "error": "$.data.home.editorReset.error"
+        "status": "$.work.home.editorReset.status",
+        "value": "$.work.home.editorReset.value",
+        "error": "$.work.home.editorReset.error"
       },
       "homeEdit": {
-        "request": "$.data.home.homeEdit.request",
+        "request": "$.work.home.homeEdit.request",
         "method": "POST",
         "route": "/home",
-        "status": "$.data.home.homeEdit.status",
-        "value": "$.data.home.homeEdit.value",
-        "error": "$.data.home.homeEdit.error"
+        "status": "$.work.home.homeEdit.status",
+        "value": "$.work.home.homeEdit.value",
+        "error": "$.work.home.homeEdit.error"
       },
       "homeReset": {
-        "request": "$.data.home.homeReset.request",
+        "request": "$.work.home.homeReset.request",
         "method": "POST",
         "route": "/home/reset",
-        "status": "$.data.home.homeReset.status",
-        "value": "$.data.home.homeReset.value",
-        "error": "$.data.home.homeReset.error"
+        "status": "$.work.home.homeReset.status",
+        "value": "$.work.home.homeReset.value",
+        "error": "$.work.home.homeReset.error"
       },
       "personaSave": {
-        "request": "$.data.home.personaSave.request",
+        "request": "$.work.home.personaSave.request",
         "method": "POST",
         "route": "/settings/person",
-        "status": "$.data.home.personaSave.status",
-        "value": "$.data.home.personaSave.value",
-        "error": "$.data.home.personaSave.error"
+        "status": "$.work.home.personaSave.status",
+        "value": "$.work.home.personaSave.value",
+        "error": "$.work.home.personaSave.error"
       },
       "signout": {
-        "request": "$.data.home.signout.request",
+        "request": "$.work.home.signout.request",
         "method": "POST",
         "route": "/signout",
-        "status": "$.data.home.signout.status",
-        "value": "$.data.home.signout.value",
-        "error": "$.data.home.signout.error"
+        "status": "$.work.home.signout.status",
+        "value": "$.work.home.signout.value",
+        "error": "$.work.home.signout.error"
       }
     }
   }

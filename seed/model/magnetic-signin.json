@@ -33,10 +33,6 @@
       "type": "boolean",
       "default": false
     },
-    "workEmail": {
-      "type": "string",
-      "default": ""
-    },
     "none": {
       "type": "boolean",
       "default": false
@@ -52,10 +48,6 @@
     "person": {
       "type": "string",
       "default": ""
-    },
-    "dev": {
-      "type": "object",
-      "default": {}
     },
     "link": {
       "type": "object",

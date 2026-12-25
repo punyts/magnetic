@@ -13,18 +13,6 @@
       "type": "string",
       "default": ""
     },
-    "make": {
-      "type": "string",
-      "default": ""
-    },
-    "nameMissing": {
-      "type": "boolean",
-      "default": false
-    },
-    "error": {
-      "type": "string",
-      "default": ""
-    },
     "requestsLine": {
       "type": "string",
       "default": ""
@@ -57,38 +45,6 @@
       "type": "object",
       "default": {}
     },
-    "editing": {
-      "type": "string",
-      "default": ""
-    },
-    "personaWas": {
-      "type": "string",
-      "default": ""
-    },
-    "personaName": {
-      "type": "string",
-      "default": ""
-    },
-    "personaMode": {
-      "type": "string",
-      "default": "-"
-    },
-    "personaMotion": {
-      "type": "string",
-      "default": "-"
-    },
-    "personaLanguage": {
-      "type": "string",
-      "default": "-"
-    },
-    "personaError": {
-      "type": "string",
-      "default": ""
-    },
-    "personaSave": {
-      "type": "object",
-      "default": {}
-    },
     "usageLine": {
       "type": "string",
       "default": ""
@@ -108,66 +64,6 @@
     "usageTone": {
       "type": "string",
       "default": "accent"
-    },
-    "open": {
-      "type": "string",
-      "default": ""
-    },
-    "accepting": {
-      "type": "string",
-      "default": ""
-    },
-    "rejecting": {
-      "type": "string",
-      "default": ""
-    },
-    "joining": {
-      "type": "string",
-      "default": ""
-    },
-    "declining": {
-      "type": "string",
-      "default": ""
-    },
-    "openOrg": {
-      "type": "string",
-      "default": ""
-    },
-    "create": {
-      "type": "object",
-      "default": {}
-    },
-    "share": {
-      "type": "object",
-      "default": {}
-    },
-    "invite": {
-      "type": "object",
-      "default": {}
-    },
-    "editor": {
-      "type": "object",
-      "default": {}
-    },
-    "editorReset": {
-      "type": "object",
-      "default": {}
-    },
-    "homeEdit": {
-      "type": "object",
-      "default": {}
-    },
-    "homeReset": {
-      "type": "object",
-      "default": {}
-    },
-    "tabKept": {
-      "type": "object",
-      "default": {}
-    },
-    "signout": {
-      "type": "object",
-      "default": {}
     }
   }
 }

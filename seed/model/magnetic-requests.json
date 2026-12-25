@@ -44,18 +44,6 @@
     "heading": {
       "type": "string",
       "default": ""
-    },
-    "note": {
-      "type": "string",
-      "default": ""
-    },
-    "go": {
-      "type": "string",
-      "default": ""
-    },
-    "decide": {
-      "type": "object",
-      "default": {}
     }
   }
 }

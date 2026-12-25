@@ -21,35 +21,13 @@
       "type": "string",
       "default": ""
     },
-    "zoomOut": {
-      "type": "boolean",
-      "default": false
-    },
-    "shown": {
-      "type": "string",
-      "default": ""
-    },
-    "navigated": {
-      "type": "any"
-    },
     "address": {
       "type": "object",
       "default": {}
     },
-    "hostKey": {
-      "type": "any"
-    },
     "phase": {
       "type": "string",
       "default": "idle"
-    },
-    "hintedRead": {
-      "type": "object",
-      "default": {}
-    },
-    "hintedKeep": {
-      "type": "object",
-      "default": {}
     }
   }
 }

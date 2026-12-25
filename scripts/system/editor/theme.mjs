@@ -1,4 +1,4 @@
-import { backPress, backRules, hearingIds, pageSpec, textsOf } from './common.mjs';
+import { backPress, backRules, hearingIds, textsOf } from './common.mjs';
 
 /** The app name of the Theme view's page, in every workspace that has it */
 export const THEME_APP = 'magnetic-theme';
@@ -309,8 +309,10 @@ function card(layer, drawn, action) {
  * view `shown`, `noBack` and `mapSelected` (the theme Statenet opens) through its embeddedApp's inputs, keeps
  * `chosen` and `goBack` (Back pressed) through its outputs. Its data holds `layer` (the one shown), `chosen`, `view` (linked to the canvas), `stale`, the read's
  * holder `read`, and `layers`, each layer's cards and `titles`, each layer's title with its count.
+ *
+ * Its source: the editor splits it with what it binds into it (pages.mjs).
  */
-export const THEME = pageSpec({
+export const THEME_SOURCE = {
     records: [{ path: T, model: THEME_APP }],
     name: THEME_APP,
     title: 'Theme',
@@ -506,4 +508,4 @@ export const THEME = pageSpec({
             }
         };
     }
-});
+};

@@ -9,44 +9,7 @@
     "themes": [
       "magnetic"
     ],
-    "data": {
-      "side": {
-        "model": "magnetic-side",
-        "scope": "person"
-      },
-      "part": {
-        "model": "magnetic-side-part",
-        "scope": "person"
-      },
-      "links": {
-        "model": "magnetic-side-links",
-        "scope": "person"
-      },
-      "form": {
-        "model": "magnetic-side-form",
-        "scope": "person"
-      },
-      "unit": {
-        "model": "magnetic-side-unit",
-        "scope": "person"
-      },
-      "code": {
-        "model": "magnetic-side-code",
-        "scope": "person"
-      },
-      "dataset": {
-        "model": "magnetic-side-dataset",
-        "scope": "person"
-      },
-      "model": {
-        "model": "magnetic-side-model",
-        "scope": "person"
-      },
-      "connection": {
-        "model": "magnetic-side-connection",
-        "scope": "person"
-      }
-    }
+    "data": {}
   },
   "start": "home",
   "app": {
@@ -81,7 +44,8 @@
                 "placement": {
                   "grow": 1
                 },
-                "<-_text": "$.data.part.title"
+                "_text": "",
+                "@id": "titlePart"
               },
               "close": {
                 "component": "button",
@@ -94,7 +58,7 @@
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.press",
+                      "target": "$.work.side.press",
                       "value": "close"
                     }
                   ]
@@ -106,15 +70,12 @@
             "component": "text",
             "textRole": "caption",
             "muted": true,
-            "<-_text": "$.data.side.said.status",
-            "<-hidden": "$.data.side.said.noStatus"
+            "@id": "statusPart"
           },
           "refused": {
             "component": "alert",
             "tone": "danger",
-            "<-_text": "$.data.side.said.refusal",
             "dismissible": true,
-            "<-hidden": "$.data.side.said.noRefusal",
             "@id": "sdRefused"
           },
           "notes": {
@@ -124,28 +85,32 @@
               "type": "column",
               "gap": "sm"
             },
-            "<-hidden": "$.data.part.noNotes",
             "children": {
               "note": {
                 "component": "text",
                 "textRole": "caption",
                 "muted": true,
-                "<-_text": "$.data.part.note",
-                "<-hidden": "$.data.part.noNote"
+                "_text": "",
+                "@id": "notePart",
+                "hidden": true
               },
               "detail": {
                 "component": "text",
-                "<-_text": "$.data.part.detail",
-                "<-hidden": "$.data.part.noDetail"
+                "_text": "",
+                "@id": "detailPart",
+                "hidden": true
               },
               "path": {
                 "component": "text",
                 "textRole": "caption",
                 "muted": true,
-                "<-_text": "$.data.part.path",
-                "<-hidden": "$.data.part.noPath"
+                "_text": "",
+                "@id": "pathPart",
+                "hidden": true
               }
-            }
+            },
+            "hidden": true,
+            "@id": "notesPart"
           },
           "actions": {
             "component": "panel",
@@ -156,122 +121,130 @@
               "align": "end",
               "wrap": true
             },
-            "<-hidden": "$.data.part.noActions",
             "children": {
               "openApp": {
                 "component": "button",
                 "size": "sm",
                 "variant": "solid",
                 "_title": "Open this app",
-                "<-hidden": "$.data.part.noOpenApp",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "openApp"
                     }
                   ]
-                }
+                },
+                "hidden": true,
+                "@id": "openAppPart"
               },
               "openLogic": {
                 "component": "button",
                 "size": "sm",
                 "variant": "solid",
                 "_title": "Open in the Logic view",
-                "<-hidden": "$.data.part.noOpenLogic",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "openLogic"
                     }
                   ]
-                }
+                },
+                "hidden": true,
+                "@id": "openLogicPart"
               },
               "editTheme": {
                 "component": "button",
                 "size": "sm",
                 "variant": "solid",
                 "_title": "Edit in the Theme view",
-                "<-hidden": "$.data.part.noEditTheme",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "editTheme"
                     }
                   ]
-                }
+                },
+                "hidden": true,
+                "@id": "editThemePart"
               },
               "makeDefault": {
                 "component": "button",
                 "size": "sm",
                 "variant": "outline",
                 "_title": "Make it the default",
-                "<-hidden": "$.data.part.noMakeDefault",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "makeDefault"
                     }
                   ]
-                }
+                },
+                "hidden": true,
+                "@id": "makeDefaultPart"
               },
               "removeTheme": {
                 "component": "button",
                 "size": "sm",
                 "variant": "outline",
                 "_title": "Remove from the app",
-                "<-hidden": "$.data.part.noRemoveTheme",
                 "tone": "danger",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "removeTheme"
                     }
                   ]
-                }
+                },
+                "hidden": true,
+                "@id": "removeThemePart"
               },
               "use": {
                 "component": "button",
                 "size": "sm",
                 "variant": "solid",
                 "_title": "Use in this app",
-                "<-hidden": "$.data.part.noUse",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "use"
                     }
                   ]
-                }
+                },
+                "hidden": true,
+                "@id": "usePart"
               },
               "openConnections": {
                 "component": "button",
                 "size": "sm",
                 "variant": "solid",
                 "_title": "Open Connections",
-                "<-hidden": "$.data.part.noOpenConnections",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "openConnections"
                     }
                   ]
-                }
+                },
+                "hidden": true,
+                "@id": "openConnectionsPart"
               }
-            }
+            },
+            "hidden": true,
+            "@id": "actionsPart"
           },
           "linksPart": {
             "component": "panel",
@@ -280,13 +253,13 @@
               "type": "column",
               "gap": "sm"
             },
-            "<-hidden": "$.data.links.noLinks",
             "children": {
               "linksTitle": {
                 "component": "text",
                 "textRole": "label",
                 "element": "h4",
-                "<-_text": "$.data.links.linksTitle"
+                "_text": "",
+                "@id": "linksTitlePart"
               },
               "links": {
                 "component": "list",
@@ -295,7 +268,6 @@
                 "placement": {
                   "height": "160px"
                 },
-                "<-items": "$.data.links.links",
                 "row": {
                   "component": "button",
                   "size": "sm",
@@ -305,19 +277,23 @@
                     "press": [
                       {
                         "command": "set",
-                        "target": "$.data.side.arg",
+                        "target": "$.work.side.arg",
                         "value": "$row.id"
                       },
                       {
                         "command": "set",
-                        "target": "$.data.side.pressed",
+                        "target": "$.work.side.pressed",
                         "value": "link"
                       }
                     ]
                   }
-                }
+                },
+                "items": [],
+                "@id": "linksPartLinksPart"
               }
-            }
+            },
+            "hidden": true,
+            "@id": "linksPartPart"
           },
           "unitPart": {
             "component": "panel",
@@ -326,7 +302,6 @@
               "type": "column",
               "gap": "sm"
             },
-            "<-hidden": "$.data.unit.noUnitPart",
             "children": {
               "madeByRow": {
                 "component": "panel",
@@ -337,7 +312,6 @@
                   "align": "end",
                   "wrap": true
                 },
-                "<-hidden": "$.data.unit.noMadeBy",
                 "children": {
                   "madeBy": {
                     "component": "text",
@@ -346,37 +320,41 @@
                     "placement": {
                       "grow": 1
                     },
-                    "<-_text": "$.data.unit.madeBy"
+                    "_text": "",
+                    "@id": "madeByPart"
                   },
                   "openPart": {
                     "component": "button",
                     "size": "sm",
                     "variant": "outline",
-                    "<-_title": "$.data.unit.openPartText",
                     "on": {
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.side.press",
+                          "target": "$.work.side.press",
                           "value": "openPart"
                         }
                       ]
-                    }
+                    },
+                    "_title": "",
+                    "@id": "openPartPart"
                   }
-                }
+                },
+                "hidden": true,
+                "@id": "madeByRowPart"
               },
               "unitNote": {
                 "component": "text",
                 "textRole": "caption",
                 "muted": true,
-                "<-_text": "$.data.unit.unitNote",
-                "<-hidden": "$.data.unit.noUnitNote"
+                "_text": "",
+                "@id": "unitNotePart",
+                "hidden": true
               },
               "unitLines": {
                 "component": "list",
+                "@id": "sdUnitLines",
                 "rowHeight": "xl",
-                "<-items": "$.data.unit.unitLines",
-                "<-hidden": "$.data.unit.noUnit",
                 "row": {
                   "component": "panel",
                   "padding": "none",
@@ -420,12 +398,12 @@
                         "change": [
                           {
                             "command": "set",
-                            "target": "$.data.side.arg",
+                            "target": "$.work.side.arg",
                             "value": "$row.id"
                           },
                           {
                             "command": "set",
-                            "target": "$.data.side.unitPressed",
+                            "target": "$.work.side.unitPressed",
                             "value": "choose"
                           }
                         ]
@@ -462,12 +440,12 @@
                         "press": [
                           {
                             "command": "set",
-                            "target": "$.data.side.arg",
+                            "target": "$.work.side.arg",
                             "value": "$row.id"
                           },
                           {
                             "command": "set",
-                            "target": "$.data.side.unitPressed",
+                            "target": "$.work.side.unitPressed",
                             "value": "add"
                           }
                         ]
@@ -485,12 +463,12 @@
                         "press": [
                           {
                             "command": "set",
-                            "target": "$.data.side.arg",
+                            "target": "$.work.side.arg",
                             "value": "$row.id"
                           },
                           {
                             "command": "set",
-                            "target": "$.data.side.unitPressed",
+                            "target": "$.work.side.unitPressed",
                             "value": "up"
                           }
                         ]
@@ -509,19 +487,21 @@
                         "press": [
                           {
                             "command": "set",
-                            "target": "$.data.side.arg",
+                            "target": "$.work.side.arg",
                             "value": "$row.id"
                           },
                           {
                             "command": "set",
-                            "target": "$.data.side.unitPressed",
+                            "target": "$.work.side.unitPressed",
                             "value": "remove"
                           }
                         ]
                       }
                     }
                   }
-                }
+                },
+                "items": [],
+                "hidden": true
               },
               "unitButtons": {
                 "component": "panel",
@@ -538,52 +518,57 @@
                     "size": "sm",
                     "variant": "solid",
                     "_title": "Save",
-                    "<-hidden": "$.data.unit.noUnit",
                     "on": {
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.side.unitPressed",
+                          "target": "$.work.side.unitPressed",
                           "value": "save"
                         }
                       ]
-                    }
+                    },
+                    "hidden": true,
+                    "@id": "unitSavePart"
                   },
                   "unitJson": {
                     "component": "button",
                     "size": "sm",
                     "variant": "outline",
                     "_title": "Edit as JSON",
-                    "<-hidden": "$.data.unit.noJsonSwitch",
                     "on": {
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.side.unitPressed",
+                          "target": "$.work.side.unitPressed",
                           "value": "json"
                         }
                       ]
-                    }
+                    },
+                    "hidden": true,
+                    "@id": "unitJsonPart"
                   },
                   "unitForm": {
                     "component": "button",
                     "size": "sm",
                     "variant": "outline",
                     "_title": "Back to the form",
-                    "<-hidden": "$.data.unit.noFormSwitch",
                     "on": {
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.side.unitPressed",
+                          "target": "$.work.side.unitPressed",
                           "value": "form"
                         }
                       ]
-                    }
+                    },
+                    "hidden": true,
+                    "@id": "unitFormPart"
                   }
                 }
               }
-            }
+            },
+            "hidden": true,
+            "@id": "unitPartPart"
           },
           "codePart": {
             "component": "panel",
@@ -592,13 +577,13 @@
               "type": "column",
               "gap": "sm"
             },
-            "<-hidden": "$.data.code.noCode",
             "children": {
               "code": {
                 "component": "textarea",
                 "rows": 12,
-                "<-_label": "$.data.code.codeLabel",
-                "<-value": "$.data.code.code"
+                "value": "",
+                "@id": "codePartCodePart",
+                "_label": ""
               },
               "buttons": {
                 "component": "panel",
@@ -615,81 +600,88 @@
                     "size": "sm",
                     "variant": "solid",
                     "_title": "Save",
-                    "<-hidden": "$.data.code.noSave",
                     "on": {
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.side.pressed",
+                          "target": "$.work.side.pressed",
                           "value": "save"
                         },
                         {
                           "command": "set",
-                          "target": "$.data.side.unitPressed",
+                          "target": "$.work.side.unitPressed",
                           "value": "save"
                         }
                       ]
-                    }
+                    },
+                    "hidden": true,
+                    "@id": "savePart"
                   },
                   "delete": {
                     "component": "button",
                     "size": "sm",
                     "variant": "outline",
                     "_title": "Delete",
-                    "<-hidden": "$.data.code.noDelete",
                     "tone": "danger",
                     "on": {
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.side.pressed",
+                          "target": "$.work.side.pressed",
                           "value": "delete"
                         }
                       ]
-                    }
+                    },
+                    "hidden": true,
+                    "@id": "deletePart"
                   }
                 }
               }
-            }
+            },
+            "hidden": true,
+            "@id": "codePartPart"
           },
           "inputsTitle": {
             "component": "text",
             "textRole": "label",
             "element": "h4",
             "_text": "Inputs",
-            "<-hidden": "$.data.code.noInputs"
+            "hidden": true,
+            "@id": "inputsTitlePart"
           },
           "inputs": {
             "component": "codeBlock",
             "language": "json",
             "size": "sm",
             "wrap": true,
-            "<-code": "$.data.code.inputs",
-            "<-hidden": "$.data.code.noInputs"
+            "code": "",
+            "@id": "inputsPart",
+            "hidden": true
           },
           "outputsTitle": {
             "component": "text",
             "textRole": "label",
             "element": "h4",
             "_text": "Outputs",
-            "<-hidden": "$.data.code.noOutputs"
+            "hidden": true,
+            "@id": "outputsTitlePart"
           },
           "outputs": {
             "component": "codeBlock",
             "language": "json",
             "size": "sm",
             "wrap": true,
-            "<-code": "$.data.code.outputs",
-            "<-hidden": "$.data.code.noOutputs"
+            "code": "",
+            "@id": "outputsPart",
+            "hidden": true
           },
           "records": {
             "component": "table",
+            "@id": "sdRecords",
             "density": "compact",
             "placement": {
               "height": "280px"
             },
-            "<-items": "$.data.dataset.records",
-            "<-hidden": "$.data.dataset.noRecords",
             "columns": {
               "key": {
                 "_title": "Record",
@@ -713,12 +705,12 @@
                     "change": [
                       {
                         "command": "set",
-                        "target": "$.data.side.arg",
+                        "target": "$.work.side.arg",
                         "value": "$row.id"
                       },
                       {
                         "command": "set",
-                        "target": "$.data.side.pressed",
+                        "target": "$.work.side.pressed",
                         "value": "cell"
                       }
                     ]
@@ -741,36 +733,38 @@
                     "press": [
                       {
                         "command": "set",
-                        "target": "$.data.side.arg",
+                        "target": "$.work.side.arg",
                         "value": "$row.key"
                       },
                       {
                         "command": "set",
-                        "target": "$.data.side.pressed",
+                        "target": "$.work.side.pressed",
                         "value": "removeRecord"
                       }
                     ]
                   }
                 }
               }
-            }
+            },
+            "items": [],
+            "hidden": true
           },
           "more": {
             "component": "text",
             "textRole": "caption",
             "muted": true,
-            "<-_text": "$.data.dataset.more",
-            "<-hidden": "$.data.dataset.noMore"
+            "_text": "",
+            "@id": "morePart",
+            "hidden": true
           },
           "fields": {
             "component": "list",
+            "@id": "sdFields",
             "rowHeight": "lg",
             "divided": true,
             "placement": {
               "height": "240px"
             },
-            "<-items": "$.data.model.fields",
-            "<-hidden": "$.data.model.noFields",
             "row": {
               "component": "panel",
               "padding": "none",
@@ -816,12 +810,12 @@
                     "change": [
                       {
                         "command": "set",
-                        "target": "$.data.side.arg",
+                        "target": "$.work.side.arg",
                         "value": "$row.name"
                       },
                       {
                         "command": "set",
-                        "target": "$.data.side.pressed",
+                        "target": "$.work.side.pressed",
                         "value": "fieldType"
                       }
                     ]
@@ -836,12 +830,12 @@
                     "change": [
                       {
                         "command": "set",
-                        "target": "$.data.side.arg",
+                        "target": "$.work.side.arg",
                         "value": "$row.name"
                       },
                       {
                         "command": "set",
-                        "target": "$.data.side.pressed",
+                        "target": "$.work.side.pressed",
                         "value": "fieldRequired"
                       }
                     ]
@@ -860,19 +854,21 @@
                     "press": [
                       {
                         "command": "set",
-                        "target": "$.data.side.arg",
+                        "target": "$.work.side.arg",
                         "value": "$row.name"
                       },
                       {
                         "command": "set",
-                        "target": "$.data.side.pressed",
+                        "target": "$.work.side.pressed",
                         "value": "removeField"
                       }
                     ]
                   }
                 }
               }
-            }
+            },
+            "items": [],
+            "hidden": true
           },
           "connection": {
             "component": "panel",
@@ -881,7 +877,6 @@
               "type": "column",
               "gap": "sm"
             },
-            "<-hidden": "$.data.connection.noManage",
             "children": {
               "baseUrlRow": {
                 "component": "panel",
@@ -899,23 +894,25 @@
                     "placement": {
                       "grow": 1
                     },
-                    "<-value": "$.data.connection.baseUrl"
+                    "value": "",
+                    "@id": "baseUrlPart"
                   },
                   "saveUrl": {
                     "component": "button",
                     "size": "sm",
                     "variant": "outline",
                     "_title": "Save",
-                    "<-hidden": "$.data.connection.noManage",
                     "on": {
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.side.pressed",
+                          "target": "$.work.side.pressed",
                           "value": "saveUrl"
                         }
                       ]
-                    }
+                    },
+                    "hidden": true,
+                    "@id": "saveUrlPart"
                   }
                 }
               },
@@ -928,7 +925,6 @@
                   "align": "end",
                   "wrap": true
                 },
-                "<-hidden": "$.data.connection.noSecret",
                 "children": {
                   "secret": {
                     "component": "textField",
@@ -937,43 +933,50 @@
                     "placement": {
                       "grow": 1
                     },
-                    "<-value": "$.data.connection.secret"
+                    "value": "",
+                    "@id": "secretPart"
                   },
                   "keep": {
                     "component": "button",
                     "size": "sm",
                     "variant": "outline",
                     "_title": "Keep it",
-                    "<-hidden": "$.data.connection.noSecret",
                     "on": {
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.side.pressed",
+                          "target": "$.work.side.pressed",
                           "value": "keep"
                         }
                       ]
-                    }
+                    },
+                    "hidden": true,
+                    "@id": "keepPart"
                   }
-                }
+                },
+                "hidden": true,
+                "@id": "secretRowPart"
               },
               "connect": {
                 "component": "button",
                 "size": "sm",
                 "variant": "outline",
                 "_title": "Connect",
-                "<-hidden": "$.data.connection.noConnect",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "connect"
                     }
                   ]
-                }
+                },
+                "hidden": true,
+                "@id": "connectPart"
               }
-            }
+            },
+            "hidden": true,
+            "@id": "connectionPart"
           },
           "endpointsPart": {
             "component": "panel",
@@ -982,7 +985,6 @@
               "type": "column",
               "gap": "sm"
             },
-            "<-hidden": "$.data.connection.noEndpoints",
             "children": {
               "endpointsTitle": {
                 "component": "text",
@@ -996,7 +998,6 @@
                 "placement": {
                   "height": "200px"
                 },
-                "<-items": "$.data.connection.endpoints",
                 "columns": {
                   "name": {
                     "_title": "Name",
@@ -1021,12 +1022,12 @@
                         "press": [
                           {
                             "command": "set",
-                            "target": "$.data.side.arg",
+                            "target": "$.work.side.arg",
                             "value": "$row.endpoint"
                           },
                           {
                             "command": "set",
-                            "target": "$.data.side.pressed",
+                            "target": "$.work.side.pressed",
                             "value": "try"
                           }
                         ]
@@ -1049,28 +1050,33 @@
                         "press": [
                           {
                             "command": "set",
-                            "target": "$.data.side.arg",
+                            "target": "$.work.side.arg",
                             "value": "$row.endpoint"
                           },
                           {
                             "command": "set",
-                            "target": "$.data.side.pressed",
+                            "target": "$.work.side.pressed",
                             "value": "removeEndpoint"
                           }
                         ]
                       }
                     }
                   }
-                }
+                },
+                "items": [],
+                "@id": "endpointsPartEndpointsPart"
               },
               "tried": {
                 "component": "codeBlock",
                 "size": "sm",
                 "wrap": true,
-                "<-code": "$.data.connection.tried",
-                "<-hidden": "$.data.connection.noTried"
+                "code": "",
+                "@id": "triedPart",
+                "hidden": true
               }
-            }
+            },
+            "hidden": true,
+            "@id": "endpointsPartPart"
           },
           "form": {
             "component": "panel",
@@ -1079,49 +1085,48 @@
               "type": "column",
               "gap": "sm"
             },
-            "<-hidden": "$.data.form.noForm",
             "children": {
               "formNote": {
                 "component": "text",
                 "textRole": "label",
-                "<-_text": "$.data.form.formNote"
+                "_text": "",
+                "@id": "formNotePart"
               },
               "name": {
                 "component": "textField",
-                "<-_label": "$.data.form.nameLabel",
-                "<-value": "$.data.form.form.name",
-                "<-hidden": "$.data.form.noName"
+                "_label": "",
+                "@id": "namePart",
+                "hidden": true
               },
               "choice": {
                 "component": "selectField",
-                "<-_label": "$.data.form.choiceLabel",
-                "<-options": "$.data.form.choices",
-                "<-value": "$.data.form.form.choice",
-                "<-hidden": "$.data.form.noChoice",
                 "on": {
                   "change": [
                     {
                       "command": "set",
-                      "target": "$.data.side.press",
+                      "target": "$.work.side.press",
                       "value": "choose"
                     }
                   ]
-                }
+                },
+                "_label": "",
+                "@id": "choicePart",
+                "options": {},
+                "hidden": true
               },
               "second": {
                 "component": "textField",
-                "<-_label": "$.data.form.secondLabel",
-                "<-value": "$.data.form.form.second",
-                "<-hidden": "$.data.form.noSecond"
+                "_label": "",
+                "@id": "secondPart",
+                "hidden": true
               },
               "record": {
                 "component": "list",
+                "@id": "sdRecord",
                 "rowHeight": "md",
                 "placement": {
                   "height": "200px"
                 },
-                "<-items": "$.data.form.form.record",
-                "<-hidden": "$.data.form.noRecord",
                 "row": {
                   "component": "panel",
                   "padding": "none",
@@ -1147,24 +1152,28 @@
                       "<-_label": "$row.label"
                     }
                   }
-                }
+                },
+                "hidden": true
               },
               "submit": {
                 "component": "button",
                 "size": "sm",
                 "variant": "solid",
-                "<-_title": "$.data.form.submitText",
                 "on": {
                   "press": [
                     {
                       "command": "set",
-                      "target": "$.data.side.pressed",
+                      "target": "$.work.side.pressed",
                       "value": "submit"
                     }
                   ]
-                }
+                },
+                "_title": "",
+                "@id": "submitPart"
               }
-            }
+            },
+            "hidden": true,
+            "@id": "formPart"
           },
           "confirm": {
             "component": "modal",
@@ -1174,7 +1183,8 @@
             "_closeLabel": "Cancel",
             "body": {
               "component": "text",
-              "<-_text": "$.data.side.question"
+              "@id": "bodyPart",
+              "_text": ""
             },
             "footer": {
               "component": "panel",
@@ -1209,7 +1219,7 @@
                     "press": [
                       {
                         "command": "set",
-                        "target": "$.data.side.press",
+                        "target": "$.work.side.press",
                         "value": "confirm"
                       }
                     ]
@@ -2752,8 +2762,24 @@
           "children": {
             "head": {
               "children": {
+                "title": {
+                  "_text": ""
+                },
                 "close": {
                   "_title": "Schließen"
+                }
+              }
+            },
+            "notes": {
+              "children": {
+                "note": {
+                  "_text": ""
+                },
+                "detail": {
+                  "_text": ""
+                },
+                "path": {
+                  "_text": ""
                 }
               }
             },
@@ -2782,8 +2808,28 @@
                 }
               }
             },
+            "linksPart": {
+              "children": {
+                "linksTitle": {
+                  "_text": ""
+                }
+              }
+            },
             "unitPart": {
               "children": {
+                "madeByRow": {
+                  "children": {
+                    "madeBy": {
+                      "_text": ""
+                    },
+                    "openPart": {
+                      "_title": ""
+                    }
+                  }
+                },
+                "unitNote": {
+                  "_text": ""
+                },
                 "unitButtons": {
                   "children": {
                     "unitSave": {
@@ -2801,6 +2847,9 @@
             },
             "codePart": {
               "children": {
+                "code": {
+                  "_label": ""
+                },
                 "buttons": {
                   "children": {
                     "save": {
@@ -2834,6 +2883,9 @@
                   "_title": ""
                 }
               }
+            },
+            "more": {
+              "_text": ""
             },
             "fields": {
               "row": {
@@ -2925,9 +2977,31 @@
                 }
               }
             },
+            "form": {
+              "children": {
+                "formNote": {
+                  "_text": ""
+                },
+                "name": {
+                  "_label": ""
+                },
+                "choice": {
+                  "_label": ""
+                },
+                "second": {
+                  "_label": ""
+                },
+                "submit": {
+                  "_title": ""
+                }
+              }
+            },
             "confirm": {
               "_title": "Löschen",
               "_closeLabel": "Abbrechen",
+              "body": {
+                "_text": ""
+              },
               "footer": {
                 "children": {
                   "cancel": {
@@ -3861,8 +3935,24 @@
           "children": {
             "head": {
               "children": {
+                "title": {
+                  "_text": ""
+                },
                 "close": {
                   "_title": "Fermer"
+                }
+              }
+            },
+            "notes": {
+              "children": {
+                "note": {
+                  "_text": ""
+                },
+                "detail": {
+                  "_text": ""
+                },
+                "path": {
+                  "_text": ""
                 }
               }
             },
@@ -3891,8 +3981,28 @@
                 }
               }
             },
+            "linksPart": {
+              "children": {
+                "linksTitle": {
+                  "_text": ""
+                }
+              }
+            },
             "unitPart": {
               "children": {
+                "madeByRow": {
+                  "children": {
+                    "madeBy": {
+                      "_text": ""
+                    },
+                    "openPart": {
+                      "_title": ""
+                    }
+                  }
+                },
+                "unitNote": {
+                  "_text": ""
+                },
                 "unitButtons": {
                   "children": {
                     "unitSave": {
@@ -3910,6 +4020,9 @@
             },
             "codePart": {
               "children": {
+                "code": {
+                  "_label": ""
+                },
                 "buttons": {
                   "children": {
                     "save": {
@@ -3943,6 +4056,9 @@
                   "_title": ""
                 }
               }
+            },
+            "more": {
+              "_text": ""
             },
             "fields": {
               "row": {
@@ -4034,9 +4150,31 @@
                 }
               }
             },
+            "form": {
+              "children": {
+                "formNote": {
+                  "_text": ""
+                },
+                "name": {
+                  "_label": ""
+                },
+                "choice": {
+                  "_label": ""
+                },
+                "second": {
+                  "_label": ""
+                },
+                "submit": {
+                  "_title": ""
+                }
+              }
+            },
             "confirm": {
               "_title": "Supprimer",
               "_closeLabel": "Annuler",
+              "body": {
+                "_text": ""
+              },
               "footer": {
                 "children": {
                   "cancel": {
@@ -4970,8 +5108,24 @@
           "children": {
             "head": {
               "children": {
+                "title": {
+                  "_text": ""
+                },
                 "close": {
                   "_title": "Cerrar"
+                }
+              }
+            },
+            "notes": {
+              "children": {
+                "note": {
+                  "_text": ""
+                },
+                "detail": {
+                  "_text": ""
+                },
+                "path": {
+                  "_text": ""
                 }
               }
             },
@@ -5000,8 +5154,28 @@
                 }
               }
             },
+            "linksPart": {
+              "children": {
+                "linksTitle": {
+                  "_text": ""
+                }
+              }
+            },
             "unitPart": {
               "children": {
+                "madeByRow": {
+                  "children": {
+                    "madeBy": {
+                      "_text": ""
+                    },
+                    "openPart": {
+                      "_title": ""
+                    }
+                  }
+                },
+                "unitNote": {
+                  "_text": ""
+                },
                 "unitButtons": {
                   "children": {
                     "unitSave": {
@@ -5019,6 +5193,9 @@
             },
             "codePart": {
               "children": {
+                "code": {
+                  "_label": ""
+                },
                 "buttons": {
                   "children": {
                     "save": {
@@ -5052,6 +5229,9 @@
                   "_title": ""
                 }
               }
+            },
+            "more": {
+              "_text": ""
             },
             "fields": {
               "row": {
@@ -5143,9 +5323,31 @@
                 }
               }
             },
+            "form": {
+              "children": {
+                "formNote": {
+                  "_text": ""
+                },
+                "name": {
+                  "_label": ""
+                },
+                "choice": {
+                  "_label": ""
+                },
+                "second": {
+                  "_label": ""
+                },
+                "submit": {
+                  "_title": ""
+                }
+              }
+            },
             "confirm": {
               "_title": "Eliminar",
               "_closeLabel": "Cancelar",
+              "body": {
+                "_text": ""
+              },
               "footer": {
                 "children": {
                   "cancel": {
@@ -6079,6 +6281,171 @@
     }
   },
   "logic": {
+    "work": {
+      "side": {
+        "app": "",
+        "appRevision": 0,
+        "hidden": true,
+        "words": {},
+        "netAsk": {
+          "go": "",
+          "id": "",
+          "at": 0
+        },
+        "unitAsk": {
+          "go": "",
+          "unit": "",
+          "group": "",
+          "name": "",
+          "scope": {},
+          "at": 0
+        },
+        "open": {
+          "from": "",
+          "go": "",
+          "id": "",
+          "at": 0
+        },
+        "node": "",
+        "chosen": "",
+        "go": {
+          "to": "",
+          "at": 0
+        },
+        "screenGo": null,
+        "stale": 0,
+        "again": 0,
+        "graph": {},
+        "part": {},
+        "state": {},
+        "logic": {},
+        "tried": null,
+        "chose": null,
+        "pressed": "",
+        "unitPressed": "",
+        "press": "",
+        "arg": "",
+        "act": {},
+        "confirmed": 0,
+        "asked": {},
+        "appWrite": {},
+        "partWrite": {},
+        "screenWrite": {},
+        "newApp": {},
+        "done": {},
+        "answered": {
+          "name": "",
+          "go": "",
+          "id": "",
+          "at": 0
+        },
+        "event": {
+          "state": "",
+          "at": 0
+        },
+        "made": [],
+        "madeNow": [],
+        "starting": false,
+        "unit": {},
+        "unitBase": {},
+        "unitEdit": {},
+        "unitRequest": null,
+        "written": {},
+        "said": {
+          "status": "",
+          "noStatus": true,
+          "refusal": "",
+          "noRefusal": true,
+          "refusalOpen": false
+        }
+      },
+      "part": {
+        "title": "",
+        "note": "",
+        "detail": "",
+        "path": "",
+        "noNote": true,
+        "noDetail": true,
+        "noPath": true,
+        "noNotes": true,
+        "noActions": true,
+        "noOpenApp": true,
+        "noOpenLogic": true,
+        "noEditTheme": true,
+        "noMakeDefault": true,
+        "noRemoveTheme": true,
+        "noUse": true,
+        "noOpenConnections": true
+      },
+      "links": {
+        "links": [],
+        "linksTitle": "",
+        "noLinks": true
+      },
+      "form": {
+        "form": {
+          "name": "",
+          "choice": "",
+          "second": "",
+          "record": []
+        },
+        "formNote": "",
+        "nameLabel": "",
+        "choiceLabel": "",
+        "secondLabel": "",
+        "choices": {},
+        "submitText": "",
+        "noForm": true,
+        "noName": true,
+        "noChoice": true,
+        "noSecond": true,
+        "noRecord": true
+      },
+      "unit": {
+        "unitLines": [],
+        "unitNote": "",
+        "noUnitNote": true,
+        "madeBy": "",
+        "noMadeBy": true,
+        "openPartText": "",
+        "noJsonSwitch": true,
+        "noFormSwitch": true,
+        "noUnit": true,
+        "noUnitPart": true
+      },
+      "code": {
+        "code": "",
+        "codeLabel": "",
+        "noCode": true,
+        "noSave": true,
+        "noDelete": true,
+        "inputs": "",
+        "outputs": "",
+        "noInputs": true,
+        "noOutputs": true
+      },
+      "dataset": {
+        "records": [],
+        "noRecords": true,
+        "more": "",
+        "noMore": true
+      },
+      "model": {
+        "fields": [],
+        "noFields": true
+      },
+      "connection": {
+        "baseUrl": "",
+        "secret": "",
+        "noManage": true,
+        "noSecret": true,
+        "noConnect": true,
+        "endpoints": [],
+        "noEndpoints": true,
+        "tried": "",
+        "noTried": true
+      }
+    },
     "computes": {
       "sideWords": {
         "inputs": {
@@ -6389,116 +6756,116 @@
         },
         "run": "$.components.embeddedApp.functions.sideWords",
         "outputs": {
-          "words": "$.data.side.words"
+          "words": "$.work.side.words"
         },
         "runs": "browser"
       },
       "sideGraph": {
         "inputs": {
-          "app": "$.data.side.app",
-          "stale": "$.data.side.stale"
+          "app": "$.work.side.app",
+          "stale": "$.work.side.stale"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.data.side.graph.request"
+          "request": "$.work.side.graph.request"
         },
         "runs": "browser"
       },
       "sideReads": {
         "inputs": {
-          "app": "$.data.side.app",
-          "open": "$.data.side.open",
-          "graph": "$.data.side.graph.value",
-          "again": "$.data.side.again"
+          "app": "$.work.side.app",
+          "open": "$.work.side.open",
+          "graph": "$.work.side.graph.value",
+          "again": "$.work.side.again"
         },
         "run": "$.components.embeddedApp.functions.sideReads",
         "outputs": {
-          "part": "$.data.side.part.request",
-          "state": "$.data.side.state.request",
-          "go": "$.data.side.screenGo"
+          "part": "$.work.side.part.request",
+          "state": "$.work.side.state.request",
+          "go": "$.work.side.screenGo"
         },
         "runs": "browser"
       },
       "sideUnit": {
         "inputs": {
-          "base": "$.data.side.unitBase",
-          "edit": "$.data.side.unitEdit",
-          "words": "$.data.side.words"
+          "base": "$.work.side.unitBase",
+          "edit": "$.work.side.unitEdit",
+          "words": "$.work.side.words"
         },
         "run": "$.components.embeddedApp.functions.sideUnit",
         "outputs": {
-          "unit": "$.data.side.unit",
-          "request": "$.data.side.unitRequest"
+          "unit": "$.work.side.unit",
+          "request": "$.work.side.unitRequest"
         },
         "runs": "browser"
       },
       "sideShow": {
         "inputs": {
-          "open": "$.data.side.open",
-          "graph": "$.data.side.graph.value",
-          "read": "$.data.side.part.value",
-          "state": "$.data.side.state.value",
-          "tried": "$.data.side.tried",
-          "chose": "$.data.side.chose",
-          "unitState": "$.data.side.unit",
-          "words": "$.data.side.words"
+          "open": "$.work.side.open",
+          "graph": "$.work.side.graph.value",
+          "read": "$.work.side.part.value",
+          "state": "$.work.side.state.value",
+          "tried": "$.work.side.tried",
+          "chose": "$.work.side.chose",
+          "unitState": "$.work.side.unit",
+          "words": "$.work.side.words"
         },
         "run": "$.components.embeddedApp.functions.sideShow",
         "outputs": {
-          "part": "$.data.part",
-          "links": "$.data.links",
-          "form": "$.data.form",
-          "unit": "$.data.unit",
-          "code": "$.data.code",
-          "dataset": "$.data.dataset",
-          "model": "$.data.model",
-          "connection": "$.data.connection"
+          "part": "$.work.part",
+          "links": "$.work.links",
+          "form": "$.work.form",
+          "unit": "$.work.unit",
+          "code": "$.work.code",
+          "dataset": "$.work.dataset",
+          "model": "$.work.model",
+          "connection": "$.work.connection"
         },
         "runs": "browser"
       },
       "sideAct": {
         "inputs": {
-          "act": "$.data.side.act",
-          "confirmed": "$.data.side.confirmed",
-          "words": "$.data.side.words"
+          "act": "$.work.side.act",
+          "confirmed": "$.work.side.confirmed",
+          "words": "$.work.side.words"
         },
         "run": "$.components.embeddedApp.functions.sideAct",
         "outputs": {
-          "appWrite": "$.data.side.appWrite.request",
-          "partWrite": "$.data.side.partWrite.request",
-          "screenWrite": "$.data.side.screenWrite.request",
-          "newApp": "$.data.side.newApp.request",
-          "ask": "$.data.side.asked.ask",
-          "go": "$.data.side.asked.go",
-          "note": "$.data.side.asked.note",
-          "after": "$.data.side.asked.after"
+          "appWrite": "$.work.side.appWrite.request",
+          "partWrite": "$.work.side.partWrite.request",
+          "screenWrite": "$.work.side.screenWrite.request",
+          "newApp": "$.work.side.newApp.request",
+          "ask": "$.work.side.asked.ask",
+          "go": "$.work.side.asked.go",
+          "note": "$.work.side.asked.note",
+          "after": "$.work.side.asked.after"
         },
         "runs": "browser"
       },
       "sideMade": {
         "inputs": {
-          "made": "$.data.side.made",
-          "done": "$.data.side.done"
+          "made": "$.work.side.made",
+          "done": "$.work.side.done"
         },
         "run": "$.components.embeddedApp.functions.sideMade",
         "outputs": {
-          "next": "$.data.side.madeNow"
+          "next": "$.work.side.madeNow"
         },
         "runs": "browser"
       },
       "sideSaid": {
         "inputs": {
-          "event": "$.data.side.event",
-          "note": "$.data.side.asked.note",
-          "words": "$.data.side.words"
+          "event": "$.work.side.event",
+          "note": "$.work.side.asked.note",
+          "words": "$.work.side.words"
         },
         "run": "$.components.embeddedApp.functions.sideSaid",
         "outputs": {
-          "status": "$.data.side.said.status",
-          "noStatus": "$.data.side.said.noStatus",
-          "refusal": "$.data.side.said.refusal",
-          "noRefusal": "$.data.side.said.noRefusal",
-          "refusalOpen": "$.data.side.said.refusalOpen"
+          "status": "$.work.side.said.status",
+          "noStatus": "$.work.side.said.noStatus",
+          "refusal": "$.work.side.said.refusal",
+          "noRefusal": "$.work.side.said.noRefusal",
+          "refusalOpen": "$.work.side.said.refusalOpen"
         },
         "runs": "browser"
       }
@@ -6506,52 +6873,52 @@
     "rules": {
       "netAsk": {
         "when": {
-          "path": "$.data.side.netAsk.at"
+          "path": "$.work.side.netAsk.at"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.hidden",
-            "value": "{{ $.data.side.netAsk.go == 'close' || $.data.side.netAsk.id == '' ? true : false }}"
+            "target": "$.work.side.hidden",
+            "value": "{{ $.work.side.netAsk.go == 'close' || $.work.side.netAsk.id == '' ? true : false }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.open",
-            "value": "{{ $.data.side.netAsk.go == 'close' || $.data.side.netAsk.id == '' ? $.data.side.open : { from: 'net', go: $.data.side.netAsk.go, id: $.data.side.netAsk.id, at: nowMs() } }}"
+            "target": "$.work.side.open",
+            "value": "{{ $.work.side.netAsk.go == 'close' || $.work.side.netAsk.id == '' ? $.work.side.open : { from: 'net', go: $.work.side.netAsk.go, id: $.work.side.netAsk.id, at: nowMs() } }}"
           }
         ],
         "runs": "browser"
       },
       "unitAsk": {
         "when": {
-          "path": "$.data.side.unitAsk.at"
+          "path": "$.work.side.unitAsk.at"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.hidden",
+            "target": "$.work.side.hidden",
             "value": false
           },
           {
             "command": "set",
-            "target": "$.data.side.open",
+            "target": "$.work.side.open",
             "value": {
               "from": "logic",
-              "go": "{{ $.data.side.unitAsk.go }}",
-              "id": "{{ $.data.side.unitAsk.go == 'new' ? $.data.side.unitAsk.group + '.' + $.data.side.unitAsk.name : $.data.side.unitAsk.unit }}",
+              "go": "{{ $.work.side.unitAsk.go }}",
+              "id": "{{ $.work.side.unitAsk.go == 'new' ? $.work.side.unitAsk.group + '.' + $.work.side.unitAsk.name : $.work.side.unitAsk.unit }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.starting",
+            "target": "$.work.side.starting",
             "value": true
           },
           {
             "command": "set",
-            "target": "$.data.side.logic.request",
+            "target": "$.work.side.logic.request",
             "value": {
-              "app": "{{ $.data.side.app }}",
+              "app": "{{ $.work.side.app }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -6560,32 +6927,32 @@
       },
       "opened": {
         "when": {
-          "path": "$.data.side.open.at"
+          "path": "$.work.side.open.at"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.hidden",
+            "target": "$.work.side.hidden",
             "value": false
           },
           {
             "command": "set",
-            "target": "$.data.side.node",
-            "value": "{{ $.data.side.open.from == 'net' ? $.data.side.open.id : '' }}"
+            "target": "$.work.side.node",
+            "value": "{{ $.work.side.open.from == 'net' ? $.work.side.open.id : '' }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.chosen",
-            "value": "{{ $.data.side.open.from == 'logic' ? $.data.side.open.id : '' }}"
+            "target": "$.work.side.chosen",
+            "value": "{{ $.work.side.open.from == 'logic' ? $.work.side.open.id : '' }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.tried",
+            "target": "$.work.side.tried",
             "value": null
           },
           {
             "command": "set",
-            "target": "$.data.side.stale",
+            "target": "$.work.side.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -6593,18 +6960,18 @@
       },
       "closed": {
         "when": {
-          "path": "$.data.side.hidden",
+          "path": "$.work.side.hidden",
           "is": true
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.node",
+            "target": "$.work.side.node",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.side.chosen",
+            "target": "$.work.side.chosen",
             "value": ""
           }
         ],
@@ -6612,31 +6979,31 @@
       },
       "revised": {
         "when": {
-          "path": "$.data.side.appRevision",
-          "if": "!$.data.side.hidden"
+          "path": "$.work.side.appRevision",
+          "if": "!$.work.side.hidden"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.stale",
+            "target": "$.work.side.stale",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.logic.request",
-            "value": "{{ $.data.side.open.from == 'logic' && $.data.side.unit.saving == 0 ? { app: $.data.side.app, at: nowMs() } : $.data.side.logic.request }}"
+            "target": "$.work.side.logic.request",
+            "value": "{{ $.work.side.open.from == 'logic' && $.work.side.unit.saving == 0 ? { app: $.work.side.app, at: nowMs() } : $.work.side.logic.request }}"
           }
         ],
         "runs": "browser"
       },
       "again": {
         "when": {
-          "path": "$.data.side.again"
+          "path": "$.work.side.again"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.stale",
+            "target": "$.work.side.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -6644,18 +7011,18 @@
       },
       "screen": {
         "when": {
-          "path": "$.data.side.screenGo",
-          "if": "$.data.side.screenGo != null"
+          "path": "$.work.side.screenGo",
+          "if": "$.work.side.screenGo != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.go",
-            "value": "{{ $.data.side.screenGo }}"
+            "target": "$.work.side.go",
+            "value": "{{ $.work.side.screenGo }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.hidden",
+            "target": "$.work.side.hidden",
             "value": true
           }
         ],
@@ -6663,16 +7030,16 @@
       },
       "graphRefused": {
         "when": {
-          "path": "$.data.side.graph.status.state",
+          "path": "$.work.side.graph.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "error",
-              "error": "{{ $.data.side.graph.error }}",
+              "error": "{{ $.work.side.graph.error }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -6681,16 +7048,16 @@
       },
       "partRefused": {
         "when": {
-          "path": "$.data.side.part.status.state",
+          "path": "$.work.side.part.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "error",
-              "error": "{{ $.data.side.part.error }}",
+              "error": "{{ $.work.side.part.error }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -6699,16 +7066,16 @@
       },
       "stateRefused": {
         "when": {
-          "path": "$.data.side.state.status.state",
+          "path": "$.work.side.state.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "error",
-              "error": "{{ $.data.side.state.error }}",
+              "error": "{{ $.work.side.state.error }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -6717,16 +7084,16 @@
       },
       "logicRefused": {
         "when": {
-          "path": "$.data.side.logic.status.state",
+          "path": "$.work.side.logic.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "error",
-              "error": "{{ $.data.side.logic.error }}",
+              "error": "{{ $.work.side.logic.error }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -6735,17 +7102,17 @@
       },
       "logicRead": {
         "when": {
-          "path": "$.data.side.logic.value"
+          "path": "$.work.side.logic.value"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.unitEdit",
-            "value": "{{ $.data.side.starting ? { go: 'start', at: nowMs(), open: $.data.side.unitAsk, logic: $.data.side.logic.value, scope: $.data.side.unitAsk.scope } : { go: $.data.side.unit.saving > 0 ? 'saved' : 'reread', at: nowMs(), logic: $.data.side.logic.value, code: $.data.code.code } }}"
+            "target": "$.work.side.unitEdit",
+            "value": "{{ $.work.side.starting ? { go: 'start', at: nowMs(), open: $.work.side.unitAsk, logic: $.work.side.logic.value, scope: $.work.side.unitAsk.scope } : { go: $.work.side.unit.saving > 0 ? 'saved' : 'reread', at: nowMs(), logic: $.work.side.logic.value, code: $.work.code.code } }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.starting",
+            "target": "$.work.side.starting",
             "value": false
           }
         ],
@@ -6753,39 +7120,39 @@
       },
       "unitKept": {
         "when": {
-          "path": "$.data.side.unit"
+          "path": "$.work.side.unit"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.unitBase",
-            "value": "{{ $.data.side.unit }}"
+            "target": "$.work.side.unitBase",
+            "value": "{{ $.work.side.unit }}"
           }
         ],
         "runs": "browser"
       },
       "unitPressed": {
         "when": {
-          "path": "$.data.side.unitPressed",
-          "if": "$.data.side.unitPressed != '' && $.data.side.open.from == 'logic'"
+          "path": "$.work.side.unitPressed",
+          "if": "$.work.side.unitPressed != '' && $.work.side.open.from == 'logic'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.unitEdit",
+            "target": "$.work.side.unitEdit",
             "value": {
-              "go": "{{ $.data.side.unitPressed }}",
-              "id": "{{ $.data.side.arg }}",
+              "go": "{{ $.work.side.unitPressed }}",
+              "id": "{{ $.work.side.arg }}",
               "at": "{{ nowMs() }}",
-              "rows": "{{ $.data.unit.unitLines }}",
-              "code": "{{ $.data.code.code }}",
-              "app": "{{ $.data.side.app }}",
-              "logic": "{{ $.data.side.logic.value }}"
+              "rows": "{{ #sdUnitLines.items }}",
+              "code": "{{ $.work.code.code }}",
+              "app": "{{ $.work.side.app }}",
+              "logic": "{{ $.work.side.logic.value }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.unitPressed",
+            "target": "$.work.side.unitPressed",
             "value": ""
           }
         ],
@@ -6793,13 +7160,13 @@
       },
       "unitPressedElsewhere": {
         "when": {
-          "path": "$.data.side.unitPressed",
-          "if": "$.data.side.unitPressed != '' && $.data.side.open.from != 'logic'"
+          "path": "$.work.side.unitPressed",
+          "if": "$.work.side.unitPressed != '' && $.work.side.open.from != 'logic'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.unitPressed",
+            "target": "$.work.side.unitPressed",
             "value": ""
           }
         ],
@@ -6807,14 +7174,14 @@
       },
       "unitSaving": {
         "when": {
-          "path": "$.data.side.written.status.state",
+          "path": "$.work.side.written.status.state",
           "is": "loading",
-          "if": "$.data.side.unit.saving > 0"
+          "if": "$.work.side.unit.saving > 0"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "loading",
               "at": "{{ nowMs() }}"
@@ -6825,14 +7192,14 @@
       },
       "unitSaved": {
         "when": {
-          "path": "$.data.side.written.status.state",
+          "path": "$.work.side.written.status.state",
           "is": "ready",
-          "if": "$.data.side.unit.saving > 0"
+          "if": "$.work.side.unit.saving > 0"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "ready",
               "at": "{{ nowMs() }}"
@@ -6840,9 +7207,9 @@
           },
           {
             "command": "set",
-            "target": "$.data.side.logic.request",
+            "target": "$.work.side.logic.request",
             "value": {
-              "app": "{{ $.data.side.app }}",
+              "app": "{{ $.work.side.app }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -6851,18 +7218,18 @@
       },
       "unitRefused": {
         "when": {
-          "path": "$.data.side.written.status.state",
+          "path": "$.work.side.written.status.state",
           "is": "error",
-          "if": "$.data.side.unit.saving > 0"
+          "if": "$.work.side.unit.saving > 0"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.unitEdit",
+            "target": "$.work.side.unitEdit",
             "value": {
               "go": "refused",
               "at": "{{ nowMs() }}",
-              "error": "{{ $.data.side.written.error }}"
+              "error": "{{ $.work.side.written.error }}"
             }
           }
         ],
@@ -6870,33 +7237,48 @@
       },
       "pressed": {
         "when": {
-          "path": "$.data.side.pressed",
-          "if": "$.data.side.pressed != ''"
+          "path": "$.work.side.pressed",
+          "if": "$.work.side.pressed != ''"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.act",
+            "target": "$.work.form.form.record",
+            "value": "{{ #sdRecord.items }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.dataset.records",
+            "value": "{{ #sdRecords.items }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.model.fields",
+            "value": "{{ #sdFields.items }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
             "value": {
-              "name": "{{ $.data.side.pressed }}",
-              "arg": "{{ $.data.side.arg }}",
+              "name": "{{ $.work.side.pressed }}",
+              "arg": "{{ $.work.side.arg }}",
               "at": "{{ nowMs() }}",
-              "app": "{{ $.data.side.app }}",
-              "open": "{{ $.data.side.open }}",
-              "graph": "{{ $.data.side.graph.value }}",
-              "part": "{{ $.data.side.part.value }}",
-              "state": "{{ $.data.side.state.value }}",
-              "form": "{{ $.data.form.form }}",
-              "code": "{{ $.data.code.code }}",
-              "records": "{{ $.data.dataset.records }}",
-              "fields": "{{ $.data.model.fields }}",
-              "baseUrl": "{{ $.data.connection.baseUrl }}",
-              "secret": "{{ $.data.connection.secret }}"
+              "app": "{{ $.work.side.app }}",
+              "open": "{{ $.work.side.open }}",
+              "graph": "{{ $.work.side.graph.value }}",
+              "part": "{{ $.work.side.part.value }}",
+              "state": "{{ $.work.side.state.value }}",
+              "form": "{{ $.work.form.form }}",
+              "code": "{{ $.work.code.code }}",
+              "records": "{{ $.work.dataset.records }}",
+              "fields": "{{ $.work.model.fields }}",
+              "baseUrl": "{{ $.work.connection.baseUrl }}",
+              "secret": "{{ $.work.connection.secret }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.pressed",
+            "target": "$.work.side.pressed",
             "value": ""
           }
         ],
@@ -6904,13 +7286,13 @@
       },
       "appWriteLoading": {
         "when": {
-          "path": "$.data.side.appWrite.status.state",
+          "path": "$.work.side.appWrite.status.state",
           "is": "loading"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "loading",
               "at": "{{ nowMs() }}"
@@ -6921,13 +7303,13 @@
       },
       "appWriteReady": {
         "when": {
-          "path": "$.data.side.appWrite.status.state",
+          "path": "$.work.side.appWrite.status.state",
           "is": "ready"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "ready",
               "at": "{{ nowMs() }}"
@@ -6935,19 +7317,19 @@
           },
           {
             "command": "set",
-            "target": "$.data.side.done",
+            "target": "$.work.side.done",
             "value": {
-              "value": "{{ $.data.side.appWrite.value }}",
+              "value": "{{ $.work.side.appWrite.value }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.answered",
+            "target": "$.work.side.answered",
             "value": {
               "name": "appWrite",
-              "go": "{{ $.data.side.asked.after.go }}",
-              "id": "{{ $.data.side.asked.after.id }}",
+              "go": "{{ $.work.side.asked.after.go }}",
+              "id": "{{ $.work.side.asked.after.id }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -6956,36 +7338,36 @@
       },
       "appWriteError": {
         "when": {
-          "path": "$.data.side.appWrite.status.state",
+          "path": "$.work.side.appWrite.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "error",
-              "error": "{{ $.data.side.appWrite.error }}",
+              "error": "{{ $.work.side.appWrite.error }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.again",
-            "value": "{{ $.data.side.appWrite.error.status == 409 ? nowMs() : $.data.side.again }}"
+            "target": "$.work.side.again",
+            "value": "{{ $.work.side.appWrite.error.status == 409 ? nowMs() : $.work.side.again }}"
           }
         ],
         "runs": "browser"
       },
       "partWriteLoading": {
         "when": {
-          "path": "$.data.side.partWrite.status.state",
+          "path": "$.work.side.partWrite.status.state",
           "is": "loading"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "loading",
               "at": "{{ nowMs() }}"
@@ -6996,13 +7378,13 @@
       },
       "partWriteReady": {
         "when": {
-          "path": "$.data.side.partWrite.status.state",
+          "path": "$.work.side.partWrite.status.state",
           "is": "ready"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "ready",
               "at": "{{ nowMs() }}"
@@ -7010,19 +7392,19 @@
           },
           {
             "command": "set",
-            "target": "$.data.side.done",
+            "target": "$.work.side.done",
             "value": {
-              "value": "{{ $.data.side.partWrite.value }}",
+              "value": "{{ $.work.side.partWrite.value }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.answered",
+            "target": "$.work.side.answered",
             "value": {
               "name": "partWrite",
-              "go": "{{ $.data.side.asked.after.go }}",
-              "id": "{{ $.data.side.asked.after.id }}",
+              "go": "{{ $.work.side.asked.after.go }}",
+              "id": "{{ $.work.side.asked.after.id }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -7031,36 +7413,36 @@
       },
       "partWriteError": {
         "when": {
-          "path": "$.data.side.partWrite.status.state",
+          "path": "$.work.side.partWrite.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "error",
-              "error": "{{ $.data.side.partWrite.error }}",
+              "error": "{{ $.work.side.partWrite.error }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.again",
-            "value": "{{ $.data.side.partWrite.error.status == 409 ? nowMs() : $.data.side.again }}"
+            "target": "$.work.side.again",
+            "value": "{{ $.work.side.partWrite.error.status == 409 ? nowMs() : $.work.side.again }}"
           }
         ],
         "runs": "browser"
       },
       "screenWriteLoading": {
         "when": {
-          "path": "$.data.side.screenWrite.status.state",
+          "path": "$.work.side.screenWrite.status.state",
           "is": "loading"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "loading",
               "at": "{{ nowMs() }}"
@@ -7071,13 +7453,13 @@
       },
       "screenWriteReady": {
         "when": {
-          "path": "$.data.side.screenWrite.status.state",
+          "path": "$.work.side.screenWrite.status.state",
           "is": "ready"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "ready",
               "at": "{{ nowMs() }}"
@@ -7085,19 +7467,19 @@
           },
           {
             "command": "set",
-            "target": "$.data.side.done",
+            "target": "$.work.side.done",
             "value": {
-              "value": "{{ $.data.side.screenWrite.value }}",
+              "value": "{{ $.work.side.screenWrite.value }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.answered",
+            "target": "$.work.side.answered",
             "value": {
               "name": "screenWrite",
-              "go": "{{ $.data.side.asked.after.go }}",
-              "id": "{{ $.data.side.asked.after.id }}",
+              "go": "{{ $.work.side.asked.after.go }}",
+              "id": "{{ $.work.side.asked.after.id }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -7106,36 +7488,36 @@
       },
       "screenWriteError": {
         "when": {
-          "path": "$.data.side.screenWrite.status.state",
+          "path": "$.work.side.screenWrite.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "error",
-              "error": "{{ $.data.side.screenWrite.error }}",
+              "error": "{{ $.work.side.screenWrite.error }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.again",
-            "value": "{{ $.data.side.screenWrite.error.status == 409 ? nowMs() : $.data.side.again }}"
+            "target": "$.work.side.again",
+            "value": "{{ $.work.side.screenWrite.error.status == 409 ? nowMs() : $.work.side.again }}"
           }
         ],
         "runs": "browser"
       },
       "newAppLoading": {
         "when": {
-          "path": "$.data.side.newApp.status.state",
+          "path": "$.work.side.newApp.status.state",
           "is": "loading"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "loading",
               "at": "{{ nowMs() }}"
@@ -7146,13 +7528,13 @@
       },
       "newAppReady": {
         "when": {
-          "path": "$.data.side.newApp.status.state",
+          "path": "$.work.side.newApp.status.state",
           "is": "ready"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "ready",
               "at": "{{ nowMs() }}"
@@ -7160,19 +7542,19 @@
           },
           {
             "command": "set",
-            "target": "$.data.side.done",
+            "target": "$.work.side.done",
             "value": {
-              "value": "{{ $.data.side.newApp.value }}",
+              "value": "{{ $.work.side.newApp.value }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.answered",
+            "target": "$.work.side.answered",
             "value": {
               "name": "newApp",
-              "go": "{{ $.data.side.asked.after.go }}",
-              "id": "{{ $.data.side.asked.after.id }}",
+              "go": "{{ $.work.side.asked.after.go }}",
+              "id": "{{ $.work.side.asked.after.id }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -7181,37 +7563,37 @@
       },
       "newAppError": {
         "when": {
-          "path": "$.data.side.newApp.status.state",
+          "path": "$.work.side.newApp.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "error",
-              "error": "{{ $.data.side.newApp.error }}",
+              "error": "{{ $.work.side.newApp.error }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.again",
-            "value": "{{ $.data.side.newApp.error.status == 409 ? nowMs() : $.data.side.again }}"
+            "target": "$.work.side.again",
+            "value": "{{ $.work.side.newApp.error.status == 409 ? nowMs() : $.work.side.again }}"
           }
         ],
         "runs": "browser"
       },
       "ask": {
         "when": {
-          "path": "$.data.side.asked.ask",
-          "if": "$.data.side.asked.ask != null"
+          "path": "$.work.side.asked.ask",
+          "if": "$.work.side.asked.ask != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.question",
-            "value": "{{ $.data.side.asked.ask.question }}"
+            "target": "#bodyPart._text",
+            "value": "{{ $.work.side.asked.ask.question }}"
           },
           {
             "command": "set",
@@ -7223,37 +7605,37 @@
       },
       "go": {
         "when": {
-          "path": "$.data.side.asked.go",
-          "if": "$.data.side.asked.go != null"
+          "path": "$.work.side.asked.go",
+          "if": "$.work.side.asked.go != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.open",
-            "value": "{{ $.data.side.asked.go.to == 'node' ? { from: 'net', go: 'open', id: $.data.side.asked.go.id, at: nowMs() } : $.data.side.open }}"
+            "target": "$.work.side.open",
+            "value": "{{ $.work.side.asked.go.to == 'node' ? { from: 'net', go: 'open', id: $.work.side.asked.go.id, at: nowMs() } : $.work.side.open }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.go",
-            "value": "{{ $.data.side.asked.go.to == 'node' ? $.data.side.go : $.data.side.asked.go }}"
+            "target": "$.work.side.go",
+            "value": "{{ $.work.side.asked.go.to == 'node' ? $.work.side.go : $.work.side.asked.go }}"
           }
         ],
         "runs": "browser"
       },
       "afterClose": {
         "when": {
-          "path": "$.data.side.answered.at",
-          "if": "$.data.side.answered.go == 'close'"
+          "path": "$.work.side.answered.at",
+          "if": "$.work.side.answered.go == 'close'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.hidden",
+            "target": "$.work.side.hidden",
             "value": true
           },
           {
             "command": "set",
-            "target": "$.data.side.again",
+            "target": "$.work.side.again",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -7261,13 +7643,13 @@
       },
       "afterReopen": {
         "when": {
-          "path": "$.data.side.answered.at",
-          "if": "$.data.side.answered.go == 'reopen' || $.data.side.answered.go == 'stay'"
+          "path": "$.work.side.answered.at",
+          "if": "$.work.side.answered.go == 'reopen' || $.work.side.answered.go == 'stay'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.again",
+            "target": "$.work.side.again",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -7275,22 +7657,22 @@
       },
       "afterOpen": {
         "when": {
-          "path": "$.data.side.answered.at",
-          "if": "$.data.side.answered.go == 'open'"
+          "path": "$.work.side.answered.at",
+          "if": "$.work.side.answered.go == 'open'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.again",
+            "target": "$.work.side.again",
             "value": "{{ nowMs() }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.open",
+            "target": "$.work.side.open",
             "value": {
               "from": "net",
               "go": "open",
-              "id": "{{ $.data.side.answered.id }}",
+              "id": "{{ $.work.side.answered.id }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -7299,16 +7681,16 @@
       },
       "afterApp": {
         "when": {
-          "path": "$.data.side.answered.at",
-          "if": "$.data.side.answered.go == 'app'"
+          "path": "$.work.side.answered.at",
+          "if": "$.work.side.answered.go == 'app'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.go",
+            "target": "$.work.side.go",
             "value": {
               "to": "app",
-              "id": "{{ $.data.side.done.value.id }}",
+              "id": "{{ $.work.side.done.value.id }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -7317,28 +7699,28 @@
       },
       "afterConnection": {
         "when": {
-          "path": "$.data.side.answered.at",
-          "if": "$.data.side.answered.go == 'connection'"
+          "path": "$.work.side.answered.at",
+          "if": "$.work.side.answered.go == 'connection'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.go",
-            "value": "{{ $.data.side.done.value.continueTo != null ? { to: 'url', url: $.data.side.done.value.continueTo.url, at: nowMs() } : $.data.side.go }}"
+            "target": "$.work.side.go",
+            "value": "{{ $.work.side.done.value.continueTo != null ? { to: 'url', url: $.work.side.done.value.continueTo.url, at: nowMs() } : $.work.side.go }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.tried",
-            "value": "{{ $.data.side.done.value.tried != null ? $.data.side.done.value.tried : $.data.side.tried }}"
+            "target": "$.work.side.tried",
+            "value": "{{ $.work.side.done.value.tried != null ? $.work.side.done.value.tried : $.work.side.tried }}"
           },
           {
             "command": "set",
-            "target": "$.data.side.again",
-            "value": "{{ $.data.side.done.value.continueTo == null && $.data.side.done.value.tried == null ? nowMs() : $.data.side.again }}"
+            "target": "$.work.side.again",
+            "value": "{{ $.work.side.done.value.continueTo == null && $.work.side.done.value.tried == null ? nowMs() : $.work.side.again }}"
           },
           {
             "command": "set",
-            "target": "$.data.connection.secret",
+            "target": "$.work.connection.secret",
             "value": ""
           }
         ],
@@ -7346,31 +7728,31 @@
       },
       "made": {
         "when": {
-          "path": "$.data.side.madeNow"
+          "path": "$.work.side.madeNow"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.made",
-            "value": "{{ $.data.side.madeNow }}"
+            "target": "$.work.side.made",
+            "value": "{{ $.work.side.madeNow }}"
           }
         ],
         "runs": "browser"
       },
       "press_close": {
         "when": {
-          "path": "$.data.side.press",
+          "path": "$.work.side.press",
           "is": "close"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.hidden",
+            "target": "$.work.side.hidden",
             "value": true
           },
           {
             "command": "set",
-            "target": "$.data.side.press",
+            "target": "$.work.side.press",
             "value": ""
           }
         ],
@@ -7378,21 +7760,36 @@
       },
       "press_choose": {
         "when": {
-          "path": "$.data.side.press",
+          "path": "$.work.side.press",
           "is": "choose"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.chose",
+            "target": "$.work.form.form.record",
+            "value": "{{ #sdRecord.items }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.dataset.records",
+            "value": "{{ #sdRecords.items }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.model.fields",
+            "value": "{{ #sdFields.items }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.chose",
             "value": {
-              "form": "{{ $.data.form.form }}",
+              "form": "{{ $.work.form.form }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.press",
+            "target": "$.work.side.press",
             "value": ""
           }
         ],
@@ -7400,14 +7797,14 @@
       },
       "press_confirm": {
         "when": {
-          "path": "$.data.side.press",
+          "path": "$.work.side.press",
           "is": "confirm"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.confirmed",
-            "value": "{{ $.data.side.act.at }}"
+            "target": "$.work.side.confirmed",
+            "value": "{{ $.work.side.act.at }}"
           },
           {
             "command": "set",
@@ -7416,7 +7813,7 @@
           },
           {
             "command": "set",
-            "target": "$.data.side.press",
+            "target": "$.work.side.press",
             "value": ""
           }
         ],
@@ -7424,23 +7821,23 @@
       },
       "press_openPart": {
         "when": {
-          "path": "$.data.side.press",
+          "path": "$.work.side.press",
           "is": "openPart"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.go",
+            "target": "$.work.side.go",
             "value": {
               "to": "inspect",
-              "path": "{{ $.data.side.unit.madeBy.path }}",
-              "screen": "{{ $.data.side.unit.madeBy.screen }}",
+              "path": "{{ $.work.side.unit.madeBy.path }}",
+              "screen": "{{ $.work.side.unit.madeBy.screen }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.side.press",
+            "target": "$.work.side.press",
             "value": ""
           }
         ],
@@ -7448,14 +7845,14 @@
       },
       "savedGone": {
         "when": {
-          "path": "$.data.side.event",
+          "path": "$.work.side.event",
           "debounce": 1500,
-          "if": "$.data.side.event.state == 'ready'"
+          "if": "$.work.side.event.state == 'ready'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.side.event",
+            "target": "$.work.side.event",
             "value": {
               "state": "",
               "at": "{{ nowMs() }}"
@@ -7466,90 +7863,1246 @@
       },
       "refused": {
         "when": {
-          "path": "$.data.side.said.refusalOpen"
+          "path": "$.work.side.said.refusalOpen"
         },
         "do": [
           {
             "command": "set",
             "target": "#sdRefused.open",
-            "value": "{{ $.data.side.said.refusalOpen }}"
+            "value": "{{ $.work.side.said.refusalOpen }}"
           }
         ],
+        "runs": "browser"
+      },
+      "shown_titlePart__text": {
+        "when": {
+          "path": "$.work.part.title"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#titlePart._text",
+            "value": "{{ $.work.part.title }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_notePart__text": {
+        "when": {
+          "path": "$.work.part.note"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#notePart._text",
+            "value": "{{ $.work.part.note }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_detailPart__text": {
+        "when": {
+          "path": "$.work.part.detail"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#detailPart._text",
+            "value": "{{ $.work.part.detail }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_pathPart__text": {
+        "when": {
+          "path": "$.work.part.path"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#pathPart._text",
+            "value": "{{ $.work.part.path }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_notePart_hidden": {
+        "when": {
+          "path": "$.work.part.noNote"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#notePart.hidden",
+            "value": "{{ $.work.part.noNote }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_detailPart_hidden": {
+        "when": {
+          "path": "$.work.part.noDetail"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#detailPart.hidden",
+            "value": "{{ $.work.part.noDetail }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_pathPart_hidden": {
+        "when": {
+          "path": "$.work.part.noPath"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#pathPart.hidden",
+            "value": "{{ $.work.part.noPath }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_notesPart_hidden": {
+        "when": {
+          "path": "$.work.part.noNotes"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#notesPart.hidden",
+            "value": "{{ $.work.part.noNotes }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_actionsPart_hidden": {
+        "when": {
+          "path": "$.work.part.noActions"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#actionsPart.hidden",
+            "value": "{{ $.work.part.noActions }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_openAppPart_hidden": {
+        "when": {
+          "path": "$.work.part.noOpenApp"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#openAppPart.hidden",
+            "value": "{{ $.work.part.noOpenApp }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_openLogicPart_hidden": {
+        "when": {
+          "path": "$.work.part.noOpenLogic"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#openLogicPart.hidden",
+            "value": "{{ $.work.part.noOpenLogic }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_editThemePart_hidden": {
+        "when": {
+          "path": "$.work.part.noEditTheme"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#editThemePart.hidden",
+            "value": "{{ $.work.part.noEditTheme }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_makeDefaultPart_hidden": {
+        "when": {
+          "path": "$.work.part.noMakeDefault"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#makeDefaultPart.hidden",
+            "value": "{{ $.work.part.noMakeDefault }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_removeThemePart_hidden": {
+        "when": {
+          "path": "$.work.part.noRemoveTheme"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#removeThemePart.hidden",
+            "value": "{{ $.work.part.noRemoveTheme }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_usePart_hidden": {
+        "when": {
+          "path": "$.work.part.noUse"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#usePart.hidden",
+            "value": "{{ $.work.part.noUse }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_openConnectionsPart_hidden": {
+        "when": {
+          "path": "$.work.part.noOpenConnections"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#openConnectionsPart.hidden",
+            "value": "{{ $.work.part.noOpenConnections }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_linksPartLinksPart_items": {
+        "when": {
+          "path": "$.work.links.links"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#linksPartLinksPart.items",
+            "value": "{{ $.work.links.links }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_linksTitlePart__text": {
+        "when": {
+          "path": "$.work.links.linksTitle"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#linksTitlePart._text",
+            "value": "{{ $.work.links.linksTitle }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_linksPartPart_hidden": {
+        "when": {
+          "path": "$.work.links.noLinks"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#linksPartPart.hidden",
+            "value": "{{ $.work.links.noLinks }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_formNotePart__text": {
+        "when": {
+          "path": "$.work.form.formNote"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#formNotePart._text",
+            "value": "{{ $.work.form.formNote }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_namePart__label": {
+        "when": {
+          "path": "$.work.form.nameLabel"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#namePart._label",
+            "value": "{{ $.work.form.nameLabel }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_choicePart__label": {
+        "when": {
+          "path": "$.work.form.choiceLabel"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#choicePart._label",
+            "value": "{{ $.work.form.choiceLabel }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_secondPart__label": {
+        "when": {
+          "path": "$.work.form.secondLabel"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#secondPart._label",
+            "value": "{{ $.work.form.secondLabel }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_choicePart_options": {
+        "when": {
+          "path": "$.work.form.choices"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#choicePart.options",
+            "value": "{{ $.work.form.choices }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_submitPart__title": {
+        "when": {
+          "path": "$.work.form.submitText"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#submitPart._title",
+            "value": "{{ $.work.form.submitText }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_formPart_hidden": {
+        "when": {
+          "path": "$.work.form.noForm"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#formPart.hidden",
+            "value": "{{ $.work.form.noForm }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_namePart_hidden": {
+        "when": {
+          "path": "$.work.form.noName"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#namePart.hidden",
+            "value": "{{ $.work.form.noName }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_choicePart_hidden": {
+        "when": {
+          "path": "$.work.form.noChoice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#choicePart.hidden",
+            "value": "{{ $.work.form.noChoice }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_secondPart_hidden": {
+        "when": {
+          "path": "$.work.form.noSecond"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#secondPart.hidden",
+            "value": "{{ $.work.form.noSecond }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdRecord_hidden": {
+        "when": {
+          "path": "$.work.form.noRecord"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdRecord.hidden",
+            "value": "{{ $.work.form.noRecord }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdUnitLines_items": {
+        "when": {
+          "path": "$.work.unit.unitLines"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdUnitLines.items",
+            "value": "{{ $.work.unit.unitLines }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_unitNotePart__text": {
+        "when": {
+          "path": "$.work.unit.unitNote"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#unitNotePart._text",
+            "value": "{{ $.work.unit.unitNote }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_unitNotePart_hidden": {
+        "when": {
+          "path": "$.work.unit.noUnitNote"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#unitNotePart.hidden",
+            "value": "{{ $.work.unit.noUnitNote }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_madeByPart__text": {
+        "when": {
+          "path": "$.work.unit.madeBy"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#madeByPart._text",
+            "value": "{{ $.work.unit.madeBy }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_madeByRowPart_hidden": {
+        "when": {
+          "path": "$.work.unit.noMadeBy"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#madeByRowPart.hidden",
+            "value": "{{ $.work.unit.noMadeBy }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_openPartPart__title": {
+        "when": {
+          "path": "$.work.unit.openPartText"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#openPartPart._title",
+            "value": "{{ $.work.unit.openPartText }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_unitJsonPart_hidden": {
+        "when": {
+          "path": "$.work.unit.noJsonSwitch"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#unitJsonPart.hidden",
+            "value": "{{ $.work.unit.noJsonSwitch }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_unitFormPart_hidden": {
+        "when": {
+          "path": "$.work.unit.noFormSwitch"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#unitFormPart.hidden",
+            "value": "{{ $.work.unit.noFormSwitch }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdUnitLines_hidden": {
+        "when": {
+          "path": "$.work.unit.noUnit"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdUnitLines.hidden",
+            "value": "{{ $.work.unit.noUnit }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_unitSavePart_hidden": {
+        "when": {
+          "path": "$.work.unit.noUnit"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#unitSavePart.hidden",
+            "value": "{{ $.work.unit.noUnit }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_unitPartPart_hidden": {
+        "when": {
+          "path": "$.work.unit.noUnitPart"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#unitPartPart.hidden",
+            "value": "{{ $.work.unit.noUnitPart }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_codePartCodePart_value": {
+        "when": {
+          "path": "$.work.code.code"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#codePartCodePart.value",
+            "value": "{{ $.work.code.code }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_codePartCodePart_value": {
+        "when": {
+          "path": "#codePartCodePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.code.code",
+            "value": "{{ #codePartCodePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_codePartCodePart__label": {
+        "when": {
+          "path": "$.work.code.codeLabel"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#codePartCodePart._label",
+            "value": "{{ $.work.code.codeLabel }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_codePartPart_hidden": {
+        "when": {
+          "path": "$.work.code.noCode"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#codePartPart.hidden",
+            "value": "{{ $.work.code.noCode }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_savePart_hidden": {
+        "when": {
+          "path": "$.work.code.noSave"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#savePart.hidden",
+            "value": "{{ $.work.code.noSave }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_deletePart_hidden": {
+        "when": {
+          "path": "$.work.code.noDelete"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#deletePart.hidden",
+            "value": "{{ $.work.code.noDelete }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_inputsPart_code": {
+        "when": {
+          "path": "$.work.code.inputs"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#inputsPart.code",
+            "value": "{{ $.work.code.inputs }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_outputsPart_code": {
+        "when": {
+          "path": "$.work.code.outputs"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#outputsPart.code",
+            "value": "{{ $.work.code.outputs }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_inputsTitlePart_hidden": {
+        "when": {
+          "path": "$.work.code.noInputs"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#inputsTitlePart.hidden",
+            "value": "{{ $.work.code.noInputs }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_inputsPart_hidden": {
+        "when": {
+          "path": "$.work.code.noInputs"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#inputsPart.hidden",
+            "value": "{{ $.work.code.noInputs }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_outputsTitlePart_hidden": {
+        "when": {
+          "path": "$.work.code.noOutputs"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#outputsTitlePart.hidden",
+            "value": "{{ $.work.code.noOutputs }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_outputsPart_hidden": {
+        "when": {
+          "path": "$.work.code.noOutputs"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#outputsPart.hidden",
+            "value": "{{ $.work.code.noOutputs }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdRecords_items": {
+        "when": {
+          "path": "$.work.dataset.records"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdRecords.items",
+            "value": "{{ $.work.dataset.records }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdRecords_hidden": {
+        "when": {
+          "path": "$.work.dataset.noRecords"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdRecords.hidden",
+            "value": "{{ $.work.dataset.noRecords }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_morePart__text": {
+        "when": {
+          "path": "$.work.dataset.more"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#morePart._text",
+            "value": "{{ $.work.dataset.more }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_morePart_hidden": {
+        "when": {
+          "path": "$.work.dataset.noMore"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#morePart.hidden",
+            "value": "{{ $.work.dataset.noMore }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdFields_items": {
+        "when": {
+          "path": "$.work.model.fields"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdFields.items",
+            "value": "{{ $.work.model.fields }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdFields_hidden": {
+        "when": {
+          "path": "$.work.model.noFields"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdFields.hidden",
+            "value": "{{ $.work.model.noFields }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_baseUrlPart_value": {
+        "when": {
+          "path": "$.work.connection.baseUrl"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#baseUrlPart.value",
+            "value": "{{ $.work.connection.baseUrl }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_baseUrlPart_value": {
+        "when": {
+          "path": "#baseUrlPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connection.baseUrl",
+            "value": "{{ #baseUrlPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_secretPart_value": {
+        "when": {
+          "path": "$.work.connection.secret"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#secretPart.value",
+            "value": "{{ $.work.connection.secret }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_secretPart_value": {
+        "when": {
+          "path": "#secretPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connection.secret",
+            "value": "{{ #secretPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_connectionPart_hidden": {
+        "when": {
+          "path": "$.work.connection.noManage"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#connectionPart.hidden",
+            "value": "{{ $.work.connection.noManage }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_saveUrlPart_hidden": {
+        "when": {
+          "path": "$.work.connection.noManage"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#saveUrlPart.hidden",
+            "value": "{{ $.work.connection.noManage }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_secretRowPart_hidden": {
+        "when": {
+          "path": "$.work.connection.noSecret"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#secretRowPart.hidden",
+            "value": "{{ $.work.connection.noSecret }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_keepPart_hidden": {
+        "when": {
+          "path": "$.work.connection.noSecret"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#keepPart.hidden",
+            "value": "{{ $.work.connection.noSecret }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_connectPart_hidden": {
+        "when": {
+          "path": "$.work.connection.noConnect"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#connectPart.hidden",
+            "value": "{{ $.work.connection.noConnect }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_endpointsPartEndpointsPart_items": {
+        "when": {
+          "path": "$.work.connection.endpoints"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#endpointsPartEndpointsPart.items",
+            "value": "{{ $.work.connection.endpoints }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_endpointsPartPart_hidden": {
+        "when": {
+          "path": "$.work.connection.noEndpoints"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#endpointsPartPart.hidden",
+            "value": "{{ $.work.connection.noEndpoints }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_triedPart_code": {
+        "when": {
+          "path": "$.work.connection.tried"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#triedPart.code",
+            "value": "{{ $.work.connection.tried }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_triedPart_hidden": {
+        "when": {
+          "path": "$.work.connection.noTried"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#triedPart.hidden",
+            "value": "{{ $.work.connection.noTried }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_statusPart_text": {
+        "when": {
+          "path": "$.work.side.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#statusPart._text",
+            "value": "{{ $.work.side.said.status }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_statusPart_hidden": {
+        "when": {
+          "path": "$.work.side.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#statusPart.hidden",
+            "value": "{{ $.work.side.said.noStatus }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdRefused_text": {
+        "when": {
+          "path": "$.work.side.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdRefused._text",
+            "value": "{{ $.work.side.said.refusal }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_sdRefused_hidden": {
+        "when": {
+          "path": "$.work.side.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdRefused.hidden",
+            "value": "{{ $.work.side.said.noRefusal }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_namePart_value": {
+        "when": {
+          "path": "$.work.form.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#namePart.value",
+            "value": "{{ $.work.form.form.name }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_namePart_value": {
+        "when": {
+          "path": "#namePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.form.form.name",
+            "value": "{{ #namePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_choicePart_value": {
+        "when": {
+          "path": "$.work.form.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#choicePart.value",
+            "value": "{{ $.work.form.form.choice }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_choicePart_value": {
+        "when": {
+          "path": "#choicePart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.form.form.choice",
+            "value": "{{ #choicePart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_secondPart_value": {
+        "when": {
+          "path": "$.work.form.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#secondPart.value",
+            "value": "{{ $.work.form.form.second }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_secondPart_value": {
+        "when": {
+          "path": "#secondPart.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.form.form.second",
+            "value": "{{ #secondPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_sdRecord_items": {
+        "when": {
+          "path": "$.work.form.form"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sdRecord.items",
+            "value": "{{ $.work.form.form.record }}"
+          }
+        ],
+        "onLoad": true,
         "runs": "browser"
       }
     },
     "effects": {
       "sideGraph": {
-        "request": "$.data.side.graph.request",
+        "request": "$.work.side.graph.request",
         "method": "GET",
         "route": "/edit/{app}/views/graph",
-        "status": "$.data.side.graph.status",
-        "value": "$.data.side.graph.value",
-        "error": "$.data.side.graph.error"
+        "status": "$.work.side.graph.status",
+        "value": "$.work.side.graph.value",
+        "error": "$.work.side.graph.error"
       },
       "sidePart": {
-        "request": "$.data.side.part.request",
+        "request": "$.work.side.part.request",
         "method": "GET",
         "route": "/edit/{app}/views/part",
-        "status": "$.data.side.part.status",
-        "value": "$.data.side.part.value",
-        "error": "$.data.side.part.error"
+        "status": "$.work.side.part.status",
+        "value": "$.work.side.part.value",
+        "error": "$.work.side.part.error"
       },
       "sideState": {
-        "request": "$.data.side.state.request",
+        "request": "$.work.side.state.request",
         "method": "GET",
         "route": "/edit/{app}/views/state",
-        "status": "$.data.side.state.status",
-        "value": "$.data.side.state.value",
-        "error": "$.data.side.state.error"
+        "status": "$.work.side.state.status",
+        "value": "$.work.side.state.value",
+        "error": "$.work.side.state.error"
       },
       "sideLogic": {
-        "request": "$.data.side.logic.request",
+        "request": "$.work.side.logic.request",
         "method": "GET",
         "route": "/edit/{app}/views/logic",
-        "status": "$.data.side.logic.status",
-        "value": "$.data.side.logic.value",
-        "error": "$.data.side.logic.error"
+        "status": "$.work.side.logic.status",
+        "value": "$.work.side.logic.value",
+        "error": "$.work.side.logic.error"
       },
       "sideAppWrite": {
-        "request": "$.data.side.appWrite.request",
+        "request": "$.work.side.appWrite.request",
         "method": "POST",
         "route": "/edit/{app}/views/{what}",
-        "status": "$.data.side.appWrite.status",
-        "value": "$.data.side.appWrite.value",
-        "error": "$.data.side.appWrite.error",
+        "status": "$.work.side.appWrite.status",
+        "value": "$.work.side.appWrite.value",
+        "error": "$.work.side.appWrite.error",
         "revision": {
-          "at": "$.data.side.appRevision",
+          "at": "$.work.side.appRevision",
           "from": "appRevision"
         }
       },
       "sidePartWrite": {
-        "request": "$.data.side.partWrite.request",
+        "request": "$.work.side.partWrite.request",
         "method": "POST",
         "route": "/edit/{app}/views/{what}",
-        "status": "$.data.side.partWrite.status",
-        "value": "$.data.side.partWrite.value",
-        "error": "$.data.side.partWrite.error"
+        "status": "$.work.side.partWrite.status",
+        "value": "$.work.side.partWrite.value",
+        "error": "$.work.side.partWrite.error"
       },
       "sideScreenWrite": {
-        "request": "$.data.side.screenWrite.request",
+        "request": "$.work.side.screenWrite.request",
         "method": "POST",
         "route": "/edit/{app}/screens",
-        "status": "$.data.side.screenWrite.status",
-        "value": "$.data.side.screenWrite.value",
-        "error": "$.data.side.screenWrite.error",
+        "status": "$.work.side.screenWrite.status",
+        "value": "$.work.side.screenWrite.value",
+        "error": "$.work.side.screenWrite.error",
         "revision": {
-          "at": "$.data.side.appRevision",
+          "at": "$.work.side.appRevision",
           "from": "revision"
         }
       },
       "sideNewApp": {
-        "request": "$.data.side.newApp.request",
+        "request": "$.work.side.newApp.request",
         "method": "POST",
         "route": "/new",
-        "status": "$.data.side.newApp.status",
-        "value": "$.data.side.newApp.value",
-        "error": "$.data.side.newApp.error"
+        "status": "$.work.side.newApp.status",
+        "value": "$.work.side.newApp.value",
+        "error": "$.work.side.newApp.error"
       }
     }
   }

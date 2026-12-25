@@ -24,6 +24,8 @@ import { EDITOR, EDITOR_ICONS } from './system/editor/editor.mjs';
 import { EDITOR_PAGES } from './system/editor/pages.mjs';
 import { EDITOR_TEXTS } from './system/editor/texts.mjs';
 import { homeApp } from './system/home.mjs';
+import { PAGE_DATA } from './system/pageData.mjs';
+import { splitPage } from './system/editor/split.mjs';
 import { linkApp } from './system/link.mjs';
 import { ORG_PAGES } from './system/orgPages.mjs';
 import { privacyApp } from './system/privacy.mjs';
@@ -41,7 +43,8 @@ export const SYSTEM_SEED_DIR = resolve(import.meta.dirname, '..', 'seed');
 export const BUILT_AT = '2026-11-06T00:00:00.000Z';
 
 /** The pages, in the order the build makes them */
-export const SYSTEM_PAGES = () => [homeApp(), signInApp(), linkApp(), adminApp(), appsApp(), privacyApp(), busyApp(), runApp(), errorApp(), billingApp(), connectionsApp(), dataApp(), requestsApp(), ...ORG_PAGES(), ...EDITOR_PAGES()];
+// Each page that names its data keeps only that in `$.data`: its other fields are split into settings and working values
+export const SYSTEM_PAGES = () => [homeApp(), signInApp(), linkApp(), adminApp(), appsApp(), privacyApp(), busyApp(), runApp(), errorApp(), billingApp(), connectionsApp(), dataApp(), requestsApp(), ...ORG_PAGES(), ...EDITOR_PAGES()].map((page) => (PAGE_DATA[page.name] === undefined ? page : splitPage(page, PAGE_DATA[page.name])));
 
 
 /** Each English text by its words, in a table of texts */

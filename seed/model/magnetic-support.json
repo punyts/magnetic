@@ -56,10 +56,6 @@
     "noData": {
       "type": "boolean",
       "default": true
-    },
-    "doBack": {
-      "type": "boolean",
-      "default": false
     }
   }
 }

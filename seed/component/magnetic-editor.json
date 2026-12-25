@@ -323,47 +323,47 @@
                 "hidden": false,
                 "@id": "boardPane",
                 "inputs": {
-                  "$.data.screens.app": "$.data.app.appId",
-                  "$.data.screens.editing": "$.work.screensPanel.boardEditing",
-                  "$.data.screens.tool": "$.work.rail.tool",
-                  "$.data.screens.layers": "$.work.rail.layers",
-                  "$.data.screens.mark": "$.work.screensPanel.boardMark",
-                  "$.data.screens.codeMode": "$.work.code.codeMode",
-                  "$.data.screens.list": "$.work.screensPanel.boardList",
-                  "$.data.screens.frame": "$.work.screensPanel.boardFrame",
-                  "$.data.screens.area": "$.work.screensPanel.boardArea",
-                  "$.data.screens.inset": "$.work.screensPanel.boardInset",
-                  "$.data.screens.address": "$.work.screensPanel.boardAddress",
-                  "$.data.screens.settings.columns": "$.work.screensPanel.screenColumns",
-                  "$.data.screens.settings.namesBelow": "$.work.screensPanel.screenNamesBelow",
-                  "$.data.screens.settings.chosen": "$.work.screensPanel.screenNamesChosen",
-                  "$.data.screens.ask": "$.work.screensPanel.boardAsk",
-                  "$.data.screens.zoomGo": "$.work.choices.zoomGo",
-                  "$.data.screens.pan": "$.work.screensPanel.boardPan",
-                  "$.data.screens.dropping": "$.work.screensPanel.boardDropping",
-                  "$.data.screens.blockZones": "$.work.screensPanel.boardBlockZones",
-                  "$.data.screens.escape": "$.work.place.escapeAt",
-                  "$.data.screens.writeStatus": "$.work.writes.screensWrite.status",
-                  "$.data.screens.writeValue": "$.work.writes.screensWrite.value",
-                  "$.data.screens.writeError": "$.work.writes.screensWrite.error"
+                  "$.work.screens.app": "$.data.app.appId",
+                  "$.work.screens.editing": "$.work.screensPanel.boardEditing",
+                  "$.work.screens.tool": "$.work.rail.tool",
+                  "$.work.screens.layers": "$.work.rail.layers",
+                  "$.work.screens.mark": "$.work.screensPanel.boardMark",
+                  "$.work.screens.codeMode": "$.work.code.codeMode",
+                  "$.work.screens.list": "$.work.screensPanel.boardList",
+                  "$.work.screens.frame": "$.work.screensPanel.boardFrame",
+                  "$.work.screens.area": "$.work.screensPanel.boardArea",
+                  "$.work.screens.inset": "$.work.screensPanel.boardInset",
+                  "$.work.screens.address": "$.work.screensPanel.boardAddress",
+                  "$.work.screens.settings.columns": "$.work.screensPanel.screenColumns",
+                  "$.work.screens.settings.namesBelow": "$.work.screensPanel.screenNamesBelow",
+                  "$.work.screens.settings.chosen": "$.work.screensPanel.screenNamesChosen",
+                  "$.work.screens.ask": "$.work.screensPanel.boardAsk",
+                  "$.work.screens.zoomGo": "$.work.choices.zoomGo",
+                  "$.work.screens.pan": "$.work.screensPanel.boardPan",
+                  "$.work.screens.dropping": "$.work.screensPanel.boardDropping",
+                  "$.work.screens.blockZones": "$.work.screensPanel.boardBlockZones",
+                  "$.work.screens.escape": "$.work.place.escapeAt",
+                  "$.work.screens.writeStatus": "$.work.writes.screensWrite.status",
+                  "$.work.screens.writeValue": "$.work.writes.screensWrite.value",
+                  "$.work.screens.writeError": "$.work.writes.screensWrite.error"
                 },
                 "outputs": {
-                  "$.data.screens.rows": "$.data.screens",
-                  "$.data.screens.current": "$.work.screensPanel.screenName",
-                  "$.data.screens.isHome": "$.work.screensPanel.isHome",
-                  "$.data.screens.notHome": "$.work.screensPanel.notHome",
-                  "$.data.screens.status": "$.work.screensPanel.screensStatus",
-                  "$.data.screens.noStatus": "$.work.screensPanel.noScreensStatus",
-                  "$.data.screens.noScreens": "$.work.choices.noScreens",
-                  "$.data.screens.clearNew": "$.work.screensPanel.boardClearNew",
-                  "$.data.screens.go": "$.work.screensPanel.boardGo",
-                  "$.data.screens.zoom": "$.work.screensPanel.boardZoom",
-                  "$.data.screens.pick": "$.work.screensPanel.boardPick",
-                  "$.data.screens.places": "$.work.screensPanel.boardPlaces",
-                  "$.data.screens.hand": "$.work.screensPanel.boardHand",
-                  "$.data.screens.write": "$.work.writes.screensWrite.request",
-                  "$.data.screens.codeAsk": "$.work.screensPanel.boardCodeAsk",
-                  "$.data.screens.relay": "$.work.screensPanel.boardRelay"
+                  "$.work.screens.rows": "$.data.screens",
+                  "$.work.screens.current": "$.work.screensPanel.screenName",
+                  "$.work.screens.isHome": "$.work.screensPanel.isHome",
+                  "$.work.screens.notHome": "$.work.screensPanel.notHome",
+                  "$.work.screens.status": "$.work.screensPanel.screensStatus",
+                  "$.work.screens.noStatus": "$.work.screensPanel.noScreensStatus",
+                  "$.work.screens.noScreens": "$.work.choices.noScreens",
+                  "$.work.screens.clearNew": "$.work.screensPanel.boardClearNew",
+                  "$.work.screens.go": "$.work.screensPanel.boardGo",
+                  "$.work.screens.zoom": "$.work.screensPanel.boardZoom",
+                  "$.work.screens.pick": "$.work.screensPanel.boardPick",
+                  "$.work.screens.places": "$.work.screensPanel.boardPlaces",
+                  "$.work.screens.hand": "$.work.screensPanel.boardHand",
+                  "$.work.screens.write": "$.work.writes.screensWrite.request",
+                  "$.work.screens.codeAsk": "$.work.screensPanel.boardCodeAsk",
+                  "$.work.screens.relay": "$.work.screensPanel.boardRelay"
                 }
               },
               "statenet": {
@@ -389,18 +389,18 @@
                 "hidden": true,
                 "@id": "statenetPane",
                 "inputs": {
-                  "$.data.statenet.app": "$.data.app.appId",
-                  "$.data.statenet.appRevision": "$.work.writes.heldRevision",
-                  "$.data.statenet.shown": "$.work.canvas.view",
-                  "$.data.statenet.side": "$.work.canvas.statenetSide",
-                  "$.data.statenet.made": "$.work.canvas.statenetMade",
-                  "$.data.statenet.again": "$.work.canvas.statenetAgain",
-                  "$.data.statenet.inset": "$.work.canvas.statenetInset",
-                  "$.data.statenet.zoomGo": "$.work.choices.zoomGo"
+                  "$.work.statenet.app": "$.data.app.appId",
+                  "$.work.statenet.appRevision": "$.work.writes.heldRevision",
+                  "$.work.statenet.shown": "$.work.canvas.view",
+                  "$.work.statenet.side": "$.work.canvas.statenetSide",
+                  "$.work.statenet.made": "$.work.canvas.statenetMade",
+                  "$.work.statenet.again": "$.work.canvas.statenetAgain",
+                  "$.work.statenet.inset": "$.work.canvas.statenetInset",
+                  "$.work.statenet.zoomGo": "$.work.choices.zoomGo"
                 },
                 "outputs": {
-                  "$.data.statenet.view": "$.work.canvas.statenetLook",
-                  "$.data.statenet.ask": "$.work.canvas.statenetAsk"
+                  "$.work.statenet.view": "$.work.canvas.statenetLook",
+                  "$.work.statenet.ask": "$.work.canvas.statenetAsk"
                 }
               },
               "theme": {
@@ -426,16 +426,16 @@
                 "hidden": true,
                 "@id": "themePane",
                 "inputs": {
-                  "$.data.theme.app": "$.data.app.appId",
-                  "$.data.theme.appName": "$.data.app.appName",
-                  "$.data.theme.appRevision": "$.work.writes.heldRevision",
-                  "$.data.theme.shown": "$.work.canvas.view",
-                  "$.data.theme.noBack": "$.work.canvas.noBack",
-                  "$.data.theme.mapSelected": "$.work.canvas.themeOpen"
+                  "$.work.theme.app": "$.data.app.appId",
+                  "$.work.theme.appName": "$.data.app.appName",
+                  "$.work.theme.appRevision": "$.work.writes.heldRevision",
+                  "$.work.theme.shown": "$.work.canvas.view",
+                  "$.work.theme.noBack": "$.work.canvas.noBack",
+                  "$.work.theme.mapSelected": "$.work.canvas.themeOpen"
                 },
                 "outputs": {
-                  "$.data.theme.chosen": "$.work.canvas.themeChosen",
-                  "$.data.theme.goBack": "$.work.canvas.viewBack"
+                  "$.work.theme.chosen": "$.work.canvas.themeChosen",
+                  "$.work.theme.goBack": "$.work.canvas.viewBack"
                 }
               },
               "components": {
@@ -461,14 +461,14 @@
                 "hidden": true,
                 "@id": "componentsPane",
                 "inputs": {
-                  "$.data.components.app": "$.data.app.appId",
-                  "$.data.components.appRevision": "$.work.writes.heldRevision",
-                  "$.data.components.shown": "$.work.canvas.view",
-                  "$.data.components.zoomGo": "$.work.choices.zoomGo"
+                  "$.work.components.app": "$.data.app.appId",
+                  "$.work.components.appRevision": "$.work.writes.heldRevision",
+                  "$.work.components.shown": "$.work.canvas.view",
+                  "$.work.components.zoomGo": "$.work.choices.zoomGo"
                 },
                 "outputs": {
-                  "$.data.components.view": "$.work.canvas.componentsLook",
-                  "$.data.components.write.status": "$.work.canvas.componentsWritten"
+                  "$.work.components.view": "$.work.canvas.componentsLook",
+                  "$.work.components.write.status": "$.work.canvas.componentsWritten"
                 }
               },
               "logic": {
@@ -494,18 +494,18 @@
                 "hidden": true,
                 "@id": "logicPane",
                 "inputs": {
-                  "$.data.logic.app": "$.data.app.appId",
-                  "$.data.logic.appRevision": "$.work.writes.heldRevision",
-                  "$.data.logic.shown": "$.work.canvas.view",
-                  "$.data.logic.noBack": "$.work.canvas.noBack",
-                  "$.data.logic.chosen": "$.work.canvas.logicChosen",
-                  "$.data.logic.written.status": "$.work.writes.logicWrite.status",
-                  "$.data.logic.written.error": "$.work.writes.logicWrite.error"
+                  "$.work.logic.app": "$.data.app.appId",
+                  "$.work.logic.appRevision": "$.work.writes.heldRevision",
+                  "$.work.logic.shown": "$.work.canvas.view",
+                  "$.work.logic.noBack": "$.work.canvas.noBack",
+                  "$.work.logic.chosen": "$.work.canvas.logicChosen",
+                  "$.work.logic.written.status": "$.work.writes.logicWrite.status",
+                  "$.work.logic.written.error": "$.work.writes.logicWrite.error"
                 },
                 "outputs": {
-                  "$.data.logic.write.request": "$.work.writes.logicWrite.request",
-                  "$.data.logic.ask": "$.work.canvas.logicAsk",
-                  "$.data.logic.goBack": "$.work.canvas.viewBack"
+                  "$.work.logic.write.request": "$.work.writes.logicWrite.request",
+                  "$.work.logic.ask": "$.work.canvas.logicAsk",
+                  "$.work.logic.goBack": "$.work.canvas.viewBack"
                 }
               },
               "locale": {
@@ -531,18 +531,18 @@
                 "hidden": true,
                 "@id": "localePane",
                 "inputs": {
-                  "$.data.locale.app": "$.data.app.appId",
-                  "$.data.locale.appRevision": "$.work.writes.heldRevision",
-                  "$.data.locale.shown": "$.work.canvas.view",
-                  "$.data.locale.noBack": "$.work.canvas.noBack",
-                  "$.data.locale.board": "$.work.canvas.boardLocale"
+                  "$.work.locale.app": "$.data.app.appId",
+                  "$.work.locale.appRevision": "$.work.writes.heldRevision",
+                  "$.work.locale.shown": "$.work.canvas.view",
+                  "$.work.locale.noBack": "$.work.canvas.noBack",
+                  "$.work.locale.board": "$.work.canvas.boardLocale"
                 },
                 "outputs": {
-                  "$.data.locale.appRevision": "$.work.writes.heldRevision",
-                  "$.data.locale.choice.language": "$.work.canvas.translating",
-                  "$.data.locale.act.held": "$.work.canvas.languagesHeld",
-                  "$.data.locale.ask": "$.work.canvas.localeAsk",
-                  "$.data.locale.goBack": "$.work.canvas.viewBack"
+                  "$.work.locale.appRevision": "$.work.writes.heldRevision",
+                  "$.work.locale.choice.language": "$.work.canvas.translating",
+                  "$.work.locale.act.held": "$.work.canvas.languagesHeld",
+                  "$.work.locale.ask": "$.work.canvas.localeAsk",
+                  "$.work.locale.goBack": "$.work.canvas.viewBack"
                 }
               },
               "nameCorner": {
@@ -573,7 +573,7 @@
                     "children": {
                       "home": {
                         "component": "image",
-                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQogIDx0aXRsZT5NYWduZXRpYzwvdGl0bGU+DQogIDxkZWZzPg0KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPg0KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2QyZmQ2Ii8+DQogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3YTJmZDYiLz4NCiAgICA8L2xpbmVhckdyYWRpZW50Pg0KICA8L2RlZnM+DQogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI3RpbGUpIi8+DQogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPg0KICA8cGF0aCBkPSJNMTY2IDMyNiBWMjA2IEE5MCA5MCAwIDAgMSAzNDYgMjA2IFYzMjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI3MiIvPg0KICA8cmVjdCB4PSIxMzAiIHk9IjI4NiIgd2lkdGg9IjcyIiBoZWlnaHQ9IjQ0IiBmaWxsPSIjZmY3YTU5Ii8+DQogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4NCiAgPCEtLSBUaGUgcHVsbDogYSBidWlsZGluZyBibG9jayBkcmF3biB1cCB0b3dhcmQgdGhlIHBvbGVzIC0tPg0KICA8ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC43Ij4NCiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+DQogICAgPGxpbmUgeDE9IjI1NiIgeTE9IjM0NCIgeDI9IjI1NiIgeTI9IjM2NiIvPg0KICAgIDxsaW5lIHgxPSIyODYiIHkxPSIzNTAiIHgyPSIyODYiIHkyPSIzNjYiLz4NCiAgPC9nPg0KICA8cmVjdCB4PSIyMDYiIHk9IjM4NCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI2NCIgcng9IjE2IiBmaWxsPSIjZmZmZmZmIi8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDAwIiB3aWR0aD0iNDQiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjM2QyZmQ2Ii8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4NCjwvc3ZnPg0K",
+                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHRpdGxlPk1hZ25ldGljPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzZDJmZDYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2EyZmQ2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCN0aWxlKSIvPgogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPgogIDxwYXRoIGQ9Ik0xNjYgMzI2IFYyMDYgQTkwIDkwIDAgMCAxIDM0NiAyMDYgVjMyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjcyIi8+CiAgPHJlY3QgeD0iMTMwIiB5PSIyODYiIHdpZHRoPSI3MiIgaGVpZ2h0PSI0NCIgZmlsbD0iI2ZmN2E1OSIvPgogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4KICA8IS0tIFRoZSBwdWxsOiBhIGJ1aWxkaW5nIGJsb2NrIGRyYXduIHVwIHRvd2FyZCB0aGUgcG9sZXMgLS0+CiAgPGcgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNyI+CiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjU2IiB5MT0iMzQ0IiB4Mj0iMjU2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjg2IiB5MT0iMzUwIiB4Mj0iMjg2IiB5Mj0iMzY2Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjIwNiIgeT0iMzg0IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiNmZmZmZmYiLz4KICA8cmVjdCB4PSIyMjIiIHk9IjQwMCIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzNkMmZkNiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4KPC9zdmc+Cg==",
                         "_alt": "All your apps",
                         "interactive": true,
                         "backdrop": false,
@@ -3625,23 +3625,23 @@
                     "fill": true,
                     "_label": "Details",
                     "inputs": {
-                      "$.data.side.app": "$.data.app.appId",
-                      "$.data.side.appRevision": "$.work.writes.heldRevision",
-                      "$.data.side.netAsk": "$.work.canvas.statenetAsk",
-                      "$.data.side.unitAsk": "$.work.canvas.sideUnitAsk",
-                      "$.data.side.hidden": "$.work.canvas.sideHidden",
-                      "$.data.side.written.status": "$.work.writes.logicWrite.status",
-                      "$.data.side.written.error": "$.work.writes.logicWrite.error"
+                      "$.work.side.app": "$.data.app.appId",
+                      "$.work.side.appRevision": "$.work.writes.heldRevision",
+                      "$.work.side.netAsk": "$.work.canvas.statenetAsk",
+                      "$.work.side.unitAsk": "$.work.canvas.sideUnitAsk",
+                      "$.work.side.hidden": "$.work.canvas.sideHidden",
+                      "$.work.side.written.status": "$.work.writes.logicWrite.status",
+                      "$.work.side.written.error": "$.work.writes.logicWrite.error"
                     },
                     "outputs": {
-                      "$.data.side.appRevision": "$.work.writes.heldRevision",
-                      "$.data.side.node": "$.work.canvas.statenetSide",
-                      "$.data.side.chosen": "$.work.canvas.logicChosen",
-                      "$.data.side.made": "$.work.canvas.statenetMade",
-                      "$.data.side.again": "$.work.canvas.statenetAgain",
-                      "$.data.side.unitRequest": "$.work.writes.logicWrite.request",
-                      "$.data.side.hidden": "$.work.canvas.sideHidden",
-                      "$.data.side.go": "$.work.canvas.sideGo"
+                      "$.work.side.appRevision": "$.work.writes.heldRevision",
+                      "$.work.side.node": "$.work.canvas.statenetSide",
+                      "$.work.side.chosen": "$.work.canvas.logicChosen",
+                      "$.work.side.made": "$.work.canvas.statenetMade",
+                      "$.work.side.again": "$.work.canvas.statenetAgain",
+                      "$.work.side.unitRequest": "$.work.writes.logicWrite.request",
+                      "$.work.side.hidden": "$.work.canvas.sideHidden",
+                      "$.work.side.go": "$.work.canvas.sideGo"
                     }
                   }
                 },
@@ -22004,6 +22004,19 @@
           }
         ],
         "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_nameInline_value": {
+        "when": {
+          "path": "#nameInline.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.inspect.nameValues.name",
+            "value": "{{ #nameInline.value }}"
+          }
+        ],
         "runs": "browser"
       },
       "shown_props_hidden": {

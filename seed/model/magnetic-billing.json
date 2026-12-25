@@ -37,10 +37,6 @@
       "type": "string",
       "default": ""
     },
-    "go": {
-      "type": "string",
-      "default": ""
-    },
     "hasPacks": {
       "type": "boolean",
       "default": false

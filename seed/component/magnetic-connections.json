@@ -77,7 +77,7 @@
                     "children": {
                       "logo": {
                         "component": "image",
-                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+DQogIDx0aXRsZT5NYWduZXRpYzwvdGl0bGU+DQogIDxkZWZzPg0KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPg0KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2QyZmQ2Ii8+DQogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM3YTJmZDYiLz4NCiAgICA8L2xpbmVhckdyYWRpZW50Pg0KICA8L2RlZnM+DQogIDxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTEyIiBmaWxsPSJ1cmwoI3RpbGUpIi8+DQogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPg0KICA8cGF0aCBkPSJNMTY2IDMyNiBWMjA2IEE5MCA5MCAwIDAgMSAzNDYgMjA2IFYzMjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLXdpZHRoPSI3MiIvPg0KICA8cmVjdCB4PSIxMzAiIHk9IjI4NiIgd2lkdGg9IjcyIiBoZWlnaHQ9IjQ0IiBmaWxsPSIjZmY3YTU5Ii8+DQogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4NCiAgPCEtLSBUaGUgcHVsbDogYSBidWlsZGluZyBibG9jayBkcmF3biB1cCB0b3dhcmQgdGhlIHBvbGVzIC0tPg0KICA8ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC43Ij4NCiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+DQogICAgPGxpbmUgeDE9IjI1NiIgeTE9IjM0NCIgeDI9IjI1NiIgeTI9IjM2NiIvPg0KICAgIDxsaW5lIHgxPSIyODYiIHkxPSIzNTAiIHgyPSIyODYiIHkyPSIzNjYiLz4NCiAgPC9nPg0KICA8cmVjdCB4PSIyMDYiIHk9IjM4NCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSI2NCIgcng9IjE2IiBmaWxsPSIjZmZmZmZmIi8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDAwIiB3aWR0aD0iNDQiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjM2QyZmQ2Ii8+DQogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4NCjwvc3ZnPg0K",
+                        "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHRpdGxlPk1hZ25ldGljPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idGlsZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzZDJmZDYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2EyZmQ2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCN0aWxlKSIvPgogIDwhLS0gVGhlIG1hZ25ldDogYW4gYXJjaCB3aG9zZSBsZWdzIGVuZCBpbiB3YXJtIHBvbGVzIC0tPgogIDxwYXRoIGQ9Ik0xNjYgMzI2IFYyMDYgQTkwIDkwIDAgMCAxIDM0NiAyMDYgVjMyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjcyIi8+CiAgPHJlY3QgeD0iMTMwIiB5PSIyODYiIHdpZHRoPSI3MiIgaGVpZ2h0PSI0NCIgZmlsbD0iI2ZmN2E1OSIvPgogIDxyZWN0IHg9IjMxMCIgeT0iMjg2IiB3aWR0aD0iNzIiIGhlaWdodD0iNDQiIGZpbGw9IiNmZjdhNTkiLz4KICA8IS0tIFRoZSBwdWxsOiBhIGJ1aWxkaW5nIGJsb2NrIGRyYXduIHVwIHRvd2FyZCB0aGUgcG9sZXMgLS0+CiAgPGcgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9IjAuNyI+CiAgICA8bGluZSB4MT0iMjI2IiB5MT0iMzUwIiB4Mj0iMjI2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjU2IiB5MT0iMzQ0IiB4Mj0iMjU2IiB5Mj0iMzY2Ii8+CiAgICA8bGluZSB4MT0iMjg2IiB5MT0iMzUwIiB4Mj0iMjg2IiB5Mj0iMzY2Ii8+CiAgPC9nPgogIDxyZWN0IHg9IjIwNiIgeT0iMzg0IiB3aWR0aD0iMTAwIiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiNmZmZmZmYiLz4KICA8cmVjdCB4PSIyMjIiIHk9IjQwMCIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjEwIiByeD0iNSIgZmlsbD0iIzNkMmZkNiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iNDIwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjN2EyZmQ2IiBvcGFjaXR5PSIwLjYiLz4KPC9zdmc+Cg==",
                         "decorative": true,
                         "ratio": "1:1",
                         "fit": "contain",
@@ -177,7 +177,7 @@
                       "on": {
                         "press": {
                           "command": "set",
-                          "target": "$.data.connectionPage.go",
+                          "target": "$.work.connectionPage.go",
                           "value": "$row.href"
                         }
                       }
@@ -229,7 +229,8 @@
                         },
                         "<-_label": "$.data.connectionPage.secretLabel",
                         "<-_placeholder": "$.data.connectionPage.secretPlaceholder",
-                        "<-value": "$.data.connectionPage.secretValue"
+                        "@id": "valuePart",
+                        "value": ""
                       },
                       "keep": {
                         "component": "button",
@@ -283,7 +284,7 @@
                           "on": {
                             "press": {
                               "command": "set",
-                              "target": "$.data.connectionPage.drop",
+                              "target": "$.work.connectionPage.drop",
                               "value": "$row.id"
                             }
                           }
@@ -326,7 +327,8 @@
                               "grow": 1
                             },
                             "_label": "Params, such as city=oslo&units=metric",
-                            "<-value": "$.data.connectionPage.params"
+                            "@id": "paramsPart",
+                            "value": ""
                           },
                           "go": {
                             "component": "button",
@@ -339,14 +341,16 @@
                         "component": "text",
                         "muted": true,
                         "hidden": true,
-                        "<-_text": "$.data.connectionPage.triedLine"
+                        "@id": "linePart",
+                        "_text": ""
                       },
                       "answer": {
                         "component": "codeBlock",
                         "hidden": true,
                         "wrap": true,
                         "language": "JSON",
-                        "<-code": "$.data.connectionPage.triedBody"
+                        "@id": "answerPart",
+                        "code": ""
                       }
                     }
                   },
@@ -365,12 +369,12 @@
                         "pattern": "^[a-z][a-z0-9-]*$",
                         "_label": "Name",
                         "_placeholder": "forecast",
-                        "<-value": "$.data.connectionPage.endpointName"
+                        "@id": "addNamePart",
+                        "value": ""
                       },
                       "method": {
                         "component": "selectField",
                         "_label": "Method",
-                        "<-value": "$.data.connectionPage.endpointMethod",
                         "options": {
                           "GET": {
                             "_label": "GET"
@@ -387,7 +391,9 @@
                           "DELETE": {
                             "_label": "DELETE"
                           }
-                        }
+                        },
+                        "@id": "methodPart",
+                        "value": "GET"
                       },
                       "path": {
                         "component": "textField",
@@ -395,7 +401,8 @@
                         "maxLength": 500,
                         "_label": "Path",
                         "_placeholder": "/forecast/{city}",
-                        "<-value": "$.data.connectionPage.endpointPath"
+                        "@id": "pathPart",
+                        "value": ""
                       },
                       "query": {
                         "component": "textareaField",
@@ -403,7 +410,8 @@
                         "maxLength": 2000,
                         "_label": "Query, one per line",
                         "_placeholder": "units={units}",
-                        "<-value": "$.data.connectionPage.endpointQuery"
+                        "@id": "queryPart",
+                        "value": ""
                       },
                       "body": {
                         "component": "textareaField",
@@ -411,14 +419,16 @@
                         "maxLength": 8000,
                         "_label": "JSON body (POST, PUT, PATCH)",
                         "_placeholder": "{\"title\": \"{title}\"}",
-                        "<-value": "$.data.connectionPage.endpointBody"
+                        "@id": "bodyPart",
+                        "value": ""
                       },
                       "records": {
                         "component": "textField",
                         "maxLength": 200,
                         "_label": "Records at (a dotted path in the answer; empty for the whole answer)",
                         "_placeholder": "data.items",
-                        "<-value": "$.data.connectionPage.endpointRecords"
+                        "@id": "recordsPart",
+                        "value": ""
                       },
                       "go": {
                         "component": "button",
@@ -565,7 +575,8 @@
                       "confirm": {
                         "component": "checkField",
                         "<-_label": "$.data.connectionPage.deleteBox",
-                        "<-checked": "$.data.connectionPage.confirm"
+                        "@id": "confirmPart",
+                        "checked": false
                       },
                       "go": {
                         "component": "button",
@@ -597,7 +608,8 @@
                     "pattern": "^[a-z][a-z0-9-]*$",
                     "_label": "Name",
                     "_placeholder": "weather",
-                    "<-value": "$.data.connectionPage.newName"
+                    "@id": "makeNamePart",
+                    "value": ""
                   },
                   "baseUrl": {
                     "component": "textField",
@@ -606,12 +618,12 @@
                     "maxLength": 500,
                     "_label": "Base URL",
                     "_placeholder": "https://api.example.com/v1",
-                    "<-value": "$.data.connectionPage.newBaseUrl"
+                    "@id": "baseUrlPart",
+                    "value": ""
                   },
                   "kind": {
                     "component": "selectField",
                     "_label": "Sign-in",
-                    "<-value": "$.data.connectionPage.newKind",
                     "options": {
                       "none": {
                         "_label": "None"
@@ -625,7 +637,9 @@
                       "oauth-code": {
                         "_label": "OAuth 2, someone signs in (Connect)"
                       }
-                    }
+                    },
+                    "@id": "kindPart",
+                    "value": "none"
                   },
                   "key": {
                     "component": "panel",
@@ -644,7 +658,6 @@
                       "in": {
                         "component": "selectField",
                         "_label": "Sent in",
-                        "<-value": "$.data.connectionPage.newKeyIn",
                         "options": {
                           "header": {
                             "_label": "a header"
@@ -652,21 +665,25 @@
                           "query": {
                             "_label": "the query"
                           }
-                        }
+                        },
+                        "@id": "inPart",
+                        "value": "header"
                       },
                       "name": {
                         "component": "textField",
                         "_label": "Header or parameter name",
-                        "<-value": "$.data.connectionPage.newKeyName",
                         "maxLength": 64,
-                        "_placeholder": "Authorization"
+                        "_placeholder": "Authorization",
+                        "@id": "keyNamePart",
+                        "value": ""
                       },
                       "prefix": {
                         "component": "textField",
                         "_label": "Before the key",
-                        "<-value": "$.data.connectionPage.newKeyPrefix",
                         "maxLength": 40,
-                        "_placeholder": "Bearer "
+                        "_placeholder": "Bearer ",
+                        "@id": "prefixPart",
+                        "value": ""
                       }
                     }
                   },
@@ -687,28 +704,32 @@
                       "clientId": {
                         "component": "textField",
                         "_label": "Client id",
-                        "<-value": "$.data.connectionPage.newClientId",
-                        "maxLength": 300
+                        "maxLength": 300,
+                        "@id": "clientIdPart",
+                        "value": ""
                       },
                       "tokenUrl": {
                         "component": "textField",
                         "_label": "Token URL",
-                        "<-value": "$.data.connectionPage.newTokenUrl",
                         "inputType": "url",
-                        "maxLength": 500
+                        "maxLength": 500,
+                        "@id": "tokenUrlPart",
+                        "value": ""
                       },
                       "authorizeUrl": {
                         "component": "textField",
                         "_label": "Sign-in URL (for Connect)",
-                        "<-value": "$.data.connectionPage.newAuthorizeUrl",
                         "inputType": "url",
-                        "maxLength": 500
+                        "maxLength": 500,
+                        "@id": "authorizeUrlPart",
+                        "value": ""
                       },
                       "scope": {
                         "component": "textField",
                         "_label": "Scope",
-                        "<-value": "$.data.connectionPage.newScope",
-                        "maxLength": 500
+                        "maxLength": 500,
+                        "@id": "scopePart",
+                        "value": ""
                       }
                     }
                   },
@@ -717,7 +738,8 @@
                     "inputType": "password",
                     "maxLength": 4000,
                     "_label": "Key or client secret",
-                    "<-value": "$.data.connectionPage.newSecret"
+                    "@id": "secretPart",
+                    "value": ""
                   },
                   "redirect": {
                     "component": "text",
@@ -832,6 +854,9 @@
                               "_title": "Testen"
                             }
                           }
+                        },
+                        "line": {
+                          "_text": ""
                         }
                       }
                     },
@@ -1148,6 +1173,9 @@
                               "_title": "Essayer"
                             }
                           }
+                        },
+                        "line": {
+                          "_text": ""
                         }
                       }
                     },
@@ -1464,6 +1492,9 @@
                               "_title": "Probar"
                             }
                           }
+                        },
+                        "line": {
+                          "_text": ""
                         }
                       }
                     },
@@ -1695,6 +1726,18 @@
     }
   },
   "logic": {
+    "work": {
+      "connectionPage": {
+        "go": "",
+        "drop": "",
+        "create": {},
+        "update": {},
+        "addEndpoint": {},
+        "removeEndpoint": {},
+        "remove": {},
+        "try": {}
+      }
+    },
     "rules": {
       "home": {
         "when": {
@@ -1826,7 +1869,7 @@
       },
       "show-try-line": {
         "when": {
-          "path": "$.data.connectionPage.triedLine"
+          "path": "#linePart._text"
         },
         "onLoad": true,
         "do": [
@@ -1839,7 +1882,7 @@
       },
       "show-try-answer": {
         "when": {
-          "path": "$.data.connectionPage.triedLine"
+          "path": "#linePart._text"
         },
         "onLoad": true,
         "do": [
@@ -1852,19 +1895,19 @@
       },
       "tried": {
         "when": {
-          "path": "$.data.connectionPage.try.value.line",
+          "path": "$.work.connectionPage.try.value.line",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.connectionPage.triedLine",
+            "target": "#linePart._text",
             "value": "{{ $trigger }}"
           },
           {
             "command": "set",
-            "target": "$.data.connectionPage.triedBody",
-            "value": "{{ $.data.connectionPage.try.value.body }}"
+            "target": "#answerPart.code",
+            "value": "{{ $.work.connectionPage.try.value.body }}"
           }
         ]
       },
@@ -1888,7 +1931,7 @@
       },
       "new-kind": {
         "when": {
-          "path": "$.data.connectionPage.newKind"
+          "path": "#kindPart.value"
         },
         "onLoad": true,
         "do": [
@@ -1921,13 +1964,13 @@
       },
       "open": {
         "when": {
-          "path": "$.data.connectionPage.go",
+          "path": "$.work.connectionPage.go",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.connectionPage.go"
+            "target": "$.work.connectionPage.go"
           }
         ]
       },
@@ -1960,7 +2003,7 @@
                 "do": "secret",
                 "id": "{{ $.data.connectionPage.id }}",
                 "field": "{{ $.data.connectionPage.secretField }}",
-                "value": "{{ $.data.connectionPage.secretValue }}",
+                "value": "{{ #valuePart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -1974,14 +2017,14 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.connectionPage.try",
+            "target": "$.work.connectionPage.try",
             "value": {
               "request": {
                 "w": "{{ $.data.connectionPage.workspace }}",
                 "do": "try",
                 "id": "{{ $.data.connectionPage.id }}",
                 "endpoint": "{{ $.data.connectionPage.endpoint }}",
-                "params": "{{ $.data.connectionPage.params }}",
+                "params": "{{ #paramsPart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -1990,13 +2033,13 @@
       },
       "drop": {
         "when": {
-          "path": "$.data.connectionPage.drop",
+          "path": "$.work.connectionPage.drop",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.connectionPage.removeEndpoint",
+            "target": "$.work.connectionPage.removeEndpoint",
             "value": {
               "request": {
                 "w": "{{ $.data.connectionPage.workspace }}",
@@ -2016,18 +2059,18 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.connectionPage.addEndpoint",
+            "target": "$.work.connectionPage.addEndpoint",
             "value": {
               "request": {
                 "w": "{{ $.data.connectionPage.workspace }}",
                 "do": "endpoint",
                 "id": "{{ $.data.connectionPage.id }}",
-                "name": "{{ $.data.connectionPage.endpointName }}",
-                "method": "{{ $.data.connectionPage.endpointMethod }}",
-                "path": "{{ $.data.connectionPage.endpointPath }}",
-                "query": "{{ $.data.connectionPage.endpointQuery }}",
-                "body": "{{ $.data.connectionPage.endpointBody }}",
-                "records": "{{ $.data.connectionPage.endpointRecords }}",
+                "name": "{{ #addNamePart.value }}",
+                "method": "{{ #methodPart.value }}",
+                "path": "{{ #pathPart.value }}",
+                "query": "{{ #queryPart.value }}",
+                "body": "{{ #bodyPart.value }}",
+                "records": "{{ #recordsPart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -2041,7 +2084,7 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.connectionPage.update",
+            "target": "$.work.connectionPage.update",
             "value": {
               "request": {
                 "w": "{{ $.data.connectionPage.workspace }}",
@@ -2069,13 +2112,13 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.connectionPage.remove",
+            "target": "$.work.connectionPage.remove",
             "value": {
               "request": {
                 "w": "{{ $.data.connectionPage.workspace }}",
                 "do": "remove",
                 "id": "{{ $.data.connectionPage.id }}",
-                "confirm": "{{ $.data.connectionPage.confirm }}",
+                "confirm": "{{ #confirmPart.checked }}",
                 "at": "{{ now() }}"
               }
             }
@@ -2089,22 +2132,22 @@
         "do": [
           {
             "command": "set",
-            "target": "$.data.connectionPage.create",
+            "target": "$.work.connectionPage.create",
             "value": {
               "request": {
                 "w": "{{ $.data.connectionPage.workspace }}",
                 "do": "create",
-                "name": "{{ $.data.connectionPage.newName }}",
-                "baseUrl": "{{ $.data.connectionPage.newBaseUrl }}",
-                "kind": "{{ $.data.connectionPage.newKind }}",
-                "keyIn": "{{ $.data.connectionPage.newKeyIn }}",
-                "keyName": "{{ $.data.connectionPage.newKeyName }}",
-                "keyPrefix": "{{ $.data.connectionPage.newKeyPrefix }}",
-                "clientId": "{{ $.data.connectionPage.newClientId }}",
-                "tokenUrl": "{{ $.data.connectionPage.newTokenUrl }}",
-                "authorizeUrl": "{{ $.data.connectionPage.newAuthorizeUrl }}",
-                "scope": "{{ $.data.connectionPage.newScope }}",
-                "secret": "{{ $.data.connectionPage.newSecret }}",
+                "name": "{{ #makeNamePart.value }}",
+                "baseUrl": "{{ #baseUrlPart.value }}",
+                "kind": "{{ #kindPart.value }}",
+                "keyIn": "{{ #inPart.value }}",
+                "keyName": "{{ #keyNamePart.value }}",
+                "keyPrefix": "{{ #prefixPart.value }}",
+                "clientId": "{{ #clientIdPart.value }}",
+                "tokenUrl": "{{ #tokenUrlPart.value }}",
+                "authorizeUrl": "{{ #authorizeUrlPart.value }}",
+                "scope": "{{ #scopePart.value }}",
+                "secret": "{{ #secretPart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -2113,19 +2156,19 @@
       },
       "create-next": {
         "when": {
-          "path": "$.data.connectionPage.create.value.next",
+          "path": "$.work.connectionPage.create.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.connectionPage.create.value.next"
+            "target": "$.work.connectionPage.create.value.next"
           }
         ]
       },
       "create-error": {
         "when": {
-          "path": "$.data.connectionPage.create.error",
+          "path": "$.work.connectionPage.create.error",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2141,7 +2184,7 @@
           },
           {
             "command": "set",
-            "target": "$.data.connectionPage.drop",
+            "target": "$.work.connectionPage.drop",
             "value": ""
           }
         ]
@@ -2176,26 +2219,26 @@
           },
           {
             "command": "set",
-            "target": "$.data.connectionPage.drop",
+            "target": "$.work.connectionPage.drop",
             "value": ""
           }
         ]
       },
       "update-next": {
         "when": {
-          "path": "$.data.connectionPage.update.value.next",
+          "path": "$.work.connectionPage.update.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.connectionPage.update.value.next"
+            "target": "$.work.connectionPage.update.value.next"
           }
         ]
       },
       "update-error": {
         "when": {
-          "path": "$.data.connectionPage.update.error",
+          "path": "$.work.connectionPage.update.error",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2211,26 +2254,26 @@
           },
           {
             "command": "set",
-            "target": "$.data.connectionPage.drop",
+            "target": "$.work.connectionPage.drop",
             "value": ""
           }
         ]
       },
       "addEndpoint-next": {
         "when": {
-          "path": "$.data.connectionPage.addEndpoint.value.next",
+          "path": "$.work.connectionPage.addEndpoint.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.connectionPage.addEndpoint.value.next"
+            "target": "$.work.connectionPage.addEndpoint.value.next"
           }
         ]
       },
       "addEndpoint-error": {
         "when": {
-          "path": "$.data.connectionPage.addEndpoint.error",
+          "path": "$.work.connectionPage.addEndpoint.error",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2246,26 +2289,26 @@
           },
           {
             "command": "set",
-            "target": "$.data.connectionPage.drop",
+            "target": "$.work.connectionPage.drop",
             "value": ""
           }
         ]
       },
       "removeEndpoint-next": {
         "when": {
-          "path": "$.data.connectionPage.removeEndpoint.value.next",
+          "path": "$.work.connectionPage.removeEndpoint.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.connectionPage.removeEndpoint.value.next"
+            "target": "$.work.connectionPage.removeEndpoint.value.next"
           }
         ]
       },
       "removeEndpoint-error": {
         "when": {
-          "path": "$.data.connectionPage.removeEndpoint.error",
+          "path": "$.work.connectionPage.removeEndpoint.error",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2281,26 +2324,26 @@
           },
           {
             "command": "set",
-            "target": "$.data.connectionPage.drop",
+            "target": "$.work.connectionPage.drop",
             "value": ""
           }
         ]
       },
       "remove-next": {
         "when": {
-          "path": "$.data.connectionPage.remove.value.next",
+          "path": "$.work.connectionPage.remove.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.connectionPage.remove.value.next"
+            "target": "$.work.connectionPage.remove.value.next"
           }
         ]
       },
       "remove-error": {
         "when": {
-          "path": "$.data.connectionPage.remove.error",
+          "path": "$.work.connectionPage.remove.error",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2316,26 +2359,26 @@
           },
           {
             "command": "set",
-            "target": "$.data.connectionPage.drop",
+            "target": "$.work.connectionPage.drop",
             "value": ""
           }
         ]
       },
       "try-next": {
         "when": {
-          "path": "$.data.connectionPage.try.value.next",
+          "path": "$.work.connectionPage.try.value.next",
           "if": "!empty($trigger)"
         },
         "do": [
           {
             "command": "navigate",
-            "target": "$.data.connectionPage.try.value.next"
+            "target": "$.work.connectionPage.try.value.next"
           }
         ]
       },
       "try-error": {
         "when": {
-          "path": "$.data.connectionPage.try.error",
+          "path": "$.work.connectionPage.try.error",
           "if": "!empty($trigger)"
         },
         "do": [
@@ -2351,7 +2394,7 @@
           },
           {
             "command": "set",
-            "target": "$.data.connectionPage.drop",
+            "target": "$.work.connectionPage.drop",
             "value": ""
           }
         ]
@@ -2359,12 +2402,12 @@
     },
     "effects": {
       "create": {
-        "request": "$.data.connectionPage.create.request",
+        "request": "$.work.connectionPage.create.request",
         "method": "POST",
         "route": "/settings/connections",
-        "status": "$.data.connectionPage.create.status",
-        "value": "$.data.connectionPage.create.value",
-        "error": "$.data.connectionPage.create.error"
+        "status": "$.work.connectionPage.create.status",
+        "value": "$.work.connectionPage.create.value",
+        "error": "$.work.connectionPage.create.error"
       },
       "secret": {
         "request": "$.data.connectionPage.secret.request",
@@ -2375,44 +2418,44 @@
         "error": "$.data.connectionPage.secret.error"
       },
       "update": {
-        "request": "$.data.connectionPage.update.request",
+        "request": "$.work.connectionPage.update.request",
         "method": "POST",
         "route": "/settings/connections",
-        "status": "$.data.connectionPage.update.status",
-        "value": "$.data.connectionPage.update.value",
-        "error": "$.data.connectionPage.update.error"
+        "status": "$.work.connectionPage.update.status",
+        "value": "$.work.connectionPage.update.value",
+        "error": "$.work.connectionPage.update.error"
       },
       "addEndpoint": {
-        "request": "$.data.connectionPage.addEndpoint.request",
+        "request": "$.work.connectionPage.addEndpoint.request",
         "method": "POST",
         "route": "/settings/connections",
-        "status": "$.data.connectionPage.addEndpoint.status",
-        "value": "$.data.connectionPage.addEndpoint.value",
-        "error": "$.data.connectionPage.addEndpoint.error"
+        "status": "$.work.connectionPage.addEndpoint.status",
+        "value": "$.work.connectionPage.addEndpoint.value",
+        "error": "$.work.connectionPage.addEndpoint.error"
       },
       "removeEndpoint": {
-        "request": "$.data.connectionPage.removeEndpoint.request",
+        "request": "$.work.connectionPage.removeEndpoint.request",
         "method": "POST",
         "route": "/settings/connections",
-        "status": "$.data.connectionPage.removeEndpoint.status",
-        "value": "$.data.connectionPage.removeEndpoint.value",
-        "error": "$.data.connectionPage.removeEndpoint.error"
+        "status": "$.work.connectionPage.removeEndpoint.status",
+        "value": "$.work.connectionPage.removeEndpoint.value",
+        "error": "$.work.connectionPage.removeEndpoint.error"
       },
       "remove": {
-        "request": "$.data.connectionPage.remove.request",
+        "request": "$.work.connectionPage.remove.request",
         "method": "POST",
         "route": "/settings/connections",
-        "status": "$.data.connectionPage.remove.status",
-        "value": "$.data.connectionPage.remove.value",
-        "error": "$.data.connectionPage.remove.error"
+        "status": "$.work.connectionPage.remove.status",
+        "value": "$.work.connectionPage.remove.value",
+        "error": "$.work.connectionPage.remove.error"
       },
       "try": {
-        "request": "$.data.connectionPage.try.request",
+        "request": "$.work.connectionPage.try.request",
         "method": "POST",
         "route": "/settings/connections",
-        "status": "$.data.connectionPage.try.status",
-        "value": "$.data.connectionPage.try.value",
-        "error": "$.data.connectionPage.try.error"
+        "status": "$.work.connectionPage.try.status",
+        "value": "$.work.connectionPage.try.value",
+        "error": "$.work.connectionPage.try.error"
       }
     }
   }

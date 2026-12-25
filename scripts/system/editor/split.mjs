@@ -17,13 +17,23 @@
  *
  * Every text of the definition, the logic and the sample that names a field is rewritten to where it went
  */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { generatedIds, OWN_PREFIX } from './own.mjs';
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isNode = (value) => isObject(value) && typeof value['component'] === 'string';
 const LINK = '<-';
-/** The properties components write as they are used: a node that holds one follows the others that hold it too */
-const WRITTEN = new Set(['value', 'checked', 'active', 'open', 'selected', 'expanded', 'page', 'pressed']);
+/**
+ * The properties each component writes as it is used (a value typed, a view panned), by the catalog's shapes: a node
+ * that holds one follows the others that hold it too, and a working value it showed follows it
+ */
+const WRITES = new Map(JSON.parse(readFileSync(createRequire(import.meta.url).resolve('@punyts/stateui-components/catalog.json'), 'utf8')).components.map((component) => [
+    component.name,
+    new Set(Object.entries(component.shape?.properties ?? {}).filter(([, property]) => property.exposed === true || property.written === true || (Array.isArray(property.writtenOn) && property.writtenOn.length > 0)).map(([name]) => name))
+]));
+/** Whether the component of a node writes a property of it */
+const isWritten = (node, property) => WRITES.get(node['component'])?.has(property) === true;
 const clone = (value) => JSON.parse(JSON.stringify(value));
 /** A path followed by no more of a name: `$.data.chat.note` in `$.data.chat.note.x` but not in `$.data.chat.notes` */
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -97,9 +107,9 @@ function boundOf(value, into) {
  * Splits a page. `definition` is the page's definition (the app's create arguments: `home`, `screens`, `data`, …),
  * `models` its models by name, `records` the namespaces of its data (`{ path: '$.data.<ns>', model }`), `logic` its
  * logic by unit (`'rules.x'`), `sample` the writes its screenshots show, and `data` the fields that are data, by name or
- * by path. Returns the page with the fields moved, and `moved`: each moved field's path to where it went
+ * by path, and `bound` the fields an app around it binds into it. Returns the page with the fields moved, and `moved`: each moved field's path to where it went
  */
-export function splitState({ definition, models, records, logic = {}, sample = {}, data }) {
+export function splitState({ definition, models, records, logic = {}, sample = {}, data, bound: outside = [] }) {
     /** Each field of a namespace: its path, its namespace and its first value */
     const fields = new Map();
     const byName = new Map();
@@ -149,8 +159,17 @@ export function splitState({ definition, models, records, logic = {}, sample = {
             throw new Error(`The node id ${node['@id']} is also another node's id or key: #${node['@id']} would reach both`);
         return node['@id'];
     };
-    const bound = new Set();
+    // The fields an app around this one binds (an embedded view's `inputs` and `outputs`) are bound as its own are
+    const bound = new Set(outside.map(pathOf));
     boundOf(compiled, bound);
+    // A namespace the logic names whole (a compute's output that writes every field of it) stays whole, a working value
+    const named = new Set();
+    const strings = (value) => (typeof value === 'string' ? named.add(value) : isObject(value) || Array.isArray(value) ? Object.values(value).forEach(strings) : undefined);
+    strings(logic);
+    const wholes = records.filter((record) => named.has(record.path) && ![...fields.values()].some((field) => field.record === record && kept.has(field.path)));
+    for (const field of fields.values())
+        if (wholes.includes(field.record))
+            bound.add(field.path);
     /** Each node that holds or shows a moved field, by its state path: its keys from the screen down, and the node */
     const nodes = new Map();
     /** Each setting's places in tree order: `{ node, property, key }` */
@@ -218,7 +237,7 @@ export function splitState({ definition, models, records, logic = {}, sample = {
                 const there = `#${idOf(place.node)}.${place.property}`;
                 const name = there.slice(1).replace(/[^A-Za-z0-9]/g, '_');
                 rules[`rules.shown_${name}`] = { when: { path: to }, do: [{ command: 'set', target: there, value: `{{ ${to} }}` }], onLoad: true, runs: 'browser' };
-                if (WRITTEN.has(place.property))
+                if (isWritten(node, place.property))
                     rules[`rules.heard_${name}`] = { when: { path: there }, do: [{ command: 'set', target: to, value: `{{ ${there} }}` }], runs: 'browser' };
             }
             continue;
@@ -238,10 +257,12 @@ export function splitState({ definition, models, records, logic = {}, sample = {
             const there = `#${idOf(other.node)}.${other.property}`;
             const name = (from, to) => `rules.follow_${from.slice(1).replace(/[^A-Za-z0-9]/g, '_')}_${to.slice(1).replace(/[^A-Za-z0-9]/g, '_')}`;
             rules[name(home, there)] = { when: { path: home }, do: [{ command: 'set', target: there, value: `{{ ${home} }}` }], runs: 'browser' };
-            if (WRITTEN.has(other.property))
+            if (isWritten(node, other.property))
                 rules[name(there, home)] = { when: { path: there }, do: [{ command: 'set', target: home, value: `{{ ${there} }}` }], runs: 'browser' };
         }
     }
+    for (const record of wholes)
+        moved.set(record.path, `$.work.${record.path.slice('$.data.'.length)}`);
     // A node that showed part of a working value is set from it, at start and when it changes
     for (const shown of parts) {
         const node = nodes.get(shown.node).node;
@@ -249,7 +270,11 @@ export function splitState({ definition, models, records, logic = {}, sample = {
         const id = idOf(shown.node);
         const from = moved.get(shown.path);
         const value = `${from}.${shown.part}`;
-        rules[`rules.shown_${id}_${shown.property.replace(/[^A-Za-z0-9]/g, '')}`] = { when: { path: from }, do: [{ command: 'set', target: `#${id}.${shown.property}`, value: `{{ ${value} }}` }], onLoad: true, runs: 'browser' };
+        const name = `${id}_${shown.property.replace(/[^A-Za-z0-9]/g, '')}`;
+        rules[`rules.shown_${name}`] = { when: { path: from }, do: [{ command: 'set', target: `#${id}.${shown.property}`, value: `{{ ${value} }}` }], onLoad: true, runs: 'browser' };
+        // A part the component writes (a view panned) goes back to the working value
+        if (isWritten(node, shown.property))
+            rules[`rules.heard_${name}`] = { when: { path: `#${id}.${shown.property}` }, do: [{ command: 'set', target: value, value: `{{ #${id}.${shown.property} }}` }], runs: 'browser' };
     }
 
     // Every text that names a moved field names where it went, longest path first
@@ -296,5 +321,75 @@ export function splitState({ definition, models, records, logic = {}, sample = {
         sample: writes,
         moved: Object.fromEntries(moved),
         dropped: [...dropped]
+    };
+}
+
+/** The state path of the node whose `@id` is `id` in a definition, or undefined */
+function nodePathOf(definition, id) {
+    const find = (value, path) => {
+        if (!isObject(value))
+            return undefined;
+        if (isNode(value) && value['@id'] === id)
+            return path;
+        for (const [key, inner] of Object.entries(value)) {
+            const found = find(inner, `${path}.${key}`);
+            if (found !== undefined)
+                return found;
+        }
+        return undefined;
+    };
+    for (const tree of treesOf(definition)) {
+        const found = find(tree.get(definition), tree.path);
+        if (found !== undefined)
+            return found;
+    }
+    return undefined;
+}
+
+/**
+ * A built page split as `splitState` splits a page spec (6s): `app` is a page as the build makes it (`models`, `create`
+ * with its `home` and `data`, `screens` of roots, `logic`, `sample`, `views`), and `data` names its data by path: a
+ * field (`$.data.home.tab`), or a whole namespace (`$.data.apps`), a list of records whose fields are each record's
+ * and stay. Returns the page with every other field a node's setting or a working value, and `moved`
+ */
+export function splitPage(app, data) {
+    const wholes = new Set(data.filter((path) => /^\$\.data\.[^.]+$/.test(path)).map((path) => path.slice('$.data.'.length)));
+    const records = Object.entries(app.create.data ?? {}).filter(([namespace]) => !wholes.has(namespace)).map(([namespace, binding]) => ({ path: `$.data.${namespace}`, model: binding.model }));
+    for (const namespace of wholes)
+        if (app.create.data?.[namespace] === undefined)
+            throw new Error(`${app.name} has no data ${namespace}`);
+    const { screens: roots, ...create } = { ...app.create, ...(app.screens !== undefined && { screens: app.screens }) };
+    const definition = { ...create, ...(roots !== undefined && { screens: roots }) };
+    const views = Object.entries(app.views ?? {});
+    // A model shared by a kept list and a split namespace keeps its fields for the list
+    const shared = new Set(Object.entries(app.create.data ?? {}).filter(([namespace]) => wholes.has(namespace)).map(([, binding]) => binding.model));
+    const made = splitState({ definition, models: app.models, records, logic: app.logic ?? {}, sample: app.sample ?? {}, data: data.filter((path) => !/^\$\.data\.[^.]+$/.test(path)) });
+    const models = { ...made.models };
+    for (const model of shared)
+        models[model] = app.models[model];
+    const moved = (path) => made.moved[path] ?? Object.entries(made.moved).reduce((at, [from, to]) => (at.startsWith(`${from}.`) ? `${to}${at.slice(from.length)}` : at), path);
+    // A view writes state paths: a node's setting (`#id.prop`) is written at its node's path
+    const rewrite = (path) => {
+        const to = moved(path);
+        if (!to.startsWith('#'))
+            return to;
+        const [id, ...rest] = to.slice(1).split('.');
+        const at = nodePathOf(made.definition, id);
+        if (at === undefined)
+            throw new Error(`${app.name} has no node ${id}`);
+        return [at, ...rest].join('.');
+    };
+    const { screens: splitScreens, ...splitCreate } = made.definition;
+    return {
+        ...app,
+        models,
+        create: { ...splitCreate, ...(app.create.screens !== undefined && { screens: splitScreens }) },
+        ...(app.screens !== undefined && { screens: splitScreens }),
+        logic: made.logic,
+        sample: made.sample,
+        ...(app.views !== undefined && {
+            views: Object.fromEntries(views.map(([view, writes]) => [view, Object.fromEntries(Object.entries(writes).map(([path, value]) => [path === '@screen' ? path : rewrite(path), value]))]))
+        }),
+        moved: made.moved
     };
 }

@@ -1,4 +1,4 @@
-import { hearingIds, pageSpec, pressOf, pressRulesOf, textsOf } from './common.mjs';
+import { hearingIds, pressOf, pressRulesOf, textsOf } from './common.mjs';
 import { EDITOR_TEXTS } from './texts.mjs';
 /** The app name of the side panel's page, in every workspace that has it */
 export const SIDE_APP = 'magnetic-side';
@@ -30,6 +30,13 @@ const press = pressOf(S);
 const pressRules = pressRulesOf(S);
 /** A set command */
 const set = (target, value) => ({ command: 'set', target, value });
+/** The lists whose rows take what is typed, read back from their own items into the side's data */
+const TYPED_BACK = [
+    set('$.data.form.form.record', '{{ #sdRecord.items }}'),
+    set('$.data.dataset.records', '{{ #sdRecords.items }}'),
+    set('$.data.model.fields', '{{ #sdFields.items }}')
+];
+
 const now = '{{ nowMs() }}';
 /** A button's press asks for what its name says (`sideAct`), with the row it is on (`arg`) */
 const asks = (name, arg) => [...(arg === undefined ? [] : [set(`${S}.arg`, arg)]), set(`${S}.pressed`, name)];
@@ -293,7 +300,7 @@ const SIDE_LOGIC = {
     'rules.unitPressed': {
         when: { path: `${S}.unitPressed`, if: `${S}.unitPressed != '' && ${S}.open.from == 'logic'` },
         do: [
-            set(`${S}.unitEdit`, { go: `{{ ${S}.unitPressed }}`, id: `{{ ${S}.arg }}`, at: now, rows: '{{ $.data.unit.unitLines }}', code: '{{ $.data.code.code }}', app: `{{ ${S}.app }}`, logic: `{{ ${S}.logic.value }}` }),
+            set(`${S}.unitEdit`, { go: `{{ ${S}.unitPressed }}`, id: `{{ ${S}.arg }}`, at: now, rows: '{{ #sdUnitLines.items }}', code: '{{ $.data.code.code }}', app: `{{ ${S}.app }}`, logic: `{{ ${S}.logic.value }}` }),
             set(`${S}.unitPressed`, '')
         ],
         runs: 'browser'
@@ -317,10 +324,12 @@ const SIDE_LOGIC = {
         outputs: Object.fromEntries(Object.keys(SIDE_RECORDS).map((namespace) => [namespace, `$.data.${namespace}`])),
         runs: 'browser'
     },
-    // A button pressed: what the side holds as it was then, so a read again after does not make it again
+    // A button pressed: what the side holds as it was then, so a read again after does not make it again. What is typed
+    // in a list's rows is in the list's own items, so they are read back first
     'rules.pressed': {
         when: { path: `${S}.pressed`, if: `${S}.pressed != ''` },
         do: [
+            ...TYPED_BACK,
             set(`${S}.act`, {
                 name: `{{ ${S}.pressed }}`,
                 arg: `{{ ${S}.arg }}`,
@@ -384,7 +393,7 @@ const SIDE_LOGIC = {
     // A choice in the form keeps what is typed and draws the form for it again
     ...pressRules({
         close: () => [set(`${S}.hidden`, true)],
-        choose: () => [set(`${S}.chose`, { form: '{{ $.data.form.form }}', at: now })],
+        choose: () => [...TYPED_BACK, set(`${S}.chose`, { form: '{{ $.data.form.form }}', at: now })],
         confirm: () => [set(`${S}.confirmed`, `{{ ${S}.act.at }}`), set('#sdConfirm.open', false)],
         openPart: () => [set(`${S}.go`, { to: 'inspect', path: `{{ ${S}.unit.madeBy.path }}`, screen: `{{ ${S}.unit.madeBy.screen }}`, at: now })]
     }),
@@ -433,8 +442,10 @@ const typeOf = (value) => (value === null ? 'any' : Array.isArray(value) ? 'arra
  * - A logic unit as a form (docs/design/magnetic-editor-logic-forms.md): `unitLines`, one record per line, each with
  *   one control shown and its Add, Move up and Remove; Save, Edit as JSON, Back to the form, `unitNote`, and `madeBy`
  *   with a button that opens the part in the inspector.
+ *
+ * Its source: the editor splits it with what it binds into it (pages.mjs).
  */
-export const SIDE = pageSpec({
+export const SIDE_SOURCE = {
     records: [{ path: S, model: SIDE_APP }, ...Object.keys(SIDE_RECORDS).map((namespace) => ({ path: `$.data.${namespace}`, model: modelOf(namespace) }))],
     name: SIDE_APP,
     title: 'Side panel',
@@ -532,6 +543,7 @@ export const SIDE = pageSpec({
                         unitNote: note(s('unitNote'), s('noUnitNote')),
                         unitLines: {
                             component: 'list',
+                            '@id': 'sdUnitLines',
                             rowHeight: 'xl',
                             '<-items': s('unitLines'),
                             '<-hidden': s('noUnit'),
@@ -570,6 +582,7 @@ export const SIDE = pageSpec({
                     outputs: { component: 'codeBlock', language: 'json', size: 'sm', wrap: true, '<-code': s('outputs'), '<-hidden': s('noOutputs') },
                     records: {
                         component: 'table',
+                        '@id': 'sdRecords',
                         density: 'compact',
                         placement: { height: '280px' },
                         '<-items': s('records'),
@@ -584,6 +597,7 @@ export const SIDE = pageSpec({
                     more: note(s('more'), s('noMore')),
                     fields: {
                         component: 'list',
+                        '@id': 'sdFields',
                         rowHeight: 'lg',
                         divided: true,
                         placement: { height: '240px' },
@@ -634,6 +648,7 @@ export const SIDE = pageSpec({
                         second: { component: 'textField', '<-_label': s('secondLabel'), '<-value': s('form.second'), '<-hidden': s('noSecond') },
                         record: {
                             component: 'list',
+                            '@id': 'sdRecord',
                             rowHeight: 'md',
                             placement: { height: '200px' },
                             '<-items': s('form.record'),
@@ -673,4 +688,4 @@ export const SIDE = pageSpec({
             }
         };
     }
-});
+};

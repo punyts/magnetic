@@ -33,10 +33,6 @@
       "type": "boolean",
       "default": true
     },
-    "make": {
-      "type": "object",
-      "default": {}
-    },
     "name": {
       "type": "string",
       "default": ""
@@ -48,14 +44,6 @@
     "open": {
       "type": "string",
       "default": ""
-    },
-    "doHome": {
-      "type": "boolean",
-      "default": false
-    },
-    "doMake": {
-      "type": "boolean",
-      "default": false
     }
   }
 }

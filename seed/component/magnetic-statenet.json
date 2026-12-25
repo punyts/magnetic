@@ -9,12 +9,7 @@
     "themes": [
       "magnetic"
     ],
-    "data": {
-      "statenet": {
-        "model": "magnetic-statenet",
-        "scope": "person"
-      }
-    }
+    "data": {}
   },
   "start": "home",
   "app": {
@@ -41,16 +36,12 @@
               "height": "calc(100vh - 7px)"
             },
             "_label": "The Statenet canvas",
-            "<-x": "$.data.statenet.view.x",
-            "<-y": "$.data.statenet.view.y",
-            "<-zoom": "$.data.statenet.view.zoom",
-            "<-inset": "$.data.statenet.inset",
             "@id": "canvas",
             "on": {
               "press": [
                 {
                   "command": "set",
-                  "target": "$.data.statenet.press",
+                  "target": "$.work.statenet.press",
                   "value": "none"
                 }
               ]
@@ -61,9 +52,6 @@
               "twoSided": true,
               "columns": 2,
               "leafBlock": 420,
-              "<-nodes": "$.data.statenet.nodes",
-              "<-links": "$.data.statenet.links",
-              "<-selected": "$.data.statenet.selected",
               "card": {
                 "component": "card",
                 "<-padding": "$row.padding",
@@ -134,12 +122,12 @@
                       "press": [
                         {
                           "command": "set",
-                          "target": "$.data.statenet.adding",
+                          "target": "$.work.statenet.adding",
                           "value": "$row.id"
                         },
                         {
                           "command": "set",
-                          "target": "$.data.statenet.press",
+                          "target": "$.work.statenet.press",
                           "value": "add"
                         }
                       ]
@@ -157,11 +145,21 @@
                 "layout": [
                   {
                     "command": "set",
-                    "target": "$.data.statenet.laidOut",
+                    "target": "$.work.statenet.laidOut",
                     "value": true
                   }
                 ]
-              }
+              },
+              "@id": "contentPart",
+              "nodes": [],
+              "links": [],
+              "selected": ""
+            },
+            "inset": {
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "left": 0
             }
           },
           "status": {
@@ -174,15 +172,15 @@
               "y": "76px",
               "width": "360px"
             },
-            "<-hidden": "$.data.statenet.said.noStatus",
             "children": {
               "text": {
                 "component": "text",
                 "textRole": "caption",
                 "muted": true,
-                "<-_text": "$.data.statenet.said.status"
+                "@id": "textPart"
               }
-            }
+            },
+            "@id": "statusPart"
           },
           "refused": {
             "component": "alert",
@@ -192,9 +190,7 @@
               "y": "76px",
               "width": "360px"
             },
-            "<-_text": "$.data.statenet.said.refusal",
             "dismissible": true,
-            "<-hidden": "$.data.statenet.said.noRefusal",
             "@id": "snRefused"
           },
           "words": {
@@ -1121,11 +1117,59 @@
     }
   },
   "logic": {
+    "work": {
+      "statenet": {
+        "app": "",
+        "appRevision": 0,
+        "shown": "",
+        "side": "",
+        "made": [],
+        "again": 0,
+        "stale": 0,
+        "read": {},
+        "kept": {},
+        "keep": {},
+        "placed": false,
+        "fitted": false,
+        "laidOut": false,
+        "opened": "",
+        "pick": {
+          "open": null,
+          "toggle": null
+        },
+        "adding": "",
+        "press": "",
+        "ask": {
+          "go": "",
+          "id": "",
+          "at": 0
+        },
+        "said": {
+          "status": "",
+          "noStatus": true,
+          "refusal": "",
+          "noRefusal": true,
+          "refusalOpen": false
+        },
+        "view": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "inset": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "zoomGo": {}
+      }
+    },
     "rules": {
       "zoom_zoomIn": {
         "when": {
-          "path": "$.data.statenet.zoomGo",
-          "if": "$.data.statenet.zoomGo.view == 'statenet' && $.data.statenet.zoomGo.kind == 'zoomIn'"
+          "path": "$.work.statenet.zoomGo",
+          "if": "$.work.statenet.zoomGo.view == 'statenet' && $.work.statenet.zoomGo.kind == 'zoomIn'"
         },
         "do": [
           {
@@ -1138,8 +1182,8 @@
       },
       "zoom_zoomOut": {
         "when": {
-          "path": "$.data.statenet.zoomGo",
-          "if": "$.data.statenet.zoomGo.view == 'statenet' && $.data.statenet.zoomGo.kind == 'zoomOut'"
+          "path": "$.work.statenet.zoomGo",
+          "if": "$.work.statenet.zoomGo.view == 'statenet' && $.work.statenet.zoomGo.kind == 'zoomOut'"
         },
         "do": [
           {
@@ -1152,8 +1196,8 @@
       },
       "zoom_zoomReset": {
         "when": {
-          "path": "$.data.statenet.zoomGo",
-          "if": "$.data.statenet.zoomGo.view == 'statenet' && $.data.statenet.zoomGo.kind == 'zoomReset'"
+          "path": "$.work.statenet.zoomGo",
+          "if": "$.work.statenet.zoomGo.view == 'statenet' && $.work.statenet.zoomGo.kind == 'zoomReset'"
         },
         "do": [
           {
@@ -1166,8 +1210,8 @@
       },
       "zoom_zoomFit": {
         "when": {
-          "path": "$.data.statenet.zoomGo",
-          "if": "$.data.statenet.zoomGo.view == 'statenet' && $.data.statenet.zoomGo.kind == 'zoomFit'"
+          "path": "$.work.statenet.zoomGo",
+          "if": "$.work.statenet.zoomGo.view == 'statenet' && $.work.statenet.zoomGo.kind == 'zoomFit'"
         },
         "do": [
           {
@@ -1180,13 +1224,13 @@
       },
       "shown": {
         "when": {
-          "path": "$.data.statenet.shown",
+          "path": "$.work.statenet.shown",
           "is": "statenet"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.stale",
+            "target": "$.work.statenet.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1194,13 +1238,13 @@
       },
       "revised": {
         "when": {
-          "path": "$.data.statenet.appRevision",
-          "if": "$.data.statenet.shown == 'statenet'"
+          "path": "$.work.statenet.appRevision",
+          "if": "$.work.statenet.shown == 'statenet'"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.stale",
+            "target": "$.work.statenet.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1208,12 +1252,12 @@
       },
       "again": {
         "when": {
-          "path": "$.data.statenet.again"
+          "path": "$.work.statenet.again"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.stale",
+            "target": "$.work.statenet.stale",
             "value": "{{ nowMs() }}"
           }
         ],
@@ -1221,16 +1265,16 @@
       },
       "place": {
         "when": {
-          "path": "$.data.statenet.shown",
+          "path": "$.work.statenet.shown",
           "is": "statenet",
-          "if": "!$.data.statenet.placed"
+          "if": "!$.work.statenet.placed"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.kept.request",
+            "target": "$.work.statenet.kept.request",
             "value": {
-              "app": "{{ $.data.statenet.app }}",
+              "app": "{{ $.work.statenet.app }}",
               "view": "statenet",
               "at": "{{ nowMs() }}"
             }
@@ -1240,22 +1284,22 @@
       },
       "placed": {
         "when": {
-          "path": "$.data.statenet.kept.value"
+          "path": "$.work.statenet.kept.value"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.fitted",
-            "value": "{{ $.data.statenet.kept.value.place != null }}"
+            "target": "$.work.statenet.fitted",
+            "value": "{{ $.work.statenet.kept.value.place != null }}"
           },
           {
             "command": "set",
-            "target": "$.data.statenet.view",
-            "value": "{{ $.data.statenet.kept.value.place != null ? $.data.statenet.kept.value.place : $.data.statenet.view }}"
+            "target": "$.work.statenet.view",
+            "value": "{{ $.work.statenet.kept.value.place != null ? $.work.statenet.kept.value.place : $.work.statenet.view }}"
           },
           {
             "command": "set",
-            "target": "$.data.statenet.placed",
+            "target": "$.work.statenet.placed",
             "value": true
           }
         ],
@@ -1263,13 +1307,13 @@
       },
       "notPlaced": {
         "when": {
-          "path": "$.data.statenet.kept.status.state",
+          "path": "$.work.statenet.kept.status.state",
           "is": "error"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.placed",
+            "target": "$.work.statenet.placed",
             "value": true
           }
         ],
@@ -1277,8 +1321,8 @@
       },
       "fit": {
         "when": {
-          "path": "$.data.statenet.laidOut",
-          "if": "$.data.statenet.placed && !$.data.statenet.fitted"
+          "path": "$.work.statenet.laidOut",
+          "if": "$.work.statenet.placed && !$.work.statenet.fitted"
         },
         "do": [
           {
@@ -1288,7 +1332,7 @@
           },
           {
             "command": "set",
-            "target": "$.data.statenet.fitted",
+            "target": "$.work.statenet.fitted",
             "value": true
           }
         ],
@@ -1296,8 +1340,8 @@
       },
       "fitPlaced": {
         "when": {
-          "path": "$.data.statenet.placed",
-          "if": "$.data.statenet.placed && !$.data.statenet.fitted && size($.data.statenet.nodes) > 0"
+          "path": "$.work.statenet.placed",
+          "if": "$.work.statenet.placed && !$.work.statenet.fitted && size(#contentPart.nodes) > 0"
         },
         "do": [
           {
@@ -1307,7 +1351,7 @@
           },
           {
             "command": "set",
-            "target": "$.data.statenet.fitted",
+            "target": "$.work.statenet.fitted",
             "value": true
           }
         ],
@@ -1315,18 +1359,18 @@
       },
       "keep": {
         "when": {
-          "path": "$.data.statenet.view",
+          "path": "$.work.statenet.view",
           "debounce": 500,
-          "if": "$.data.statenet.placed"
+          "if": "$.work.statenet.placed"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.keep.request",
+            "target": "$.work.statenet.keep.request",
             "value": {
-              "app": "{{ $.data.statenet.app }}",
+              "app": "{{ $.work.statenet.app }}",
               "view": "statenet",
-              "place": "{{ $.data.statenet.view }}"
+              "place": "{{ $.work.statenet.view }}"
             }
           }
         ],
@@ -1334,31 +1378,31 @@
       },
       "side": {
         "when": {
-          "path": "$.data.statenet.side"
+          "path": "$.work.statenet.side"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.selected",
-            "value": "{{ $.data.statenet.side }}"
+            "target": "#contentPart.selected",
+            "value": "{{ $.work.statenet.side }}"
           }
         ],
         "runs": "browser"
       },
       "toggle": {
         "when": {
-          "path": "$.data.statenet.pick.toggle",
-          "if": "$.data.statenet.pick.toggle != null"
+          "path": "$.work.statenet.pick.toggle",
+          "if": "$.work.statenet.pick.toggle != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.opened",
-            "value": "{{ $.data.statenet.pick.toggle }}"
+            "target": "$.work.statenet.opened",
+            "value": "{{ $.work.statenet.pick.toggle }}"
           },
           {
             "command": "set",
-            "target": "$.data.statenet.selected",
+            "target": "#contentPart.selected",
             "value": ""
           }
         ],
@@ -1366,16 +1410,16 @@
       },
       "pick": {
         "when": {
-          "path": "$.data.statenet.pick.open",
-          "if": "$.data.statenet.pick.open != null && $.data.statenet.pick.open != $.data.statenet.side"
+          "path": "$.work.statenet.pick.open",
+          "if": "$.work.statenet.pick.open != null && $.work.statenet.pick.open != $.work.statenet.side"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.ask",
+            "target": "$.work.statenet.ask",
             "value": {
-              "go": "{{ $.data.statenet.pick.open == '' ? 'close' : 'open' }}",
-              "id": "{{ $.data.statenet.pick.open }}",
+              "go": "{{ $.work.statenet.pick.open == '' ? 'close' : 'open' }}",
+              "id": "{{ $.work.statenet.pick.open }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -1384,35 +1428,35 @@
       },
       "refused": {
         "when": {
-          "path": "$.data.statenet.said.refusalOpen"
+          "path": "$.work.statenet.said.refusalOpen"
         },
         "do": [
           {
             "command": "set",
             "target": "#snRefused.open",
-            "value": "{{ $.data.statenet.said.refusalOpen }}"
+            "value": "{{ $.work.statenet.said.refusalOpen }}"
           }
         ],
         "runs": "browser"
       },
       "press_add": {
         "when": {
-          "path": "$.data.statenet.press",
+          "path": "$.work.statenet.press",
           "is": "add"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.ask",
+            "target": "$.work.statenet.ask",
             "value": {
               "go": "add",
-              "id": "{{ $.data.statenet.adding }}",
+              "id": "{{ $.work.statenet.adding }}",
               "at": "{{ nowMs() }}"
             }
           },
           {
             "command": "set",
-            "target": "$.data.statenet.press",
+            "target": "$.work.statenet.press",
             "value": ""
           }
         ],
@@ -1420,41 +1464,192 @@
       },
       "press_none": {
         "when": {
-          "path": "$.data.statenet.press",
+          "path": "$.work.statenet.press",
           "is": "none"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.statenet.selected",
+            "target": "#contentPart.selected",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.statenet.press",
+            "target": "$.work.statenet.press",
             "value": ""
           }
         ],
+        "runs": "browser"
+      },
+      "shown_canvas_inset": {
+        "when": {
+          "path": "$.work.statenet.inset"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.inset",
+            "value": "{{ $.work.statenet.inset }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_canvas_x": {
+        "when": {
+          "path": "$.work.statenet.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.x",
+            "value": "{{ $.work.statenet.view.x }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_x": {
+        "when": {
+          "path": "#canvas.x"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.statenet.view.x",
+            "value": "{{ #canvas.x }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvas_y": {
+        "when": {
+          "path": "$.work.statenet.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.y",
+            "value": "{{ $.work.statenet.view.y }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_y": {
+        "when": {
+          "path": "#canvas.y"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.statenet.view.y",
+            "value": "{{ #canvas.y }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_canvas_zoom": {
+        "when": {
+          "path": "$.work.statenet.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#canvas.zoom",
+            "value": "{{ $.work.statenet.view.zoom }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_canvas_zoom": {
+        "when": {
+          "path": "#canvas.zoom"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.statenet.view.zoom",
+            "value": "{{ #canvas.zoom }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_statusPart_hidden": {
+        "when": {
+          "path": "$.work.statenet.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#statusPart.hidden",
+            "value": "{{ $.work.statenet.said.noStatus }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_textPart_text": {
+        "when": {
+          "path": "$.work.statenet.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#textPart._text",
+            "value": "{{ $.work.statenet.said.status }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_snRefused_text": {
+        "when": {
+          "path": "$.work.statenet.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#snRefused._text",
+            "value": "{{ $.work.statenet.said.refusal }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_snRefused_hidden": {
+        "when": {
+          "path": "$.work.statenet.said"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#snRefused.hidden",
+            "value": "{{ $.work.statenet.said.noRefusal }}"
+          }
+        ],
+        "onLoad": true,
         "runs": "browser"
       }
     },
     "computes": {
       "statenetRead": {
         "inputs": {
-          "app": "$.data.statenet.app",
-          "stale": "$.data.statenet.stale"
+          "app": "$.work.statenet.app",
+          "stale": "$.work.statenet.stale"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.data.statenet.read.request"
+          "request": "$.work.statenet.read.request"
         },
         "runs": "browser"
       },
       "statenetView": {
         "inputs": {
-          "read": "$.data.statenet.read.value",
-          "opened": "$.data.statenet.opened",
-          "made": "$.data.statenet.made",
+          "read": "$.work.statenet.read.value",
+          "opened": "$.work.statenet.opened",
+          "made": "$.work.statenet.made",
           "kind_app": "#snW_kind_app._text",
           "kind_state": "#snW_kind_state._text",
           "kind_dataset": "#snW_kind_dataset._text",
@@ -1520,27 +1715,27 @@
         },
         "run": "$.components.embeddedApp.functions.statenetView",
         "outputs": {
-          "nodes": "$.data.statenet.nodes",
-          "links": "$.data.statenet.links"
+          "nodes": "#contentPart.nodes",
+          "links": "#contentPart.links"
         },
         "runs": "browser"
       },
       "statenetPick": {
         "inputs": {
-          "selected": "$.data.statenet.selected",
-          "opened": "$.data.statenet.opened"
+          "selected": "#contentPart.selected",
+          "opened": "$.work.statenet.opened"
         },
         "run": "$.components.embeddedApp.functions.statenetPick",
         "outputs": {
-          "open": "$.data.statenet.pick.open",
-          "toggle": "$.data.statenet.pick.toggle"
+          "open": "$.work.statenet.pick.open",
+          "toggle": "$.work.statenet.pick.toggle"
         },
         "runs": "browser"
       },
       "statenetSaid": {
         "inputs": {
-          "readStatus": "$.data.statenet.read.status",
-          "readError": "$.data.statenet.read.error",
+          "readStatus": "$.work.statenet.read.status",
+          "readError": "$.work.statenet.read.error",
           "kind_app": "#snW_kind_app._text",
           "kind_state": "#snW_kind_state._text",
           "kind_dataset": "#snW_kind_dataset._text",
@@ -1606,38 +1801,38 @@
         },
         "run": "$.components.embeddedApp.functions.statenetSaid",
         "outputs": {
-          "status": "$.data.statenet.said.status",
-          "noStatus": "$.data.statenet.said.noStatus",
-          "refusal": "$.data.statenet.said.refusal",
-          "noRefusal": "$.data.statenet.said.noRefusal",
-          "refusalOpen": "$.data.statenet.said.refusalOpen"
+          "status": "$.work.statenet.said.status",
+          "noStatus": "$.work.statenet.said.noStatus",
+          "refusal": "$.work.statenet.said.refusal",
+          "noRefusal": "$.work.statenet.said.noRefusal",
+          "refusalOpen": "$.work.statenet.said.refusalOpen"
         },
         "runs": "browser"
       }
     },
     "effects": {
       "statenetRead": {
-        "request": "$.data.statenet.read.request",
+        "request": "$.work.statenet.read.request",
         "method": "GET",
         "route": "/edit/{app}/views/graph",
-        "status": "$.data.statenet.read.status",
-        "value": "$.data.statenet.read.value",
-        "error": "$.data.statenet.read.error"
+        "status": "$.work.statenet.read.status",
+        "value": "$.work.statenet.read.value",
+        "error": "$.work.statenet.read.error"
       },
       "statenetKept": {
-        "request": "$.data.statenet.kept.request",
+        "request": "$.work.statenet.kept.request",
         "method": "GET",
         "route": "/edit/{app}/views/kept",
-        "status": "$.data.statenet.kept.status",
-        "value": "$.data.statenet.kept.value",
-        "error": "$.data.statenet.kept.error"
+        "status": "$.work.statenet.kept.status",
+        "value": "$.work.statenet.kept.value",
+        "error": "$.work.statenet.kept.error"
       },
       "statenetKeep": {
-        "request": "$.data.statenet.keep.request",
+        "request": "$.work.statenet.keep.request",
         "method": "POST",
         "route": "/edit/{app}/views/kept",
-        "status": "$.data.statenet.keep.status",
-        "error": "$.data.statenet.keep.error"
+        "status": "$.work.statenet.keep.status",
+        "error": "$.work.statenet.keep.error"
       }
     }
   }
