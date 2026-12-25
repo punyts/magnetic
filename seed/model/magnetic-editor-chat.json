@@ -5,97 +5,9 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
-    "status": {
-      "type": "string",
-      "default": ""
-    },
-    "dataLine": {
-      "type": "string",
-      "default": ""
-    },
-    "note": {
-      "type": "string",
-      "default": ""
-    },
-    "budgetLine": {
-      "type": "string",
-      "default": ""
-    },
-    "focusItems": {
-      "type": "object",
-      "default": {}
-    },
-    "contextItems": {
-      "type": "object",
-      "default": {}
-    },
-    "model": {
-      "type": "string",
-      "default": ""
-    },
     "models": {
       "type": "object",
       "default": {}
-    },
-    "budgetUsed": {
-      "type": "number",
-      "default": 0
-    },
-    "budgetTotal": {
-      "type": "number",
-      "default": 1
-    },
-    "budgetTone": {
-      "type": "string",
-      "default": "accent"
-    },
-    "working": {
-      "type": "boolean",
-      "default": false
-    },
-    "hasMessages": {
-      "type": "boolean",
-      "default": false
-    },
-    "keepOpen": {
-      "type": "boolean",
-      "default": false
-    },
-    "chatOff": {
-      "type": "boolean",
-      "default": false
-    },
-    "notWorking": {
-      "type": "boolean",
-      "default": true
-    },
-    "noStatus": {
-      "type": "boolean",
-      "default": true
-    },
-    "noDataLine": {
-      "type": "boolean",
-      "default": true
-    },
-    "noFocus": {
-      "type": "boolean",
-      "default": true
-    },
-    "noModels": {
-      "type": "boolean",
-      "default": true
-    },
-    "noMessages": {
-      "type": "boolean",
-      "default": true
-    },
-    "noBudget": {
-      "type": "boolean",
-      "default": true
-    },
-    "noContinue": {
-      "type": "boolean",
-      "default": true
     }
   }
 }

@@ -5,37 +5,9 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
-    "prefsStatus": {
-      "type": "string",
-      "default": ""
-    },
-    "lookMode": {
-      "type": "string",
-      "default": "system"
-    },
-    "lookMotion": {
-      "type": "string",
-      "default": "system"
-    },
-    "lookLanguage": {
-      "type": "string",
-      "default": "en"
-    },
-    "persona": {
-      "type": "string",
-      "default": "-"
-    },
     "personas": {
       "type": "object",
       "default": {}
-    },
-    "noPersonas": {
-      "type": "boolean",
-      "default": true
-    },
-    "noPersonaNote": {
-      "type": "boolean",
-      "default": true
     }
   }
 }

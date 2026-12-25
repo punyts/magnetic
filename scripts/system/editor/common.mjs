@@ -2,6 +2,7 @@
 // node's own state (`own:<property>`) into an `@id` the page script writes it by, and Magnetic's lists they show.
 import { readFileSync } from 'node:fs';
 import { ownSample, ownTree } from './own.mjs';
+import { splitState } from './split.mjs';
 import { EDITOR_TEXTS } from './texts.mjs';
 
 export { hiddenBy } from './own.mjs';
@@ -84,6 +85,12 @@ export const MODES = ['system', 'light', 'dark'];
  * rule of the page's logic sets it from its field (`ownTree`); the sample sets the nodes too
  */
 export function pageSpec(source) {
+    if (source.data !== undefined) {
+        const { records, data, ...rest } = source;
+        const split = () => splitState({ definition: source.definition(), models: source.models, records, logic: source.logic, sample: source.sample, data });
+        const made = split();
+        return { ...rest, models: made.models, definition: () => split().definition, logic: made.logic, ...(source.sample !== undefined && { sample: made.sample }), moved: made.moved };
+    }
     const { records, ...rest } = source;
     const owned = ownTree(source.definition(), source.models, records);
     const logic = { ...(source.logic ?? {}), ...owned.rules };

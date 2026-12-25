@@ -5,49 +5,9 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
-    "shareStatus": {
-      "type": "string",
-      "default": ""
-    },
-    "branchPerson": {
-      "type": "string",
-      "default": ""
-    },
-    "shareRight": {
-      "type": "string",
-      "default": "use"
-    },
-    "orgOpen": {
-      "type": "boolean",
-      "default": false
-    },
     "teamDefaults": {
       "type": "boolean",
       "default": false
-    },
-    "notInOrg": {
-      "type": "boolean",
-      "default": true
-    },
-    "branchPeople": {
-      "type": "object",
-      "default": {}
-    },
-    "branchPath": {
-      "type": "string",
-      "default": "$.screens.home"
-    },
-    "branchRight": {
-      "type": "string",
-      "default": "read"
-    },
-    "noBranchPeople": {
-      "type": "boolean",
-      "default": true
-    },
-    "hasBranchPeople": {
-      "type": "boolean",
-      "default": true
     }
   }
 }

@@ -34,7 +34,7 @@ const KEPT = ['frame', 'layers', 'model', 'mode', 'board', 'view'];
 const LIVE_ASKS = ['liveNavigate', 'liveLocale', 'liveTheme', 'liveMode', 'liveDraw', 'liveUndraw', 'liveFollow', 'liveSet'];
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
 const HIDDEN_AT_FIRST = [
-    'noSelection', 'noCrumbs', 'noFocus', 'noDataLine', 'noNotice', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
+    'noSelection', 'noCrumbs', 'noFocus', 'noDataLine', 'noNotice', 'notWorking', 'noStatus', 'noModels', 'noMessages', 'noContinue',
     'isHome', 'notHome', 'noScreensStatus', 'notInOrg', 'noConnectionsStatus', 'cannotManage', 'noSharedStatus', 'cannotManageData', 'noBudget', 'noShownIn',
     'noPersonas', 'noPersonaNote', 'noBranchPeople', 'hasBranchPeople', 'noCodeStatus', 'notPlacing', 'notShort'
 ];
@@ -64,7 +64,7 @@ const shownBy = (flag, id) => ({ hidden: HIDDEN_AT_FIRST.includes(flag), ...(id 
 const RECORDS = {
     // The app worked on and the window it is edited in: its name and workspace, a notice over everything, and whether
     // the window is narrow (below 760px) or short (the rail folds its layers into a menu) and the app blank
-    app: [...texts('appId', 'appName', 'workspaceName', 'notice', 'boardUrl', 'pageLanguage', 'editorId'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank', 'notBlank')],
+    app: [...texts('appId', 'appName', 'workspaceName', 'notice', 'boardUrl', 'pageLanguage', 'editorId'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank')],
     // The chat bar and the chat: the status and data lines, what the next request is about, the model, the agent's
     // activity and the person's agent use
     chat: [
@@ -2800,7 +2800,7 @@ const CHAT_LOGIC = {
     // Sent: what it was about is let go of, and the app is no longer blank, so its hint goes; refused: the chat bar says why
     'rules.turnsWrite_ready': {
         when: { path: `${TURNS}.status.state`, is: 'ready' },
-        do: [setAt(e('chatFocus'), []), setAt(e('blank'), false), setAt(e('notBlank'), true)],
+        do: [setAt(e('chatFocus'), []), setAt(e('blank'), false)],
         runs: 'browser'
     },
     'rules.turnsWrite_refused': {
@@ -3320,13 +3320,13 @@ const LIVE_LOGIC = {
     ])),
     ...Object.fromEntries(APP_WRITES.map((name) => [`rules.${name}_written`, {
         when: { path: `$.data.writes.${name}.status.state`, is: 'ready' },
-        do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false), setAt(e('notBlank'), true)],
+        do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false)],
         runs: 'browser'
     }])),
     // Undo or Redo replayed a step of the history
     'rules.historyReplayed': {
         when: { path: `${HISTORY}.replayed`, if: `${HISTORY}.replayed > 0` },
-        do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false), setAt(e('notBlank'), true)],
+        do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false)],
         runs: 'browser'
     },
     // The editor editing itself: the page opens again on what was written, on the screen worked on
@@ -3582,7 +3582,22 @@ const FRAME_LOGIC = {
     }
 };
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
+/**
+ * The settings the page shows from a fact of its data: the notice while there is one, the personas while the person has
+ * any besides the base (`-`)
+ */
+const FACT_LOGIC = {
+    'rules.factNotice': { when: { path: e('notice') }, onLoad: true, do: [setAt(e('noNotice'), `{{ ${e('notice')} == '' }}`)], runs: 'browser' },
+    'rules.factPersonas': { when: { path: e('personas') }, onLoad: true, do: [setAt(e('noPersonas'), `{{ size(${e('personas')}) <= 1 }}`)], runs: 'browser' }
+};
+/**
+ * The editor's data: the facts the edge writes (the app, its workspace and page, its notice, whether it is blank, the
+ * team's defaults, the themes app, the chat's models and the person's personas). Every other field of its models is a
+ * node's setting or a working value of its logic (split.mjs)
+ */
+const EDITOR_DATA = ['appId', 'appName', 'workspaceName', 'boardUrl', 'pageLanguage', 'editorId', 'notice', 'blank', 'teamDefaults', 'themesApp', 'models', 'personas'].map(e);
 const SPEC = pageSpec({
+    data: EDITOR_DATA,
     records: Object.keys(RECORDS).map((namespace) => ({ path: `$.data.${namespace}`, model: modelOf(namespace) })),
     name: EDITOR_APP,
     title: 'The editor',
@@ -3590,8 +3605,12 @@ const SPEC = pageSpec({
     required: ['request', 'home'],
     keys: [EDITOR_KEYS.stage, EDITOR_KEYS.propertyFields],
     models: MODELS,
-    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...CANVAS_LOGIC, ...PLACE_LOGIC, ...ADDRESS_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC, ...LIVE_LOGIC },
+    logic: { ...WRITES_LOGIC, ...INSPECT_READ_LOGIC, ...INSPECT_LOGIC, ...INSPECT_WRITES_LOGIC, ...MAKE_LOGIC, ...THEMES_LOGIC, ...SIDE_LOGIC, ...SHEETS_LOGIC, ...CHAT_LOGIC, ...FRAME_LOGIC, ...CANVAS_LOGIC, ...PLACE_LOGIC, ...ADDRESS_LOGIC, ...BLOCKS_LOGIC, ...WINDOW_LOGIC, ...CODE_LOGIC, ...BOARD_PANEL_LOGIC, ...LIVE_LOGIC, ...FACT_LOGIC },
     definition
 });
 /** The editor */
 export const EDITOR = SPEC;
+/** The data paths of the editor: the only fields its models keep */
+export const EDITOR_DATA_PATHS = EDITOR_DATA;
+/** Where each other field of the editor's sources went: a node's setting (`#id.prop`) or a working value (`$.work.…`) */
+export const EDITOR_PLACES = SPEC.moved;

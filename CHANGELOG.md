@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The editor's `$.data` is only data.** The editor names its data (`EDITOR_DATA`) and `split.mjs` compiles the
+  rest of its fields away: a field a node shows whole is that node's own property (the others that showed it follow
+  it by rules), any other is a working value of the logic at `$.work.<namespace>.<field>`. No notice and no personas
+  are rules over the facts. Five of the 21 editor models remain. Test: `systemSeed.test.ts`.
 - **The editor's logic takes the shell's work.** Escape's steps, the zoom chords the live app hands on
   (`message.hostKey`), the Select tool's inspector, the Appearance menus from `message.settings`, the editor's icons
   (an `icons` effect) and drawing the editor again by navigating. The own marks compile to rules that set each

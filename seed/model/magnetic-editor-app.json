@@ -33,29 +33,9 @@
       "type": "string",
       "default": ""
     },
-    "noNotice": {
-      "type": "boolean",
-      "default": true
-    },
-    "isNarrow": {
-      "type": "boolean",
-      "default": false
-    },
-    "isShort": {
-      "type": "boolean",
-      "default": false
-    },
-    "notShort": {
-      "type": "boolean",
-      "default": true
-    },
     "blank": {
       "type": "boolean",
       "default": false
-    },
-    "notBlank": {
-      "type": "boolean",
-      "default": true
     }
   }
 }

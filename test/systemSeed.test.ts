@@ -3,7 +3,7 @@ import type { Seed } from '@punyts/statenet';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { EDITOR_FIELDS, HOST_KEYS } from '../scripts/system/editor/editor.mjs';
+import { EDITOR_DATA_PATHS, EDITOR_FIELDS, EDITOR_PLACES, HOST_KEYS } from '../scripts/system/editor/editor.mjs';
 import { localeOperations, SYSTEM_PAGES, SYSTEM_SEED_DIR, systemSeed } from '../scripts/buildSystemSeed.mjs';
 import { EDITOR_INPUTS, EDITOR_MODELS, SCREENS, SCREENS_APP, SCREENS_KEYS, ZOOM_KEYS } from '@punyts/statenet/edge';
 import { starterId } from '@punyts/statenet/stateui';
@@ -21,16 +21,17 @@ describe('the system seed', () => {
         for (const namespace of built) expect(committed.find((candidate) => candidate.path === namespace.path)?.state, namespace.path).toEqual(namespace.state);
     }, 60_000);
 
-    it("should have the editor's page write only fields of the seed's editor, list its models and take the keys its logic hears", () => {
+    it("should have the editor's page write only its data, list its models and take the keys its logic hears", () => {
         // Arrange
-        const paths = new Set(Object.values(EDITOR_FIELDS) as string[]);
+        const paths = new Set(EDITOR_DATA_PATHS as string[]);
 
         // Act
         const models = [...new Set([...paths].map((path) => path.split('.')[2] as string))].map((namespace) => `magnetic-editor-${namespace.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`);
 
         // Assert
-        for (const path of Object.values(EDITOR_INPUTS)) expect(paths.has(path), path).toBe(true);
+        expect(new Set(Object.values(EDITOR_INPUTS))).toEqual(paths);
         for (const model of models) expect(EDITOR_MODELS, model).toContain(model);
+        for (const path of Object.values(EDITOR_FIELDS) as string[]) if (!paths.has(path)) expect((EDITOR_PLACES as Record<string, string>)[path], path).toMatch(/^(#|\$\.work\.)/);
         expect(ZOOM_KEYS).toEqual(HOST_KEYS);
     });
 
@@ -86,14 +87,15 @@ describe('the system seed', () => {
 
         // Act
         const on = (page?.create['home'] as { on: Record<string, unknown> }).on;
+        const place = (field: string): string | undefined => (EDITOR_PLACES as Record<string, string>)[(EDITOR_FIELDS as Record<string, string>)[field] as string];
 
         // Assert
         expect(on).toMatchObject({
-            'key.mod+z': [{ command: 'set', target: EDITOR_FIELDS['keyPress'], value: 'undo' }],
-            'key.mod+shift+z': [{ command: 'set', target: EDITOR_FIELDS['keyPress'], value: 'redo' }],
-            'key.delete': [{ command: 'set', target: EDITOR_FIELDS['keyPress'], value: 'delete' }],
-            'key.v': [{ command: 'set', target: EDITOR_FIELDS['keyPress'], value: 'v' }],
-            'key.escape': [{ command: 'set', target: EDITOR_FIELDS['keyEscape'], value: '$event' }]
+            'key.mod+z': [{ command: 'set', target: place('keyPress'), value: 'undo' }],
+            'key.mod+shift+z': [{ command: 'set', target: place('keyPress'), value: 'redo' }],
+            'key.delete': [{ command: 'set', target: place('keyPress'), value: 'delete' }],
+            'key.v': [{ command: 'set', target: place('keyPress'), value: 'v' }],
+            'key.escape': [{ command: 'set', target: place('keyEscape'), value: '$event' }]
         });
     });
 
