@@ -1,8 +1,9 @@
 /**
  * A node's own state that a field of the page decides (docs/design/state-definitions-and-instances.md: a component's
  * state fans out with the components, it is not a field of the data). A definition writes `'own:hidden': 'noNotice'`
- * on a node: `ownTree` gives the node the field's first value as its own `hidden` and an `@id`, takes the field out of
- * the model, and lists where the field goes. The page still says `noNotice`, and its writes reach the node by its id
+ * on a node: `ownTree` gives the node the field's first value as its own `hidden` and an `@id`, and a rule of the
+ * page's logic sets the node by its id whenever the field changes, so what the server and the logic write to the field
+ * reaches the node, wherever a person moved it
  */
 export const OWN_PREFIX = 'own:';
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -94,8 +95,6 @@ export function ownTree(definition, models, records) {
     const own = {};
     const paths = {};
     const ids = new Set();
-    /** The fields that became a node's state, by the model they leave */
-    const fields = new Map();
     const taken = new Set();
     /** The record a marked field is of, and the field in it */
     const fieldOf = (asked) => {
@@ -150,10 +149,6 @@ export function ownTree(definition, models, records) {
                 out[property] = firstValue(operationsOf(record), field);
                 (own[`${record.path}.${field}`] ??= []).push(`${id}.${property}`);
                 paths[`${id}.${property}`] = `${path}.${property}`;
-                let gone = fields.get(record.model);
-                if (gone === undefined)
-                    fields.set(record.model, (gone = new Set()));
-                gone.add(field);
                 taken.add(`${record.path}.${field}`);
                 continue;
             }
@@ -180,66 +175,31 @@ export function ownTree(definition, models, records) {
         if (linked.includes(`"${path}"`))
             throw new Error(`The field ${path} is a node's own state and is also linked as data`);
     }
-    const left = (model, operations) => {
-        const gone = fields.get(model);
-        if (gone === undefined)
-            return operations;
-        return operations.filter((operation) => {
-            const name = String(operation['field']);
-            if (gone.has(name))
-                return false;
-            const inner = operation['default'];
-            return !(isObject(inner) && Object.keys(inner).length > 0 && Object.keys(inner).every((key) => gone.has(`${name}.${key}`)));
-        });
-    };
-    return {
-        definition: compiled,
-        models: Object.fromEntries(Object.entries(models).map(([model, operations]) => [model, left(model, operations)])),
-        own,
-        paths,
-        ids: [...ids]
-    };
+    // A rule per field: the nodes it decides follow it, by their ids
+    const rules = Object.fromEntries(Object.entries(own).map(([field, places]) => [
+        `rules.own_${field.slice('$.data.'.length).replace(/\./g, '_')}`,
+        { when: { path: field }, do: places.map((place) => ({ command: 'set', target: `#${place}`, value: `{{ ${field} }}` })), runs: 'browser' }
+    ]));
+    return { definition: compiled, own, paths, rules, ids: [...ids] };
 }
 /**
- * State writes with each field that is a node's own state taken to its node: a write at the field's path goes to each
- * place, and an object written above such fields loses them to their places. A place is `place(target)` when the
- * caller knows the node's state path, or else the node by its id (`#notice.hidden`), marked `optional` because a
- * person's copy may be without the node.
- *
- * This function is also the page scripts' `ownWrites`: `OWN_JS` is its own text. So it must stay self-contained,
- * using nothing of this module or of Node, only its arguments and the language
+ * A sample's writes with each field that is a node's own state also set on its node (`paths`, by `<id>.<property>`),
+ * as the page's rules would once the sample is written: a write at the field's path, or of an object above it
  */
-export function ownWrites(own, writes, place) {
-    const out = [];
-    const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
-    const names = Object.keys(own);
-    const split = (path, value) => {
-        const places = own[path];
-        if (places !== undefined) {
-            for (const target of places)
-                out.push(place === undefined ? { path: '#' + target, value, optional: true } : { path: place(target), value });
-            return undefined;
+export function ownSample(own, paths, sample) {
+    const out = { ...sample };
+    for (const [field, places] of Object.entries(own)) {
+        const above = Object.keys(sample).filter((path) => field === path || field.startsWith(`${path}.`));
+        for (const path of above) {
+            const value = field.slice(path.length + 1).split('.').filter((key) => key !== '').reduce((inner, key) => (isObject(inner) ? inner[key] : undefined), sample[path]);
+            if (value === undefined)
+                continue;
+            for (const place of places)
+                out[paths[place]] = value;
         }
-        if (!isRecord(value) || !names.some((key) => key.startsWith(path + '.')))
-            return value;
-        const rest = {};
-        for (const [key, inner] of Object.entries(value)) {
-            const kept = split(path + '.' + key, inner);
-            if (kept !== undefined || own[path + '.' + key] === undefined)
-                rest[key] = kept;
-        }
-        return rest;
-    };
-    for (const write of writes) {
-        const at = out.length;
-        const kept = split(write.path, write.value);
-        if (own[write.path] === undefined)
-            out.splice(at, 0, { ...write, value: kept });
     }
     return out;
 }
-/** `ownWrites(own, writes)` in a page script: the text of `ownWrites` itself, so the two cannot differ */
-export const OWN_JS = `${ownWrites.toString()}\n`;
 /** A node's `hidden` from a path: a field of the page's data is the node's own state, a row's field (`$row.…`) a link */
 export function hiddenBy(path) {
     return path.startsWith('$.data.') ? { [`${OWN_PREFIX}hidden`]: path } : { '<-hidden': path };

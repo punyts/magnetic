@@ -14,8 +14,8 @@ dependencies: `npm run clone:magnetic` in the workspace clones it, and its build
 - `scripts/buildSystemSeed.mjs` and `scripts/system/`: each page as an app, made through stateui-mcp's tools as an
   agent would (`npm run system:build` after `npm run build` in the workspace; `-- --shots <dir>` writes screenshots,
   `-- --only a,b` builds and checks only those pages).
-- `test/systemSeed.test.ts`: the seed is the build of its sources, every part has its starter id, the editor's own
-  map matches statenet's, every page is translated.
+- `test/systemSeed.test.ts`: the seed is the build of its sources, every part has its starter id, the facts the edge
+  writes are fields of the editor's models, every page is translated.
 - `knowledge/`: the corpus of the agent's `knowledge_search` (`chunks.json`, `vectors/<kind>.json`), written by
   `npm run knowledge:build` from the workspace's `docs/research` (`scripts/knowledge/`); never edit it by hand.
   `test/knowledge.test.ts` checks it is the build. Design: `../docs/design/magnetic-knowledge.md`.
@@ -23,6 +23,6 @@ dependencies: `npm run clone:magnetic` in the workspace clones it, and its build
 
 ## Rules
 - A page's sources change, then `npm run system:build`, then `npm test`; commit the sources and `seed/` together.
-- The edge reads pages, ids and contracts by name (statenet's `src/edge/pages/contracts.ts`, `ownMaps.ts`): renaming
+- The edge reads pages, ids and contracts by name (statenet's `src/edge/pages/contracts.ts`, `src/edge/editor/EditorApp.ts`): renaming
   an app, a node id or a record changes statenet in the same piece of work.
 - Texts are in en, de, fr and es (`scripts/system/texts.mjs` and the pages' `TEXTS`); the admin page is English only.

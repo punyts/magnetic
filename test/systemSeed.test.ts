@@ -3,9 +3,9 @@ import type { Seed } from '@punyts/statenet';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { EDITOR_FIELDS, EDITOR_HEARING } from '../scripts/system/editor/editor.mjs';
-import { EDITOR_OWN, localeOperations, SYSTEM_PAGES, SYSTEM_SEED_DIR, systemSeed } from '../scripts/buildSystemSeed.mjs';
-import { contractOf, EDITOR_FIELDS as SHELL_FIELDS, EDITOR_HEARING as SHELL_HEARING, SCREENS, SCREENS_APP, SCREENS_HEARING, SCREENS_KEYS } from '@punyts/statenet/edge';
+import { EDITOR_FIELDS, HOST_KEYS } from '../scripts/system/editor/editor.mjs';
+import { localeOperations, SYSTEM_PAGES, SYSTEM_SEED_DIR, systemSeed } from '../scripts/buildSystemSeed.mjs';
+import { EDITOR_INPUTS, EDITOR_MODELS, SCREENS, SCREENS_APP, SCREENS_KEYS, ZOOM_KEYS } from '@punyts/statenet/edge';
 import { starterId } from '@punyts/statenet/stateui';
 
 describe('the system seed', () => {
@@ -21,24 +21,17 @@ describe('the system seed', () => {
         for (const namespace of built) expect(committed.find((candidate) => candidate.path === namespace.path)?.state, namespace.path).toEqual(namespace.state);
     }, 60_000);
 
-    it("should give the editor's page script the own map the seed's editor was built with", () => {
-        // Act
-        const contract = contractOf('magnetic-editor', 'Editor', []);
-
-        // Assert
-        expect(contract.own).toEqual(EDITOR_OWN);
-    });
-
-    it("should give the editor's page script the fields and hearing the seed's editor was built with", () => {
+    it("should have the editor's page write only fields of the seed's editor, list its models and take the keys its logic hears", () => {
         // Arrange
-        const fields = { ...EDITOR_FIELDS };
+        const paths = new Set(Object.values(EDITOR_FIELDS) as string[]);
 
         // Act
-        const hearing = { ...EDITOR_HEARING };
+        const models = [...new Set([...paths].map((path) => path.split('.')[2] as string))].map((namespace) => `magnetic-editor-${namespace.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`);
 
         // Assert
-        expect(SHELL_FIELDS).toEqual(fields);
-        expect(SHELL_HEARING).toEqual(hearing);
+        for (const path of Object.values(EDITOR_INPUTS)) expect(paths.has(path), path).toBe(true);
+        for (const model of models) expect(EDITOR_MODELS, model).toContain(model);
+        expect(ZOOM_KEYS).toEqual(HOST_KEYS);
     });
 
     it('should give every part of the system seed the starter id of its kind and name', async () => {
@@ -84,7 +77,6 @@ describe('the system seed', () => {
             'key.space': [{ command: 'set', target: '$.data.screens.space', value: true }],
             'keyup.space': [{ command: 'set', target: '$.data.screens.space', value: false }]
         });
-        expect(SCREENS_HEARING).toEqual({});
         expect(SCREENS.keys).toContain('canvas');
     });
 

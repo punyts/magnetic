@@ -22,8 +22,3 @@ const TYPING = { de: { [TYPING_PATH]: 'Schreibt' }, fr: { [TYPING_PATH]: "En tra
 /** The editor's pages, in the order the build makes them */
 export const EDITOR_PAGES = () => [EDITOR, SCREENS, STATENET, THEME, COMPONENTS, LOGIC, LOCALE, SIDE].map(pageOf);
 
-/**
- * Each page's own state by its data path, with the nodes (`<id>.<property>`) a write there goes to: Magnetic's page
- * scripts keep the same maps (`src/pages/contracts.ts`), checked against the seed by its tests
- */
-export const EDITOR_OWN = () => Object.fromEntries([EDITOR, SCREENS, STATENET, THEME, COMPONENTS, LOGIC, LOCALE, SIDE].map((spec) => [spec.name, spec.own]));

@@ -1,0 +1,44 @@
+{
+  "@part": {
+    "id": "1a3e17cd-9505-5bf3-aa3e-d798589a317c",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "appId": {
+      "type": "string",
+      "default": ""
+    },
+    "appName": {
+      "type": "string",
+      "default": ""
+    },
+    "screen": {
+      "type": "string",
+      "default": ""
+    },
+    "query": {
+      "type": "string",
+      "default": ""
+    },
+    "zoomOut": {
+      "type": "boolean",
+      "default": false
+    },
+    "hostKey": {
+      "type": "any"
+    },
+    "phase": {
+      "type": "string",
+      "default": "idle"
+    },
+    "hintedRead": {
+      "type": "object",
+      "default": {}
+    },
+    "hintedKeep": {
+      "type": "object",
+      "default": {}
+    }
+  }
+}

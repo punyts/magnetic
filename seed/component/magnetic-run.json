@@ -1,0 +1,263 @@
+{
+  "@part": {
+    "id": "e2ffbc66-3eb4-5826-804a-87b274bba61a",
+    "kind": "apps",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "title": "Magnetic",
+  "uses": {
+    "themes": [
+      "magnetic"
+    ],
+    "data": {
+      "run": {
+        "model": "magnetic-runpage",
+        "scope": "person"
+      }
+    }
+  },
+  "start": "home",
+  "app": {
+    "_title": "Magnetic",
+    "on": {
+      "message.hostKey": [
+        {
+          "command": "set",
+          "target": "$.data.run.hostKey",
+          "value": "$event"
+        }
+      ]
+    },
+    "component": "app"
+  },
+  "screens": {
+    "home": {
+      "title": "Home",
+      "root": {
+        "component": "panel",
+        "padding": "none",
+        "layout": {
+          "type": "column"
+        },
+        "on": {
+          "key.mod+underscore": [
+            {
+              "command": "set",
+              "target": "$.data.run.zoomOut",
+              "value": true
+            }
+          ]
+        },
+        "children": {
+          "frame": {
+            "component": "panel",
+            "padding": "none",
+            "layout": {
+              "type": "adhoc"
+            },
+            "placement": {
+              "height": "calc(100vh - 0px)"
+            },
+            "children": {
+              "app": {
+                "component": "embeddedApp",
+                "live": true,
+                "fill": true,
+                "<-app": "$.data.run.appId",
+                "<-appScreen": "$.data.run.screen",
+                "<-_label": "$.data.run.appName",
+                "placement": {
+                  "x": "0px",
+                  "y": "0px",
+                  "width": "100%",
+                  "height": "100%"
+                }
+              },
+              "hint": {
+                "component": "panel",
+                "elevation": "raised",
+                "padding": "sm",
+                "hidden": true,
+                "@id": "hint",
+                "placement": {
+                  "x": "calc(50% - 160px)",
+                  "y": "calc(100% - 72px)",
+                  "width": "320px",
+                  "z": 1
+                },
+                "children": {
+                  "text": {
+                    "component": "text",
+                    "textRole": "caption",
+                    "align": "center",
+                    "_text": "Press Ctrl+Shift+- (Cmd+Shift+- on a Mac) to edit this app"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "locales": {
+        "de": {
+          "children": {
+            "frame": {
+              "children": {
+                "hint": {
+                  "children": {
+                    "text": {
+                      "_text": "Drück Strg+Umschalt+- (Cmd+Umschalt+- auf dem Mac), um diese App zu bearbeiten"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "children": {
+            "frame": {
+              "children": {
+                "hint": {
+                  "children": {
+                    "text": {
+                      "_text": "Appuyez sur Ctrl+Maj+- (Cmd+Maj+- sur Mac) pour modifier cette app"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "children": {
+            "frame": {
+              "children": {
+                "hint": {
+                  "children": {
+                    "text": {
+                      "_text": "Pulsa Ctrl+Mayús+- (Cmd+Mayús+- en Mac) para editar esta app"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "logic": {
+    "rules": {
+      "hintAsk": {
+        "when": {
+          "path": "$.data.run.appId",
+          "if": "$.data.run.appId != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.run.hintedRead.request",
+            "value": {
+              "key": "magnetic.hinted",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "hintShow": {
+        "when": {
+          "path": "$.data.run.hintedRead.status.state",
+          "if": "$.data.run.hintedRead.status.state == 'ready' && $.data.run.hintedRead.value == null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#hint.hidden",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.data.run.hintedKeep.request",
+            "value": {
+              "key": "magnetic.hinted",
+              "value": true,
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.run.phase",
+            "value": "shown"
+          }
+        ],
+        "runs": "browser"
+      },
+      "hintGone": {
+        "when": {
+          "path": "$.data.run.phase",
+          "debounce": 5000,
+          "if": "$.data.run.phase == 'shown'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#hint.hidden",
+            "value": true
+          },
+          {
+            "command": "set",
+            "target": "$.data.run.phase",
+            "value": "gone"
+          }
+        ],
+        "runs": "browser"
+      },
+      "zoomOut": {
+        "when": {
+          "path": "$.data.run.zoomOut",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ '/edit/' + $.data.run.appId + ($.data.run.screen != '' ? '/screens/' + $.data.run.screen : '') + $.data.run.query }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "hostKey": {
+        "when": {
+          "path": "$.data.run.hostKey",
+          "if": "$.data.run.hostKey != null && $.data.run.hostKey.key == 'mod+shift+-'"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ '/edit/' + $.data.run.appId + ($.data.run.screen != '' ? '/screens/' + $.data.run.screen : '') + $.data.run.query }}"
+          }
+        ],
+        "runs": "browser"
+      }
+    },
+    "effects": {
+      "hintedRead": {
+        "request": "$.data.run.hintedRead.request",
+        "status": "$.data.run.hintedRead.status",
+        "value": "$.data.run.hintedRead.value",
+        "error": "$.data.run.hintedRead.error",
+        "browser": "kept",
+        "runs": "browser"
+      },
+      "hintedKeep": {
+        "request": "$.data.run.hintedKeep.request",
+        "status": "$.data.run.hintedKeep.status",
+        "value": "$.data.run.hintedKeep.value",
+        "error": "$.data.run.hintedKeep.error",
+        "browser": "kept",
+        "runs": "browser"
+      }
+    }
+  }
+}

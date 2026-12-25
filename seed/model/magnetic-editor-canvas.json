@@ -41,6 +41,10 @@
       "type": "boolean",
       "default": false
     },
+    "noShownIn": {
+      "type": "boolean",
+      "default": true
+    },
     "noBack": {
       "type": "boolean",
       "default": true

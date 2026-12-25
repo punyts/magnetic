@@ -54,6 +54,20 @@
       "type": "number",
       "default": 0
     },
+    "escapeTyped": {
+      "type": "number",
+      "default": 0
+    },
+    "escapeStep": {
+      "type": "object",
+      "default": {
+        "step": "",
+        "at": 0
+      }
+    },
+    "hostKey": {
+      "type": "any"
+    },
     "appOpen": {
       "type": "boolean",
       "default": false

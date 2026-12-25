@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The editor's logic takes the shell's work.** Escape's steps, the zoom chords the live app hands on
+  (`message.hostKey`), the Select tool's inspector, the Appearance menus from `message.settings`, the editor's icons
+  (an `icons` effect) and drawing the editor again by navigating. The own marks compile to rules that set each
+  marked node by its id. Test: `test/systemSeed.test.ts`.
+- **The running app's page.** `magnetic-run` holds the app the person runs, shows its hint once per browser and
+  zooms out to the editor (Ctrl+Shift+-, Ctrl+_). Test: `test/systemSeed.test.ts`.
+
 - **The live app as the editor's logic.** `LIVE_LOGIC` hears `message.live`, `message.liveNode`
   and `message.liveData` and asks the live app through `live` effects: the screen shown, the language, theme and
   mode, a node write drawn before the server answers and let go when refused, the node and data the inspector

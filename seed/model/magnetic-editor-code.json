@@ -41,6 +41,10 @@
       "type": "boolean",
       "default": false
     },
+    "noCodeStatus": {
+      "type": "boolean",
+      "default": true
+    },
     "codeHeld": {
       "type": "any"
     },

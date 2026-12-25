@@ -25,6 +25,10 @@
       "type": "boolean",
       "default": false
     },
+    "notInOrg": {
+      "type": "boolean",
+      "default": true
+    },
     "branchPeople": {
       "type": "object",
       "default": {}
@@ -36,6 +40,14 @@
     "branchRight": {
       "type": "string",
       "default": "read"
+    },
+    "noBranchPeople": {
+      "type": "boolean",
+      "default": true
+    },
+    "hasBranchPeople": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

@@ -28,6 +28,14 @@
     "personas": {
       "type": "object",
       "default": {}
+    },
+    "noPersonas": {
+      "type": "boolean",
+      "default": true
+    },
+    "noPersonaNote": {
+      "type": "boolean",
+      "default": true
     }
   }
 }

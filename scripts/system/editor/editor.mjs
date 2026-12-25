@@ -32,15 +32,6 @@ export const EDITOR_KEYS = { stage: 'stage', propertyFields: 'propertyFields' };
 const KEPT = ['frame', 'layers', 'model', 'mode', 'board', 'view'];
 /** What the editor asks of the live app, each a `live` browser effect (LIVE_LOGIC) */
 const LIVE_ASKS = ['liveNavigate', 'liveLocale', 'liveTheme', 'liveMode', 'liveDraw', 'liveUndraw', 'liveFollow', 'liveSet'];
-/**
- * What the page's script hears of the editor (src/http/raised.ts): `<id>.<event>` to the name its code acts on. A
- * node's id is mostly that name; the narrow rail's copies of the wide rail's buttons end in `Top`
- */
-export const EDITOR_HEARING = {
-    'views.change': { name: 'view' },
-    'viewMenu.change': { name: 'view' },
-    'inspectorClose.press': { name: 'inspectorClose' }
-};
 /** The fields of the editor's data that are true until the page says otherwise: what starts hidden */
 const HIDDEN_AT_FIRST = [
     'noSelection', 'noCrumbs', 'noFocus', 'noDataLine', 'noNotice', 'notWorking', 'notBlank', 'noStatus', 'noModels', 'noMessages', 'noContinue',
@@ -73,7 +64,7 @@ const shownBy = (flag, id) => ({ hidden: HIDDEN_AT_FIRST.includes(flag), ...(id 
 const RECORDS = {
     // The app worked on and the window it is edited in: its name and workspace, a notice over everything, and whether
     // the window is narrow (below 760px) or short (the rail folds its layers into a menu) and the app blank
-    app: [...texts('appId', 'appName', 'workspaceName', 'notice', 'boardUrl', 'pageLanguage'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank', 'notBlank')],
+    app: [...texts('appId', 'appName', 'workspaceName', 'notice', 'boardUrl', 'pageLanguage', 'editorId'), ...flags('noNotice', 'isNarrow', 'isShort', 'notShort', 'blank', 'notBlank')],
     // The chat bar and the chat: the status and data lines, what the next request is about, the model, the agent's
     // activity and the person's agent use
     chat: [
@@ -168,10 +159,8 @@ const RECORDS = {
         { op: 'set', field: 'zoomGo', type: 'object', default: { kind: '', view: '', at: 0 } },
         ...['hintClosed', 'noScreens', 'appView'].map((field) => ({ op: 'set', field, type: 'boolean', default: false })),
         ...['chatHidden', 'drawerHidden', 'hintHidden'].map((field) => ({ op: 'set', field, type: 'boolean', default: true })),
-        { op: 'set', field: 'lookApplied', type: 'object', default: {} },
-        { op: 'set', field: 'personaApplied', type: 'string', default: '-' },
-        { op: 'set', field: 'lookGo', type: 'object', default: { change: {}, look: {}, at: 0 } },
-        ...['settingsWrite', 'frameWords'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
+        { op: 'set', field: 'settingsHeard', type: 'any' },
+        { op: 'set', field: 'frameWords', type: 'object', default: {} }
     ],
     // The address's and the keys' logic (PLACE_LOGIC): a key the page heard, a sheet's button pressed, what is open as the
     // address names it, what the address asked to open (Back, Forward, a link), and Escape passed on to the page. What
@@ -183,6 +172,9 @@ const RECORDS = {
         ...texts('keyPress', 'sheetAsk', 'openNow', 'screenAt', 'modelKeptShown', 'appQuery'),
         { op: 'set', field: 'openAsked', type: 'object', default: { side: '', at: 0 } },
         { op: 'set', field: 'escapeAt', type: 'number', default: 0 },
+        { op: 'set', field: 'escapeTyped', type: 'number', default: 0 },
+        { op: 'set', field: 'escapeStep', type: 'object', default: { step: '', at: 0 } },
+        { op: 'set', field: 'hostKey', type: 'any' },
         { op: 'set', field: 'appOpen', type: 'boolean', default: false },
         ...['copyLink', 'addressRead', 'addressBack', ...KEPT.flatMap((name) => [`${name}Kept`, `${name}Keep`])].map((field) => ({ op: 'set', field, type: 'object', default: {} })),
         ...['addressHeld', 'addressNext', 'addressMoved'].map((field) => ({ op: 'set', field, type: 'any' }))
@@ -302,6 +294,7 @@ const RECORDS = {
         { op: 'set', field: 'blocksCancel', type: 'boolean', default: false },
         { op: 'set', field: 'placingBusy', type: 'boolean', default: false },
         ...texts('blocksLayerShown', 'blocksGroupShown'),
+        { op: 'set', field: 'iconsWrite', type: 'object', default: {} },
         ...['blocksAsk', 'blocksHeld', 'blocksNext', 'blocksRows', 'blocksIcons', 'blocksTool', 'blocksOpen', 'blocksSaid', 'blocksSelect', 'blocksChat', 'blocksWords'].map((field) => ({ op: 'set', field, type: 'any' })),
         { op: 'set', field: 'blocksCatalog', type: 'object', default: {} },
         { op: 'set', field: 'blocksLayerRead', type: 'object', default: {} }
@@ -1851,7 +1844,7 @@ function inspector(t) {
         head: row({
             title: { component: 'text', textRole: 'label', _text: t['shell.inspector'] },
             status: bound(e('inspectorStatus'), { textRole: 'caption', truncate: 1, placement: { grow: 1 } }),
-            close: icon(t['shell.closeInspector'], 'inspectorClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }] } })
+            close: icon(t['shell.closeInspector'], 'inspectorClose', 'x', { on: { press: [{ command: 'set', target: e('sidePanel'), value: '' }, { command: 'set', target: e('inspectPath'), value: '' }, { command: 'set', target: e('toolNow'), value: 'use' }] } })
         }),
         // The selected part, whichever tab is open: the breadcrumb to its parent and its name
         part: {
@@ -2008,10 +2001,10 @@ const MOTIONS = ['system', 'reduced', 'full'];
 function prefsSheet(t) {
     return float({ right: '12px', y: BELOW_RAIL, width: fit('240px') }, {
         head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['prefs.title'] }, close: icon(t['editor.close'], 'prefsClose', 'x', { on: { press: [{ command: 'set', target: e('prefsHidden'), value: true }] } }) }),
-        mode: { component: 'selectField', size: 'sm', _label: t['prefs.mode'], options: Object.fromEntries(MODES.map((mode) => [mode, { _label: t[`prefs.${mode}`] }])), '<-value': e('lookMode'), '@id': 'mode' },
-        motion: { component: 'selectField', size: 'sm', _label: t['prefs.motion'], options: Object.fromEntries(MOTIONS.map((motion) => [motion, { _label: t[`prefs.${motion}`] }])), '<-value': e('lookMotion'), '@id': 'motion' },
-        language: { component: 'selectField', size: 'sm', _label: t['prefs.language'], options: Object.fromEntries(LANGUAGES.map((language) => [language, { _label: LANGUAGE_NAMES[language] }])), '<-value': e('lookLanguage'), '@id': 'language' },
-        persona: { component: 'selectField', size: 'sm', _label: t['personas.device'], '<-options': e('personas'), '<-value': e('persona'), 'own:hidden': e('noPersonas'), '@id': 'persona' },
+        mode: { component: 'selectField', size: 'sm', _label: t['prefs.mode'], options: Object.fromEntries(MODES.map((mode) => [mode, { _label: t[`prefs.${mode}`] }])), '<-value': e('lookMode'), '@id': 'settingsMode' },
+        motion: { component: 'selectField', size: 'sm', _label: t['prefs.motion'], options: Object.fromEntries(MOTIONS.map((motion) => [motion, { _label: t[`prefs.${motion}`] }])), '<-value': e('lookMotion'), '@id': 'settingsMotion' },
+        language: { component: 'selectField', size: 'sm', _label: t['prefs.language'], options: Object.fromEntries(LANGUAGES.map((language) => [language, { _label: LANGUAGE_NAMES[language] }])), '<-value': e('lookLanguage'), '@id': 'settingsLanguage' },
+        persona: { component: 'selectField', size: 'sm', _label: t['personas.device'], '<-options': e('personas'), '<-value': e('persona'), 'own:hidden': e('noPersonas'), '@id': 'settingsPersona' },
         inUse: caption(t['prefs.inUse'], { muted: true, 'own:hidden': e('noPersonaNote') }),
         status: bound(e('prefsStatus'), { textRole: 'caption' })
     }, { hidden: true, '@id': 'prefsPane', padding: 'md' });
@@ -2214,7 +2207,7 @@ function definition() {
         branches: { model: 'magnetic-link', scope: 'person' },
         partData: { model: 'inspector-link', scope: 'person' }
     };
-    return { title: t['editor.title'], data, app: { seeThrough: true, on: { 'address.moved': [setAt(e('addressMoved'), '$event')], 'message.live': [setAt(e('inspectLive'), '$event')], 'message.liveNode': [setAt(e('liveNode'), '$event')], 'message.liveData': [setAt(e('liveData'), '$event')] } }, home: editorScreen(t) };
+    return { title: t['editor.title'], data, app: { seeThrough: true, on: { 'address.moved': [setAt(e('addressMoved'), '$event')], 'message.live': [setAt(e('inspectLive'), '$event')], 'message.settings': [setAt(e('settingsHeard'), '$event')], 'message.hostKey': [setAt(e('hostKey'), '$event')], 'message.liveNode': [setAt(e('liveNode'), '$event')], 'message.liveData': [setAt(e('liveData'), '$event')] } }, home: editorScreen(t) };
 }
 /**
  * The app's document writes: request effects sent one at a time at the revision the editor holds, each answer moving it
@@ -2843,9 +2836,8 @@ const FRAME_WORDS = {
 const ZOOMS = ['zoomIn', 'zoomOut', 'zoomReset', 'zoomFit'];
 const TOOLS = ['use', 'move', 'select'];
 const LAYER_NAMES = ['layout', 'data', 'logic', 'boxes'];
-/** The Appearance sheet's menus, by the setting each writes */
+/** The Appearance sheet's menus, by the setting each shows */
 const LOOKS = { lookMode: 'mode', lookMotion: 'motion', lookLanguage: 'language' };
-const SETTINGS = e('settingsWrite');
 /** The tool the rail shows: placing shows as Select */
 const TOOL_SHOWN = `(${e('toolNow')} == 'place' ? 'select' : ${e('toolNow')})`;
 /** A pane shown by a field of the editor's data */
@@ -2855,10 +2847,10 @@ const drawerClose = (path) => ({ when: { path, debounce: 4000, if: `${e('working
 /**
  * The editor's frame and choices as its own logic (docs/design/editor-all-stateui.md, 6d): the frame's sizes for its
  * device and the turn (`frameShown`), the zoom asked of the board (`zoomGo`, which the page carries out), the tools and
- * the layers the rail shows, the chat and the agent's activity opened and closed, the blank app's hint (`hintShown`), and
- * the Appearance sheet's choices written to the person's settings (POST `/settings/person`), whose answer the page
- * applies (`lookGo`). The page tells it the look in use (`lookApplied`, `personaApplied`), whether the app has screens
- * and whether a view other than Screens shows
+ * the layers the rail shows, the chat and the agent's activity opened and closed, the blank app's hint (`hintShown`), the
+ * inspector opened by the Select tool and closed by the Use tool, and the Appearance sheet's menus, which show the
+ * settings in use as the page tells them (`message.settings`); the page writes a menu's choice (`settingsMode`,
+ * `settingsMotion`, `settingsLanguage`, `settingsPersona`) and tells the settings again, refused when not saved
  */
 /** The editor's keys (pressed on the page while not typing, or named by an app in it): each to the field it sets */
 const KEY_SETS = {
@@ -3126,6 +3118,13 @@ const BLOCKS_LOGIC = {
     'rules.blocksRows': { when: { path: e('blocksRows') }, do: [setAt('$.data.components', null), setAt('$.data.components', `{{ ${e('blocksRows')} }}`)], runs: 'browser' },
     'rules.blocksLayer': { when: { path: e('blocksLayerShown'), if: `${e('blocksLayerShown')} != '' && ${e('blocksLayerShown')} != ${e('blockLayer')}` }, do: [setAt(e('blockLayer'), `{{ ${e('blocksLayerShown')} }}`)], runs: 'browser' },
     'rules.blocksGroup': { when: { path: e('blocksGroupShown'), if: `${e('blocksGroupShown')} != '' && ${e('blocksGroupShown')} != ${e('blockGroup')}` }, do: [setAt(e('blockGroup'), `{{ ${e('blocksGroupShown')} }}`)], runs: 'browser' },
+    // The icons the Blocks' cards name that the core set lacks: the runtime's icons, which only the window writes
+    'effects.iconsWrite': { ...holder('iconsWrite'), browser: 'icons', runs: 'browser' },
+    'rules.blocksIcons': {
+        when: { path: e('blocksIcons'), if: `empty(${e('blocksIcons')}) == false` },
+        do: [setAt(`${e('iconsWrite')}.request`, { icons: `{{ ${e('blocksIcons')} }}`, at: NOW })],
+        runs: 'browser'
+    },
     'rules.blocksTool': { when: { path: e('blocksTool'), if: `${e('blocksTool')} != null` }, do: [setAt(e('toolNow'), `{{ ${e('blocksTool')}.value }}`)], runs: 'browser' },
     'rules.blocksOpen': { when: { path: e('blocksOpen'), if: `${e('blocksOpen')} != null` }, do: [setAt(e('libraryOpen'), `{{ ${e('blocksOpen')}.value }}`)], runs: 'browser' },
     'rules.blocksSaid': { when: { path: e('blocksSaid'), if: `${e('blocksSaid')} != null` }, do: [setAt(e('inspectorStatus'), `{{ ${e('blocksSaid')}.text }}`)], runs: 'browser' },
@@ -3175,6 +3174,10 @@ const ADDRESS_LOGIC = {
         runs: 'browser'
     }
 };
+/** The Link chooser open on the selected part (the properties section's, INSPECT_WRITES_LOGIC) */
+const LINK_OPEN = `(${e('inspectSelected')} != '' && ${e('propertiesHeld')} != null && ${e('propertiesHeld')}.linking == true && ${e('propertiesHeld')}.path == ${e('inspectSelected')})`;
+/** The zoom chords the page takes from the live app (statenet's editor page, `data-host-keys`) */
+export const HOST_KEYS = { in: 'mod+shift+=', out: 'mod+shift+-' };
 const PLACE_LOGIC = {
     'rules.keyPress': {
         when: { path: e('keyPress'), if: `${e('keyPress')} != ''` },
@@ -3183,7 +3186,33 @@ const PLACE_LOGIC = {
     },
     'rules.keyEscape': {
         when: { path: e('keyEscape'), if: `${e('keyEscape')}.key == 'escape'` },
-        do: [setAt(e('keyPress'), `{{ ${e('keyEscape')}.typing == true ? '' : 'escape' }}`), setAt(e('keyEscape'), { key: '', typing: false })],
+        do: [
+            setAt(e('keyPress'), `{{ ${e('keyEscape')}.typing == true ? '' : 'escape' }}`),
+            // Escape typed in the open Link chooser's From or Field, which hold the focus while it is open, closes it
+            setAt(e('escapeTyped'), `{{ ${e('keyEscape')}.typing == true && ${LINK_OPEN} ? nowMs() : ${e('escapeTyped')} }}`),
+            setAt(e('keyEscape'), { key: '', typing: false })
+        ],
+        runs: 'browser'
+    },
+    'rules.escapeTyped': { when: { path: e('escapeTyped'), if: `${e('escapeTyped')} > 0` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'browser' },
+    // Escape the Blocks did not take lets go of one thing, in turn: a view's side panel, the Link chooser, the selection,
+    // else the chat closes
+    'rules.escapeAt': {
+        when: { path: e('escapeAt'), if: `${e('escapeAt')} > 0` },
+        do: [setAt(e('escapeStep'), {
+            step: `{{ ${e('view')} != 'screens' && ${e('sideHidden')} != true ? 'side' : ${LINK_OPEN} ? 'link' : ${e('inspectSelected')} != '' ? 'select' : 'chat' }}`,
+            at: NOW
+        })],
+        runs: 'browser'
+    },
+    'rules.escape_side': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'side'` }, do: [setAt(e('sideHidden'), true)], runs: 'browser' },
+    'rules.escape_link': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'link'` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'browser' },
+    'rules.escape_select': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'select'` }, do: [setAt(e('inspectPath'), '')], runs: 'browser' },
+    'rules.escape_chat': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'chat'` }, do: [setAt(e('chatHidden'), true)], runs: 'browser' },
+    // The live app's zoom chords, which the page takes from it (data-host-keys), are the editor's keys
+    'rules.hostKey': {
+        when: { path: e('hostKey'), if: `${e('hostKey')} != null` },
+        do: [setAt(e('keyPress'), `{{ ${e('hostKey')}.key == '${HOST_KEYS.in}' ? 'appZoomIn' : ${e('hostKey')}.key == '${HOST_KEYS.out}' ? 'appZoomOut' : '' }}`)],
         runs: 'browser'
     },
     ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'browser' }])),
@@ -3298,6 +3327,12 @@ const LIVE_LOGIC = {
     'rules.historyReplayed': {
         when: { path: `${HISTORY}.replayed`, if: `${HISTORY}.replayed > 0` },
         do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false), setAt(e('notBlank'), true)],
+        runs: 'browser'
+    },
+    // The editor editing itself: the page opens again on what was written, on the screen worked on
+    'rules.editorAgain': {
+        when: { path: e('editorWritten'), if: `${e('editorWritten')} > 0 && ${e('editorId')} != '' && ${e('appId')} == ${e('editorId')}` },
+        do: [{ command: 'navigate', target: `{{ '/edit/' + ${e('appId')} + (${e('screenName')} != '' ? '/screens/' + ${e('screenName')} : '') + ${e('appQuery')} }}` }],
         runs: 'browser'
     },
     'rules.statenetWritten': { when: { path: e('statenetAgain'), if: `${e('statenetAgain')} > 0` }, do: [setAt(e('editorWritten'), NOW)], runs: 'browser' },
@@ -3525,37 +3560,24 @@ const FRAME_LOGIC = {
         outputs: { hidden: e('hintHidden') },
         runs: 'browser'
     },
-    // The Appearance sheet: the look in use shows in its menus, and a menu chosen otherwise writes the person's settings
-    'rules.lookApplied': { when: { path: e('lookApplied') }, do: Object.entries(LOOKS).map(([field, key]) => setAt(e(field), `{{ ${e('lookApplied')}.${key} }}`)), runs: 'browser' },
-    'rules.personaApplied': { when: { path: e('personaApplied') }, do: [setAt(e('persona'), `{{ ${e('personaApplied')} }}`)], runs: 'browser' },
-    ...Object.fromEntries(Object.entries(LOOKS).map(([field, key]) => [
-        `rules.${field}_write`,
-        {
-            when: { path: e(field), if: `${e(field)} != ${e('lookApplied')}.${key}` },
-            do: [setAt(`${SETTINGS}.request`, { [key]: `{{ ${e(field)} }}`, at: NOW }), setAt(e('prefsStatus'), '')],
-            runs: 'browser'
-        }
-    ])),
-    // The persona this device uses: '-' is the base settings
-    'rules.persona_write': {
-        when: { path: e('persona'), if: `${e('persona')} != ${e('personaApplied')}` },
-        do: [setAt(`${SETTINGS}.request`, { persona: `{{ ${e('persona')} == '-' ? '' : ${e('persona')} }}`, at: NOW }), setAt(e('prefsStatus'), '')],
-        runs: 'browser'
-    },
-    'effects.settingsWrite': { ...holder('settingsWrite'), method: 'POST', route: '/settings/person' },
-    'rules.settingsWrite_ready': {
-        when: { path: `${SETTINGS}.status.state`, is: 'ready' },
-        do: [setAt(e('lookGo'), { change: `{{ ${SETTINGS}.request }}`, look: `{{ ${SETTINGS}.value }}`, at: NOW })],
-        runs: 'browser'
-    },
-    // Not saved: the sheet says so, and its menus show the look in use again
-    'rules.settingsWrite_refused': {
-        when: { path: `${SETTINGS}.status.state`, is: 'error' },
+    // The Appearance sheet: the settings in use show in its menus ('-' is the base settings), and a choice not saved
+    // says so; the page writes a choice (app-page.js)
+    'rules.settingsHeard': {
+        when: { path: e('settingsHeard'), if: `${e('settingsHeard')} != null` },
         do: [
-            setAt(e('prefsStatus'), `{{ ${e('frameWords')}.prefs_failed }}`),
-            ...Object.entries(LOOKS).map(([field, key]) => setAt(e(field), `{{ ${e('lookApplied')}.${key} }}`)),
-            setAt(e('persona'), `{{ ${e('personaApplied')} }}`)
+            ...Object.entries(LOOKS).map(([field, key]) => setAt(e(field), `{{ ${e('settingsHeard')}.${key} }}`)),
+            setAt(e('persona'), `{{ ${e('settingsHeard')}.persona }}`),
+            setAt(e('noPersonaNote'), `{{ ${e('settingsHeard')}.persona == '-' }}`),
+            setAt(e('prefsStatus'), `{{ ${e('settingsHeard')}.refused == true ? ${e('frameWords')}.prefs_failed : '' }}`)
         ],
+        runs: 'browser'
+    },
+    // The Select tool opens the inspector; the Use tool closes it and lets the selection go: nothing stays outlined in
+    // an app being used. Panning with the hand keeps both
+    'rules.toolSelect': { when: { path: e('toolNow'), is: 'select' }, do: [setAt(e('sidePanel'), 'inspector')], runs: 'browser' },
+    'rules.toolUse': {
+        when: { path: e('toolNow'), is: 'use' },
+        do: [setAt(e('sidePanel'), `{{ ${e('sidePanel')} == 'inspector' ? '' : ${e('sidePanel')} }}`), setAt(e('inspectPath'), '')],
         runs: 'browser'
     }
 };

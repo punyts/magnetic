@@ -25,9 +25,17 @@
       "type": "string",
       "default": ""
     },
+    "blockAimed": {
+      "type": "boolean",
+      "default": false
+    },
     "placingHint": {
       "type": "string",
       "default": ""
+    },
+    "notPlacing": {
+      "type": "boolean",
+      "default": true
     },
     "blocksSearch": {
       "type": "string",
@@ -60,6 +68,10 @@
     "blocksGroupShown": {
       "type": "string",
       "default": ""
+    },
+    "iconsWrite": {
+      "type": "object",
+      "default": {}
     },
     "blocksAsk": {
       "type": "any"

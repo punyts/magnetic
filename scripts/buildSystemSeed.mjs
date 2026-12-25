@@ -16,6 +16,7 @@ import { adminApp } from './system/admin.mjs';
 import { appsApp } from './system/apps.mjs';
 import { billingApp } from './system/billing.mjs';
 import { busyApp } from './system/busy.mjs';
+import { runApp } from './system/run.mjs';
 import { errorApp } from './system/error.mjs';
 import { connectionsApp } from './system/connections.mjs';
 import { dataApp } from './system/data.mjs';
@@ -40,10 +41,8 @@ export const SYSTEM_SEED_DIR = resolve(import.meta.dirname, '..', 'seed');
 export const BUILT_AT = '2026-11-06T00:00:00.000Z';
 
 /** The pages, in the order the build makes them */
-export const SYSTEM_PAGES = () => [homeApp(), signInApp(), linkApp(), adminApp(), appsApp(), privacyApp(), busyApp(), errorApp(), billingApp(), connectionsApp(), dataApp(), requestsApp(), ...ORG_PAGES(), ...EDITOR_PAGES()];
+export const SYSTEM_PAGES = () => [homeApp(), signInApp(), linkApp(), adminApp(), appsApp(), privacyApp(), busyApp(), runApp(), errorApp(), billingApp(), connectionsApp(), dataApp(), requestsApp(), ...ORG_PAGES(), ...EDITOR_PAGES()];
 
-/** Where the editor's page script writes each field of a node's own state: statenet's `PAGE_OWN` must match it */
-export const EDITOR_OWN = EDITOR.own;
 
 /** Each English text by its words, in a table of texts */
 // A text is found by its English: a string, or plural forms ({ one, other }) by their JSON

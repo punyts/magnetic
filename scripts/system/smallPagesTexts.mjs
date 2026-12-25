@@ -1,9 +1,15 @@
-// The texts of Magnetic's busy and error pages, in English and each other language Magnetic speaks: the English is the
+// The texts of Magnetic's running app, busy and error pages, in English and each other language Magnetic speaks: the English is the
 // pages' own text, and the other languages are written as each screen's locale (scripts/buildSystemSeed.mjs,
 // `app.texts`). The privacy page is English only and has no table.
 
 /** Each text by its key, in en, de, fr and es */
 export const SMALL_PAGES_TEXTS = {
+    'run.hint': {
+        en: 'Press Ctrl+Shift+- (Cmd+Shift+- on a Mac) to edit this app',
+        de: 'Drück Strg+Umschalt+- (Cmd+Umschalt+- auf dem Mac), um diese App zu bearbeiten',
+        fr: 'Appuyez sur Ctrl+Maj+- (Cmd+Maj+- sur Mac) pour modifier cette app',
+        es: 'Pulsa Ctrl+Mayús+- (Cmd+Mayús+- en Mac) para editar esta app'
+    },
     'busy.title': { en: 'One moment', de: 'Einen Moment', fr: 'Un instant', es: 'Un momento' },
     'busy.text': {
         en: 'Magnetic is starting up. This page will load again in a few seconds.',

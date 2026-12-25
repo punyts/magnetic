@@ -159,6 +159,20 @@
           "value": "$event"
         }
       ],
+      "message.settings": [
+        {
+          "command": "set",
+          "target": "$.data.choices.settingsHeard",
+          "value": "$event"
+        }
+      ],
+      "message.hostKey": [
+        {
+          "command": "set",
+          "target": "$.data.place.hostKey",
+          "value": "$event"
+        }
+      ],
       "message.liveNode": [
         {
           "command": "set",
@@ -3743,6 +3757,16 @@
                               "command": "set",
                               "target": "$.data.rail.sidePanel",
                               "value": ""
+                            },
+                            {
+                              "command": "set",
+                              "target": "$.data.inspect.inspectPath",
+                              "value": ""
+                            },
+                            {
+                              "command": "set",
+                              "target": "$.data.choices.toolNow",
+                              "value": "use"
                             }
                           ]
                         }
@@ -6845,7 +6869,7 @@
                       }
                     },
                     "<-value": "$.data.appearance.lookMode",
-                    "@id": "mode"
+                    "@id": "settingsMode"
                   },
                   "motion": {
                     "component": "selectField",
@@ -6863,7 +6887,7 @@
                       }
                     },
                     "<-value": "$.data.appearance.lookMotion",
-                    "@id": "motion"
+                    "@id": "settingsMotion"
                   },
                   "language": {
                     "component": "selectField",
@@ -6884,7 +6908,7 @@
                       }
                     },
                     "<-value": "$.data.appearance.lookLanguage",
-                    "@id": "language"
+                    "@id": "settingsLanguage"
                   },
                   "persona": {
                     "component": "selectField",
@@ -6893,7 +6917,7 @@
                     "<-options": "$.data.appearance.personas",
                     "<-value": "$.data.appearance.persona",
                     "hidden": true,
-                    "@id": "persona"
+                    "@id": "settingsPersona"
                   },
                   "inUse": {
                     "component": "text",
@@ -14922,14 +14946,6 @@
         "method": "GET",
         "route": "/edit/{app}/budget"
       },
-      "settingsWrite": {
-        "request": "$.data.choices.settingsWrite.request",
-        "status": "$.data.choices.settingsWrite.status",
-        "value": "$.data.choices.settingsWrite.value",
-        "error": "$.data.choices.settingsWrite.error",
-        "method": "POST",
-        "route": "/settings/person"
-      },
       "addressRead": {
         "request": "$.data.place.addressRead.request",
         "status": "$.data.place.addressRead.status",
@@ -14953,6 +14969,14 @@
         "error": "$.data.blocks.blocksLayerRead.error",
         "method": "GET",
         "route": "/edit/{app}/views/blocks"
+      },
+      "iconsWrite": {
+        "request": "$.data.blocks.iconsWrite.request",
+        "status": "$.data.blocks.iconsWrite.status",
+        "value": "$.data.blocks.iconsWrite.value",
+        "error": "$.data.blocks.iconsWrite.error",
+        "browser": "icons",
+        "runs": "browser"
       },
       "copyLink": {
         "request": "$.data.place.copyLink.request",
@@ -18494,178 +18518,74 @@
         ],
         "runs": "browser"
       },
-      "lookApplied": {
+      "settingsHeard": {
         "when": {
-          "path": "$.data.choices.lookApplied"
+          "path": "$.data.choices.settingsHeard",
+          "if": "$.data.choices.settingsHeard != null"
         },
         "do": [
           {
             "command": "set",
             "target": "$.data.appearance.lookMode",
-            "value": "{{ $.data.choices.lookApplied.mode }}"
+            "value": "{{ $.data.choices.settingsHeard.mode }}"
           },
           {
             "command": "set",
             "target": "$.data.appearance.lookMotion",
-            "value": "{{ $.data.choices.lookApplied.motion }}"
+            "value": "{{ $.data.choices.settingsHeard.motion }}"
           },
           {
             "command": "set",
             "target": "$.data.appearance.lookLanguage",
-            "value": "{{ $.data.choices.lookApplied.language }}"
-          }
-        ],
-        "runs": "browser"
-      },
-      "personaApplied": {
-        "when": {
-          "path": "$.data.choices.personaApplied"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.data.appearance.persona",
-            "value": "{{ $.data.choices.personaApplied }}"
-          }
-        ],
-        "runs": "browser"
-      },
-      "lookMode_write": {
-        "when": {
-          "path": "$.data.appearance.lookMode",
-          "if": "$.data.appearance.lookMode != $.data.choices.lookApplied.mode"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.data.choices.settingsWrite.request",
-            "value": {
-              "mode": "{{ $.data.appearance.lookMode }}",
-              "at": "{{ nowMs() }}"
-            }
-          },
-          {
-            "command": "set",
-            "target": "$.data.appearance.prefsStatus",
-            "value": ""
-          }
-        ],
-        "runs": "browser"
-      },
-      "lookMotion_write": {
-        "when": {
-          "path": "$.data.appearance.lookMotion",
-          "if": "$.data.appearance.lookMotion != $.data.choices.lookApplied.motion"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.data.choices.settingsWrite.request",
-            "value": {
-              "motion": "{{ $.data.appearance.lookMotion }}",
-              "at": "{{ nowMs() }}"
-            }
-          },
-          {
-            "command": "set",
-            "target": "$.data.appearance.prefsStatus",
-            "value": ""
-          }
-        ],
-        "runs": "browser"
-      },
-      "lookLanguage_write": {
-        "when": {
-          "path": "$.data.appearance.lookLanguage",
-          "if": "$.data.appearance.lookLanguage != $.data.choices.lookApplied.language"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.data.choices.settingsWrite.request",
-            "value": {
-              "language": "{{ $.data.appearance.lookLanguage }}",
-              "at": "{{ nowMs() }}"
-            }
-          },
-          {
-            "command": "set",
-            "target": "$.data.appearance.prefsStatus",
-            "value": ""
-          }
-        ],
-        "runs": "browser"
-      },
-      "persona_write": {
-        "when": {
-          "path": "$.data.appearance.persona",
-          "if": "$.data.appearance.persona != $.data.choices.personaApplied"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.data.choices.settingsWrite.request",
-            "value": {
-              "persona": "{{ $.data.appearance.persona == '-' ? '' : $.data.appearance.persona }}",
-              "at": "{{ nowMs() }}"
-            }
-          },
-          {
-            "command": "set",
-            "target": "$.data.appearance.prefsStatus",
-            "value": ""
-          }
-        ],
-        "runs": "browser"
-      },
-      "settingsWrite_ready": {
-        "when": {
-          "path": "$.data.choices.settingsWrite.status.state",
-          "is": "ready"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.data.choices.lookGo",
-            "value": {
-              "change": "{{ $.data.choices.settingsWrite.request }}",
-              "look": "{{ $.data.choices.settingsWrite.value }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
-      "settingsWrite_refused": {
-        "when": {
-          "path": "$.data.choices.settingsWrite.status.state",
-          "is": "error"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.data.appearance.prefsStatus",
-            "value": "{{ $.data.choices.frameWords.prefs_failed }}"
-          },
-          {
-            "command": "set",
-            "target": "$.data.appearance.lookMode",
-            "value": "{{ $.data.choices.lookApplied.mode }}"
-          },
-          {
-            "command": "set",
-            "target": "$.data.appearance.lookMotion",
-            "value": "{{ $.data.choices.lookApplied.motion }}"
-          },
-          {
-            "command": "set",
-            "target": "$.data.appearance.lookLanguage",
-            "value": "{{ $.data.choices.lookApplied.language }}"
+            "value": "{{ $.data.choices.settingsHeard.language }}"
           },
           {
             "command": "set",
             "target": "$.data.appearance.persona",
-            "value": "{{ $.data.choices.personaApplied }}"
+            "value": "{{ $.data.choices.settingsHeard.persona }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.appearance.noPersonaNote",
+            "value": "{{ $.data.choices.settingsHeard.persona == '-' }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.appearance.prefsStatus",
+            "value": "{{ $.data.choices.settingsHeard.refused == true ? $.data.choices.frameWords.prefs_failed : '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "toolSelect": {
+        "when": {
+          "path": "$.data.choices.toolNow",
+          "is": "select"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanel",
+            "value": "inspector"
+          }
+        ],
+        "runs": "browser"
+      },
+      "toolUse": {
+        "when": {
+          "path": "$.data.choices.toolNow",
+          "is": "use"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.rail.sidePanel",
+            "value": "{{ $.data.rail.sidePanel == 'inspector' ? '' : $.data.rail.sidePanel }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": ""
           }
         ],
         "runs": "browser"
@@ -19090,11 +19010,121 @@
           },
           {
             "command": "set",
+            "target": "$.data.place.escapeTyped",
+            "value": "{{ $.data.place.keyEscape.typing == true && ($.data.inspect.inspectSelected != '' && $.data.inspect.propertiesHeld != null && $.data.inspect.propertiesHeld.linking == true && $.data.inspect.propertiesHeld.path == $.data.inspect.inspectSelected) ? nowMs() : $.data.place.escapeTyped }}"
+          },
+          {
+            "command": "set",
             "target": "$.data.place.keyEscape",
             "value": {
               "key": "",
               "typing": false
             }
+          }
+        ],
+        "runs": "browser"
+      },
+      "escapeTyped": {
+        "when": {
+          "path": "$.data.place.escapeTyped",
+          "if": "$.data.place.escapeTyped > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.propertiesIntent",
+            "value": {
+              "cancel": true
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "escapeAt": {
+        "when": {
+          "path": "$.data.place.escapeAt",
+          "if": "$.data.place.escapeAt > 0"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.escapeStep",
+            "value": {
+              "step": "{{ $.data.canvas.view != 'screens' && $.data.canvas.sideHidden != true ? 'side' : ($.data.inspect.inspectSelected != '' && $.data.inspect.propertiesHeld != null && $.data.inspect.propertiesHeld.linking == true && $.data.inspect.propertiesHeld.path == $.data.inspect.inspectSelected) ? 'link' : $.data.inspect.inspectSelected != '' ? 'select' : 'chat' }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "escape_side": {
+        "when": {
+          "path": "$.data.place.escapeStep",
+          "if": "$.data.place.escapeStep.step == 'side'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.canvas.sideHidden",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "escape_link": {
+        "when": {
+          "path": "$.data.place.escapeStep",
+          "if": "$.data.place.escapeStep.step == 'link'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.propertiesIntent",
+            "value": {
+              "cancel": true
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "escape_select": {
+        "when": {
+          "path": "$.data.place.escapeStep",
+          "if": "$.data.place.escapeStep.step == 'select'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.inspect.inspectPath",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
+      "escape_chat": {
+        "when": {
+          "path": "$.data.place.escapeStep",
+          "if": "$.data.place.escapeStep.step == 'chat'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.choices.chatHidden",
+            "value": true
+          }
+        ],
+        "runs": "browser"
+      },
+      "hostKey": {
+        "when": {
+          "path": "$.data.place.hostKey",
+          "if": "$.data.place.hostKey != null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.place.keyPress",
+            "value": "{{ $.data.place.hostKey.key == 'mod+shift+=' ? 'appZoomIn' : $.data.place.hostKey.key == 'mod+shift+-' ? 'appZoomOut' : '' }}"
           }
         ],
         "runs": "browser"
@@ -19624,6 +19654,23 @@
             "command": "set",
             "target": "$.data.blocks.blockGroup",
             "value": "{{ $.data.blocks.blocksGroupShown }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksIcons": {
+        "when": {
+          "path": "$.data.blocks.blocksIcons",
+          "if": "empty($.data.blocks.blocksIcons) == false"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.blocks.iconsWrite.request",
+            "value": {
+              "icons": "{{ $.data.blocks.blocksIcons }}",
+              "at": "{{ nowMs() }}"
+            }
           }
         ],
         "runs": "browser"
@@ -20736,6 +20783,19 @@
         ],
         "runs": "browser"
       },
+      "editorAgain": {
+        "when": {
+          "path": "$.data.canvas.editorWritten",
+          "if": "$.data.canvas.editorWritten > 0 && $.data.app.editorId != '' && $.data.app.appId == $.data.app.editorId"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "{{ '/edit/' + $.data.app.appId + ($.data.screensPanel.screenName != '' ? '/screens/' + $.data.screensPanel.screenName : '') + $.data.place.appQuery }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "statenetWritten": {
         "when": {
           "path": "$.data.canvas.statenetAgain",
@@ -21075,6 +21135,325 @@
             "command": "set",
             "target": "$.data.canvas.liveUnitAsking",
             "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_hasMessages": {
+        "when": {
+          "path": "$.data.chat.hasMessages"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#emptyPart.hidden",
+            "value": "{{ $.data.chat.hasMessages }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_noMessages": {
+        "when": {
+          "path": "$.data.chat.noMessages"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#messagesPart.hidden",
+            "value": "{{ $.data.chat.noMessages }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_noContinue": {
+        "when": {
+          "path": "$.data.chat.noContinue"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#continue.hidden",
+            "value": "{{ $.data.chat.noContinue }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_notWorking": {
+        "when": {
+          "path": "$.data.chat.notWorking"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#stop.hidden",
+            "value": "{{ $.data.chat.notWorking }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_canvas_noShownIn": {
+        "when": {
+          "path": "$.data.canvas.noShownIn"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#shownInPart.hidden",
+            "value": "{{ $.data.canvas.noShownIn }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_noStatus": {
+        "when": {
+          "path": "$.data.chat.noStatus"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#chatBarStatusPart.hidden",
+            "value": "{{ $.data.chat.noStatus }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_noFocus": {
+        "when": {
+          "path": "$.data.chat.noFocus"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#focusPart.hidden",
+            "value": "{{ $.data.chat.noFocus }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_noDataLine": {
+        "when": {
+          "path": "$.data.chat.noDataLine"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#dataLinePart.hidden",
+            "value": "{{ $.data.chat.noDataLine }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_noBudget": {
+        "when": {
+          "path": "$.data.chat.noBudget"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#budgetPart.hidden",
+            "value": "{{ $.data.chat.noBudget }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_chat_budgetTone": {
+        "when": {
+          "path": "$.data.chat.budgetTone"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#triggerPart.tone",
+            "value": "{{ $.data.chat.budgetTone }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_blocks_blockAimed": {
+        "when": {
+          "path": "$.data.blocks.blockAimed"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#blockLayer.hidden",
+            "value": "{{ $.data.blocks.blockAimed }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_connectionsPanel_noConnectionsStatus": {
+        "when": {
+          "path": "$.data.connectionsPanel.noConnectionsStatus"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#connectionsStatusPart.hidden",
+            "value": "{{ $.data.connectionsPanel.noConnectionsStatus }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_connectionsPanel_cannotManage": {
+        "when": {
+          "path": "$.data.connectionsPanel.cannotManage"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#connectionsManage.hidden",
+            "value": "{{ $.data.connectionsPanel.cannotManage }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_sharedPanel_noSharedStatus": {
+        "when": {
+          "path": "$.data.sharedPanel.noSharedStatus"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sharedStatusPart.hidden",
+            "value": "{{ $.data.sharedPanel.noSharedStatus }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_sharedPanel_cannotManageData": {
+        "when": {
+          "path": "$.data.sharedPanel.cannotManageData"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#sharedManage.hidden",
+            "value": "{{ $.data.sharedPanel.cannotManageData }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_code_noCodeStatus": {
+        "when": {
+          "path": "$.data.code.noCodeStatus"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#codeStatusPart.hidden",
+            "value": "{{ $.data.code.noCodeStatus }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_sharing_notInOrg": {
+        "when": {
+          "path": "$.data.sharing.notInOrg"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#orgOpen.hidden",
+            "value": "{{ $.data.sharing.notInOrg }}"
+          },
+          {
+            "command": "set",
+            "target": "#teamDefaults.hidden",
+            "value": "{{ $.data.sharing.notInOrg }}"
+          },
+          {
+            "command": "set",
+            "target": "#defaultsNotePart.hidden",
+            "value": "{{ $.data.sharing.notInOrg }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_sharing_hasBranchPeople": {
+        "when": {
+          "path": "$.data.sharing.hasBranchPeople"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#branchNonePart.hidden",
+            "value": "{{ $.data.sharing.hasBranchPeople }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_sharing_noBranchPeople": {
+        "when": {
+          "path": "$.data.sharing.noBranchPeople"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#branchPerson.hidden",
+            "value": "{{ $.data.sharing.noBranchPeople }}"
+          },
+          {
+            "command": "set",
+            "target": "#branchPath.hidden",
+            "value": "{{ $.data.sharing.noBranchPeople }}"
+          },
+          {
+            "command": "set",
+            "target": "#branchMakePart.hidden",
+            "value": "{{ $.data.sharing.noBranchPeople }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_appearance_noPersonas": {
+        "when": {
+          "path": "$.data.appearance.noPersonas"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#settingsPersona.hidden",
+            "value": "{{ $.data.appearance.noPersonas }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_appearance_noPersonaNote": {
+        "when": {
+          "path": "$.data.appearance.noPersonaNote"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#inUsePart.hidden",
+            "value": "{{ $.data.appearance.noPersonaNote }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_blocks_notPlacing": {
+        "when": {
+          "path": "$.data.blocks.notPlacing"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#placingPart.hidden",
+            "value": "{{ $.data.blocks.notPlacing }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "own_app_noNotice": {
+        "when": {
+          "path": "$.data.app.noNotice"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#noticePart.hidden",
+            "value": "{{ $.data.app.noNotice }}"
           }
         ],
         "runs": "browser"

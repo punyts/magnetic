@@ -29,6 +29,14 @@
       "type": "string",
       "default": ""
     },
+    "editorId": {
+      "type": "string",
+      "default": ""
+    },
+    "noNotice": {
+      "type": "boolean",
+      "default": true
+    },
     "isNarrow": {
       "type": "boolean",
       "default": false

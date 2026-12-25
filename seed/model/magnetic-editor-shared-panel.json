@@ -8,6 +8,14 @@
     "sharedStatus": {
       "type": "string",
       "default": ""
+    },
+    "noSharedStatus": {
+      "type": "boolean",
+      "default": true
+    },
+    "cannotManageData": {
+      "type": "boolean",
+      "default": true
     }
   }
 }
