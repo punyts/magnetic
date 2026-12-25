@@ -75,7 +75,7 @@ export function runApp() {
                 runs: 'browser'
             },
             // Ctrl+Shift+- on this page, or in the app (which the page takes from it as a host key), opens the editor
-            'rules.zoomOut': { when: { path: `${R}.zoomOut`, is: true }, do: [{ command: 'navigate', target: EDIT }], runs: 'browser' },
+            'rules.zoomOut': { when: { path: `${R}.zoomOut`, is: true }, do: [{ command: 'set', target: `${R}.zoomOut`, value: false }, { command: 'navigate', target: EDIT }], runs: 'browser' },
             'rules.hostKey': { when: { path: `${R}.hostKey`, if: `${R}.hostKey != null && ${R}.hostKey.key == 'mod+shift+-'` }, do: [{ command: 'navigate', target: EDIT }], runs: 'browser' }
         },
         sample: { [R]: { appId: '', appName: 'An app', screen: '', query: '' } }

@@ -8,10 +8,6 @@ import { EDITOR_TEXTS } from './texts.mjs';
 export { hiddenBy } from './own.mjs';
 
 /**
- * A press of a page's node: its `on` entry writes the press's name at `<at>.press`, since an `on` entry writes its
- * values as given and evaluates no template (`SUI-ON-TEMPLATE`)
- */
-/**
  * The editor's zoom on a canvas page (docs/design/editor-all-stateui.md, 6o): the editor hands each page its zoom asked
  * (`zoomGo`, `{ kind, view, at }`), and the page shown runs the command on its canvas (the node `#canvas`); Fit runs
  * the page's own `fit` commands
@@ -37,6 +33,10 @@ export const backRules = (at) => ({
     }
 });
 export const backPress = (at) => ({ press: [{ command: 'set', target: `${at}.backPressed`, value: true }] });
+/**
+ * A press of a page's node: its `on` entry writes the press's name at `<at>.press`, since an `on` entry writes its
+ * values as given and evaluates no template (`SUI-ON-TEMPLATE`)
+ */
 export const pressOf = (at) => (name) => ({ command: 'set', target: `${at}.press`, value: name });
 /**
  * The rules that do what each press asks: `rules.press_<name>` runs the commands when `<at>.press` is the name, then

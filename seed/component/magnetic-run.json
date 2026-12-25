@@ -221,6 +221,11 @@
         },
         "do": [
           {
+            "command": "set",
+            "target": "$.data.run.zoomOut",
+            "value": false
+          },
+          {
             "command": "navigate",
             "target": "{{ '/edit/' + $.data.run.appId + ($.data.run.screen != '' ? '/screens/' + $.data.run.screen : '') + $.data.run.query }}"
           }

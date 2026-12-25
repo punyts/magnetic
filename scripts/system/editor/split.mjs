@@ -9,7 +9,10 @@
  *   first follows each of them when the property is one the person changes (a value, a check, an open state).
  * - Any other field is a working value of the logic, `$.work.<ns>.<field>`, declared with its first value as the
  *   logic's `work.<ns>`. A node that showed part of one (`'<-_text': '$.data.inspect.makeWrite.error.reason'`) is set
- *   from it by a rule.
+ *   from it by a rule. So is a field an embedded app binds (`inputs`, `outputs`), which a binding reaches only as a
+ *   path: a node that showed it whole is set from it, and sets it when the property is one the person changes.
+ * - A node's own `@id` stays; one that is not the only name of its node (another node has it as `@id` or key) is
+ *   refused, since `#id` would reach both.
  * - The models keep the data fields; a model left with none is dropped, with its binding.
  *
  * Every text of the definition, the logic and the sample that names a field is rewritten to where it went
@@ -37,7 +40,7 @@ function treesOf(definition) {
                 trees.push({ top: screen, path: `$.screens.${screen}`, get: (d) => (rooted ? d.screens[screen].root : d.screens[screen]), set: (d, v) => { if (rooted) d.screens[screen].root = v; else d.screens[screen] = v; } });
             }
         }
-        else if (key === 'app' && isNode(value))
+        else if (key === 'app' && isObject(value))
             trees.push({ top: 'app', path: '$.app', get: (d) => d.app, set: (d, v) => { d.app = v; } });
     }
     return trees;
@@ -60,7 +63,10 @@ function namesOf(value, into) {
         namesOf(inner, into);
 }
 
-/** Each string of a JSON value, keys included, passed through `change` */
+/**
+ * Each string value of a JSON value passed through `change`; keys stay (an embedded app's `inputs` and `outputs` are
+ * keyed by paths of the app inside)
+ */
 function mapStrings(value, change) {
     if (typeof value === 'string')
         return change(value);
@@ -68,7 +74,23 @@ function mapStrings(value, change) {
         return value.map((item) => mapStrings(item, change));
     if (!isObject(value))
         return value;
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [change(key), mapStrings(inner, change)]));
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, mapStrings(inner, change)]));
+}
+
+/** The paths of this app that the embedded apps of a definition bind: the values of each `inputs` and `outputs` */
+function boundOf(value, into) {
+    if (Array.isArray(value))
+        return value.forEach((item) => boundOf(item, into));
+    if (!isObject(value))
+        return;
+    if (isNode(value))
+        for (const key of ['inputs', 'outputs'])
+            if (isObject(value[key]))
+                for (const here of Object.values(value[key]))
+                    if (typeof here === 'string')
+                        into.add(here);
+    for (const inner of Object.values(value))
+        boundOf(inner, into);
 }
 
 /**
@@ -120,7 +142,15 @@ export function splitState({ definition, models, records, logic = {}, sample = {
     namesOf(compiled, counted);
     const names = new Set(counted.keys());
     /** A node's own id, when a reference to it reaches only it (`#size` reaches every node keyed `size` too) */
-    const ownId = (node) => (typeof node['@id'] === 'string' && counted.get(node['@id']) === 1 ? node['@id'] : undefined);
+    const ownId = (node) => {
+        if (typeof node['@id'] !== 'string')
+            return undefined;
+        if (counted.get(node['@id']) !== 1)
+            throw new Error(`The node id ${node['@id']} is also another node's id or key: #${node['@id']} would reach both`);
+        return node['@id'];
+    };
+    const bound = new Set();
+    boundOf(compiled, bound);
     /** Each node that holds or shows a moved field, by its state path: its keys from the screen down, and the node */
     const nodes = new Map();
     /** Each setting's places in tree order: `{ node, property, key }` */
@@ -161,10 +191,8 @@ export function splitState({ definition, models, records, logic = {}, sample = {
     const made = generatedIds(chains, names);
     const idOf = (path) => {
         const { node } = nodes.get(path);
-        if (ownId(node) === undefined && made.has(path)) {
+        if (typeof node['@id'] !== 'string')
             node['@id'] = made.get(path);
-            made.delete(path);
-        }
         return node['@id'];
     };
 
@@ -176,10 +204,23 @@ export function splitState({ definition, models, records, logic = {}, sample = {
         if (kept.has(path))
             continue;
         const at = places.get(path);
-        if (at === undefined) {
+        if (at === undefined || bound.has(path)) {
             const namespace = field.record.path.slice('$.data.'.length);
-            moved.set(path, `$.work.${namespace}.${field.name}`);
+            const to = `$.work.${namespace}.${field.name}`;
+            moved.set(path, to);
             (work[`work.${namespace}`] ??= {})[field.name] = field.first === undefined ? null : clone(field.first);
+            // A node that showed a bound field whole follows it, and the field follows a property the person changes
+            for (const place of at ?? []) {
+                const node = nodes.get(place.node).node;
+                delete node[place.key];
+                if (field.first !== undefined)
+                    node[place.property] = clone(field.first);
+                const there = `#${idOf(place.node)}.${place.property}`;
+                const name = there.slice(1).replace(/[^A-Za-z0-9]/g, '_');
+                rules[`rules.shown_${name}`] = { when: { path: to }, do: [{ command: 'set', target: there, value: `{{ ${to} }}` }], onLoad: true, runs: 'browser' };
+                if (WRITTEN.has(place.property))
+                    rules[`rules.heard_${name}`] = { when: { path: there }, do: [{ command: 'set', target: to, value: `{{ ${there} }}` }], runs: 'browser' };
+            }
             continue;
         }
         const [first, ...others] = at;
@@ -215,8 +256,7 @@ export function splitState({ definition, models, records, logic = {}, sample = {
     const order = [...moved.keys()].sort((a, b) => b.length - a.length);
     const pattern = order.length === 0 ? undefined : new RegExp(`(${order.map(escape).join('|')})(?![A-Za-z0-9_])`, 'g');
     const rewrite = (text) => (pattern === undefined ? text : text.replace(pattern, (path) => moved.get(path)));
-    for (const tree of trees)
-        tree.set(compiled, mapStrings(tree.get(compiled), rewrite));
+    Object.assign(compiled, mapStrings(compiled, rewrite));
     const rewritten = mapStrings({ ...logic, ...rules }, rewrite);
 
     // The models keep their data; a namespace left with none loses its model and its binding

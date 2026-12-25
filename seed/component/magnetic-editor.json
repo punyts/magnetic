@@ -84,42 +84,42 @@
       "address.moved": [
         {
           "command": "set",
-          "target": "$.data.place.addressMoved",
+          "target": "$.work.place.addressMoved",
           "value": "$event"
         }
       ],
       "message.live": [
         {
           "command": "set",
-          "target": "$.data.inspect.inspectLive",
+          "target": "$.work.inspect.inspectLive",
           "value": "$event"
         }
       ],
       "message.settings": [
         {
           "command": "set",
-          "target": "$.data.choices.settingsHeard",
+          "target": "$.work.choices.settingsHeard",
           "value": "$event"
         }
       ],
       "message.hostKey": [
         {
           "command": "set",
-          "target": "$.data.place.hostKey",
+          "target": "$.work.place.hostKey",
           "value": "$event"
         }
       ],
       "message.liveNode": [
         {
           "command": "set",
-          "target": "$.data.canvas.liveNode",
+          "target": "$.work.canvas.liveNode",
           "value": "$event"
         }
       ],
       "message.liveData": [
         {
           "command": "set",
-          "target": "$.data.canvas.liveData",
+          "target": "$.work.canvas.liveData",
           "value": "$event"
         }
       ]
@@ -334,8 +334,8 @@
                   "$.data.screens.area": "$.work.screensPanel.boardArea",
                   "$.data.screens.inset": "$.work.screensPanel.boardInset",
                   "$.data.screens.address": "$.work.screensPanel.boardAddress",
-                  "$.data.screens.settings.columns": "#screenColumns.value",
-                  "$.data.screens.settings.namesBelow": "#screenNamesBelow.value",
+                  "$.data.screens.settings.columns": "$.work.screensPanel.screenColumns",
+                  "$.data.screens.settings.namesBelow": "$.work.screensPanel.screenNamesBelow",
                   "$.data.screens.settings.chosen": "$.work.screensPanel.screenNamesChosen",
                   "$.data.screens.ask": "$.work.screensPanel.boardAsk",
                   "$.data.screens.zoomGo": "$.work.choices.zoomGo",
@@ -350,10 +350,10 @@
                 "outputs": {
                   "$.data.screens.rows": "$.data.screens",
                   "$.data.screens.current": "$.work.screensPanel.screenName",
-                  "$.data.screens.isHome": "#screenHome.hidden",
-                  "$.data.screens.notHome": "#isHomePart.hidden",
-                  "$.data.screens.status": "#screensStatusPart._text",
-                  "$.data.screens.noStatus": "#screensStatusPart.hidden",
+                  "$.data.screens.isHome": "$.work.screensPanel.isHome",
+                  "$.data.screens.notHome": "$.work.screensPanel.notHome",
+                  "$.data.screens.status": "$.work.screensPanel.screensStatus",
+                  "$.data.screens.noStatus": "$.work.screensPanel.noScreensStatus",
                   "$.data.screens.noScreens": "$.work.choices.noScreens",
                   "$.data.screens.clearNew": "$.work.screensPanel.boardClearNew",
                   "$.data.screens.go": "$.work.screensPanel.boardGo",
@@ -391,7 +391,7 @@
                 "inputs": {
                   "$.data.statenet.app": "$.data.app.appId",
                   "$.data.statenet.appRevision": "$.work.writes.heldRevision",
-                  "$.data.statenet.shown": "#views.value",
+                  "$.data.statenet.shown": "$.work.canvas.view",
                   "$.data.statenet.side": "$.work.canvas.statenetSide",
                   "$.data.statenet.made": "$.work.canvas.statenetMade",
                   "$.data.statenet.again": "$.work.canvas.statenetAgain",
@@ -429,7 +429,7 @@
                   "$.data.theme.app": "$.data.app.appId",
                   "$.data.theme.appName": "$.data.app.appName",
                   "$.data.theme.appRevision": "$.work.writes.heldRevision",
-                  "$.data.theme.shown": "#views.value",
+                  "$.data.theme.shown": "$.work.canvas.view",
                   "$.data.theme.noBack": "$.work.canvas.noBack",
                   "$.data.theme.mapSelected": "$.work.canvas.themeOpen"
                 },
@@ -463,7 +463,7 @@
                 "inputs": {
                   "$.data.components.app": "$.data.app.appId",
                   "$.data.components.appRevision": "$.work.writes.heldRevision",
-                  "$.data.components.shown": "#views.value",
+                  "$.data.components.shown": "$.work.canvas.view",
                   "$.data.components.zoomGo": "$.work.choices.zoomGo"
                 },
                 "outputs": {
@@ -496,7 +496,7 @@
                 "inputs": {
                   "$.data.logic.app": "$.data.app.appId",
                   "$.data.logic.appRevision": "$.work.writes.heldRevision",
-                  "$.data.logic.shown": "#views.value",
+                  "$.data.logic.shown": "$.work.canvas.view",
                   "$.data.logic.noBack": "$.work.canvas.noBack",
                   "$.data.logic.chosen": "$.work.canvas.logicChosen",
                   "$.data.logic.written.status": "$.work.writes.logicWrite.status",
@@ -533,7 +533,7 @@
                 "inputs": {
                   "$.data.locale.app": "$.data.app.appId",
                   "$.data.locale.appRevision": "$.work.writes.heldRevision",
-                  "$.data.locale.shown": "#views.value",
+                  "$.data.locale.shown": "$.work.canvas.view",
                   "$.data.locale.noBack": "$.work.canvas.noBack",
                   "$.data.locale.board": "$.work.canvas.boardLocale"
                 },
@@ -1283,7 +1283,7 @@
                                   "_label": "Phone"
                                 }
                               },
-                              "@id": "sizePart",
+                              "@id": "sizeMenu",
                               "value": "desktop"
                             },
                             "frame": {
@@ -1293,7 +1293,7 @@
                               "width": "fill",
                               "titlePosition": "top",
                               "_label": "Screen size",
-                              "@id": "framePart",
+                              "@id": "frameMenu",
                               "value": "1280x800",
                               "options": {}
                             },
@@ -3135,8 +3135,8 @@
                         "textRole": "caption",
                         "_text": "The app opens on it",
                         "muted": true,
-                        "@id": "isHomePart",
-                        "hidden": true
+                        "hidden": true,
+                        "@id": "isHomePart"
                       },
                       "remove": {
                         "component": "button",
@@ -3161,8 +3161,8 @@
                     "component": "text",
                     "textRole": "caption",
                     "tone": "danger",
-                    "@id": "screensStatusPart",
                     "_text": "",
+                    "@id": "screensStatusPart",
                     "hidden": true
                   }
                 },
@@ -14949,6 +14949,7 @@
         "addressMoved": null
       },
       "canvas": {
+        "view": "screens",
         "notScreensView": false,
         "noBoard": false,
         "noBack": true,
@@ -15056,9 +15057,15 @@
       },
       "screensPanel": {
         "screenName": "",
+        "screensStatus": "",
         "screenPress": "",
         "screenGoTo": "",
         "boardPick": "",
+        "screenColumns": 5,
+        "screenNamesBelow": 0.4,
+        "isHome": true,
+        "notHome": true,
+        "noScreensStatus": true,
         "screenNamesChosen": false,
         "boardHand": false,
         "boardEditing": true,
@@ -16751,8 +16758,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -16787,8 +16794,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -16823,8 +16830,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -16859,8 +16866,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -16895,8 +16902,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -16931,8 +16938,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -16967,8 +16974,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -17003,8 +17010,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -17039,8 +17046,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -17075,8 +17082,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -17111,8 +17118,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -17147,8 +17154,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -17183,8 +17190,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -17219,8 +17226,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -17255,8 +17262,8 @@
               "branchRight": "{{ #branchRight.value }}",
               "kind": "{{ #feedbackKind.value }}",
               "text": "{{ #feedbackText.value }}",
-              "size": "{{ #sizePart.value }}",
-              "frame": "{{ #framePart.value }}",
+              "size": "{{ #sizeMenu.value }}",
+              "frame": "{{ #frameMenu.value }}",
               "language": "{{ #settingsLanguage.value }}",
               "order": "{{ $.work.sheets.mountOrder }}",
               "at": "{{ nowMs() }}"
@@ -18385,7 +18392,7 @@
             "value": {
               "text": "{{ $.work.talk.chatSent }}",
               "app": "{{ $.data.app.appId }}",
-              "view": "{{ #views.value }}",
+              "view": "{{ $.work.canvas.view }}",
               "layers": "{{ $.work.rail.layers }}",
               "translating": "{{ $.work.canvas.translating }}",
               "model": "{{ #model.value }}",
@@ -18598,12 +18605,12 @@
       "frameNext": {
         "when": {
           "path": "$.work.choices.frameNext",
-          "if": "$.work.choices.frameNext != #framePart.value"
+          "if": "$.work.choices.frameNext != #frameMenu.value"
         },
         "do": [
           {
             "command": "set",
-            "target": "#framePart.value",
+            "target": "#frameMenu.value",
             "value": "{{ $.work.choices.frameNext }}"
           }
         ],
@@ -18625,7 +18632,7 @@
             "target": "$.work.choices.zoomGo",
             "value": {
               "kind": "{{ $.work.choices.framePress }}",
-              "view": "{{ #views.value }}",
+              "view": "{{ $.work.canvas.view }}",
               "at": "{{ nowMs() }}"
             }
           },
@@ -19249,7 +19256,7 @@
       },
       "view": {
         "when": {
-          "path": "#views.value"
+          "path": "$.work.canvas.view"
         },
         "do": [
           {
@@ -19262,8 +19269,8 @@
       },
       "view_use": {
         "when": {
-          "path": "#views.value",
-          "if": "#views.value != 'screens'"
+          "path": "$.work.canvas.view",
+          "if": "$.work.canvas.view != 'screens'"
         },
         "do": [
           {
@@ -19276,8 +19283,8 @@
       },
       "view_led": {
         "when": {
-          "path": "#views.value",
-          "if": "$.work.canvas.viewLed != #views.value"
+          "path": "$.work.canvas.view",
+          "if": "$.work.canvas.viewLed != $.work.canvas.view"
         },
         "do": [
           {
@@ -19296,7 +19303,7 @@
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "statenet"
           }
         ],
@@ -19310,7 +19317,7 @@
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "{{ $.work.place.viewKept.value == 'screens' || $.work.place.viewKept.value == 'statenet' || $.work.place.viewKept.value == 'theme' || $.work.place.viewKept.value == 'components' || $.work.place.viewKept.value == 'logic' || $.work.place.viewKept.value == 'locale' ? $.work.place.viewKept.value : 'screens' }}"
           }
         ],
@@ -19318,7 +19325,7 @@
       },
       "viewKeep_view": {
         "when": {
-          "path": "#views.value",
+          "path": "$.work.canvas.view",
           "if": "$.work.place.viewKept.status.state == 'ready' || $.work.place.viewKept.status.state == 'error'"
         },
         "do": [
@@ -19327,7 +19334,7 @@
             "target": "$.work.place.viewKeep.request",
             "value": {
               "key": "{{ 'magnetic.editorView.' + $.data.app.appId }}",
-              "value": "{{ #views.value }}"
+              "value": "{{ $.work.canvas.view }}"
             }
           }
         ],
@@ -19341,7 +19348,7 @@
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "screens"
           },
           {
@@ -19370,11 +19377,11 @@
           {
             "command": "set",
             "target": "$.work.canvas.viewLed",
-            "value": "{{ #views.value == 'statenet' ? 'theme' : '' }}"
+            "value": "{{ $.work.canvas.view == 'statenet' ? 'theme' : '' }}"
           },
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "theme"
           }
         ],
@@ -19389,11 +19396,11 @@
           {
             "command": "set",
             "target": "$.work.canvas.viewLed",
-            "value": "{{ #views.value == 'statenet' ? 'logic' : '' }}"
+            "value": "{{ $.work.canvas.view == 'statenet' ? 'logic' : '' }}"
           },
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "logic"
           }
         ],
@@ -19447,7 +19454,7 @@
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "screens"
           },
           {
@@ -19489,7 +19496,7 @@
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "screens"
           },
           {
@@ -19594,7 +19601,7 @@
             "command": "set",
             "target": "$.work.place.escapeStep",
             "value": {
-              "step": "{{ #views.value != 'screens' && $.work.canvas.sideHidden != true ? 'side' : ($.work.inspect.inspectSelected != '' && $.work.inspect.propertiesHeld != null && $.work.inspect.propertiesHeld.linking == true && $.work.inspect.propertiesHeld.path == $.work.inspect.inspectSelected) ? 'link' : $.work.inspect.inspectSelected != '' ? 'select' : 'chat' }}",
+              "step": "{{ $.work.canvas.view != 'screens' && $.work.canvas.sideHidden != true ? 'side' : ($.work.inspect.inspectSelected != '' && $.work.inspect.propertiesHeld != null && $.work.inspect.propertiesHeld.linking == true && $.work.inspect.propertiesHeld.path == $.work.inspect.inspectSelected) ? 'link' : $.work.inspect.inspectSelected != '' ? 'select' : 'chat' }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -20382,12 +20389,12 @@
         "do": [
           {
             "command": "set",
-            "target": "#sizePart.value",
+            "target": "#sizeMenu.value",
             "value": "{{ $.work.place.frameKept.value.size ?? ($.work.app.isNarrow ? 'phone' : 'desktop') }}"
           },
           {
             "command": "set",
-            "target": "#framePart.value",
+            "target": "#frameMenu.value",
             "value": "{{ $.work.place.frameKept.value.frame ?? ($.work.app.isNarrow ? '390x844' : '1280x800') }}"
           },
           {
@@ -20400,7 +20407,7 @@
       },
       "frameKeep_size": {
         "when": {
-          "path": "#sizePart.value",
+          "path": "#sizeMenu.value",
           "if": "$.work.place.frameKept.status.state == 'ready' || $.work.place.frameKept.status.state == 'error'"
         },
         "do": [
@@ -20410,8 +20417,8 @@
             "value": {
               "key": "{{ 'magnetic.frame.' + $.data.app.appId }}",
               "value": {
-                "size": "{{ #sizePart.value }}",
-                "frame": "{{ #framePart.value }}",
+                "size": "{{ #sizeMenu.value }}",
+                "frame": "{{ #frameMenu.value }}",
                 "turned": "{{ $.work.choices.turned }}"
               }
             }
@@ -20421,7 +20428,7 @@
       },
       "frameKeep_frame": {
         "when": {
-          "path": "#framePart.value",
+          "path": "#frameMenu.value",
           "if": "$.work.place.frameKept.status.state == 'ready' || $.work.place.frameKept.status.state == 'error'"
         },
         "do": [
@@ -20431,8 +20438,8 @@
             "value": {
               "key": "{{ 'magnetic.frame.' + $.data.app.appId }}",
               "value": {
-                "size": "{{ #sizePart.value }}",
-                "frame": "{{ #framePart.value }}",
+                "size": "{{ #sizeMenu.value }}",
+                "frame": "{{ #frameMenu.value }}",
                 "turned": "{{ $.work.choices.turned }}"
               }
             }
@@ -20452,8 +20459,8 @@
             "value": {
               "key": "{{ 'magnetic.frame.' + $.data.app.appId }}",
               "value": {
-                "size": "{{ #sizePart.value }}",
-                "frame": "{{ #framePart.value }}",
+                "size": "{{ #sizeMenu.value }}",
+                "frame": "{{ #frameMenu.value }}",
                 "turned": "{{ $.work.choices.turned }}"
               }
             }
@@ -20597,7 +20604,7 @@
             "target": "$.work.code.codeEvent",
             "value": {
               "kind": "enter",
-              "view": "{{ #views.value }}",
+              "view": "{{ $.work.canvas.view }}",
               "theme": "{{ $.work.canvas.themeChosen }}",
               "selected": "{{ $.work.inspect.nodeInfo.path ?? '' }}",
               "screen": "{{ $.work.place.screenAt }}",
@@ -21021,12 +21028,12 @@
         "do": [
           {
             "command": "set",
-            "target": "#screenColumns.value",
+            "target": "$.work.screensPanel.screenColumns",
             "value": "{{ $.work.place.boardKept.value.columns ?? 5 }}"
           },
           {
             "command": "set",
-            "target": "#screenNamesBelow.value",
+            "target": "$.work.screensPanel.screenNamesBelow",
             "value": "{{ $.work.place.boardKept.value.namesBelow ?? 0.4 }}"
           },
           {
@@ -21039,7 +21046,7 @@
       },
       "boardKeep_screenColumns": {
         "when": {
-          "path": "#screenColumns.value",
+          "path": "$.work.screensPanel.screenColumns",
           "if": "$.work.place.boardKept.status.state == 'ready' || $.work.place.boardKept.status.state == 'error'"
         },
         "do": [
@@ -21049,8 +21056,8 @@
             "value": {
               "key": "magnetic.board",
               "value": {
-                "columns": "{{ #screenColumns.value }}",
-                "namesBelow": "{{ $.work.screensPanel.screenNamesChosen == true ? #screenNamesBelow.value : null }}"
+                "columns": "{{ $.work.screensPanel.screenColumns }}",
+                "namesBelow": "{{ $.work.screensPanel.screenNamesChosen == true ? $.work.screensPanel.screenNamesBelow : null }}"
               }
             }
           }
@@ -21059,7 +21066,7 @@
       },
       "boardKeep_screenNamesBelow": {
         "when": {
-          "path": "#screenNamesBelow.value",
+          "path": "$.work.screensPanel.screenNamesBelow",
           "if": "$.work.place.boardKept.status.state == 'ready' || $.work.place.boardKept.status.state == 'error'"
         },
         "do": [
@@ -21069,8 +21076,8 @@
             "value": {
               "key": "magnetic.board",
               "value": {
-                "columns": "{{ #screenColumns.value }}",
-                "namesBelow": "{{ $.work.screensPanel.screenNamesChosen == true ? #screenNamesBelow.value : null }}"
+                "columns": "{{ $.work.screensPanel.screenColumns }}",
+                "namesBelow": "{{ $.work.screensPanel.screenNamesChosen == true ? $.work.screensPanel.screenNamesBelow : null }}"
               }
             }
           }
@@ -21480,7 +21487,7 @@
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "{{ $.work.inspect.writesView.view }}"
           }
         ],
@@ -21494,7 +21501,7 @@
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "logic"
           },
           {
@@ -21569,7 +21576,7 @@
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "logic"
           },
           {
@@ -21855,93 +21862,121 @@
         ],
         "runs": "browser"
       },
-      "follow_views_value_viewMenu_value": {
+      "shown_views_value": {
+        "when": {
+          "path": "$.work.canvas.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#views.value",
+            "value": "{{ $.work.canvas.view }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_views_value": {
         "when": {
           "path": "#views.value"
         },
         "do": [
           {
             "command": "set",
-            "target": "#viewMenu.value",
+            "target": "$.work.canvas.view",
             "value": "{{ #views.value }}"
           }
         ],
         "runs": "browser"
       },
-      "follow_viewMenu_value_views_value": {
+      "shown_viewMenu_value": {
+        "when": {
+          "path": "$.work.canvas.view"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#viewMenu.value",
+            "value": "{{ $.work.canvas.view }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_viewMenu_value": {
         "when": {
           "path": "#viewMenu.value"
         },
         "do": [
           {
             "command": "set",
-            "target": "#views.value",
+            "target": "$.work.canvas.view",
             "value": "{{ #viewMenu.value }}"
           }
         ],
         "runs": "browser"
       },
-      "follow_sizePart_value_sizeTop_value": {
+      "follow_sizeMenu_value_sizeTop_value": {
         "when": {
-          "path": "#sizePart.value"
+          "path": "#sizeMenu.value"
         },
         "do": [
           {
             "command": "set",
             "target": "#sizeTop.value",
-            "value": "{{ #sizePart.value }}"
+            "value": "{{ #sizeMenu.value }}"
           }
         ],
         "runs": "browser"
       },
-      "follow_sizeTop_value_sizePart_value": {
+      "follow_sizeTop_value_sizeMenu_value": {
         "when": {
           "path": "#sizeTop.value"
         },
         "do": [
           {
             "command": "set",
-            "target": "#sizePart.value",
+            "target": "#sizeMenu.value",
             "value": "{{ #sizeTop.value }}"
           }
         ],
         "runs": "browser"
       },
-      "follow_framePart_value_frameTop_value": {
+      "follow_frameMenu_value_frameTop_value": {
         "when": {
-          "path": "#framePart.value"
+          "path": "#frameMenu.value"
         },
         "do": [
           {
             "command": "set",
             "target": "#frameTop.value",
-            "value": "{{ #framePart.value }}"
+            "value": "{{ #frameMenu.value }}"
           }
         ],
         "runs": "browser"
       },
-      "follow_frameTop_value_framePart_value": {
+      "follow_frameTop_value_frameMenu_value": {
         "when": {
           "path": "#frameTop.value"
         },
         "do": [
           {
             "command": "set",
-            "target": "#framePart.value",
+            "target": "#frameMenu.value",
             "value": "{{ #frameTop.value }}"
           }
         ],
         "runs": "browser"
       },
-      "follow_framePart_options_frameTop_options": {
+      "follow_frameMenu_options_frameTop_options": {
         "when": {
-          "path": "#framePart.options"
+          "path": "#frameMenu.options"
         },
         "do": [
           {
             "command": "set",
             "target": "#frameTop.options",
-            "value": "{{ #framePart.options }}"
+            "value": "{{ #frameMenu.options }}"
           }
         ],
         "runs": "browser"
@@ -21957,6 +21992,116 @@
             "value": "{{ #codeSave.disabled }}"
           }
         ],
+        "runs": "browser"
+      },
+      "shown_screensStatusPart__text": {
+        "when": {
+          "path": "$.work.screensPanel.screensStatus"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#screensStatusPart._text",
+            "value": "{{ $.work.screensPanel.screensStatus }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_screenColumns_value": {
+        "when": {
+          "path": "$.work.screensPanel.screenColumns"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#screenColumns.value",
+            "value": "{{ $.work.screensPanel.screenColumns }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_screenColumns_value": {
+        "when": {
+          "path": "#screenColumns.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.screensPanel.screenColumns",
+            "value": "{{ #screenColumns.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_screenNamesBelow_value": {
+        "when": {
+          "path": "$.work.screensPanel.screenNamesBelow"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#screenNamesBelow.value",
+            "value": "{{ $.work.screensPanel.screenNamesBelow }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "heard_screenNamesBelow_value": {
+        "when": {
+          "path": "#screenNamesBelow.value"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.screensPanel.screenNamesBelow",
+            "value": "{{ #screenNamesBelow.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "shown_screenHome_hidden": {
+        "when": {
+          "path": "$.work.screensPanel.isHome"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#screenHome.hidden",
+            "value": "{{ $.work.screensPanel.isHome }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_isHomePart_hidden": {
+        "when": {
+          "path": "$.work.screensPanel.notHome"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#isHomePart.hidden",
+            "value": "{{ $.work.screensPanel.notHome }}"
+          }
+        ],
+        "onLoad": true,
+        "runs": "browser"
+      },
+      "shown_screensStatusPart_hidden": {
+        "when": {
+          "path": "$.work.screensPanel.noScreensStatus"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#screensStatusPart.hidden",
+            "value": "{{ $.work.screensPanel.noScreensStatus }}"
+          }
+        ],
+        "onLoad": true,
         "runs": "browser"
       },
       "shown_themesRefused_text": {
@@ -22888,12 +23033,12 @@
       },
       "frameShown": {
         "inputs": {
-          "size": "#sizePart.value",
-          "frame": "#framePart.value"
+          "size": "#sizeMenu.value",
+          "frame": "#frameMenu.value"
         },
         "run": "$.components.embeddedApp.functions.frameShown",
         "outputs": {
-          "frames": "#framePart.options",
+          "frames": "#frameMenu.options",
           "next": "$.work.choices.frameNext"
         },
         "runs": "browser"
@@ -22918,8 +23063,8 @@
           "boxes": "#stage.boxes",
           "sidePanel": "$.work.rail.sidePanel",
           "sideHidden": "$.work.canvas.sideHidden",
-          "view": "#views.value",
-          "frame": "#framePart.value",
+          "view": "$.work.canvas.view",
+          "frame": "#frameMenu.value",
           "turned": "$.work.choices.turned",
           "boardZoom": "$.work.screensPanel.boardZoom",
           "statenetLook": "$.work.canvas.statenetLook",

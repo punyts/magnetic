@@ -7335,6 +7335,11 @@
             "command": "set",
             "target": "$.data.side.again",
             "value": "{{ $.data.side.done.value.continueTo == null && $.data.side.done.value.tried == null ? nowMs() : $.data.side.again }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.connection.secret",
+            "value": ""
           }
         ],
         "runs": "browser"

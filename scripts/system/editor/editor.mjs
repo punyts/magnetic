@@ -814,8 +814,8 @@ function screenSize(t) {
             padding: 'none',
             layout: { type: 'column', gap: 'sm', align: 'stretch' },
             children: {
-                size: frameSize(t, 'size', { width: 'fill', titlePosition: 'top' }),
-                frame: frameDimensions(t, 'frame', { width: 'fill', titlePosition: 'top' }),
+                size: frameSize(t, 'sizeMenu', { width: 'fill', titlePosition: 'top' }),
+                frame: frameDimensions(t, 'frameMenu', { width: 'fill', titlePosition: 'top' }),
                 turn: button(t['shell.turnShort'], 'turn', { icon: 'rotate-rectangle', variant: 'soft', tone: 'neutral', on: { press: { command: 'toggle', target: e('turned') } } })
             }
         }
@@ -882,7 +882,7 @@ function shareCorner(t) {
  * of the app (a screen, the app node, its logic, or a module, theme or model it uses) in a codeEditor. The head chooses
  * the part, Stored (edited) or Expanded (what the app runs, read only), lays the JSON out, reads it again, saves it and
  * goes back to the preview;
- * the page script (/assets/code.js) fills it and writes through the editor's view routes
+ * the editor's logic fills it and writes through the editor's view routes
  */
 function codePanel(t) {
     return float(VIEW_PLACEMENT, {

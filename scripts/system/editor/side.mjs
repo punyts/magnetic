@@ -373,7 +373,9 @@ const SIDE_LOGIC = {
         do: [
             set(`${S}.go`, `{{ ${S}.done.value.continueTo != null ? { to: 'url', url: ${S}.done.value.continueTo.url, at: nowMs() } : ${S}.go }}`),
             set(`${S}.tried`, `{{ ${S}.done.value.tried != null ? ${S}.done.value.tried : ${S}.tried }}`),
-            set(`${S}.again`, `{{ ${S}.done.value.continueTo == null && ${S}.done.value.tried == null ? nowMs() : ${S}.again }}`)
+            set(`${S}.again`, `{{ ${S}.done.value.continueTo == null && ${S}.done.value.tried == null ? nowMs() : ${S}.again }}`),
+            // The secret typed is the connection's now: the field keeps none
+            set('$.data.connection.secret', '')
         ],
         runs: 'browser'
     },

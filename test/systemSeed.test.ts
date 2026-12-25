@@ -35,6 +35,33 @@ describe('the system seed', () => {
         expect(ZOOM_KEYS).toEqual(HOST_KEYS);
     });
 
+    it("should name no moved field anywhere in the editor and bind its embedded views only to its data and working values", () => {
+        // Arrange
+        const page = SYSTEM_PAGES().find((candidate) => candidate.name === 'magnetic-editor');
+        const moved = Object.keys(EDITOR_PLACES as Record<string, string>);
+        const texts: string[] = [];
+        const heres: string[] = [];
+        // An embedded app's bindings are a node's; a compute's inputs and outputs may name nodes (`#id.prop`)
+        const walk = (value: unknown, nodes: boolean): void => {
+            if (typeof value === 'string') texts.push(value);
+            else if (Array.isArray(value)) value.forEach((item) => walk(item, nodes));
+            else if (typeof value === 'object' && value !== null)
+                for (const [inner, item] of Object.entries(value)) {
+                    if (nodes && (inner === 'inputs' || inner === 'outputs') && typeof item === 'object' && item !== null) heres.push(...Object.values(item as Record<string, string>));
+                    walk(item, nodes);
+                }
+        };
+
+        // Act
+        walk(page?.create, true);
+        walk(page?.logic, false);
+
+        // Assert
+        for (const text of texts) for (const path of moved) expect(new RegExp(`${path.replace(/[.$]/g, '\\$&')}(?![A-Za-z0-9_])`).test(text), `${path} in ${text.slice(0, 80)}`).toBe(false);
+        expect(heres.length).toBeGreaterThan(0);
+        for (const here of heres) expect(here, here).toMatch(/^\$\.(data|work)\./);
+    });
+
     it('should give every part of the system seed the starter id of its kind and name', async () => {
         // Act
         const seed = await readSeed(SYSTEM_SEED_DIR);
