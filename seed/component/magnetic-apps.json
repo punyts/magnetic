@@ -35,7 +35,7 @@
           "levels": {
             "component": "panel",
             "padding": "sm",
-            "bordered": true,
+            "variant": "outline",
             "layout": {
               "type": "row",
               "align": "center"

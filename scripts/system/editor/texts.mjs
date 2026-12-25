@@ -3166,6 +3166,12 @@ export const EDITOR_TEXTS = {
         "fr": "Thèmes",
         "es": "Temas"
     },
+    "views.layer.presentations": {
+        "en": "Presentations",
+        "de": "Darstellungen",
+        "fr": "Présentations",
+        "es": "Presentaciones"
+    },
     "views.layer.palettes": {
         "en": "Palettes",
         "de": "Paletten",

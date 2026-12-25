@@ -322,7 +322,7 @@
                       },
                       "give": {
                         "component": "panel",
-                        "bordered": true,
+                        "variant": "outline",
                         "layout": {
                           "type": "column",
                           "gap": "md"
@@ -452,7 +452,7 @@
                       },
                       "form": {
                         "component": "panel",
-                        "bordered": true,
+                        "variant": "outline",
                         "layout": {
                           "type": "column",
                           "gap": "md"

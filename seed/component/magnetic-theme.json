@@ -4821,6 +4821,110 @@
                     }
                   }
                 },
+                "l_presentations": {
+                  "component": "panel",
+                  "padding": "none",
+                  "passThrough": true,
+                  "layout": {
+                    "type": "column",
+                    "gap": "md"
+                  },
+                  "hidden": true,
+                  "@id": "ll_presentations",
+                  "children": {
+                    "heading": {
+                      "component": "text",
+                      "textRole": "title",
+                      "<-_text": "$.data.theme.layers.titles.presentations"
+                    },
+                    "cards": {
+                      "component": "panel",
+                      "padding": "none",
+                      "passThrough": true,
+                      "layout": {
+                        "type": "row",
+                        "gap": "none"
+                      },
+                      "children": {
+                        "inner": {
+                          "component": "panel",
+                          "padding": "none",
+                          "passThrough": true,
+                          "placement": {
+                            "basis": "1440px",
+                            "shrink": 0
+                          },
+                          "children": {
+                            "grid": {
+                              "component": "repeat",
+                              "direction": "wrap",
+                              "gap": "lg",
+                              "<-items": "$.data.theme.layers.presentations",
+                              "row": {
+                                "component": "panel",
+                                "padding": "none",
+                                "passThrough": true,
+                                "layout": {
+                                  "type": "row"
+                                },
+                                "children": {
+                                  "card": {
+                                    "component": "card",
+                                    "padding": "md",
+                                    "elevation": "raised",
+                                    "layout": {
+                                      "type": "column",
+                                      "gap": "sm"
+                                    },
+                                    "children": {
+                                      "head": {
+                                        "component": "panel",
+                                        "padding": "none",
+                                        "layout": {
+                                          "type": "row",
+                                          "gap": "sm",
+                                          "align": "center"
+                                        },
+                                        "children": {
+                                          "label": {
+                                            "component": "text",
+                                            "textRole": "label",
+                                            "placement": {
+                                              "grow": 1
+                                            },
+                                            "<-_text": "$row.label"
+                                          }
+                                        }
+                                      },
+                                      "sets": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "truncate": 5,
+                                        "<-_text": "$row.ptext"
+                                      },
+                                      "note": {
+                                        "component": "text",
+                                        "textRole": "caption",
+                                        "muted": true,
+                                        "truncate": 2,
+                                        "<-_text": "$row.note"
+                                      }
+                                    },
+                                    "placement": {
+                                      "basis": "458px",
+                                      "shrink": 0,
+                                      "height": "156px"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
                 "l_drill": {
                   "component": "panel",
                   "padding": "none",
@@ -7698,6 +7802,102 @@
                                   }
                                 }
                               }
+                            },
+                            "presentations": {
+                              "component": "panel",
+                              "padding": "none",
+                              "layout": {
+                                "type": "column",
+                                "gap": "sm"
+                              },
+                              "children": {
+                                "kind": {
+                                  "component": "text",
+                                  "textRole": "label",
+                                  "muted": true,
+                                  "_text": "Presentations"
+                                },
+                                "grid": {
+                                  "component": "repeat",
+                                  "direction": "column",
+                                  "gap": "md",
+                                  "<-items": "$.data.theme.drill.parts.presentations",
+                                  "row": {
+                                    "component": "panel",
+                                    "padding": "none",
+                                    "passThrough": true,
+                                    "layout": {
+                                      "type": "row"
+                                    },
+                                    "children": {
+                                      "card": {
+                                        "component": "card",
+                                        "padding": "md",
+                                        "elevation": "raised",
+                                        "layout": {
+                                          "type": "column",
+                                          "gap": "sm"
+                                        },
+                                        "children": {
+                                          "head": {
+                                            "component": "panel",
+                                            "padding": "none",
+                                            "layout": {
+                                              "type": "row",
+                                              "gap": "sm",
+                                              "align": "center"
+                                            },
+                                            "children": {
+                                              "label": {
+                                                "component": "text",
+                                                "textRole": "label",
+                                                "placement": {
+                                                  "grow": 1
+                                                },
+                                                "<-_text": "$row.label"
+                                              },
+                                              "act": {
+                                                "component": "button",
+                                                "size": "sm",
+                                                "variant": "ghost",
+                                                "tone": "neutral",
+                                                "icon": "pencil",
+                                                "_title": "Change",
+                                                "on": {
+                                                  "press": [
+                                                    {
+                                                      "command": "set",
+                                                      "target": "$.data.theme.part",
+                                                      "value": "$row.kind"
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "sets": {
+                                            "component": "text",
+                                            "textRole": "caption",
+                                            "truncate": 5,
+                                            "<-_text": "$row.ptext"
+                                          },
+                                          "note": {
+                                            "component": "text",
+                                            "textRole": "caption",
+                                            "muted": true,
+                                            "truncate": 2,
+                                            "<-_text": "$row.note"
+                                          }
+                                        },
+                                        "placement": {
+                                          "grow": 1,
+                                          "height": "156px"
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             }
                           }
                         }
@@ -7978,6 +8178,24 @@
                   ]
                 },
                 "@id": "lb_diagrams"
+              },
+              "b_presentations": {
+                "component": "button",
+                "iconPosition": "only",
+                "tone": "neutral",
+                "icon": "adjustments-horizontal",
+                "variant": "ghost",
+                "<-_title": "$.data.theme.layers.titles.presentations",
+                "on": {
+                  "press": [
+                    {
+                      "command": "set",
+                      "target": "$.data.theme.layer",
+                      "value": "presentations"
+                    }
+                  ]
+                },
+                "@id": "lb_presentations"
               }
             }
           },
@@ -8030,6 +8248,11 @@
                 "component": "text",
                 "_text": "Diagram styles",
                 "@id": "thW_title_diagrams"
+              },
+              "title_presentations": {
+                "component": "text",
+                "_text": "Presentations",
+                "@id": "thW_title_presentations"
               },
               "usedBy": {
                 "component": "text",
@@ -8746,6 +8969,30 @@
                                     }
                                   }
                                 }
+                              },
+                              "presentations": {
+                                "children": {
+                                  "kind": {
+                                    "_text": "Darstellungen"
+                                  },
+                                  "grid": {
+                                    "row": {
+                                      "children": {
+                                        "card": {
+                                          "children": {
+                                            "head": {
+                                              "children": {
+                                                "act": {
+                                                  "_title": "Ändern"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
@@ -8808,6 +9055,9 @@
                 },
                 "title_diagrams": {
                   "_text": "Diagrammstile"
+                },
+                "title_presentations": {
+                  "_text": "Darstellungen"
                 },
                 "usedBy": {
                   "_text": "Verwendet von"
@@ -9509,6 +9759,30 @@
                                     }
                                   }
                                 }
+                              },
+                              "presentations": {
+                                "children": {
+                                  "kind": {
+                                    "_text": "Présentations"
+                                  },
+                                  "grid": {
+                                    "row": {
+                                      "children": {
+                                        "card": {
+                                          "children": {
+                                            "head": {
+                                              "children": {
+                                                "act": {
+                                                  "_title": "Changer"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
@@ -9571,6 +9845,9 @@
                 },
                 "title_diagrams": {
                   "_text": "Styles de diagramme"
+                },
+                "title_presentations": {
+                  "_text": "Présentations"
                 },
                 "usedBy": {
                   "_text": "Utilisé par"
@@ -10272,6 +10549,30 @@
                                     }
                                   }
                                 }
+                              },
+                              "presentations": {
+                                "children": {
+                                  "kind": {
+                                    "_text": "Presentaciones"
+                                  },
+                                  "grid": {
+                                    "row": {
+                                      "children": {
+                                        "card": {
+                                          "children": {
+                                            "head": {
+                                              "children": {
+                                                "act": {
+                                                  "_title": "Cambiar"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
@@ -10334,6 +10635,9 @@
                 },
                 "title_diagrams": {
                   "_text": "Estilos de diagrama"
+                },
+                "title_presentations": {
+                  "_text": "Presentaciones"
                 },
                 "usedBy": {
                   "_text": "Usado por"
@@ -10494,6 +10798,16 @@
           },
           {
             "command": "set",
+            "target": "#lb_presentations.variant",
+            "value": "{{ $.data.theme.layer == 'presentations' ? 'soft' : 'ghost' }}"
+          },
+          {
+            "command": "set",
+            "target": "#ll_presentations.hidden",
+            "value": "{{ $.data.theme.layer != 'presentations' }}"
+          },
+          {
+            "command": "set",
             "target": "#ll_drill.hidden",
             "value": "{{ $.data.theme.layer != 'drill' }}"
           },
@@ -10619,7 +10933,8 @@
           "title_spacing": "#thW_title_spacing._text",
           "title_motion": "#thW_title_motion._text",
           "title_materials": "#thW_title_materials._text",
-          "title_diagrams": "#thW_title_diagrams._text"
+          "title_diagrams": "#thW_title_diagrams._text",
+          "title_presentations": "#thW_title_presentations._text"
         },
         "run": "$.components.embeddedApp.functions.themeLayers",
         "outputs": {
@@ -10632,6 +10947,7 @@
           "motion": "$.data.theme.layers.motion",
           "materials": "$.data.theme.layers.materials",
           "diagrams": "$.data.theme.layers.diagrams",
+          "presentations": "$.data.theme.layers.presentations",
           "titles": "$.data.theme.layers.titles"
         },
         "runs": "browser"
@@ -10654,7 +10970,8 @@
           "title_spacing": "#thW_title_spacing._text",
           "title_motion": "#thW_title_motion._text",
           "title_materials": "#thW_title_materials._text",
-          "title_diagrams": "#thW_title_diagrams._text"
+          "title_diagrams": "#thW_title_diagrams._text",
+          "title_presentations": "#thW_title_presentations._text"
         },
         "run": "$.components.embeddedApp.functions.themeDrill",
         "outputs": {

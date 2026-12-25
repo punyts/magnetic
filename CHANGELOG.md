@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The system sources use the renamed look properties.** `scripts/system` nodes take `justify`, `variant: outline`
+  and the rest of stateui-components' renames; the seed is rebuilt. Test: `test/systemSeed.test.ts`.
+- **The Theme page has a Presentations layer.** Its cards list what each presentation sets; a theme's edit panel picks
+  one as it picks a palette (`views.layer.presentations`). Test: `test/` (the seed is the build).
 - **The editor's e2e failures after the all-StateUI editor.** Fixes in the editor's logic:
   - The Locale view saves a translation when its field is left as well as when typing pauses, in the language it was
     typed in; one still waiting for its pause in a language being removed goes with it. A language picked keeps what was typed

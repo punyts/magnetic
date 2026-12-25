@@ -55,7 +55,7 @@ function screen() {
         },
         add: {
             component: 'panel',
-            bordered: true,
+            variant: 'outline',
             hidden: true,
             layout: { type: 'column', gap: 'sm' },
             children: { heading: { component: 'text', textRole: 'heading', _text: t('add') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('addHint') },
@@ -71,7 +71,7 @@ function screen() {
         unavailable: { component: 'alert', tone: 'info', hidden: true, _text: t('unavailable') },
         packs: {
             component: 'panel',
-            bordered: true,
+            variant: 'outline',
             hidden: true,
             layout: { type: 'column', gap: 'sm' },
             children: { heading: { component: 'text', textRole: 'heading', _text: t('packs') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('packsHint') },

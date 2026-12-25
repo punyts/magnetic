@@ -529,7 +529,7 @@
                             },
                             "xray": {
                               "component": "panel",
-                              "bordered": true,
+                              "variant": "outline",
                               "corners": "square",
                               "theme": {
                                 "panel": {
@@ -805,7 +805,7 @@
                                         "gap": "sm",
                                         "row": {
                                           "component": "panel",
-                                          "<-bordered": "$row.container",
+                                          "<-variant": "$row.container",
                                           "theme": {
                                             "panel": {
                                               "border": {

@@ -82,7 +82,7 @@ function authFields(prefix) {
         },
         key: {
             component: 'panel',
-            bordered: true,
+            variant: 'outline',
             hidden: true,
             layout: { type: 'column', gap: 'sm' },
             children: { heading: { component: 'text', textRole: 'heading', _text: t('forKey') },
@@ -93,7 +93,7 @@ function authFields(prefix) {
         },
         oauth: {
             component: 'panel',
-            bordered: true,
+            variant: 'outline',
             hidden: true,
             layout: { type: 'column', gap: 'sm' },
             children: { heading: { component: 'text', textRole: 'heading', _text: t('forOauth') },
@@ -138,7 +138,7 @@ const row = (children) => ({ component: 'panel', padding: 'none', layout: { type
 function opened() {
     return {
         component: 'panel',
-        bordered: true,
+        variant: 'outline',
         hidden: true,
         layout: { type: 'column', gap: 'md' },
         children: {
@@ -238,7 +238,7 @@ function screen() {
         connection: opened(),
         make: {
             component: 'panel',
-            bordered: true,
+            variant: 'outline',
             layout: { type: 'column', gap: 'sm' },
             children: { heading: { component: 'text', textRole: 'heading', _text: t('makeTitle') },
                 name: { component: 'textField', required: true, maxLength: 40, pattern: '^[a-z][a-z0-9-]*$', _label: t('name'), _placeholder: 'weather', '<-value': `${C}.newName` },

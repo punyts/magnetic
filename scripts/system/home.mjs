@@ -259,7 +259,7 @@ function homeScreen() {
                                 },
                                 new: {
                                     component: 'panel',
-                                    bordered: true,
+                                    variant: 'outline',
                                     layout: { type: 'column', gap: 'sm' },
                                     children: { heading: { component: 'text', textRole: 'heading', _text: t('home.makeTitle') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('home.makeText') },
                                         row: {
@@ -280,7 +280,7 @@ function homeScreen() {
                             orgs: tab(t('home.tabOrgs'), 'building', {
                                 invitesBox: {
                                     component: 'panel',
-                                    bordered: true,
+                                    variant: 'outline',
                                     hidden: true,
                                     layout: { type: 'column', gap: 'sm' },
                                     children: { heading: { component: 'text', textRole: 'heading', _text: t('home.invitesTitle') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('home.invitesText') }, invites: inviteGrid() }
@@ -300,7 +300,7 @@ function homeScreen() {
                             usage: tab(t('home.tabUsage'), 'chart-donut', {
                                 spent: {
                                     component: 'panel',
-                                    bordered: true,
+                                    variant: 'outline',
                                     layout: { type: 'column', gap: 'md' },
                                     children: { heading: { component: 'text', textRole: 'heading', _text: t('home.billing') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('home.usageText') }, body: { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'lg', align: 'center', wrap: true }, children: {
                                         ring: { component: 'progress', shape: 'ring', size: 'lg', _label: t('home.billing'), '<-value': `${H}.usedCents`, '<-max': `${H}.totalCents` },
@@ -321,7 +321,7 @@ function homeScreen() {
                             profile: tab(t('home.tabProfile'), 'user', {
                                 who: {
                                     component: 'panel',
-                                    bordered: true,
+                                    variant: 'outline',
                                     layout: { type: 'column', gap: 'md' },
                                     children: { heading: { component: 'text', textRole: 'heading', '<-_text': `${H}.name` }, description: { component: 'text', textRole: 'caption', muted: true, '<-_text': `${H}.email` },
                                         about: { component: 'text', textRole: 'caption', _text: t('home.profileText') },
@@ -355,7 +355,7 @@ function homeScreen() {
                                 },
                                 personas: {
                                     component: 'panel',
-                                    bordered: true,
+                                    variant: 'outline',
                                     layout: { type: 'column', gap: 'md' },
                                     children: { heading: { component: 'text', textRole: 'heading', _text: t('personas.title') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('personas.text') },
                                         head: {
@@ -374,7 +374,7 @@ function homeScreen() {
                                 },
                                 editor: {
                                     component: 'panel',
-                                    bordered: true,
+                                    variant: 'outline',
                                     layout: { type: 'column', gap: 'sm' },
                                     children: { heading: { component: 'text', textRole: 'heading', _text: t('home.pagesTitle') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('home.pagesText') },
                                         buttons: {

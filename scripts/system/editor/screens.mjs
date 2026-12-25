@@ -178,7 +178,7 @@ function xray(t) {
     // A child of the focus: a container is a dashed card with its children set in under its head and a +, a part a filled row
     const item = {
         component: 'panel',
-        '<-bordered': '$row.container',
+        '<-variant': '$row.container',
         theme: edge,
         '<-dashed': '$row.container',
         padding: 'sm',
@@ -255,7 +255,7 @@ function xray(t) {
     // no margin and no rounded corners
     return {
         component: 'panel',
-        bordered: true,
+        variant: 'outline',
         corners: 'square',
         theme: edge,
         overflow: 'scroll',

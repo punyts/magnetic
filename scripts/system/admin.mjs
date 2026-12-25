@@ -162,7 +162,7 @@ function screen() {
                                 about: { component: 'text', textRole: 'caption', '<-_text': `${A}.peopleLine` },
                                 give: {
                                     component: 'panel',
-                                    bordered: true,
+                                    variant: 'outline',
                                     layout: { type: 'column', gap: 'md' },
                                     children: { heading: { component: 'text', textRole: 'heading', _text: 'Give agent use' }, description: { component: 'text', textRole: 'caption', muted: true, _text: 'Giving adds agent use to what they have, as a payment would.' }, body: { component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'end', wrap: true }, children: {
                                         to: { component: 'selectField', _label: 'Person', '<-options': '$.data.people', optionValue: 'id', optionLabel: 'name', '<-value': `${A}.giveTo`, placement: { grow: 1 } },
@@ -192,7 +192,7 @@ function screen() {
                                 about: { component: 'text', textRole: 'caption', _text: "Magnetic's settings, kept as data across new versions of Magnetic. Keys and passwords stay in the server's environment, never here." },
                                 form: {
                                     component: 'panel',
-                                    bordered: true,
+                                    variant: 'outline',
                                     layout: { type: 'column', gap: 'md' },
                                     children: {
                                         ...Object.fromEntries(SITE_FIELDS.map(([name, label, hint]) => [name, { component: 'textField', _label: label, _help: hint, '<-value': `${A}.${name}` }])),

@@ -53,7 +53,7 @@ export function appsApp() {
                     levels: {
                         component: 'panel',
                         padding: 'sm',
-                        bordered: true,
+                        variant: 'outline',
                         layout: { type: 'row', align: 'center' },
                         children: { crumbs: { component: 'breadcrumb', current: 'here', _label: t['shell.levels'], '<-items': `${B}.levels` } }
                     },

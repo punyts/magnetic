@@ -61,6 +61,7 @@
         "motion": {},
         "materials": {},
         "diagrams": {},
+        "presentations": {},
         "titles": {
           "themes": "",
           "palettes": "",
@@ -70,7 +71,8 @@
           "spacing": "",
           "motion": "",
           "materials": "",
-          "diagrams": ""
+          "diagrams": "",
+          "presentations": ""
         }
       }
     },
@@ -95,7 +97,8 @@
           "spacing": {},
           "motion": {},
           "materials": {},
-          "diagrams": {}
+          "diagrams": {},
+          "presentations": {}
         },
         "partTitle": "",
         "options": {}

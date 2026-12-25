@@ -22,7 +22,9 @@ const LAYERS = [
     { name: 'spacing', kind: 'spacing', icon: 'spacing-horizontal', columns: 3, height: 180 },
     { name: 'motion', kind: 'motion', icon: 'activity', columns: 3, height: 204 },
     { name: 'materials', kind: 'material', icon: 'box', columns: 3, height: 180 },
-    { name: 'diagrams', kind: 'diagram', icon: 'git-branch', columns: 3, height: 168 }
+    { name: 'diagrams', kind: 'diagram', icon: 'git-branch', columns: 3, height: 168 },
+    // A presentation is no values to draw: its card says the look properties it sets
+    { name: 'presentations', kind: 'presentation', icon: 'adjustments-horizontal', columns: 3, height: 96 }
 ];
 /** The colour roles a palette card shows with their soft and on colours, in order (stateui-components' `THEME_LAYER_ROLES`) */
 const ROLES = ['accent', 'secondary', 'tertiary', 'neutral', 'success', 'info', 'warning', 'danger'];
@@ -286,7 +288,8 @@ function card(layer, drawn, action) {
                     ...(action !== undefined && { act: { component: 'button', size: 'sm', variant: 'ghost', tone: 'neutral', icon: action.icon, _title: action.title, on: { press: [action.press] } } })
                 }
             },
-            visual: { component: 'drawing', fit: 'width', ...drawn[layer.name] },
+            ...(drawn[layer.name] !== undefined && { visual: { component: 'drawing', fit: 'width', ...drawn[layer.name] } }),
+            ...(layer.name === 'presentations' && { sets: { component: 'text', textRole: 'caption', truncate: 5, '<-_text': '$row.ptext' } }),
             ...(layer.name === 'elevation' && { values: { component: 'text', textRole: 'caption', muted: true, '<-_text': '$row.stext' } }),
             note: { component: 'text', textRole: 'caption', muted: true, truncate: 2, '<-_text': '$row.note' },
             ...(layer.name === 'themes' && { used: { component: 'text', textRole: 'caption', muted: true, truncate: 1, '<-_text': '$row.used' } })
@@ -298,7 +301,8 @@ function card(layer, drawn, action) {
  * The Theme view as a page of Magnetic's (docs/design/editor-all-stateui.md, 5a), a board like the screens board: a
  * canvas that pans and zooms, holding one layer's cards at a time, and the Layers card over it, which chooses the layer.
  * The layers are the workspace's themes and each kind of facet: palettes, typography, shapes, elevation, spacing,
- * motion, materials and diagram styles, the workspace's own and the theme org's. Each card draws its values: a theme's
+ * motion, materials, diagram styles and presentations (the look properties a theme sets), the workspace's own and the
+ * theme org's. Each card draws its values: a theme's
  * colours, type and corners, a palette's roles, a shadow's rings, an easing's curve.
  *
  * The page reads through its own logic (`THEME_LOGIC`). The editor hands it `app`, `appName`, `appRevision`, the

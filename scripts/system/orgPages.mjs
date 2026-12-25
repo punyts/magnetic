@@ -28,7 +28,7 @@ const row = (children, extra = {}) => ({ component: 'panel', padding: 'none', la
 const column = (children, extra = {}) => ({ component: 'panel', padding: 'none', layout: { type: 'column', gap: 'sm' }, children, ...extra });
 const box = (title, description, children, extra = {}) => ({
     component: 'panel',
-    bordered: true,
+    variant: 'outline',
     layout: { type: 'column', gap: 'md' },
     // The heading and its description are the box's first children: a panel draws no header of its own
     children: {
@@ -241,7 +241,7 @@ function peopleTab(role) {
             invite: box(o('orgs.invitesTitle'), o('orgs.invitesText'), {
                 invited: {
                     component: 'panel',
-                    bordered: true,
+                    variant: 'outline',
                     '<-hidden': `${O}.noInvited`,
                     layout: { type: 'column', gap: 'sm' },
                     children: { line: { component: 'text', '<-_text': `${O}.invitedLine` }, link: readonly(o('orgs.invitesTitle'), `${O}.invitedLink`), waits: line(o('orgs.inviteWaits')) }
@@ -437,7 +437,7 @@ function orgScreen(role) {
         {
             scimToken: {
                 component: 'panel',
-                bordered: true,
+                variant: 'outline',
                 '<-hidden': `${O}.noScimToken`,
                 layout: { type: 'column', gap: 'sm' },
                 children: { line: { component: 'text', _text: o('orgs.scimTokenOnce') }, token: readonly(o('orgs.scimTitle'), `${O}.scimToken`) }

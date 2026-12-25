@@ -54,7 +54,7 @@ function screen() {
         },
         detail: {
             component: 'panel',
-            bordered: true,
+            variant: 'outline',
             hidden: true,
             layout: { type: 'column', gap: 'md' },
             children: {

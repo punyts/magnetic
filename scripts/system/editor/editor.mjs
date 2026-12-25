@@ -492,7 +492,7 @@ const caption = (text, extra = {}) => ({ component: 'text', textRole: 'caption',
 const bound = (path, extra = {}) => ({ component: 'text', '<-_text': path, ...extra });
 /** A panel floating over the canvas, at its place on the stage, as tight as the old editor's */
 function float(placement, children, extra = {}) {
-    return { component: 'panel', elevation: 'raised', bordered: true, padding: 'sm', density: 'compact', placement, layout: { type: 'column', gap: 'sm' }, children, ...extra };
+    return { component: 'panel', elevation: 'raised', variant: 'outline', padding: 'sm', density: 'compact', placement, layout: { type: 'column', gap: 'sm' }, children, ...extra };
 }
 /** Lengths that follow the window, as the old editor's CSS did: never wider than the window less its margins */
 const fit = (width) => `min(${width}, calc(100% - 24px))`;
@@ -1862,7 +1862,7 @@ function inspector(t) {
                 // section's intent, which its compute makes the node write of), Escape keeps the name; empty for a part with no name
                 title: {
                     component: 'editableText',
-                    level: 'heading',
+                    textRole: 'heading',
                     _label: t['inspector.rename'],
                     _placeholder: t['inspector.nameIt'],
                     '<-value': e('nameValues.name'),
