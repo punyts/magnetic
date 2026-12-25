@@ -1367,7 +1367,7 @@
       "pick": {
         "when": {
           "path": "$.data.statenet.pick.open",
-          "if": "$.data.statenet.pick.open != null"
+          "if": "$.data.statenet.pick.open != null && $.data.statenet.pick.open != $.data.statenet.side"
         },
         "do": [
           {

@@ -1350,7 +1350,7 @@ export const EDITOR_TEXTS = {
     },
     "shell.view.screens": {
         "en": "Screens",
-        "de": "Seiten",
+        "de": "Bildschirme",
         "fr": "Écrans",
         "es": "Pantallas"
     },

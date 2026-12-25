@@ -24,6 +24,9 @@ export function runApp() {
                 field('screen', 'string', ''),
                 field('query', 'string', ''),
                 field('zoomOut', 'boolean', false),
+                field('shown', 'string', ''),
+                { op: 'set', field: 'navigated', type: 'any' },
+                field('address', 'object', {}),
                 { op: 'set', field: 'hostKey', type: 'any' },
                 field('phase', 'string', 'idle'),
                 field('hintedRead', 'object', {}),
@@ -41,7 +44,7 @@ export function runApp() {
                 layout: { type: 'column' },
                 on: { 'key.mod+underscore': [{ command: 'set', target: `${R}.zoomOut`, value: true }] },
                 children: { frame: { component: 'panel', padding: 'none', layout: { type: 'adhoc' }, placement: { height: 'calc(100vh - 0px)' }, children: {
-                    app: { component: 'embeddedApp', live: true, fill: true, '<-app': `${R}.appId`, '<-appScreen': `${R}.screen`, '<-_label': `${R}.appName`, placement: { x: '0px', y: '0px', width: '100%', height: '100%' } },
+                    app: { component: 'embeddedApp', live: true, fill: true, '<-app': `${R}.appId`, '<-appScreen': `${R}.screen`, '<-_label': `${R}.appName`, placement: { x: '0px', y: '0px', width: '100%', height: '100%' }, on: { navigated: [{ command: 'set', target: `${R}.navigated`, value: '$event.screen' }] } },
                     hint: {
                         component: 'panel',
                         elevation: 'raised',
@@ -72,6 +75,25 @@ export function runApp() {
             'rules.hintGone': {
                 when: { path: `${R}.phase`, debounce: 5000, if: `${R}.phase == 'shown'` },
                 do: [{ command: 'set', target: '#hint.hidden', value: true }, { command: 'set', target: `${R}.phase`, value: 'gone' }],
+                runs: 'browser'
+            },
+            // The app moved to another screen itself: the address names it, a new entry Back undoes, and the editor opens on
+            // it. The screen it opened on, reported first, the address already names; opened without one, the app reports no first
+            // screen, so any screen it reports is a move
+            'effects.address': { ...holder('address'), browser: 'address', runs: 'browser' },
+            'rules.firstShown': {
+                when: { path: `${R}.navigated`, if: `${R}.navigated != null && ${R}.shown == '' && ${R}.navigated == ${R}.screen && ${R}.screen != ''` },
+                do: [{ command: 'set', target: `${R}.shown`, value: `{{ ${R}.navigated }}` }, { command: 'set', target: `${R}.navigated`, value: null }],
+                runs: 'browser'
+            },
+            'rules.navigated': {
+                when: { path: `${R}.navigated`, if: `${R}.navigated != null && ${R}.navigated != '' && ${R}.navigated != ${R}.shown && (${R}.shown != '' || ${R}.navigated != ${R}.screen)` },
+                do: [
+                    { command: 'set', target: `${R}.address.request`, value: { go: `{{ '/apps/' + ${R}.appId + '/screens/' + ${R}.navigated + ${R}.query }}`, push: true, at: NOW } },
+                    { command: 'set', target: `${R}.screen`, value: `{{ ${R}.navigated }}` },
+                    { command: 'set', target: `${R}.shown`, value: `{{ ${R}.navigated }}` },
+                    { command: 'set', target: `${R}.navigated`, value: null }
+                ],
                 runs: 'browser'
             },
             // Ctrl+Shift+- on this page, or in the app (which the page takes from it as a host key), opens the editor

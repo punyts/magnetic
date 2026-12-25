@@ -480,7 +480,7 @@ function menuDialog(t) {
     const button = (id, title, more = {}) => ({ component: 'button', variant: 'soft', ...(typeof title === 'string' ? { _title: title } : title), ...more, '@id': id, on: { press: [raise(id, true)] } });
     const row = (children) => ({ component: 'panel', padding: 'none', layout: { type: 'row', gap: 'sm', align: 'end', wrap: true }, children });
     const field = (id, label, value, save) => row({
-        field: { component: 'textField', _label: label, '<-value': m(value), placement: { grow: 1 }, '@id': id, on: { change: [raise(`${id}Text`)] } },
+        field: { component: 'textField', _label: label, '<-value': m(value), placement: { grow: 1 }, '@id': id, on: { change: [raise(`${id}Text`, '$event.value')] } },
         save: { ...button(save, t['screens.save']), on: { press: [raise(id, true)] } }
     });
     return {

@@ -389,7 +389,16 @@
                   "titlePosition": "hidden",
                   "<-value": "$row.value",
                   "<-_label": "$row.label",
-                  "<-_placeholder": "$row.placeholder"
+                  "<-_placeholder": "$row.placeholder",
+                  "on": {
+                    "leave": [
+                      {
+                        "command": "set",
+                        "target": "$.data.locale.left",
+                        "value": true
+                      }
+                    ]
+                  }
                 }
               }
             }
@@ -1440,12 +1449,63 @@
         ],
         "runs": "browser"
       },
-      "retry": {
+      "typedSwitch": {
         "when": {
-          "path": "$.data.locale.appRevision",
+          "path": "$.data.locale.choice.language"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.typed",
+            "value": "{{ $.data.locale.view.rows }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "left": {
+        "when": {
+          "path": "$.data.locale.left",
+          "is": true
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.typed",
+            "value": "{{ $.data.locale.view.rows }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.left",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "saveRefused": {
+        "when": {
+          "path": "$.data.locale.save.status.state",
           "if": "$.data.locale.save.status.state == 'error' && $.data.locale.save.error.status == 409"
         },
         "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.stale",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "retry": {
+        "when": {
+          "path": "$.data.locale.read.status.state",
+          "if": "$.data.locale.read.status.state == 'ready' && $.data.locale.save.status.state == 'error' && $.data.locale.save.error.status == 409 && $.data.locale.retried == false"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.retried",
+            "value": true
+          },
           {
             "command": "set",
             "target": "$.data.locale.retry",
@@ -1454,16 +1514,54 @@
         ],
         "runs": "browser"
       },
+      "saved": {
+        "when": {
+          "path": "$.data.locale.save.status.state",
+          "is": "ready"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.retried",
+            "value": false
+          }
+        ],
+        "runs": "browser"
+      },
+      "changeRetry": {
+        "when": {
+          "path": "$.data.locale.appRevision",
+          "if": "$.data.locale.change.status.state == 'error' && $.data.locale.change.error.status == 409 && $.data.locale.go != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.locale.changeRetry",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "changed": {
         "when": {
           "path": "$.data.locale.change.status.state",
-          "if": "$.data.locale.change.status.state == 'ready' || $.data.locale.change.status.state == 'error'"
+          "if": "$.data.locale.change.status.state == 'ready' || ($.data.locale.change.status.state == 'error' && $.data.locale.change.error.status != 409)"
         },
         "do": [
           {
             "command": "set",
             "target": "$.data.locale.choice.added",
             "value": "{{ $.data.locale.go == 'remove' ? $.data.locale.act.addedWithout : $.data.locale.choice.added }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.typed",
+            "value": []
+          },
+          {
+            "command": "set",
+            "target": "$.data.locale.choice.defaultLanguage",
+            "value": "{{ $.data.locale.go == 'default' && $.data.locale.change.status.state == 'error' ? '' : $.data.locale.choice.defaultLanguage }}"
           },
           {
             "command": "set",
@@ -1749,7 +1847,8 @@
           "read": "$.data.locale.read.value",
           "typed": "$.data.locale.typed",
           "language": "$.data.locale.choice.language",
-          "retry": "$.data.locale.retry"
+          "retry": "$.data.locale.retry",
+          "removing": "$.data.locale.removing"
         },
         "run": "$.components.embeddedApp.functions.localeSave",
         "outputs": {
@@ -1763,7 +1862,8 @@
           "read": "$.data.locale.read.value",
           "pick": "$.data.locale.choice",
           "go": "$.data.locale.go",
-          "removing": "$.data.locale.removing"
+          "removing": "$.data.locale.removing",
+          "retry": "$.data.locale.changeRetry"
         },
         "run": "$.components.embeddedApp.functions.localeChange",
         "outputs": {

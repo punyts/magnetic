@@ -95,7 +95,8 @@ const RECORDS = {
     sharing: [
         ...texts('shareStatus', 'branchPerson'),
         { op: 'set', field: 'shareRight', type: 'string', default: 'use' },
-        ...flags('orgOpen', 'teamDefaults', 'notInOrg'),
+        // The switch of the team defaults (`teamDefaultsPick`), apart from the mode the page runs (`teamDefaults`)
+        ...flags('orgOpen', 'teamDefaults', 'teamDefaultsPick', 'notInOrg'),
         // A branch of the person's own state shared with a person of the app's org: who, the path and the right, and
         // the people to choose from (docs/design/instance-layers-and-history.md, "Mounts")
         { op: 'set', field: 'branchPeople', type: 'object', default: {} },
@@ -1886,7 +1887,7 @@ function shareSheet(t) {
         head: row({ title: { component: 'text', textRole: 'label', placement: { grow: 1 }, _text: t['shell.shareThis'] }, close: icon(t['editor.close'], 'shareClose', 'x', { on: { press: [{ command: 'set', target: e('shareHidden'), value: true }] } }) }),
         org: { component: 'switchField', size: 'sm', _label: t['shell.orgOpen'], '<-checked': e('orgOpen'), 'own:hidden': e('notInOrg'), '@id': 'orgOpen', on: { change: [sheetPress('orgOpen')] } },
         // The org's team defaults: the preview runs them, and what it changes is every member's starting value
-        defaults: { component: 'switchField', size: 'sm', _label: t['shell.teamDefaults'], '<-checked': e('teamDefaults'), 'own:hidden': e('notInOrg'), '@id': 'teamDefaults', on: { change: [sheetPress('teamDefaults')] } },
+        defaults: { component: 'switchField', size: 'sm', _label: t['shell.teamDefaults'], '<-checked': e('teamDefaultsPick'), 'own:hidden': e('notInOrg'), '@id': 'teamDefaults' },
         defaultsNote: caption(t['shell.teamDefaultsNote'], { 'own:hidden': e('notInOrg') }),
         shareTabs: {
             component: 'tabs',
@@ -2252,6 +2253,9 @@ const SOURCE_ASK = [{ command: 'set', target: `${SOURCE_READ}.request`, value: {
  */
 const INSPECT_READ_LOGIC = {
     'rules.inspectSourceLive': { when: { path: e('inspectLive'), if: `${e('inspectPath')} != ''` }, do: SOURCE_ASK, runs: 'browser' },
+    // Any write of the app (a view's, the side's, the agent's) reads the source again, so a part made while nothing was
+    // selected is in the scope of the next selection
+    'rules.inspectSourceRevised': { when: { path: '$.data.writes.heldRevision' }, do: SOURCE_ASK, runs: 'browser' },
     'rules.inspectSourceAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${SOURCE_READ}.status.state != 'ready'` }, do: SOURCE_ASK, runs: 'browser' },
     'effects.inspectSource': { request: `${SOURCE_READ}.request`, method: 'GET', route: '/edit/{app}/source', status: `${SOURCE_READ}.status`, value: `${SOURCE_READ}.value`, error: `${SOURCE_READ}.error` },
     'rules.inspectLibraryAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` }, do: [{ command: 'set', target: `${LIBRARY_READ}.request`, value: { at: '{{ nowMs() }}' } }], runs: 'browser' },
@@ -2529,11 +2533,19 @@ const SHEET_PRESSES = {
     connectionsManage: 'manage', sharedManage: 'manage'
 };
 const ROW_OF = { connectionsManage: `{{ ${e('connectionsManageUrl')} }}`, sharedManage: `{{ ${e('sharedManageUrl')} }}` };
+/** The Blocks' cards drawn, and when: once the icons they name that the core set lacks are the runtime's */
+const BLOCKS_DRAWN = [setAt('$.data.components', null), setAt('$.data.components', `{{ ${e('blocksRows')} }}`)];
+const ICONS_ANSWERED = `${e('iconsWrite')}.status.state == 'ready' || ${e('iconsWrite')}.status.state == 'error'`;
+const ICONS_HELD = `empty(${e('blocksIcons')}) || ${ICONS_ANSWERED}`;
 const holder = (name) => ({ request: `${e(name)}.request`, status: `${e(name)}.status`, value: `${e(name)}.value`, error: `${e(name)}.error` });
 const readNow = (name) => setAt(`${e(name)}.request`, { app: `{{ ${e('appId')} }}`, at: NOW });
 const ASKED = e('sheetsAsked');
-/** An effect answered, loading or failed: what the sheets say of it (`sheetSaid`) */
-const answeredRules = (name) => Object.fromEntries(['loading', 'ready', 'error'].map((state) => [
+/**
+ * What an effect of the sheets answered, as `sheetsAnswered`. Only feedback says anything while it loads; another's
+ * loading would come in the chain of the answer before it (a write answered reads its list again at once) and take its
+ * place before `sheetSaid` reads it
+ */
+const answeredRules = (name) => Object.fromEntries((name === 'feedbackWrite' ? ['loading', 'ready', 'error'] : ['ready', 'error']).map((state) => [
     `rules.${name}_${state}`,
     {
         when: { path: `${e(name)}.status.state`, is: state },
@@ -2574,6 +2586,10 @@ const SHEETS_LOGIC = {
     ])),
     ...Object.fromEntries(Object.entries(SHEET_READS).map(([name, route]) => [`effects.${name}`, { ...holder(name), method: 'GET', route }])),
     ...Object.fromEntries(Object.entries(SHEET_ROUTES).map(([name, route]) => [`effects.${name}Write`, { ...holder(`${name}Write`), method: 'POST', route }])),
+    // The switch shows the mode the page runs, and a pick of the other mode leaves for it. A field raises a change
+    // when the page sets its value too, so only a pick that differs from the mode is pressed
+    'rules.teamDefaults_shown': { when: { path: e('teamDefaults') }, onLoad: true, do: [setAt(e('teamDefaultsPick'), `{{ ${e('teamDefaults')} }}`)], runs: 'browser' },
+    'rules.teamDefaults_picked': { when: { path: e('teamDefaultsPick'), if: `${e('teamDefaultsPick')} != ${e('teamDefaults')}` }, do: [sheetPress('teamDefaults')], runs: 'browser' },
     'computes.shareRows': { inputs: { read: `${e('shareRead')}.value`, words: e('sheetsWords') }, run: fn('shareRows'), outputs: { links: '$.data.links', notInOrg: e('notInOrg'), orgOpen: e('orgOpen') }, runs: 'browser' },
     'rules.branchesRead_shown': { when: { path: `${e('branchesRead')}.status.state`, is: 'ready' }, do: [setAt(e('branchesShown'), `{{ ${e('branchesRead')}.value }}`)], runs: 'browser' },
     'computes.branchRows': {
@@ -2610,7 +2626,7 @@ const SHEETS_LOGIC = {
                     row: ROW_OF[press] ?? `{{ ${e('sheetsRow')} }}`,
                     right: `{{ ${e('shareRight')} }}`,
                     open: `{{ ${e('orgOpen')} }}`,
-                    on: `{{ ${e('teamDefaults')} }}`,
+                    on: `{{ ${e('teamDefaultsPick')} }}`,
                     person: `{{ ${e('branchPerson')} }}`,
                     path: `{{ ${e('branchPath')} }}`,
                     branchRight: `{{ ${e('branchRight')} }}`,
@@ -2634,7 +2650,7 @@ const SHEETS_LOGIC = {
         outputs: { ...Object.fromEntries(Object.keys(SHEET_ROUTES).map((name) => [name, `${e(`${name}Write`)}.request`])), ask: `${ASKED}.ask`, go: e('shellGo'), note: `${ASKED}.note` },
         runs: 'browser'
     },
-    'rules.sheetAsk': { when: { path: `${ASKED}.ask`, if: `${ASKED}.ask != null` }, do: [setAt(e('sheetsQuestion'), `{{ ${ASKED}.ask.question }}`), setAt('#shConfirm.open', true)], runs: 'browser' },
+    'rules.sheetQuestion': { when: { path: `${ASKED}.ask`, if: `${ASKED}.ask != null` }, do: [setAt(e('sheetsQuestion'), `{{ ${ASKED}.ask.question }}`), setAt('#shConfirm.open', true)], runs: 'browser' },
     ...Object.assign({}, ...[...Object.keys(SHEET_ROUTES).map((name) => `${name}Write`), 'shareRead', 'branchesRead', 'mountsRead'].map(answeredRules)),
     'computes.sheetSaid': { inputs: { answered: e('sheetsAnswered'), words: e('sheetsWords') }, run: fn('sheetSaid'), outputs: { said: `${ASKED}.said` }, runs: 'browser' },
     ...sayRules('said'),
@@ -3003,6 +3019,14 @@ const INSPECT_WRITES_LOGIC = {
         do: [ask({ kind: 'section', section, write: `{{ ${e(`${section}Write`)} }}` }), setAt(e(`${section}Intent`), null), setAt(e(`${section}Write`), null)],
         runs: 'browser'
     }])),
+    // The name field keeps what was typed as its own value, which the name it reads never changes back: once the intent
+    // is let go of, in a chain of its own (the name section's compute fired in the intent's), the field shows the part's
+    // name again, so a name refused is not left standing; a name written shows once the part is read again
+    'rules.nameShown': {
+        when: { path: e('nameIntent'), debounce: 1, if: `${e('nameIntent')} == null` },
+        do: [setAt('#nameInline.value', `{{ ${e('nodeInfo')} != null && ${e('nodeInfo')}.id != null ? ${e('nodeInfo')}.id : '' }}`)],
+        runs: 'browser'
+    },
     'rules.propsChange': { when: { path: e('propsChange'), if: `${e('propsChange')} != null` }, do: [ask({ kind: 'property', name: `{{ ${e('propsChange')}.name }}`, value: `{{ ${e('propsChange')}.value }}` }), setAt(e('propsChange'), null)], runs: 'browser' },
     'rules.styleChange': { when: { path: e('styleChange'), if: `${e('styleChange')} != null` }, do: [ask({ kind: 'theme', theme: `{{ ${e('styleChange')}.theme }}` }), setAt(e('styleChange'), null)], runs: 'browser' },
     // A field's Link button opens the properties section's chooser on it
@@ -3030,10 +3054,14 @@ const INSPECT_WRITES_LOGIC = {
     'rules.writesSaid': { when: { path: e('writesSaid'), if: `${e('writesSaid')} != null` }, do: [setAt(e('inspectorStatus'), `{{ ${e('writesSaid')}.text }}`)], runs: 'browser' },
     // A write refused: the part is read again as it is, and what its fields typed is dropped
     'rules.writesAgain': { when: { path: e('writesAgain'), if: `${e('writesAgain')} > 0` }, do: [setAt(e('inspectAgain'), NOW), { command: 'node-command', target: '#props', name: 'drop' }], runs: 'browser' },
-    'rules.writesSelect': { when: { path: e('writesSelect'), if: `${e('writesSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('writesSelect')}.path }}`)], runs: 'browser' },
+    // A part a write selects (Edit the row, a part removed) is selected in a chain of its own: the sections' computes ran in
+    // the write's chain, and a unit fires once per chain, so they would draw the part selected before
+    'rules.writesSelect': { when: { path: e('writesSelect'), debounce: 1, if: `${e('writesSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('writesSelect')}.path }}`)], runs: 'browser' },
     'rules.writesTab': { when: { path: e('writesTab'), if: `${e('writesTab')} != null` }, do: [setAt(e('tab'), ''), setAt(e('tab'), `{{ ${e('writesTab')}.tab }}`)], runs: 'browser' },
+    // What a section holds is kept in a chain of its own: the section's compute already ran in the chain of the intent
+    // that made it, and a unit fires once per chain, so it reads the held state only in the next
     ...Object.fromEntries(HOLDING_SECTIONS.map((section) => [`rules.writesKeep_${section}`, {
-        when: { path: e('writesKeep'), if: `${e('writesKeep')} != null && ${e('writesKeep')}.section == '${section}'` },
+        when: { path: e('writesKeep'), debounce: 1, if: `${e('writesKeep')} != null && ${e('writesKeep')}.section == '${section}'` },
         do: [setAt(e(`${section}Held`), `{{ ${e('writesKeep')}.held }}`)],
         runs: 'browser'
     }])),
@@ -3114,8 +3142,10 @@ const BLOCKS_LOGIC = {
         },
         runs: 'browser'
     },
-    // The cards in the order ranked: the old ones let go first, so the grid takes the new keys in order
-    'rules.blocksRows': { when: { path: e('blocksRows') }, do: [setAt('$.data.components', null), setAt('$.data.components', `{{ ${e('blocksRows')} }}`)], runs: 'browser' },
+    // The cards in the order ranked: the old ones let go first, so the grid takes the new keys in order. Cards that name
+    // icons the core set lacks wait for the runtime to hold them (`iconsWrite` answered), or the icons are drawn unknown
+    'rules.blocksRows': { when: { path: e('blocksRows'), if: ICONS_HELD }, do: BLOCKS_DRAWN, runs: 'browser' },
+    'rules.blocksIconsHeld': { when: { path: `${e('iconsWrite')}.status`, if: ICONS_ANSWERED }, do: BLOCKS_DRAWN, runs: 'browser' },
     'rules.blocksLayer': { when: { path: e('blocksLayerShown'), if: `${e('blocksLayerShown')} != '' && ${e('blocksLayerShown')} != ${e('blockLayer')}` }, do: [setAt(e('blockLayer'), `{{ ${e('blocksLayerShown')} }}`)], runs: 'browser' },
     'rules.blocksGroup': { when: { path: e('blocksGroupShown'), if: `${e('blocksGroupShown')} != '' && ${e('blocksGroupShown')} != ${e('blockGroup')}` }, do: [setAt(e('blockGroup'), `{{ ${e('blocksGroupShown')} }}`)], runs: 'browser' },
     // The icons the Blocks' cards name that the core set lacks: the runtime's icons, which only the window writes
@@ -3150,7 +3180,7 @@ const ADDRESS_LOGIC = {
     'computes.addressStep': {
         inputs: {
             held: e('addressHeld'), app: e('appId'), read: `${e('addressRead')}.value`, moved: e('addressBack'), open: e('openNow'), go: e('boardGo'),
-            language: e('lookLanguage'), pageLanguage: e('pageLanguage')
+            language: e('lookLanguage'), pageLanguage: e('pageLanguage'), board: e('boardLocale')
         },
         run: fn('addressStep'),
         outputs: { next: e('addressNext') },
@@ -3175,7 +3205,7 @@ const ADDRESS_LOGIC = {
     }
 };
 /** The Link chooser open on the selected part (the properties section's, INSPECT_WRITES_LOGIC) */
-const LINK_OPEN = `(${e('inspectSelected')} != '' && ${e('propertiesHeld')} != null && ${e('propertiesHeld')}.linking == true && ${e('propertiesHeld')}.path == ${e('inspectSelected')})`;
+const LINK_OPEN = `(${e('inspectSelected')} != '' && ${e('propertiesHeld')} != null && ${e('propertiesHeld')}.linking != null && ${e('propertiesHeld')}.path == ${e('inspectSelected')})`;
 /** The zoom chords the page takes from the live app (statenet's editor page, `data-host-keys`) */
 export const HOST_KEYS = { in: 'mod+shift+=', out: 'mod+shift+-' };
 const PLACE_LOGIC = {
@@ -3194,7 +3224,9 @@ const PLACE_LOGIC = {
         ],
         runs: 'browser'
     },
-    'rules.escapeTyped': { when: { path: e('escapeTyped'), if: `${e('escapeTyped')} > 0` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'browser' },
+    // The Link chooser's cancel is asked in a chain of its own: the inspector's writes step already ran in the key's chain,
+    // and a unit fires once per chain, so the ask would wait for the next
+    'rules.escapeTyped': { when: { path: e('escapeTyped'), debounce: 1, if: `${e('escapeTyped')} > 0` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'browser' },
     // Escape the Blocks did not take lets go of one thing, in turn: a view's side panel, the Link chooser, the selection,
     // else the chat closes
     'rules.escapeAt': {
@@ -3206,7 +3238,7 @@ const PLACE_LOGIC = {
         runs: 'browser'
     },
     'rules.escape_side': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'side'` }, do: [setAt(e('sideHidden'), true)], runs: 'browser' },
-    'rules.escape_link': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'link'` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'browser' },
+    'rules.escape_link': { when: { path: e('escapeStep'), debounce: 1, if: `${e('escapeStep')}.step == 'link'` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'browser' },
     'rules.escape_select': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'select'` }, do: [setAt(e('inspectPath'), '')], runs: 'browser' },
     'rules.escape_chat': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'chat'` }, do: [setAt(e('chatHidden'), true)], runs: 'browser' },
     // The live app's zoom chords, which the page takes from it (data-host-keys), are the editor's keys

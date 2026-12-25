@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- **The editor's e2e failures after the all-StateUI editor.** Fixes in the editor's logic:
+  - The Locale view saves a translation when its field is left as well as when typing pauses, in the language it was
+    typed in; one still waiting for its pause in a language being removed goes with it. A language picked keeps what was typed
+    in the one before. A save refused for a conflict reads the app again and goes once more, once. A remove refused for
+    a conflict goes again when the revision moves. A default language refused shows the app's default again.
+  - The Screens menu's field raises its title (`$event.value`), not the change payload.
+  - The Blocks cards wait for the icons they name that the core set lacks (`iconsWrite` answered), so no icon is drawn
+    unknown.
+  - The address drops `?locale=` once the board is back on the app's own language (`addressStep`'s `board`).
+  - The run page (`run.mjs`) puts a screen the app moved to in the address, a new entry Back undoes, and opens the
+    editor on it.
+  - The Screens view is "Bildschirme" in German in the view switcher and its menu alike.
+  - Any write of the app reads the inspector's source again, so a dataset made in Statenet while nothing was selected
+    is offered in the next selection's Data section.
+  - The inspector's name and its section writes follow what was written (`rules.nameShown`, `rules.writesKeep_*`), and
+    the selection, Escape and the link rules wait for a write to land.
+  Tests: `e2e/locale-view.spec.ts`, `e2e/screens.spec.ts`, `e2e/inspector.spec.ts`, `e2e/address.spec.ts`,
+  `e2e/build-by-hand.spec.ts`.
+- **The team defaults switch leaves only for the other mode.** Fix: a field raises a change when the page sets its
+  value, so the Share sheet's switch, linked to the mode the page runs (`teamDefaults`), pressed again on every load of
+  `?defaults=1` and reloaded the editor without end. The switch holds its own pick (`teamDefaultsPick`), set from the
+  mode, and a pick that differs from the mode is pressed. Test: `e2e/defaults.spec.ts`.
 - **The editor's `$.data` is only data.** The editor names its data (`EDITOR_DATA`) and `split.mjs` compiles the
   rest of its fields away: a field a node shows whole is that node's own property (the others that showed it follow
   it by rules), any other is a working value of the logic at `$.work.<namespace>.<field>`. No notice and no personas

@@ -25,6 +25,17 @@
       "type": "boolean",
       "default": false
     },
+    "shown": {
+      "type": "string",
+      "default": ""
+    },
+    "navigated": {
+      "type": "any"
+    },
+    "address": {
+      "type": "object",
+      "default": {}
+    },
     "hostKey": {
       "type": "any"
     },

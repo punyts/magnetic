@@ -84,8 +84,10 @@ const STATENET_LOGIC = {
     'rules.side': { when: { path: `${N}.side` }, do: [set(`${N}.selected`, `{{ ${N}.side }}`)], runs: 'browser' },
     'computes.statenetPick': { inputs: { selected: `${N}.selected`, opened: `${N}.opened` }, run: fn('statenetPick'), outputs: { open: `${N}.pick.open`, toggle: `${N}.pick.toggle` }, runs: 'browser' },
     'rules.toggle': { when: { path: `${N}.pick.toggle`, if: `${N}.pick.toggle != null` }, do: [set(`${N}.opened`, `{{ ${N}.pick.toggle }}`), set(`${N}.selected`, '')], runs: 'browser' },
+    // The card chosen opens at the side, unless the side shows it already: the side's own card (an add opens the branch)
+    // comes back as the one chosen, and asking for it again would take the place of the add
     'rules.pick': {
-        when: { path: `${N}.pick.open`, if: `${N}.pick.open != null` },
+        when: { path: `${N}.pick.open`, if: `${N}.pick.open != null && ${N}.pick.open != ${N}.side` },
         do: [set(`${N}.ask`, { go: `{{ ${N}.pick.open == '' ? 'close' : 'open' }}`, id: `{{ ${N}.pick.open }}`, at: now })],
         runs: 'browser'
     },

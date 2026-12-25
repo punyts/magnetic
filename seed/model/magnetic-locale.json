@@ -94,6 +94,14 @@
       "type": "string",
       "default": ""
     },
+    "changeRetry": {
+      "type": "number",
+      "default": 0
+    },
+    "retried": {
+      "type": "boolean",
+      "default": false
+    },
     "press": {
       "type": "string",
       "default": ""
@@ -109,6 +117,10 @@
     "typed": {
       "type": "array",
       "default": []
+    },
+    "left": {
+      "type": "boolean",
+      "default": false
     },
     "retry": {
       "type": "number",

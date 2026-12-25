@@ -6385,17 +6385,8 @@
                     "component": "switchField",
                     "size": "sm",
                     "_label": "Edit the team defaults",
-                    "<-checked": "$.data.sharing.teamDefaults",
                     "@id": "teamDefaults",
-                    "on": {
-                      "change": [
-                        {
-                          "command": "set",
-                          "target": "$.work.sheets.sheetsPress",
-                          "value": "teamDefaults"
-                        }
-                      ]
-                    },
+                    "checked": false,
                     "hidden": true
                   },
                   "defaultsNote": {
@@ -15745,6 +15736,22 @@
         ],
         "runs": "browser"
       },
+      "inspectSourceRevised": {
+        "when": {
+          "path": "$.work.writes.heldRevision"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.inspect.inspectSource.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
       "inspectSourceAsked": {
         "when": {
           "path": "$.work.inspect.inspectPath",
@@ -16037,6 +16044,21 @@
         ],
         "runs": "browser"
       },
+      "nameShown": {
+        "when": {
+          "path": "$.work.inspect.nameIntent",
+          "debounce": 1,
+          "if": "$.work.inspect.nameIntent == null"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#nameInline.value",
+            "value": "{{ $.work.inspect.nodeInfo != null && $.work.inspect.nodeInfo.id != null ? $.work.inspect.nodeInfo.id : '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "propsChange": {
         "when": {
           "path": "$.work.inspect.propsChange",
@@ -16154,6 +16176,7 @@
       "writesSelect": {
         "when": {
           "path": "$.work.inspect.writesSelect",
+          "debounce": 1,
           "if": "$.work.inspect.writesSelect != null"
         },
         "do": [
@@ -16187,6 +16210,7 @@
       "writesKeep_events": {
         "when": {
           "path": "$.work.inspect.writesKeep",
+          "debounce": 1,
           "if": "$.work.inspect.writesKeep != null && $.work.inspect.writesKeep.section == 'events'"
         },
         "do": [
@@ -16201,6 +16225,7 @@
       "writesKeep_properties": {
         "when": {
           "path": "$.work.inspect.writesKeep",
+          "debounce": 1,
           "if": "$.work.inspect.writesKeep != null && $.work.inspect.writesKeep.section == 'properties'"
         },
         "do": [
@@ -16696,6 +16721,34 @@
         ],
         "runs": "browser"
       },
+      "teamDefaults_shown": {
+        "when": {
+          "path": "$.data.sharing.teamDefaults"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#teamDefaults.checked",
+            "value": "{{ $.data.sharing.teamDefaults }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "teamDefaults_picked": {
+        "when": {
+          "path": "#teamDefaults.checked",
+          "if": "#teamDefaults.checked != $.data.sharing.teamDefaults"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.sheets.sheetsPress",
+            "value": "teamDefaults"
+          }
+        ],
+        "runs": "browser"
+      },
       "branchesRead_shown": {
         "when": {
           "path": "$.work.sheets.branchesRead.status.state",
@@ -16752,7 +16805,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -16788,7 +16841,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -16824,7 +16877,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -16860,7 +16913,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -16896,7 +16949,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -16932,7 +16985,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -16968,7 +17021,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17004,7 +17057,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17040,7 +17093,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17076,7 +17129,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17112,7 +17165,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17148,7 +17201,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17184,7 +17237,7 @@
               "row": "{{ $.work.sheets.sheetsRow }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17220,7 +17273,7 @@
               "row": "{{ $.work.sheets.connectionsManageUrl }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17256,7 +17309,7 @@
               "row": "{{ $.work.sheets.sharedManageUrl }}",
               "right": "{{ #shareRight.value }}",
               "open": "{{ #orgOpen.checked }}",
-              "on": "{{ $.data.sharing.teamDefaults }}",
+              "on": "{{ #teamDefaults.checked }}",
               "person": "{{ #branchPerson.value }}",
               "path": "{{ #branchPath.value }}",
               "branchRight": "{{ #branchRight.value }}",
@@ -17301,56 +17354,21 @@
         ],
         "runs": "browser"
       },
-      "sheetAsk": {
+      "sheetQuestion": {
         "when": {
-          "path": "$.work.place.sheetAsk",
-          "if": "$.work.place.sheetAsk != ''"
+          "path": "$.work.sheets.sheetsAsked.ask",
+          "if": "$.work.sheets.sheetsAsked.ask != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.work.sheets.shareHidden",
-            "value": "{{ $.work.place.sheetAsk == 'share' ? ($.work.sheets.shareHidden == false) : true }}"
+            "target": "#bodyPart._text",
+            "value": "{{ $.work.sheets.sheetsAsked.ask.question }}"
           },
           {
             "command": "set",
-            "target": "$.work.sheets.prefsHidden",
-            "value": "{{ $.work.place.sheetAsk == 'prefs' ? ($.work.sheets.prefsHidden == false) : true }}"
-          },
-          {
-            "command": "set",
-            "target": "$.work.sheets.mountsHidden",
-            "value": "{{ $.work.place.sheetAsk == 'mounts' ? ($.work.sheets.mountsHidden == false) : true }}"
-          },
-          {
-            "command": "set",
-            "target": "$.work.sheets.feedbackHidden",
-            "value": "{{ $.work.place.sheetAsk == 'feedback' ? ($.work.sheets.feedbackHidden == false) : true }}"
-          },
-          {
-            "command": "set",
-            "target": "$.work.place.sheetAsk",
-            "value": ""
-          }
-        ],
-        "runs": "browser"
-      },
-      "shareMakeWrite_loading": {
-        "when": {
-          "path": "$.work.sheets.shareMakeWrite.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "shareMake",
-              "state": "loading",
-              "error": "{{ $.work.sheets.shareMakeWrite.error }}",
-              "request": "{{ $.work.sheets.shareMakeWrite.request }}",
-              "at": "{{ nowMs() }}"
-            }
+            "target": "#shConfirm.open",
+            "value": true
           }
         ],
         "runs": "browser"
@@ -17389,26 +17407,6 @@
               "state": "error",
               "error": "{{ $.work.sheets.shareMakeWrite.error }}",
               "request": "{{ $.work.sheets.shareMakeWrite.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
-      "orgOpenWrite_loading": {
-        "when": {
-          "path": "$.work.sheets.orgOpenWrite.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "orgOpen",
-              "state": "loading",
-              "error": "{{ $.work.sheets.orgOpenWrite.error }}",
-              "request": "{{ $.work.sheets.orgOpenWrite.request }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -17455,26 +17453,6 @@
         ],
         "runs": "browser"
       },
-      "linkRevokeWrite_loading": {
-        "when": {
-          "path": "$.work.sheets.linkRevokeWrite.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "linkRevoke",
-              "state": "loading",
-              "error": "{{ $.work.sheets.linkRevokeWrite.error }}",
-              "request": "{{ $.work.sheets.linkRevokeWrite.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
       "linkRevokeWrite_ready": {
         "when": {
           "path": "$.work.sheets.linkRevokeWrite.status.state",
@@ -17509,26 +17487,6 @@
               "state": "error",
               "error": "{{ $.work.sheets.linkRevokeWrite.error }}",
               "request": "{{ $.work.sheets.linkRevokeWrite.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
-      "branchShareWrite_loading": {
-        "when": {
-          "path": "$.work.sheets.branchShareWrite.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "branchShare",
-              "state": "loading",
-              "error": "{{ $.work.sheets.branchShareWrite.error }}",
-              "request": "{{ $.work.sheets.branchShareWrite.request }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -17575,26 +17533,6 @@
         ],
         "runs": "browser"
       },
-      "branchRevokeWrite_loading": {
-        "when": {
-          "path": "$.work.sheets.branchRevokeWrite.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "branchRevoke",
-              "state": "loading",
-              "error": "{{ $.work.sheets.branchRevokeWrite.error }}",
-              "request": "{{ $.work.sheets.branchRevokeWrite.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
       "branchRevokeWrite_ready": {
         "when": {
           "path": "$.work.sheets.branchRevokeWrite.status.state",
@@ -17629,26 +17567,6 @@
               "state": "error",
               "error": "{{ $.work.sheets.branchRevokeWrite.error }}",
               "request": "{{ $.work.sheets.branchRevokeWrite.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
-      "mountAddWrite_loading": {
-        "when": {
-          "path": "$.work.sheets.mountAddWrite.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "mountAdd",
-              "state": "loading",
-              "error": "{{ $.work.sheets.mountAddWrite.error }}",
-              "request": "{{ $.work.sheets.mountAddWrite.request }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -17695,26 +17613,6 @@
         ],
         "runs": "browser"
       },
-      "mountRemoveWrite_loading": {
-        "when": {
-          "path": "$.work.sheets.mountRemoveWrite.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "mountRemove",
-              "state": "loading",
-              "error": "{{ $.work.sheets.mountRemoveWrite.error }}",
-              "request": "{{ $.work.sheets.mountRemoveWrite.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
       "mountRemoveWrite_ready": {
         "when": {
           "path": "$.work.sheets.mountRemoveWrite.status.state",
@@ -17749,26 +17647,6 @@
               "state": "error",
               "error": "{{ $.work.sheets.mountRemoveWrite.error }}",
               "request": "{{ $.work.sheets.mountRemoveWrite.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
-      "mountOrderWrite_loading": {
-        "when": {
-          "path": "$.work.sheets.mountOrderWrite.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "mountOrder",
-              "state": "loading",
-              "error": "{{ $.work.sheets.mountOrderWrite.error }}",
-              "request": "{{ $.work.sheets.mountOrderWrite.request }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -17875,26 +17753,6 @@
         ],
         "runs": "browser"
       },
-      "shareRead_loading": {
-        "when": {
-          "path": "$.work.sheets.shareRead.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "shareRead",
-              "state": "loading",
-              "error": "{{ $.work.sheets.shareRead.error }}",
-              "request": "{{ $.work.sheets.shareRead.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
       "shareRead_ready": {
         "when": {
           "path": "$.work.sheets.shareRead.status.state",
@@ -17935,26 +17793,6 @@
         ],
         "runs": "browser"
       },
-      "branchesRead_loading": {
-        "when": {
-          "path": "$.work.sheets.branchesRead.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "branchesRead",
-              "state": "loading",
-              "error": "{{ $.work.sheets.branchesRead.error }}",
-              "request": "{{ $.work.sheets.branchesRead.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
       "branchesRead_ready": {
         "when": {
           "path": "$.work.sheets.branchesRead.status.state",
@@ -17989,26 +17827,6 @@
               "state": "error",
               "error": "{{ $.work.sheets.branchesRead.error }}",
               "request": "{{ $.work.sheets.branchesRead.request }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
-      "mountsRead_loading": {
-        "when": {
-          "path": "$.work.sheets.mountsRead.status.state",
-          "is": "loading"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.sheets.sheetsAnswered",
-            "value": {
-              "name": "mountsRead",
-              "state": "loading",
-              "error": "{{ $.work.sheets.mountsRead.error }}",
-              "request": "{{ $.work.sheets.mountsRead.request }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -19562,7 +19380,7 @@
           {
             "command": "set",
             "target": "$.work.place.escapeTyped",
-            "value": "{{ $.work.place.keyEscape.typing == true && ($.work.inspect.inspectSelected != '' && $.work.inspect.propertiesHeld != null && $.work.inspect.propertiesHeld.linking == true && $.work.inspect.propertiesHeld.path == $.work.inspect.inspectSelected) ? nowMs() : $.work.place.escapeTyped }}"
+            "value": "{{ $.work.place.keyEscape.typing == true && ($.work.inspect.inspectSelected != '' && $.work.inspect.propertiesHeld != null && $.work.inspect.propertiesHeld.linking != null && $.work.inspect.propertiesHeld.path == $.work.inspect.inspectSelected) ? nowMs() : $.work.place.escapeTyped }}"
           },
           {
             "command": "set",
@@ -19578,6 +19396,7 @@
       "escapeTyped": {
         "when": {
           "path": "$.work.place.escapeTyped",
+          "debounce": 1,
           "if": "$.work.place.escapeTyped > 0"
         },
         "do": [
@@ -19601,7 +19420,7 @@
             "command": "set",
             "target": "$.work.place.escapeStep",
             "value": {
-              "step": "{{ $.work.canvas.view != 'screens' && $.work.canvas.sideHidden != true ? 'side' : ($.work.inspect.inspectSelected != '' && $.work.inspect.propertiesHeld != null && $.work.inspect.propertiesHeld.linking == true && $.work.inspect.propertiesHeld.path == $.work.inspect.inspectSelected) ? 'link' : $.work.inspect.inspectSelected != '' ? 'select' : 'chat' }}",
+              "step": "{{ $.work.canvas.view != 'screens' && $.work.canvas.sideHidden != true ? 'side' : ($.work.inspect.inspectSelected != '' && $.work.inspect.propertiesHeld != null && $.work.inspect.propertiesHeld.linking != null && $.work.inspect.propertiesHeld.path == $.work.inspect.inspectSelected) ? 'link' : $.work.inspect.inspectSelected != '' ? 'select' : 'chat' }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -19625,6 +19444,7 @@
       "escape_link": {
         "when": {
           "path": "$.work.place.escapeStep",
+          "debounce": 1,
           "if": "$.work.place.escapeStep.step == 'link'"
         },
         "do": [
@@ -19905,6 +19725,40 @@
         ],
         "runs": "browser"
       },
+      "sheetAsk": {
+        "when": {
+          "path": "$.work.place.sheetAsk",
+          "if": "$.work.place.sheetAsk != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.sheets.shareHidden",
+            "value": "{{ $.work.place.sheetAsk == 'share' ? ($.work.sheets.shareHidden == false) : true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.sheets.prefsHidden",
+            "value": "{{ $.work.place.sheetAsk == 'prefs' ? ($.work.sheets.prefsHidden == false) : true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.sheets.mountsHidden",
+            "value": "{{ $.work.place.sheetAsk == 'mounts' ? ($.work.sheets.mountsHidden == false) : true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.sheets.feedbackHidden",
+            "value": "{{ $.work.place.sheetAsk == 'feedback' ? ($.work.sheets.feedbackHidden == false) : true }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.place.sheetAsk",
+            "value": ""
+          }
+        ],
+        "runs": "browser"
+      },
       "prefsHidden": {
         "when": {
           "path": "$.work.sheets.prefsHidden"
@@ -20165,7 +20019,27 @@
       },
       "blocksRows": {
         "when": {
-          "path": "$.work.blocks.blocksRows"
+          "path": "$.work.blocks.blocksRows",
+          "if": "empty($.work.blocks.blocksIcons) || $.work.blocks.iconsWrite.status.state == 'ready' || $.work.blocks.iconsWrite.status.state == 'error'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.components",
+            "value": null
+          },
+          {
+            "command": "set",
+            "target": "$.data.components",
+            "value": "{{ $.work.blocks.blocksRows }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "blocksIconsHeld": {
+        "when": {
+          "path": "$.work.blocks.iconsWrite.status",
+          "if": "$.work.blocks.iconsWrite.status.state == 'ready' || $.work.blocks.iconsWrite.status.state == 'error'"
         },
         "do": [
           {
@@ -23124,7 +22998,8 @@
           "open": "$.work.place.openNow",
           "go": "$.work.screensPanel.boardGo",
           "language": "#settingsLanguage.value",
-          "pageLanguage": "$.data.app.pageLanguage"
+          "pageLanguage": "$.data.app.pageLanguage",
+          "board": "$.work.canvas.boardLocale"
         },
         "run": "$.components.embeddedApp.functions.addressStep",
         "outputs": {

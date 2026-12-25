@@ -1611,7 +1611,7 @@
                               {
                                 "command": "set",
                                 "target": "$.data.screens.on.menuTitleText",
-                                "value": "$event"
+                                "value": "$event.value"
                               }
                             ]
                           }
@@ -1656,7 +1656,7 @@
                               {
                                 "command": "set",
                                 "target": "$.data.screens.on.menuNameText",
-                                "value": "$event"
+                                "value": "$event.value"
                               }
                             ]
                           }

@@ -34,9 +34,9 @@ const state = (at) => `${L}.${at}.status.state`;
 /**
  * The Locale view's logic (docs/design/editor-all-stateui.md, 5b). The page reads the app's texts and translations
  * (`localeRead`, from the app and a stamp) and draws them from what the person chose (`localeView`), whose choices as
- * they show are kept as the choice (`settled`). A translation typed is saved once typing pauses: the rows as they
- * are then (`typed`) against the app's (`localeSave`), at the revision the page holds; a save refused for a conflict
- * goes again once the revision moves on. Add, Remove (confirmed in a dialog for a language the app holds), Make it the
+ * they show are kept as the choice (`settled`). A translation typed is saved once its field is left or typing pauses:
+ * the rows as they are then (`typed`) against the app's (`localeSave`), at the revision the page holds; a save refused for a conflict
+ * reads the app again and goes once more on that read. Add, Remove (confirmed in a dialog for a language the app holds), Make it the
  * default language and Remove them follow `localeAct` and `localeChange`. The line at the top says what happened last
  * (`localeSaid`). Show on the board and Open the run page ask the editor (`ask`, kept there as `localeAsk`)
  */
@@ -80,29 +80,45 @@ const LOCALE_LOGIC = {
     },
     // A refusal said again opens its line, which the person may have closed
     'rules.refused': { when: { path: `${L}.said.refusalOpen` }, do: [set('#lcRefused.open', `{{ ${L}.said.refusalOpen }}`)], runs: 'browser' },
-    // A translation typed is saved once typing pauses
+    // A translation typed is saved once its field is left, or once typing pauses
     'rules.typed': { when: { path: `${L}.view.rows`, debounce: 600 }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`)], runs: 'browser' },
+    // Another language picked: what was typed in the one before goes before its rows are drawn again
+    'rules.typedSwitch': { when: { path: `${L}.choice.language` }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`)], runs: 'browser' },
+    // A field left saves at once, so a Remove that took the focus counts it; a translation still waiting for its pause in
+    // a language being removed goes with it (`localeSave`'s `removing`)
+    'rules.left': { when: { path: `${L}.left`, is: true }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`), set(`${L}.left`, false)], runs: 'browser' },
     'computes.localeSave': {
-        inputs: { app: `${L}.app`, read: `${L}.read.value`, typed: `${L}.typed`, language: `${L}.choice.language`, retry: `${L}.retry` },
+        inputs: { app: `${L}.app`, read: `${L}.read.value`, typed: `${L}.typed`, language: `${L}.choice.language`, retry: `${L}.retry`, removing: `${L}.removing` },
         run: fn('localeSave'),
         outputs: { request: `${L}.save.request` },
         runs: 'browser'
     },
     'effects.localeSave': { request: `${L}.save.request`, method: 'POST', route: '/edit/{app}/views/locale', status: `${L}.save.status`, value: `${L}.save.value`, error: `${L}.save.error`, revision: { at: `${L}.appRevision`, from: 'appRevision' } },
-    // A save refused because the app changed elsewhere goes again once the revision moves on
-    'rules.retry': { when: { path: `${L}.appRevision`, if: `${state('save')} == 'error' && ${L}.save.error.status == 409` }, do: [set(`${L}.retry`, '{{ nowMs() }}')], runs: 'browser' },
+    // A save refused because the app changed elsewhere reads the app again and goes once more on that read; once only, so
+    // a refusal that holds is said rather than sent without end
+    'rules.saveRefused': { when: { path: state('save'), if: `${state('save')} == 'error' && ${L}.save.error.status == 409` }, do: [set(`${L}.stale`, '{{ nowMs() }}')], runs: 'browser' },
+    'rules.retry': { when: { path: state('read'), if: `${state('read')} == 'ready' && ${state('save')} == 'error' && ${L}.save.error.status == 409 && ${L}.retried == false` }, do: [set(`${L}.retried`, true), set(`${L}.retry`, '{{ nowMs() }}')], runs: 'browser' },
+    'rules.saved': { when: { path: state('save'), is: 'ready' }, do: [set(`${L}.retried`, false)], runs: 'browser' },
     'computes.localeChange': {
-        inputs: { app: `${L}.app`, read: `${L}.read.value`, pick: `${L}.choice`, go: `${L}.go`, removing: `${L}.removing` },
+        inputs: { app: `${L}.app`, read: `${L}.read.value`, pick: `${L}.choice`, go: `${L}.go`, removing: `${L}.removing`, retry: `${L}.changeRetry` },
         run: fn('localeChange'),
         outputs: { request: `${L}.change.request` },
         runs: 'browser'
     },
     'effects.localeChange': { request: `${L}.change.request`, method: 'POST', route: '/edit/{app}/views/locale', status: `${L}.change.status`, value: `${L}.change.value`, error: `${L}.change.error`, revision: { at: `${L}.appRevision`, from: 'appRevision' } },
-    // A change answered lets go of what was asked, a language removed leaves the languages held, and the texts are read again
+    // A change refused because the app changed meanwhile (a translation saved as its field was left, say) goes again once
+    // the revision moves on
+    'rules.changeRetry': { when: { path: `${L}.appRevision`, if: `${state('change')} == 'error' && ${L}.change.error.status == 409 && ${L}.go != ''` }, do: [set(`${L}.changeRetry`, '{{ nowMs() }}')], runs: 'browser' },
+    // A change answered lets go of what was asked, a language removed leaves the languages held, and the texts are read again;
+    // one refused for a conflict is kept to go again
     'rules.changed': {
-        when: { path: state('change'), if: `${state('change')} == 'ready' || ${state('change')} == 'error'` },
+        when: { path: state('change'), if: `${state('change')} == 'ready' || (${state('change')} == 'error' && ${L}.change.error.status != 409)` },
         do: [
             set(`${L}.choice.added`, `{{ ${L}.go == 'remove' ? ${L}.act.addedWithout : ${L}.choice.added }}`),
+            // The rows typed were of the language as it was: saved again, they would write a removed language back
+            set(`${L}.typed`, []),
+            // A default refused shows the app's default again, which the read says
+            set(`${L}.choice.defaultLanguage`, `{{ ${L}.go == 'default' && ${state('change')} == 'error' ? '' : ${L}.choice.defaultLanguage }}`),
             set(`${L}.go`, ''),
             set(`${L}.removing`, ''),
             set(`${L}.stale`, '{{ nowMs() }}')
@@ -181,7 +197,7 @@ function languageRow() {
         }
     };
 }
-/** One text's row: where it is, the text in the default language (whole, on as many lines as it needs), and its translation in the language picked, saved once typing pauses */
+/** One text's row: where it is, the text in the default language (whole, on as many lines as it needs), and its translation in the language picked, saved once it is left or typing pauses */
 function textRow() {
     return {
         component: 'panel',
@@ -190,7 +206,7 @@ function textRow() {
         children: {
             shown: { component: 'text', textRole: 'caption', tone: 'accent', truncate: 1, '<-_text': '$row.shown' },
             base: { component: 'text', '<-_text': '$row.base' },
-            value: { component: 'textField', titlePosition: 'hidden', '<-value': '$row.value', '<-_label': '$row.label', '<-_placeholder': '$row.placeholder' }
+            value: { component: 'textField', titlePosition: 'hidden', '<-value': '$row.value', '<-_label': '$row.label', '<-_placeholder': '$row.placeholder', on: { leave: [{ command: 'set', target: `${L}.left`, value: true }] } }
         }
     };
 }
@@ -256,10 +272,13 @@ export const LOCALE = pageSpec({
             field('view', 'object', { languages: [], addOptions: {}, noOther: true, defaultOptions: {}, stale: '', noStale: true, languageOptions: {}, whereOptions: {}, rows: [], hasRows: false, noRows: true, empty: '', noMore: true, linked: '', noLinked: true, previewOptions: {}, settled: {} }),
             field('act', 'object', { held: [], addCode: null, addRefusal: '', addedWith: [], removeHeld: false, addedWithout: [], removeQuestion: '', removeFor: '' }),
             field('removing', 'string', ''),
+            field('changeRetry', 'number', 0),
+            field('retried', 'boolean', false),
             field('press', 'string', ''),
             field('go', 'string', ''),
             field('change', 'object', {}),
             field('typed', 'array', []),
+            field('left', 'boolean', false),
             field('retry', 'number', 0),
             field('save', 'object', {}),
             field('addRefusal', 'string', ''),

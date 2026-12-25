@@ -71,6 +71,15 @@
                   "y": "0px",
                   "width": "100%",
                   "height": "100%"
+                },
+                "on": {
+                  "navigated": [
+                    {
+                      "command": "set",
+                      "target": "$.data.run.navigated",
+                      "value": "$event.screen"
+                    }
+                  ]
                 }
               },
               "hint": {
@@ -214,6 +223,58 @@
         ],
         "runs": "browser"
       },
+      "firstShown": {
+        "when": {
+          "path": "$.data.run.navigated",
+          "if": "$.data.run.navigated != null && $.data.run.shown == '' && $.data.run.navigated == $.data.run.screen && $.data.run.screen != ''"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.run.shown",
+            "value": "{{ $.data.run.navigated }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.run.navigated",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
+      "navigated": {
+        "when": {
+          "path": "$.data.run.navigated",
+          "if": "$.data.run.navigated != null && $.data.run.navigated != '' && $.data.run.navigated != $.data.run.shown && ($.data.run.shown != '' || $.data.run.navigated != $.data.run.screen)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.run.address.request",
+            "value": {
+              "go": "{{ '/apps/' + $.data.run.appId + '/screens/' + $.data.run.navigated + $.data.run.query }}",
+              "push": true,
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.data.run.screen",
+            "value": "{{ $.data.run.navigated }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.run.shown",
+            "value": "{{ $.data.run.navigated }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.run.navigated",
+            "value": null
+          }
+        ],
+        "runs": "browser"
+      },
       "zoomOut": {
         "when": {
           "path": "$.data.run.zoomOut",
@@ -261,6 +322,14 @@
         "value": "$.data.run.hintedKeep.value",
         "error": "$.data.run.hintedKeep.error",
         "browser": "kept",
+        "runs": "browser"
+      },
+      "address": {
+        "request": "$.data.run.address.request",
+        "status": "$.data.run.address.status",
+        "value": "$.data.run.address.value",
+        "error": "$.data.run.address.error",
+        "browser": "address",
         "runs": "browser"
       }
     }
