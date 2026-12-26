@@ -97,7 +97,6 @@
               },
               "tabs": {
                 "component": "tabs",
-                "<-active": "$.data.admin.section",
                 "children": {
                   "overview": {
                     "component": "panel",
@@ -605,7 +604,9 @@
                       }
                     }
                   }
-                }
+                },
+                "@id": "tabsPart",
+                "active": "overview"
               }
             }
           }
@@ -625,6 +626,20 @@
       }
     },
     "rules": {
+      "fact_section": {
+        "when": {
+          "path": "$.data.admin.opensOn"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#tabsPart.active",
+            "value": "{{ $.data.admin.opensOn }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "show-notice": {
         "when": {
           "path": "$.data.admin.notice"

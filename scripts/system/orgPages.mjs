@@ -160,12 +160,14 @@ export function orgsApp() {
 
 const O = '$.data.org';
 
-/** The org page's own fields: what it shows, what the person types, the request and the flags its buttons flip */
 /**
- * The org page's flags from its facts: a form or list shows while it has records, Leave while SCIM did not add the
- * person, SSO's settings while the deployment offers it, an invite's link and a SCIM token once made
+ * The org page's settings from its facts: the section it opens on, a form or list shown while it has records, Leave
+ * while SCIM did not add the person, SSO's settings while the deployment offers it, an invite's link and a SCIM token
+ * once made
  */
 const ORG_FACTS = {
+    // The page opens on the section of the change that was made, or People
+    [`${O}.section`]: [`${O}.opensOn`, `${O}.opensOn`],
     [`${O}.noLeave`]: [`${O}.scimMember`, `${O}.scimMember == true`],
     [`${O}.noOwnApps`]: none('$.data.ownApps'),
     [`${O}.noAppUsers`]: none('$.data.appUsers'),
@@ -182,10 +184,12 @@ const ORG_FACTS = {
     [`${O}.noInvited`]: blank(`${O}.invitedLine`),
     [`${O}.noScimToken`]: blank(`${O}.scimToken`)
 };
+/** The org page's own fields: what it shows, what the person types, the request and the flags its buttons flip */
 const ORG_FIELDS = [
     ...PAGE_FIELDS,
     field('change', 'object', {}),
     field('section', 'string', 'people'),
+    field('opensOn', 'string', 'people'),
     ...['id', 'slug', 'invitedLine', 'invitedLink', 'scimToken', 'groupName', 'inviteEmail', 'inviteRole', 'appName', 'moveApp', 'agentWebDomains', 'monthlyBudget', 'retentionDays', 'ownerSso', 'domain', 'ssoLine', 'redirectUri', 'issuer', 'clientId', 'clientSecret', 'samlLine', 'samlStatus', 'samlError', 'entityId', 'metadataUrl', 'metadataXml', 'emailAttribute', 'scimLine', 'scimBaseUrl', 'scimCounts', 'spendLine', 'confirm', 'exportHref', 'open', 'rolePerson', 'roleValue', 'groupPick', 'groupPerson', 'accessApp', 'accessWho'].map(text),
     field('accessPermission', 'string', 'use'),
     ...['pickRemove', 'pickOpen', 'pickVerify', 'pickRemoveDomain'].map((name) => field(name, 'object', {})),
@@ -550,7 +554,7 @@ export function orgApp() {
                 title: 'Acme',
                 under: 'You are an owner here.',
                 noUnder: false,
-                section: 'people',
+                opensOn: 'people',
                 notBuilder: false,
                 noInviteGroups: false,
                 inviteRole: 'member',

@@ -238,7 +238,6 @@
               },
               "tabs": {
                 "component": "tabs",
-                "<-active": "$.data.org.section",
                 "children": {
                   "people": {
                     "component": "panel",
@@ -786,7 +785,9 @@
                       }
                     }
                   }
-                }
+                },
+                "@id": "homePageTabsPart",
+                "active": "people"
               }
             }
           }
@@ -1469,7 +1470,6 @@
               },
               "tabs": {
                 "component": "tabs",
-                "<-active": "$.data.org.section",
                 "children": {
                   "people": {
                     "component": "panel",
@@ -2683,7 +2683,9 @@
                       }
                     }
                   }
-                }
+                },
+                "active": "people",
+                "@id": "adminPageTabsPart"
               }
             }
           }
@@ -4149,7 +4151,6 @@
               },
               "tabs": {
                 "component": "tabs",
-                "<-active": "$.data.org.section",
                 "children": {
                   "people": {
                     "component": "panel",
@@ -5655,7 +5656,9 @@
                       }
                     }
                   }
-                }
+                },
+                "active": "people",
+                "@id": "ownerPageTabsPart"
               }
             }
           }
@@ -7328,6 +7331,20 @@
         ],
         "runs": "browser"
       },
+      "fact_section": {
+        "when": {
+          "path": "$.data.org.opensOn"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsPart.active",
+            "value": "{{ $.data.org.opensOn }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "fact_noLeave": {
         "when": {
           "path": "$.data.org.scimMember"
@@ -8211,6 +8228,58 @@
             "command": "set",
             "target": "#ownerPageErrorPart.hidden",
             "value": "{{ #homePageErrorPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsPart_active_adminPageTabsPart_active": {
+        "when": {
+          "path": "#homePageTabsPart.active"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPart.active",
+            "value": "{{ #homePageTabsPart.active }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPart_active_homePageTabsPart_active": {
+        "when": {
+          "path": "#adminPageTabsPart.active"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsPart.active",
+            "value": "{{ #adminPageTabsPart.active }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsPart_active_ownerPageTabsPart_active": {
+        "when": {
+          "path": "#homePageTabsPart.active"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPart.active",
+            "value": "{{ #homePageTabsPart.active }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_ownerPageTabsPart_active_homePageTabsPart_active": {
+        "when": {
+          "path": "#ownerPageTabsPart.active"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsPart.active",
+            "value": "{{ #ownerPageTabsPart.active }}"
           }
         ],
         "runs": "browser"

@@ -21,7 +21,7 @@
       "type": "string",
       "default": ""
     },
-    "section": {
+    "opensOn": {
       "type": "string",
       "default": "people"
     },

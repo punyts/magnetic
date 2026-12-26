@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A page's tab is a rule over the tab it opens on.** Your apps, the org page and the admin page show the tab in
+  their data's `opensOn` by a rule; Your apps keeps a new tab and moves `opensOn` to it (`tabNow` is gone). Test:
+  `test/systemSeed.test.ts`; e2e `home.spec.ts`, `orgs.spec.ts`.
 - **The pages' `no*` and `has*` flags are rules over their facts.** `scripts/system/facts.mjs` (`factRules`) computes
   each flag at start and when its fact changes, and the flags left the pages' data (`pageData.mjs`); the org page
   reads the new facts `ssoAvailable`, `scimOn` and `scimMember`. Test: `test/systemSeed.test.ts`; e2e `orgs.spec.ts`.

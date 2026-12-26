@@ -6,8 +6,7 @@
 /** Each page's data, by its name */
 export const PAGE_DATA = {
     'magnetic-home': [
-        '$.data.home.tab',
-        '$.data.home.tabNow',
+        '$.data.home.opensOn',
         '$.data.home.requestsLine',
         '$.data.home.admin',
         '$.data.home.name',
@@ -46,7 +45,7 @@ export const PAGE_DATA = {
         '$.data.link.remix'
     ],
     'magnetic-admin': [
-        '$.data.admin.section',
+        '$.data.admin.opensOn',
         '$.data.admin.feedback',
         '$.data.admin.page',
         '$.data.admin.settings',
@@ -217,7 +216,7 @@ export const PAGE_DATA = {
         '$.data.org.under',
         '$.data.org.notice',
         '$.data.org.error',
-        '$.data.org.section',
+        '$.data.org.opensOn',
         '$.data.org.id',
         '$.data.org.slug',
         '$.data.org.scimToken',

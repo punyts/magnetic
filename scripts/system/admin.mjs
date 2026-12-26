@@ -3,6 +3,7 @@
 // people and Magnetic's editable pages into $.data (Magnetic's src/server/adminRoutes.ts, `adminData`) with the tab of
 // the address; the page acts alone: a filter leaves for the Feedback page with it, and Done, Reopen, Give, Edit, Publish
 // and Reset are requests to the server, whose answers say where to go.
+import { factRules } from './facts.mjs';
 import { field, nodeAt as node, posted, shownWhile } from './pages.mjs';
 
 const A = '$.data.admin';
@@ -31,6 +32,8 @@ const SITE_FIELDS = [
 const MODEL = {
     'magnetic-admin': [
         field('section', 'string', 'overview'),
+        // The section the page opens on: the one its address names
+        field('opensOn', 'string', 'overview'),
         // The request effects' holders: request, status, value and error
         field('feedback', 'object', {}),
         field('give', 'object', {}),
@@ -260,6 +263,7 @@ export function adminApp() {
             home: screen()
         },
         logic: {
+            ...factRules({ [`${A}.section`]: [`${A}.opensOn`, `${A}.opensOn`] }),
             ...shownWhile('notice', `${A}.notice`, node('notice')),
             ...shownWhile('error', `${A}.error`, node('error')),
             'rules.home': { when: { path: pressed('head', 'home') }, do: [go('/')] },
@@ -293,7 +297,7 @@ export function adminApp() {
         views: { feedback: { [`${A}.section`]: 'feedback' }, people: { [`${A}.section`]: 'people' }, pages: { [`${A}.section`]: 'pages' }, settings: { [`${A}.section`]: 'settings' } },
         sample: {
             [A]: {
-                section: 'overview',
+                opensOn: 'overview',
                 people: '12',
                 peopleThisWeek: '3',
                 openFeedback: '2',

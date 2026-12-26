@@ -5,13 +5,9 @@
     "createdAt": "2026-11-06T00:00:00.000Z"
   },
   "fields": {
-    "tab": {
+    "opensOn": {
       "type": "string",
       "default": "apps"
-    },
-    "tabNow": {
-      "type": "string",
-      "default": ""
     },
     "requestsLine": {
       "type": "string",

@@ -24,8 +24,8 @@ const confirmed = (modal, button) => `${node(modal).replace(/^\$\./, '$.raised.'
 const MODEL = {
     'magnetic-home': [
         field('tab', 'string', 'apps'),
-        // The tab the server knows the person last showed: a change from it is kept in their instance
-        field('tabNow', 'string', ''),
+        // The tab the page opens on, the one the person last showed: a change from it is kept in their instance
+        field('opensOn', 'string', 'apps'),
         field('make', 'string', ''),
         field('nameMissing', 'boolean', false),
         field('error', 'string', ''),
@@ -486,8 +486,10 @@ export function homeApp() {
             ...posted('invite', H, '/orgs/invites/{id}/{answer}'),
             ...whenThere('joined', `${H}.invite.value.id`, go('/settings/orgs/{id}', { id: '{{ $trigger }}' })),
             ...whenThere('declined', `${H}.invite.value.ok`, go('/')),
-            // The tab shown is kept in the person's instance of the page, so Your apps opens on it next time
-            'rules.tab': { when: { path: `${H}.tab`, if: `!empty(${H}.tabNow) && $trigger != ${H}.tabNow` }, do: [set(`${H}.tabNow`, '{{ $trigger }}'), set(`${H}.tabKept.request`, { tab: '{{ $trigger }}', at: AT })] },
+            // The page opens on the tab the person last showed; a tab shown is kept in the person's instance of the page,
+            // so Your apps opens on it next time
+            ...factRules({ [`${H}.tab`]: [`${H}.opensOn`, `${H}.opensOn`] }),
+            'rules.tab': { when: { path: `${H}.tab`, if: `$trigger != ${H}.opensOn` }, do: [set(`${H}.opensOn`, '{{ $trigger }}'), set(`${H}.tabKept.request`, { tab: '{{ $trigger }}', at: AT })] },
             ...posted('tabKept', H, '/home/tab'),
             // The person's editor: opened in the editor, or put back to Magnetic's once they confirm
             ...onPress('edit-editor', ['tabs', 'profile', 'editor', 'buttons', 'edit'], set(`${H}.editor.request`, { at: AT })),

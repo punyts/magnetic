@@ -95,7 +95,6 @@
               },
               "tabs": {
                 "component": "tabs",
-                "<-active": "$.data.home.tab",
                 "overflow": "collapse",
                 "children": {
                   "apps": {
@@ -854,7 +853,9 @@
                       }
                     }
                   }
-                }
+                },
+                "@id": "tabsPart",
+                "active": "apps"
               },
               "rejectShare": {
                 "component": "modal",
@@ -3081,15 +3082,29 @@
           }
         ]
       },
+      "fact_tab": {
+        "when": {
+          "path": "$.data.home.opensOn"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#tabsPart.active",
+            "value": "{{ $.data.home.opensOn }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "tab": {
         "when": {
-          "path": "$.data.home.tab",
-          "if": "!empty($.data.home.tabNow) && $trigger != $.data.home.tabNow"
+          "path": "#tabsPart.active",
+          "if": "$trigger != $.data.home.opensOn"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.data.home.tabNow",
+            "target": "$.data.home.opensOn",
             "value": "{{ $trigger }}"
           },
           {
