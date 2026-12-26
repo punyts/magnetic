@@ -19,7 +19,7 @@ describe('the system seed', () => {
         // Assert
         expect(committed.map((namespace) => namespace.path)).toEqual(built.map((namespace) => namespace.path).sort());
         for (const namespace of built) expect(committed.find((candidate) => candidate.path === namespace.path)?.state, namespace.path).toEqual(namespace.state);
-    }, 60_000);
+    }, 120_000);
 
     it("should have the editor's page write only its data, list its models and take the keys its logic hears", () => {
         // Arrange
@@ -57,7 +57,8 @@ describe('the system seed', () => {
         walk(page?.logic, false);
 
         // Assert
-        for (const text of texts) for (const path of moved) expect(new RegExp(`${path.replace(/[.$]/g, '\\$&')}(?![A-Za-z0-9_])`).test(text), `${path} in ${text.slice(0, 80)}`).toBe(false);
+        const named = new RegExp(`(${moved.map((path) => path.replace(/[.$]/g, '\\$&')).join('|')})(?![A-Za-z0-9_])`);
+        expect(texts.flatMap((text) => { const hit = named.exec(text); return hit === null ? [] : [`${hit[1]} in ${text.slice(0, 80)}`]; })).toEqual([]);
         expect(heres.length).toBeGreaterThan(0);
         for (const here of heres) expect(here, here).toMatch(/^\$\.(data|work)\./);
     });

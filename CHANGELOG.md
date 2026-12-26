@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The system seed's moved-field check runs in milliseconds.** Fix: it made a regular expression and an `expect` per
+  text and moved field, 27 s locally, and timed out in CI; one pattern of every moved field now checks each text. The
+  check that the seed is the build gets 120 s. Test: `test/systemSeed.test.ts`.
 - **The system build lets the advice about screens laid out alike through.** `buildSystemSeed.mjs` still refuses every warning but `SUI-LAYOUT-ALIKE`: the org page's home, admin and owner screens are alike on purpose. Test: `systemSeed.test.ts`.
 - **The org page's builder and SCIM flags, and the data page's no-rights line, are rules over facts.** The org
   page hides moving apps in by its data's `builder` (`notBuilder` is a rule) and shows SCIM's switch by whether it has a
