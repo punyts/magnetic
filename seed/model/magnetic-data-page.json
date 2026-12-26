@@ -37,10 +37,6 @@
       "type": "string",
       "default": ""
     },
-    "hasTheirs": {
-      "type": "boolean",
-      "default": false
-    },
     "opened": {
       "type": "boolean",
       "default": false

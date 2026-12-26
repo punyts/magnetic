@@ -112,19 +112,22 @@
                 "component": "text",
                 "textRole": "caption",
                 "<-_text": "$.data.support.under",
-                "<-hidden": "$.data.support.noUnder"
+                "@id": "underPart",
+                "hidden": true
               },
               "notice": {
                 "component": "alert",
                 "tone": "success",
                 "<-_text": "$.data.support.notice",
-                "<-hidden": "$.data.support.noNotice"
+                "@id": "noticePart",
+                "hidden": true
               },
               "error": {
                 "component": "alert",
                 "tone": "danger",
                 "<-_text": "$.data.support.error",
-                "<-hidden": "$.data.support.noError"
+                "@id": "errorPart",
+                "hidden": true
               },
               "used": {
                 "component": "text",
@@ -169,7 +172,8 @@
                     "component": "text",
                     "textRole": "caption",
                     "_text": "No records of their own.",
-                    "<-hidden": "$.data.support.noData"
+                    "@id": "nonePart",
+                    "hidden": true
                   },
                   "json": {
                     "component": "textareaField",
@@ -302,6 +306,62 @@
       }
     },
     "rules": {
+      "fact_noUnder": {
+        "when": {
+          "path": "$.data.support.under"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#underPart.hidden",
+            "value": "{{ ($.data.support.under ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noNotice": {
+        "when": {
+          "path": "$.data.support.notice"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#noticePart.hidden",
+            "value": "{{ ($.data.support.notice ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noError": {
+        "when": {
+          "path": "$.data.support.error"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#errorPart.hidden",
+            "value": "{{ ($.data.support.error ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noData": {
+        "when": {
+          "path": "$.data.support.data"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#nonePart.hidden",
+            "value": "{{ ($.data.support.data ?? '') != '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "back": {
         "when": {
           "path": "$.work.support.doBack",

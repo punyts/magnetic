@@ -5,6 +5,7 @@
 // `connectionsData`) in the person's language and never a secret; the page acts alone: the workspace menu and Open
 // leave for that page, Connect leaves for the server's page that sends the person on to the provider, Try answers in
 // the page, and every other change is a request to the server, whose answer says where to go.
+import { factRules, none } from './facts.mjs';
 import { field, nodeAt, posted, shownWhile } from './pages.mjs';
 import { AT, followed, go, pageLogic, pressed, pressWrites, recordModel, saidAlerts, set, settingsScreen, text, whenThere, workspaceChosen, workspaceMenu } from './settingsPage.mjs';
 import { CONNECTIONS_TEXTS, textOf } from './settingsTexts.mjs';
@@ -275,6 +276,7 @@ export function connectionsApp() {
             home: screen()
         },
         logic: {
+            ...factRules({ [`${C}.hasSecret`]: [`${C}.secretField`, `(${C}.secretField ?? '') != ''`], [`${C}.noEndpoints`]: none('$.data.endpoints') }),
             ...pageLogic(C, shownWhile),
             ...shownWhile('workspace', `${C}.several`, nodeAt('workspace')),
             ...shownWhile('off', `${C}.offLine`, nodeAt('off')),

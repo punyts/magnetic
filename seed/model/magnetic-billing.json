@@ -36,10 +36,6 @@
     "left": {
       "type": "string",
       "default": ""
-    },
-    "hasPacks": {
-      "type": "boolean",
-      "default": false
     }
   }
 }

@@ -100,19 +100,22 @@
                 "component": "text",
                 "textRole": "caption",
                 "<-_text": "$.data.invite.under",
-                "<-hidden": "$.data.invite.noUnder"
+                "@id": "underPart",
+                "hidden": true
               },
               "notice": {
                 "component": "alert",
                 "tone": "success",
                 "<-_text": "$.data.invite.notice",
-                "<-hidden": "$.data.invite.noNotice"
+                "@id": "noticePart",
+                "hidden": true
               },
               "error": {
                 "component": "alert",
                 "tone": "danger",
                 "<-_text": "$.data.invite.error",
-                "<-hidden": "$.data.invite.noError"
+                "@id": "errorPart",
+                "hidden": true
               },
               "form": {
                 "component": "panel",
@@ -254,6 +257,48 @@
       }
     },
     "rules": {
+      "fact_noUnder": {
+        "when": {
+          "path": "$.data.invite.under"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#underPart.hidden",
+            "value": "{{ ($.data.invite.under ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noNotice": {
+        "when": {
+          "path": "$.data.invite.notice"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#noticePart.hidden",
+            "value": "{{ ($.data.invite.notice ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noError": {
+        "when": {
+          "path": "$.data.invite.error"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#errorPart.hidden",
+            "value": "{{ ($.data.invite.error ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "join": {
         "when": {
           "path": "$.work.invite.doJoin",
@@ -298,13 +343,8 @@
           },
           {
             "command": "set",
-            "target": "$.data.invite.noError",
-            "value": false
-          },
-          {
-            "command": "set",
-            "target": "$.data.invite.noNotice",
-            "value": true
+            "target": "$.data.invite.notice",
+            "value": ""
           }
         ]
       }

@@ -7,6 +7,7 @@
 // page, and making an app, answering a share or an invite, the editor and signing out are requests to the
 // server, whose answers say where to go. A choice of appearance, motion, language or persona the page writes to the person's
 // settings; the persona form posts its edit to them and loads the page again.
+import { factRules } from './facts.mjs';
 import { answered, brand, field, posted, shownWhile } from './pages.mjs';
 import { SETTINGS_FIELDS, settingsLogic } from './settingsLogic.mjs';
 import { t } from './texts.mjs';
@@ -440,6 +441,8 @@ export function homeApp() {
             home: homeScreen()
         },
         logic: {
+            // The persona menu shows while the person has a persona besides the base settings
+            ...factRules({ [`${H}.noPersonas`]: [`${H}.personas`, `size(${H}.personas ?? {}) <= 1`] }),
             // The person's settings: the Appearance, Motion and Language menus show the look and language in use and
             // write the person's choice, the persona menu the persona this device uses
             ...settingsLogic(H, {
@@ -507,7 +510,7 @@ export function homeApp() {
             // there are none, and the form, for a new persona or the one pressed. Saved or deleted, the page loads again
             // with the personas the settings hold now; a refusal says why in the form
             'rules.show-in-use': { when: { path: `${H}.persona` }, onLoad: true, do: [set(`${node('tabs', 'profile', 'who', 'inUse')}.hidden`, "{{ $trigger == '-' }}")] },
-            ...shownWhile('no-personas', `${H}.noPersonas`, node(...PERSONAS, 'none')),
+            ...factRules({ [`${node(...PERSONAS, 'none')}.hidden`]: [`${H}.personas`, `size(${H}.personas ?? {}) > 1`] }),
             ...shownWhile('persona-delete', `${H}.personaWas`, `${FORM}.footer.children.delete`),
             ...shownWhile('persona-error', `${H}.personaError`, `${FORM}.body.children.error`),
             ...onPress(

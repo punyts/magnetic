@@ -116,19 +116,22 @@
                 "component": "text",
                 "textRole": "caption",
                 "<-_text": "$.data.shared.under",
-                "<-hidden": "$.data.shared.noUnder"
+                "@id": "underPart",
+                "hidden": true
               },
               "notice": {
                 "component": "alert",
                 "tone": "success",
                 "<-_text": "$.data.shared.notice",
-                "<-hidden": "$.data.shared.noNotice"
+                "@id": "noticePart",
+                "hidden": true
               },
               "error": {
                 "component": "alert",
                 "tone": "danger",
                 "<-_text": "$.data.shared.error",
-                "<-hidden": "$.data.shared.noError"
+                "@id": "errorPart",
+                "hidden": true
               },
               "list": {
                 "component": "list",
@@ -334,6 +337,48 @@
       }
     },
     "rules": {
+      "fact_noUnder": {
+        "when": {
+          "path": "$.data.shared.under"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#underPart.hidden",
+            "value": "{{ ($.data.shared.under ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noNotice": {
+        "when": {
+          "path": "$.data.shared.notice"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#noticePart.hidden",
+            "value": "{{ ($.data.shared.notice ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noError": {
+        "when": {
+          "path": "$.data.shared.error"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#errorPart.hidden",
+            "value": "{{ ($.data.shared.error ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "home": {
         "when": {
           "path": "$.work.shared.doHome",
@@ -389,13 +434,8 @@
           },
           {
             "command": "set",
-            "target": "$.data.shared.noError",
-            "value": false
-          },
-          {
-            "command": "set",
-            "target": "$.data.shared.noNotice",
-            "value": true
+            "target": "$.data.shared.notice",
+            "value": ""
           },
           {
             "command": "set",

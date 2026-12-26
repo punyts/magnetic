@@ -687,10 +687,25 @@
   "logic": {
     "work": {
       "billing": {
-        "go": ""
+        "go": "",
+        "hasPacks": false
       }
     },
     "rules": {
+      "fact_hasPacks": {
+        "when": {
+          "path": "$.data.packs"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.billing.hasPacks",
+            "value": "{{ size($.data.packs ?? {}) > 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "home": {
         "when": {
           "path": "$.raised.screens.home.children.page.children.head.children.home.press"
@@ -769,7 +784,7 @@
       },
       "show-packs": {
         "when": {
-          "path": "$.data.billing.hasPacks"
+          "path": "$.work.billing.hasPacks"
         },
         "onLoad": true,
         "do": [

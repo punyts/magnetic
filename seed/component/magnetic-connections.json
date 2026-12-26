@@ -1728,6 +1728,8 @@
   "logic": {
     "work": {
       "connectionPage": {
+        "hasSecret": false,
+        "noEndpoints": true,
         "go": "",
         "drop": "",
         "create": {},
@@ -1739,6 +1741,34 @@
       }
     },
     "rules": {
+      "fact_hasSecret": {
+        "when": {
+          "path": "$.data.connectionPage.secretField"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.hasSecret",
+            "value": "{{ ($.data.connectionPage.secretField ?? '') != '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noEndpoints": {
+        "when": {
+          "path": "$.data.endpoints"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.noEndpoints",
+            "value": "{{ size($.data.endpoints ?? {}) == 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "home": {
         "when": {
           "path": "$.raised.screens.home.children.page.children.head.children.home.press"
@@ -1830,7 +1860,7 @@
       },
       "show-secret": {
         "when": {
-          "path": "$.data.connectionPage.hasSecret"
+          "path": "$.work.connectionPage.hasSecret"
         },
         "onLoad": true,
         "do": [

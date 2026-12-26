@@ -61,10 +61,6 @@
       "type": "string",
       "default": ""
     },
-    "hasSecret": {
-      "type": "boolean",
-      "default": false
-    },
     "secretField": {
       "type": "string",
       "default": ""
@@ -84,10 +80,6 @@
     "connectLabel": {
       "type": "string",
       "default": ""
-    },
-    "noEndpoints": {
-      "type": "boolean",
-      "default": true
     },
     "endpoint": {
       "type": "string",

@@ -13,25 +13,13 @@
       "type": "string",
       "default": ""
     },
-    "noUnder": {
-      "type": "boolean",
-      "default": true
-    },
     "notice": {
       "type": "string",
       "default": ""
     },
-    "noNotice": {
-      "type": "boolean",
-      "default": true
-    },
     "error": {
       "type": "string",
       "default": ""
-    },
-    "noError": {
-      "type": "boolean",
-      "default": true
     },
     "section": {
       "type": "string",
@@ -169,55 +157,7 @@
       "type": "array",
       "default": []
     },
-    "noInvited": {
-      "type": "boolean",
-      "default": true
-    },
-    "noScimToken": {
-      "type": "boolean",
-      "default": true
-    },
-    "noLeave": {
-      "type": "boolean",
-      "default": true
-    },
     "notBuilder": {
-      "type": "boolean",
-      "default": true
-    },
-    "noOwnApps": {
-      "type": "boolean",
-      "default": true
-    },
-    "noInviteGroups": {
-      "type": "boolean",
-      "default": true
-    },
-    "noAppUsers": {
-      "type": "boolean",
-      "default": true
-    },
-    "noScim": {
-      "type": "boolean",
-      "default": true
-    },
-    "noSso": {
-      "type": "boolean",
-      "default": true
-    },
-    "hasSso": {
-      "type": "boolean",
-      "default": true
-    },
-    "noSamlError": {
-      "type": "boolean",
-      "default": true
-    },
-    "noSamlStatus": {
-      "type": "boolean",
-      "default": true
-    },
-    "noMetadataKeep": {
       "type": "boolean",
       "default": true
     },
@@ -226,18 +166,6 @@
       "default": true
     },
     "scimIsOff": {
-      "type": "boolean",
-      "default": true
-    },
-    "noRoleForm": {
-      "type": "boolean",
-      "default": true
-    },
-    "noGroupForm": {
-      "type": "boolean",
-      "default": true
-    },
-    "noManaged": {
       "type": "boolean",
       "default": true
     },
@@ -270,6 +198,18 @@
       "default": false
     },
     "samlEnabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "ssoAvailable": {
+      "type": "boolean",
+      "default": false
+    },
+    "scimOn": {
+      "type": "boolean",
+      "default": false
+    },
+    "scimMember": {
       "type": "boolean",
       "default": false
     }

@@ -6,6 +6,7 @@
 // $.data (statenet's src/edge/settings/DataApp.ts, `dataData`) in the person's language; the page acts alone: the
 // workspace menu and Open leave for that page, and Share, Stop sharing and Save are requests to the server, whose
 // answers say where to go.
+import { factRules, some } from './facts.mjs';
 import { field, nodeAt, posted, shownWhile } from './pages.mjs';
 import { AT, followed, go, pageLogic, pressed, pressWrites, recordModel, saidAlerts, set, settingsScreen, text, whenThere, workspaceChosen, workspaceMenu } from './settingsPage.mjs';
 import { DATA_TEXTS, textOf } from './settingsTexts.mjs';
@@ -219,6 +220,7 @@ export function dataApp() {
             home: screen()
         },
         logic: {
+            ...factRules({ [`${D}.hasTheirs`]: some('$.data.theirs') }),
             ...pageLogic(D, shownWhile),
             ...shownWhile('workspace', `${D}.several`, nodeAt('workspace')),
             ...shownWhile('unavailable', `${D}.unavailable`, nodeAt('unavailable')),

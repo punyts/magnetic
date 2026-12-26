@@ -37,10 +37,6 @@
       "type": "object",
       "default": {}
     },
-    "noPersonas": {
-      "type": "boolean",
-      "default": true
-    },
     "personaSets": {
       "type": "object",
       "default": {}

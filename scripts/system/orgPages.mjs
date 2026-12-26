@@ -3,6 +3,7 @@
 // support, an invite (`/invites/<token>`) and Shared by me (`/settings/shared`). The server writes each page's data in
 // the person's language (statenet's src/edge/orgs/OrgApp.ts); every change is a request to the route the page's form
 // posted to, whose answer says where to go, or why not.
+import { blank, factRules, none } from './facts.mjs';
 import { brand, field } from './pages.mjs';
 import { o, ORG_TEXTS } from './orgTexts.mjs';
 
@@ -99,9 +100,11 @@ function page(at, buttons, children, span = 10) {
 
 /** The fields every page's data has: its title, the line under it, its notice and error, and whether they show */
 const PAGE_FIELDS = [text('title'), text('under'), flag('noUnder', true), text('notice'), flag('noNotice', true), text('error'), flag('noError', true)];
+/** The line under the title, the notice and the error each show while there is one */
+const pageFacts = (at, more = {}) => factRules({ [`${at}.noUnder`]: blank(`${at}.under`), [`${at}.noNotice`]: blank(`${at}.notice`), [`${at}.noError`]: blank(`${at}.error`), ...more });
 
 /** A refusal shows as the page's error, and the picks that made it are cleared so the same press works again */
-const refused = (at, name, picks = []) => whenThere(`${name}-error`, `${at}.${name}.error`, set(`${at}.error`, '{{ $trigger.reason }}'), set(`${at}.noError`, false), set(`${at}.noNotice`, true), ...picks.map((pick) => set(`${at}.${pick}`, '')));
+const refused = (at, name, picks = []) => whenThere(`${name}-error`, `${at}.${name}.error`, set(`${at}.error`, '{{ $trigger.reason }}'), set(`${at}.notice`, ''), ...picks.map((pick) => set(`${at}.${pick}`, '')));
 const answered = (at, name) => whenThere(`${name}-next`, `${at}.${name}.value.next`, go(`${at}.${name}.value.next`));
 const posted = (at, name, route) => ({
     [`effects.${name}`]: { request: `${at}.${name}.request`, method: 'POST', route, status: `${at}.${name}.status`, value: `${at}.${name}.value`, error: `${at}.${name}.error` }
@@ -138,6 +141,7 @@ export function orgsApp() {
             )
         },
         logic: {
+            ...pageFacts(L),
             ...onToggle('home', `${L}.doHome`, go('/')),
             ...whenThere('open', `${L}.open`, go(`${L}.open`)),
             ...onToggle('make', `${L}.doMake`, ask(L, 'make', { name: `{{ ${L}.name }}`, slug: `{{ ${L}.slug }}` })),
@@ -157,6 +161,27 @@ export function orgsApp() {
 const O = '$.data.org';
 
 /** The org page's own fields: what it shows, what the person types, the request and the flags its buttons flip */
+/**
+ * The org page's flags from its facts: a form or list shows while it has records, Leave while SCIM did not add the
+ * person, SSO's settings while the deployment offers it, an invite's link and a SCIM token once made
+ */
+const ORG_FACTS = {
+    [`${O}.noLeave`]: [`${O}.scimMember`, `${O}.scimMember == true`],
+    [`${O}.noOwnApps`]: none('$.data.ownApps'),
+    [`${O}.noAppUsers`]: none('$.data.appUsers'),
+    [`${O}.noRoleForm`]: none('$.data.changeable'),
+    [`${O}.noGroupForm`]: none('$.data.groupOptions'),
+    [`${O}.noInviteGroups`]: none('$.data.inviteGroups'),
+    [`${O}.noManaged`]: none('$.data.managedApps'),
+    [`${O}.noScim`]: [`${O}.scimOn`, `${O}.scimOn != true`],
+    [`${O}.hasSso`]: [`${O}.ssoAvailable`, `${O}.ssoAvailable == true`],
+    [`${O}.noSso`]: [`${O}.ssoAvailable`, `${O}.ssoAvailable != true`],
+    [`${O}.noSamlStatus`]: blank(`${O}.samlStatus`),
+    [`${O}.noMetadataKeep`]: blank(`${O}.samlStatus`),
+    [`${O}.noSamlError`]: blank(`${O}.samlError`),
+    [`${O}.noInvited`]: blank(`${O}.invitedLine`),
+    [`${O}.noScimToken`]: blank(`${O}.scimToken`)
+};
 const ORG_FIELDS = [
     ...PAGE_FIELDS,
     field('change', 'object', {}),
@@ -167,7 +192,7 @@ const ORG_FIELDS = [
     field('inviteGroups', 'array', []),
     field('agentModels', 'array', []),
     ...['noInvited', 'noScimToken', 'noLeave', 'notBuilder', 'noOwnApps', 'noInviteGroups', 'noAppUsers', 'noScim', 'noSso', 'hasSso', 'noSamlError', 'noSamlStatus', 'noMetadataKeep', 'scimIsOn', 'scimIsOff', 'noRoleForm', 'noGroupForm', 'noManaged'].map((name) => flag(name, true)),
-    ...['externalLinks', 'grantsInOrg', 'connections', 'autoJoin', 'requireSso', 'agentWeb', 'ssoEnabled', 'samlEnabled'].map((name) => flag(name)),
+    ...['externalLinks', 'grantsInOrg', 'connections', 'autoJoin', 'requireSso', 'agentWeb', 'ssoEnabled', 'samlEnabled', 'ssoAvailable', 'scimOn', 'scimMember'].map((name) => flag(name)),
     ...['doHome', 'doAll', 'doRole', 'doGroup', 'doUngroup', 'doAccess', 'doLeave', 'doMakeGroup', 'doInvite', 'doMakeApp', 'doMoveIn', 'doPolicy', 'doAddDomain', 'doSso', 'doSaml', 'doScimOn', 'doScimToken', 'doScimOff', 'doExport', 'doDelete'].map((name) => flag(name))
 ];
 
@@ -469,6 +494,7 @@ export function orgApp() {
         create: { name: 'magnetic-org', title: o('orgs.pageTitle'), data: ORG_DATA, home: orgScreen('member') },
         screens: { admin: orgScreen('admin'), owner: orgScreen('owner') },
         logic: {
+            ...pageFacts(O, ORG_FACTS),
             ...onToggle('home', `${O}.doHome`, go('/')),
             ...onToggle('all', `${O}.doAll`, go('/settings/orgs')),
             ...onToggle('export', `${O}.doExport`, go(`${O}.exportHref`)),
@@ -512,8 +538,8 @@ export function orgApp() {
             ...posted(O, 'change', '/settings/orgs/{org}'),
             // The answer: where to go, or an invite's link or a SCIM token shown once, here
             ...answered(O, 'change'),
-            ...whenThere('invited', `${O}.change.value.invited`, set(`${O}.invitedLine`, '{{ $trigger.line }}'), set(`${O}.invitedLink`, '{{ $trigger.link }}'), set(`${O}.noInvited`, false), set(`${O}.inviteEmail`, ''), set(`${O}.noError`, true)),
-            ...whenThere('scim-token-made', `${O}.change.value.scimToken`, set(`${O}.scimToken`, '{{ $trigger }}'), set(`${O}.noScimToken`, false), set(`${O}.scimIsOn`, true), set(`${O}.scimIsOff`, false), set(`${O}.noError`, true)),
+            ...whenThere('invited', `${O}.change.value.invited`, set(`${O}.invitedLine`, '{{ $trigger.line }}'), set(`${O}.invitedLink`, '{{ $trigger.link }}'), set(`${O}.inviteEmail`, ''), set(`${O}.error`, '')),
+            ...whenThere('scim-token-made', `${O}.change.value.scimToken`, set(`${O}.scimToken`, '{{ $trigger }}'), set(`${O}.scimIsOn`, true), set(`${O}.scimIsOff`, false), set(`${O}.error`, '')),
             ...refused(O, 'change', PICKS)
         },
         views: Object.fromEntries(['people', 'apps', 'policies', 'signin', 'spend', 'audit', 'danger'].map((section) => [section, { '@screen': 'owner', [`${O}.section`]: section }])),
@@ -526,7 +552,6 @@ export function orgApp() {
                 noUnder: false,
                 section: 'people',
                 notBuilder: false,
-                noLeave: false,
                 noInviteGroups: false,
                 inviteRole: 'member',
                 noOwnApps: false,
@@ -541,8 +566,7 @@ export function orgApp() {
                 externalLinks: true,
                 agentModels: ['claude-haiku-5-5'],
                 retentionDays: '90',
-                hasSso: true,
-                noSso: false,
+                ssoAvailable: true,
                 redirectUri: 'https://magnetic.example/signin/org/callback',
                 ssoLine: o('orgs.ssoOff'),
                 entityId: 'https://magnetic.example/saml/acme',
@@ -600,7 +624,7 @@ export function supportApp() {
                 })
             })
         },
-        logic: { ...onToggle('back', `${S}.doBack`, go(`${S}.backHref`)) },
+        logic: { ...pageFacts(S, { [`${S}.noData`]: [`${S}.data`, `(${S}.data ?? '') != ''`] }), ...onToggle('back', `${S}.doBack`, go(`${S}.backHref`)) },
         sample: { [S]: { title: 'Bob in Stock count', under: o('orgs.supportText'), noUnder: false, back: 'Acme', backHref: '/settings/orgs/acme', used: 'Last used 3 Dec 2026, 10:02', instance: '{\n  "screen": "home"\n}', data: '{}', noData: false } }
     };
 }
@@ -636,6 +660,7 @@ export function inviteApp() {
             )
         },
         logic: {
+            ...pageFacts(I),
             ...onToggle('join', `${I}.doJoin`, ask(I, 'join', { token: `{{ ${I}.token }}`, name: `{{ ${I}.name }}` })),
             ...posted(I, 'join', '/invites/{token}'),
             ...answered(I, 'join'),
@@ -671,6 +696,7 @@ export function sharedApp() {
             })
         },
         logic: {
+            ...pageFacts(H),
             ...onToggle('home', `${H}.doHome`, go('/')),
             ...whenThere('pick', `${H}.pick`, ask(H, 'revoke', { id: '{{ $trigger }}' })),
             ...posted(H, 'revoke', '/settings/shared'),

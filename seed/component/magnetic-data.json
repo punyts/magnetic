@@ -1117,6 +1117,7 @@
   "logic": {
     "work": {
       "dataPage": {
+        "hasTheirs": false,
         "byPerson": true,
         "remove": "",
         "go": "",
@@ -1127,6 +1128,20 @@
       }
     },
     "rules": {
+      "fact_hasTheirs": {
+        "when": {
+          "path": "$.data.theirs"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.dataPage.hasTheirs",
+            "value": "{{ size($.data.theirs ?? {}) > 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "home": {
         "when": {
           "path": "$.raised.screens.home.children.page.children.head.children.home.press"
@@ -1335,7 +1350,7 @@
       },
       "show-theirs-intro": {
         "when": {
-          "path": "$.data.dataPage.hasTheirs"
+          "path": "$.work.dataPage.hasTheirs"
         },
         "onLoad": true,
         "do": [
@@ -1348,7 +1363,7 @@
       },
       "show-shared": {
         "when": {
-          "path": "$.data.dataPage.hasTheirs"
+          "path": "$.work.dataPage.hasTheirs"
         },
         "onLoad": true,
         "do": [

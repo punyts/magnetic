@@ -196,24 +196,26 @@
                 "component": "text",
                 "textRole": "caption",
                 "<-_text": "$.data.org.under",
-                "<-hidden": "$.data.org.noUnder"
+                "@id": "homePageUnderPart",
+                "hidden": true
               },
               "notice": {
                 "component": "alert",
                 "tone": "success",
                 "<-_text": "$.data.org.notice",
-                "<-hidden": "$.data.org.noNotice"
+                "@id": "homePageNoticePart",
+                "hidden": true
               },
               "error": {
                 "component": "alert",
                 "tone": "danger",
                 "<-_text": "$.data.org.error",
-                "<-hidden": "$.data.org.noError"
+                "@id": "homePageErrorPart",
+                "hidden": true
               },
               "scimToken": {
                 "component": "panel",
                 "variant": "outline",
-                "<-hidden": "$.data.org.noScimToken",
                 "layout": {
                   "type": "column",
                   "gap": "sm"
@@ -230,7 +232,9 @@
                     "titlePosition": "hidden",
                     "<-value": "$.data.org.scimToken"
                   }
-                }
+                },
+                "@id": "homePageScimTokenPart",
+                "hidden": true
               },
               "tabs": {
                 "component": "tabs",
@@ -351,7 +355,8 @@
                             },
                             "variant": "soft",
                             "tone": "danger",
-                            "<-hidden": "$.data.org.noLeave"
+                            "@id": "homePageTabsPeopleMembersLeavePart",
+                            "hidden": true
                           }
                         }
                       },
@@ -595,7 +600,8 @@
                             }
                           }
                         },
-                        "<-hidden": "$.data.org.noManaged"
+                        "@id": "homePageTabsAppsAccessPart",
+                        "hidden": true
                       },
                       "users": {
                         "component": "panel",
@@ -681,7 +687,8 @@
                             }
                           }
                         },
-                        "<-hidden": "$.data.org.noAppUsers"
+                        "@id": "homePageTabsAppsUsersPart",
+                        "hidden": true
                       },
                       "build": {
                         "component": "panel",
@@ -771,7 +778,8 @@
                                 "_text": "It moves with its data, files and chat and keeps its address. It is then the org's, not in your own apps."
                               }
                             },
-                            "<-hidden": "$.data.org.noOwnApps"
+                            "@id": "homePageTabsAppsBuildMovePart",
+                            "hidden": true
                           }
                         },
                         "<-hidden": "$.data.org.notBuilder"
@@ -1419,24 +1427,26 @@
                 "component": "text",
                 "textRole": "caption",
                 "<-_text": "$.data.org.under",
-                "<-hidden": "$.data.org.noUnder"
+                "hidden": true,
+                "@id": "adminPageUnderPart"
               },
               "notice": {
                 "component": "alert",
                 "tone": "success",
                 "<-_text": "$.data.org.notice",
-                "<-hidden": "$.data.org.noNotice"
+                "hidden": true,
+                "@id": "adminPageNoticePart"
               },
               "error": {
                 "component": "alert",
                 "tone": "danger",
                 "<-_text": "$.data.org.error",
-                "<-hidden": "$.data.org.noError"
+                "hidden": true,
+                "@id": "adminPageErrorPart"
               },
               "scimToken": {
                 "component": "panel",
                 "variant": "outline",
-                "<-hidden": "$.data.org.noScimToken",
                 "layout": {
                   "type": "column",
                   "gap": "sm"
@@ -1453,7 +1463,9 @@
                     "titlePosition": "hidden",
                     "<-value": "$.data.org.scimToken"
                   }
-                }
+                },
+                "hidden": true,
+                "@id": "adminPageScimTokenPart"
               },
               "tabs": {
                 "component": "tabs",
@@ -1604,7 +1616,8 @@
                                 }
                               }
                             },
-                            "<-hidden": "$.data.org.noRoleForm"
+                            "@id": "adminPageTabsPeopleMembersRolePart",
+                            "hidden": true
                           },
                           "leave": {
                             "component": "button",
@@ -1618,7 +1631,8 @@
                             },
                             "variant": "soft",
                             "tone": "danger",
-                            "<-hidden": "$.data.org.noLeave"
+                            "hidden": true,
+                            "@id": "adminPageTabsPeopleMembersLeavePart"
                           }
                         }
                       },
@@ -1755,7 +1769,8 @@
                                 "tone": "danger"
                               }
                             },
-                            "<-hidden": "$.data.org.noGroupForm"
+                            "@id": "adminPageTabsPeopleGroupsMembersPart",
+                            "hidden": true
                           },
                           "make": {
                             "component": "panel",
@@ -1813,7 +1828,6 @@
                           "invited": {
                             "component": "panel",
                             "variant": "outline",
-                            "<-hidden": "$.data.org.noInvited",
                             "layout": {
                               "type": "column",
                               "gap": "sm"
@@ -1837,7 +1851,9 @@
                                 "textRole": "caption",
                                 "_text": "If they already use Magnetic, the invite also waits on their Your apps."
                               }
-                            }
+                            },
+                            "@id": "adminPageTabsPeopleInviteInvitedPart",
+                            "hidden": true
                           },
                           "email": {
                             "component": "textField",
@@ -1859,9 +1875,9 @@
                             "<-options": "$.data.inviteGroups",
                             "optionValue": "id",
                             "optionLabel": "name",
-                            "<-hidden": "$.data.org.noInviteGroups",
                             "@id": "adminPageTabsPeopleInviteGroupsPart",
-                            "value": []
+                            "value": [],
+                            "hidden": true
                           },
                           "go": {
                             "component": "button",
@@ -2036,7 +2052,8 @@
                             }
                           }
                         },
-                        "<-hidden": "$.data.org.noManaged"
+                        "hidden": true,
+                        "@id": "adminPageTabsAppsAccessPart"
                       },
                       "users": {
                         "component": "panel",
@@ -2122,7 +2139,8 @@
                             }
                           }
                         },
-                        "<-hidden": "$.data.org.noAppUsers"
+                        "hidden": true,
+                        "@id": "adminPageTabsAppsUsersPart"
                       },
                       "build": {
                         "component": "panel",
@@ -2212,7 +2230,8 @@
                                 "_text": "It moves with its data, files and chat and keeps its address. It is then the org's, not in your own apps."
                               }
                             },
-                            "<-hidden": "$.data.org.noOwnApps"
+                            "hidden": true,
+                            "@id": "adminPageTabsAppsBuildMovePart"
                           }
                         },
                         "<-hidden": "$.data.org.notBuilder"
@@ -2283,7 +2302,8 @@
                             "component": "text",
                             "textRole": "caption",
                             "_text": "While SCIM is on, only people the identity provider pushes join.",
-                            "<-hidden": "$.data.org.noScim"
+                            "@id": "adminPageTabsPoliciesJoiningScimPart",
+                            "hidden": true
                           },
                           "requireSso": {
                             "component": "switchField",
@@ -2487,7 +2507,8 @@
                             "component": "text",
                             "textRole": "caption",
                             "_text": "This server has no secret key, so orgs cannot set up their own sign-in here.",
-                            "<-hidden": "$.data.org.hasSso"
+                            "@id": "adminPageTabsSigninSsoUnavailablePart",
+                            "hidden": true
                           },
                           "set": {
                             "component": "panel",
@@ -2514,7 +2535,8 @@
                                 "<-_text": "$.data.org.ssoLine"
                               }
                             },
-                            "<-hidden": "$.data.org.noSso"
+                            "@id": "adminPageTabsSigninSsoSetPart",
+                            "hidden": true
                           }
                         }
                       },
@@ -2552,13 +2574,15 @@
                             "component": "text",
                             "textRole": "caption",
                             "<-_text": "$.data.org.samlStatus",
-                            "<-hidden": "$.data.org.noSamlStatus"
+                            "@id": "adminPageTabsSigninSamlStatusPart",
+                            "hidden": true
                           },
                           "fetchError": {
                             "component": "alert",
                             "tone": "danger",
                             "<-_text": "$.data.org.samlError",
-                            "<-hidden": "$.data.org.noSamlError"
+                            "@id": "adminPageTabsSigninSamlFetchErrorPart",
+                            "hidden": true
                           }
                         }
                       }
@@ -4083,24 +4107,26 @@
                 "component": "text",
                 "textRole": "caption",
                 "<-_text": "$.data.org.under",
-                "<-hidden": "$.data.org.noUnder"
+                "hidden": true,
+                "@id": "ownerPageUnderPart"
               },
               "notice": {
                 "component": "alert",
                 "tone": "success",
                 "<-_text": "$.data.org.notice",
-                "<-hidden": "$.data.org.noNotice"
+                "hidden": true,
+                "@id": "ownerPageNoticePart"
               },
               "error": {
                 "component": "alert",
                 "tone": "danger",
                 "<-_text": "$.data.org.error",
-                "<-hidden": "$.data.org.noError"
+                "hidden": true,
+                "@id": "ownerPageErrorPart"
               },
               "scimToken": {
                 "component": "panel",
                 "variant": "outline",
-                "<-hidden": "$.data.org.noScimToken",
                 "layout": {
                   "type": "column",
                   "gap": "sm"
@@ -4117,7 +4143,9 @@
                     "titlePosition": "hidden",
                     "<-value": "$.data.org.scimToken"
                   }
-                }
+                },
+                "hidden": true,
+                "@id": "ownerPageScimTokenPart"
               },
               "tabs": {
                 "component": "tabs",
@@ -4268,7 +4296,8 @@
                                 }
                               }
                             },
-                            "<-hidden": "$.data.org.noRoleForm"
+                            "hidden": true,
+                            "@id": "ownerPageTabsPeopleMembersRolePart"
                           },
                           "leave": {
                             "component": "button",
@@ -4282,7 +4311,8 @@
                             },
                             "variant": "soft",
                             "tone": "danger",
-                            "<-hidden": "$.data.org.noLeave"
+                            "hidden": true,
+                            "@id": "ownerPageTabsPeopleMembersLeavePart"
                           }
                         }
                       },
@@ -4419,7 +4449,8 @@
                                 "tone": "danger"
                               }
                             },
-                            "<-hidden": "$.data.org.noGroupForm"
+                            "hidden": true,
+                            "@id": "ownerPageTabsPeopleGroupsMembersPart"
                           },
                           "make": {
                             "component": "panel",
@@ -4477,7 +4508,6 @@
                           "invited": {
                             "component": "panel",
                             "variant": "outline",
-                            "<-hidden": "$.data.org.noInvited",
                             "layout": {
                               "type": "column",
                               "gap": "sm"
@@ -4501,7 +4531,9 @@
                                 "textRole": "caption",
                                 "_text": "If they already use Magnetic, the invite also waits on their Your apps."
                               }
-                            }
+                            },
+                            "hidden": true,
+                            "@id": "ownerPageTabsPeopleInviteInvitedPart"
                           },
                           "email": {
                             "component": "textField",
@@ -4523,9 +4555,9 @@
                             "<-options": "$.data.inviteGroups",
                             "optionValue": "id",
                             "optionLabel": "name",
-                            "<-hidden": "$.data.org.noInviteGroups",
                             "value": [],
-                            "@id": "ownerPageTabsPeopleInviteGroupsPart"
+                            "@id": "ownerPageTabsPeopleInviteGroupsPart",
+                            "hidden": true
                           },
                           "go": {
                             "component": "button",
@@ -4700,7 +4732,8 @@
                             }
                           }
                         },
-                        "<-hidden": "$.data.org.noManaged"
+                        "hidden": true,
+                        "@id": "ownerPageTabsAppsAccessPart"
                       },
                       "users": {
                         "component": "panel",
@@ -4786,7 +4819,8 @@
                             }
                           }
                         },
-                        "<-hidden": "$.data.org.noAppUsers"
+                        "hidden": true,
+                        "@id": "ownerPageTabsAppsUsersPart"
                       },
                       "build": {
                         "component": "panel",
@@ -4876,7 +4910,8 @@
                                 "_text": "It moves with its data, files and chat and keeps its address. It is then the org's, not in your own apps."
                               }
                             },
-                            "<-hidden": "$.data.org.noOwnApps"
+                            "hidden": true,
+                            "@id": "ownerPageTabsAppsBuildMovePart"
                           }
                         },
                         "<-hidden": "$.data.org.notBuilder"
@@ -4947,7 +4982,8 @@
                             "component": "text",
                             "textRole": "caption",
                             "_text": "While SCIM is on, only people the identity provider pushes join.",
-                            "<-hidden": "$.data.org.noScim"
+                            "hidden": true,
+                            "@id": "ownerPageTabsPoliciesJoiningScimPart"
                           },
                           "requireSso": {
                             "component": "switchField",
@@ -5209,7 +5245,8 @@
                             "component": "text",
                             "textRole": "caption",
                             "_text": "This server has no secret key, so orgs cannot set up their own sign-in here.",
-                            "<-hidden": "$.data.org.hasSso"
+                            "hidden": true,
+                            "@id": "ownerPageTabsSigninSsoUnavailablePart"
                           },
                           "set": {
                             "component": "panel",
@@ -5270,7 +5307,8 @@
                                 }
                               }
                             },
-                            "<-hidden": "$.data.org.noSso"
+                            "hidden": true,
+                            "@id": "ownerPageTabsSigninSsoSetPart"
                           }
                         }
                       },
@@ -5308,13 +5346,15 @@
                             "component": "text",
                             "textRole": "caption",
                             "<-_text": "$.data.org.samlStatus",
-                            "<-hidden": "$.data.org.noSamlStatus"
+                            "hidden": true,
+                            "@id": "ownerPageTabsSigninSamlStatusPart"
                           },
                           "fetchError": {
                             "component": "alert",
                             "tone": "danger",
                             "<-_text": "$.data.org.samlError",
-                            "<-hidden": "$.data.org.noSamlError"
+                            "hidden": true,
+                            "@id": "ownerPageTabsSigninSamlFetchErrorPart"
                           },
                           "url": {
                             "component": "textField",
@@ -5333,7 +5373,8 @@
                             "component": "text",
                             "textRole": "caption",
                             "_text": "Leave both empty to keep the metadata saved.",
-                            "<-hidden": "$.data.org.noMetadataKeep"
+                            "@id": "keepPart",
+                            "hidden": true
                           },
                           "attribute": {
                             "component": "textField",
@@ -7245,6 +7286,258 @@
       }
     },
     "rules": {
+      "fact_noUnder": {
+        "when": {
+          "path": "$.data.org.under"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageUnderPart.hidden",
+            "value": "{{ ($.data.org.under ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noNotice": {
+        "when": {
+          "path": "$.data.org.notice"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageNoticePart.hidden",
+            "value": "{{ ($.data.org.notice ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noError": {
+        "when": {
+          "path": "$.data.org.error"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageErrorPart.hidden",
+            "value": "{{ ($.data.org.error ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noLeave": {
+        "when": {
+          "path": "$.data.org.scimMember"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsPeopleMembersLeavePart.hidden",
+            "value": "{{ $.data.org.scimMember == true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noOwnApps": {
+        "when": {
+          "path": "$.data.ownApps"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsAppsBuildMovePart.hidden",
+            "value": "{{ size($.data.ownApps ?? {}) == 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noAppUsers": {
+        "when": {
+          "path": "$.data.appUsers"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsAppsUsersPart.hidden",
+            "value": "{{ size($.data.appUsers ?? {}) == 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noRoleForm": {
+        "when": {
+          "path": "$.data.changeable"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleMembersRolePart.hidden",
+            "value": "{{ size($.data.changeable ?? {}) == 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noGroupForm": {
+        "when": {
+          "path": "$.data.groupOptions"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleGroupsMembersPart.hidden",
+            "value": "{{ size($.data.groupOptions ?? {}) == 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noInviteGroups": {
+        "when": {
+          "path": "$.data.inviteGroups"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleInviteGroupsPart.hidden",
+            "value": "{{ size($.data.inviteGroups ?? {}) == 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noManaged": {
+        "when": {
+          "path": "$.data.managedApps"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsAppsAccessPart.hidden",
+            "value": "{{ size($.data.managedApps ?? {}) == 0 }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noScim": {
+        "when": {
+          "path": "$.data.org.scimOn"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPoliciesJoiningScimPart.hidden",
+            "value": "{{ $.data.org.scimOn != true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_hasSso": {
+        "when": {
+          "path": "$.data.org.ssoAvailable"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsSigninSsoUnavailablePart.hidden",
+            "value": "{{ $.data.org.ssoAvailable == true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noSso": {
+        "when": {
+          "path": "$.data.org.ssoAvailable"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsSigninSsoSetPart.hidden",
+            "value": "{{ $.data.org.ssoAvailable != true }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noSamlStatus": {
+        "when": {
+          "path": "$.data.org.samlStatus"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsSigninSamlStatusPart.hidden",
+            "value": "{{ ($.data.org.samlStatus ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noMetadataKeep": {
+        "when": {
+          "path": "$.data.org.samlStatus"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#keepPart.hidden",
+            "value": "{{ ($.data.org.samlStatus ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noSamlError": {
+        "when": {
+          "path": "$.data.org.samlError"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsSigninSamlFetchErrorPart.hidden",
+            "value": "{{ ($.data.org.samlError ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noInvited": {
+        "when": {
+          "path": "#adminPageTabsPeopleInviteInvitedLinePart._text"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleInviteInvitedPart.hidden",
+            "value": "{{ (#adminPageTabsPeopleInviteInvitedLinePart._text ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noScimToken": {
+        "when": {
+          "path": "$.data.org.scimToken"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageScimTokenPart.hidden",
+            "value": "{{ ($.data.org.scimToken ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "home": {
         "when": {
           "path": "$.work.org.doHome",
@@ -7763,18 +8056,13 @@
           },
           {
             "command": "set",
-            "target": "$.data.org.noInvited",
-            "value": false
-          },
-          {
-            "command": "set",
             "target": "#adminPageTabsPeopleInviteEmailPart.value",
             "value": ""
           },
           {
             "command": "set",
-            "target": "$.data.org.noError",
-            "value": true
+            "target": "$.data.org.error",
+            "value": ""
           }
         ]
       },
@@ -7791,11 +8079,6 @@
           },
           {
             "command": "set",
-            "target": "$.data.org.noScimToken",
-            "value": false
-          },
-          {
-            "command": "set",
             "target": "$.data.org.scimIsOn",
             "value": true
           },
@@ -7806,8 +8089,8 @@
           },
           {
             "command": "set",
-            "target": "$.data.org.noError",
-            "value": true
+            "target": "$.data.org.error",
+            "value": ""
           }
         ]
       },
@@ -7824,13 +8107,8 @@
           },
           {
             "command": "set",
-            "target": "$.data.org.noError",
-            "value": false
-          },
-          {
-            "command": "set",
-            "target": "$.data.org.noNotice",
-            "value": true
+            "target": "$.data.org.notice",
+            "value": ""
           },
           {
             "command": "set",
@@ -7858,6 +8136,84 @@
             "value": ""
           }
         ]
+      },
+      "follow_homePageUnderPart_hidden_adminPageUnderPart_hidden": {
+        "when": {
+          "path": "#homePageUnderPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageUnderPart.hidden",
+            "value": "{{ #homePageUnderPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageUnderPart_hidden_ownerPageUnderPart_hidden": {
+        "when": {
+          "path": "#homePageUnderPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageUnderPart.hidden",
+            "value": "{{ #homePageUnderPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageNoticePart_hidden_adminPageNoticePart_hidden": {
+        "when": {
+          "path": "#homePageNoticePart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageNoticePart.hidden",
+            "value": "{{ #homePageNoticePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageNoticePart_hidden_ownerPageNoticePart_hidden": {
+        "when": {
+          "path": "#homePageNoticePart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageNoticePart.hidden",
+            "value": "{{ #homePageNoticePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageErrorPart_hidden_adminPageErrorPart_hidden": {
+        "when": {
+          "path": "#homePageErrorPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageErrorPart.hidden",
+            "value": "{{ #homePageErrorPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageErrorPart_hidden_ownerPageErrorPart_hidden": {
+        "when": {
+          "path": "#homePageErrorPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageErrorPart.hidden",
+            "value": "{{ #homePageErrorPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
       },
       "follow_adminPageTabsPeopleInviteInvitedLinePart__text_ownerPageTabsPeopleInviteInvitedLinePart__text": {
         "when": {
@@ -8050,6 +8406,253 @@
             "command": "set",
             "target": "#adminPageTabsPeopleInviteGroupsPart.value",
             "value": "{{ #ownerPageTabsPeopleInviteGroupsPart.value }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleInviteInvitedPart_hidden_ownerPageTabsPeopleInviteInvitedPart_hidden": {
+        "when": {
+          "path": "#adminPageTabsPeopleInviteInvitedPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleInviteInvitedPart.hidden",
+            "value": "{{ #adminPageTabsPeopleInviteInvitedPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageScimTokenPart_hidden_adminPageScimTokenPart_hidden": {
+        "when": {
+          "path": "#homePageScimTokenPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageScimTokenPart.hidden",
+            "value": "{{ #homePageScimTokenPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageScimTokenPart_hidden_ownerPageScimTokenPart_hidden": {
+        "when": {
+          "path": "#homePageScimTokenPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageScimTokenPart.hidden",
+            "value": "{{ #homePageScimTokenPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsPeopleMembersLeavePart_hidden_adminPageTabsPeopleMembersLeavePart_hidden": {
+        "when": {
+          "path": "#homePageTabsPeopleMembersLeavePart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsPeopleMembersLeavePart.hidden",
+            "value": "{{ #homePageTabsPeopleMembersLeavePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsPeopleMembersLeavePart_hidden_ownerPageTabsPeopleMembersLeavePart_hidden": {
+        "when": {
+          "path": "#homePageTabsPeopleMembersLeavePart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleMembersLeavePart.hidden",
+            "value": "{{ #homePageTabsPeopleMembersLeavePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsBuildMovePart_hidden_adminPageTabsAppsBuildMovePart_hidden": {
+        "when": {
+          "path": "#homePageTabsAppsBuildMovePart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsAppsBuildMovePart.hidden",
+            "value": "{{ #homePageTabsAppsBuildMovePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsBuildMovePart_hidden_ownerPageTabsAppsBuildMovePart_hidden": {
+        "when": {
+          "path": "#homePageTabsAppsBuildMovePart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsAppsBuildMovePart.hidden",
+            "value": "{{ #homePageTabsAppsBuildMovePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleInviteGroupsPart_hidden_ownerPageTabsPeopleInviteGroupsPart_hidden": {
+        "when": {
+          "path": "#adminPageTabsPeopleInviteGroupsPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleInviteGroupsPart.hidden",
+            "value": "{{ #adminPageTabsPeopleInviteGroupsPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsUsersPart_hidden_adminPageTabsAppsUsersPart_hidden": {
+        "when": {
+          "path": "#homePageTabsAppsUsersPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsAppsUsersPart.hidden",
+            "value": "{{ #homePageTabsAppsUsersPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsUsersPart_hidden_ownerPageTabsAppsUsersPart_hidden": {
+        "when": {
+          "path": "#homePageTabsAppsUsersPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsAppsUsersPart.hidden",
+            "value": "{{ #homePageTabsAppsUsersPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPoliciesJoiningScimPart_hidden_ownerPageTabsPoliciesJoiningScimPart_hidden": {
+        "when": {
+          "path": "#adminPageTabsPoliciesJoiningScimPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPoliciesJoiningScimPart.hidden",
+            "value": "{{ #adminPageTabsPoliciesJoiningScimPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsSigninSsoSetPart_hidden_ownerPageTabsSigninSsoSetPart_hidden": {
+        "when": {
+          "path": "#adminPageTabsSigninSsoSetPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsSigninSsoSetPart.hidden",
+            "value": "{{ #adminPageTabsSigninSsoSetPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsSigninSsoUnavailablePart_hidden_ownerPageTabsSigninSsoUnavailablePart_hidden": {
+        "when": {
+          "path": "#adminPageTabsSigninSsoUnavailablePart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsSigninSsoUnavailablePart.hidden",
+            "value": "{{ #adminPageTabsSigninSsoUnavailablePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsSigninSamlFetchErrorPart_hidden_ownerPageTabsSigninSamlFetchErrorPart_hidden": {
+        "when": {
+          "path": "#adminPageTabsSigninSamlFetchErrorPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsSigninSamlFetchErrorPart.hidden",
+            "value": "{{ #adminPageTabsSigninSamlFetchErrorPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsSigninSamlStatusPart_hidden_ownerPageTabsSigninSamlStatusPart_hidden": {
+        "when": {
+          "path": "#adminPageTabsSigninSamlStatusPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsSigninSamlStatusPart.hidden",
+            "value": "{{ #adminPageTabsSigninSamlStatusPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleMembersRolePart_hidden_ownerPageTabsPeopleMembersRolePart_hidden": {
+        "when": {
+          "path": "#adminPageTabsPeopleMembersRolePart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleMembersRolePart.hidden",
+            "value": "{{ #adminPageTabsPeopleMembersRolePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_adminPageTabsPeopleGroupsMembersPart_hidden_ownerPageTabsPeopleGroupsMembersPart_hidden": {
+        "when": {
+          "path": "#adminPageTabsPeopleGroupsMembersPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsPeopleGroupsMembersPart.hidden",
+            "value": "{{ #adminPageTabsPeopleGroupsMembersPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsAccessPart_hidden_adminPageTabsAppsAccessPart_hidden": {
+        "when": {
+          "path": "#homePageTabsAppsAccessPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsAppsAccessPart.hidden",
+            "value": "{{ #homePageTabsAppsAccessPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsAccessPart_hidden_ownerPageTabsAppsAccessPart_hidden": {
+        "when": {
+          "path": "#homePageTabsAppsAccessPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsAppsAccessPart.hidden",
+            "value": "{{ #homePageTabsAppsAccessPart.hidden }}"
           }
         ],
         "runs": "browser"

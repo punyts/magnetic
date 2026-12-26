@@ -4,6 +4,7 @@
 // in; the page acts alone: an amount leaves for the server's checkout page, which sends the person on to Stripe, and
 // Check again loads the page again with the payment it waits for. The packs the library sells or leases are listed
 // with how the person's workspace holds each, and a pack not held leaves for the buy page (`/library/buy`).
+import { factRules, some } from './facts.mjs';
 import { field, nodeAt, shownWhile } from './pages.mjs';
 import { go, pageLogic, pressed, pressWrites, recordModel, saidAlerts, settingsScreen, text, whenThere } from './settingsPage.mjs';
 import { BILLING_TEXTS, textOf } from './settingsTexts.mjs';
@@ -127,6 +128,7 @@ export function billingApp() {
             home: screen()
         },
         logic: {
+            ...factRules({ [`${B}.hasPacks`]: some('$.data.packs') }),
             ...pageLogic(B, shownWhile),
             ...shownWhile('check', `${B}.pending`, nodeAt('check')),
             ...shownWhile('add', `${B}.canAdd`, nodeAt('add')),

@@ -116,19 +116,22 @@
                 "component": "text",
                 "textRole": "caption",
                 "<-_text": "$.data.orgs.under",
-                "<-hidden": "$.data.orgs.noUnder"
+                "@id": "underPart",
+                "hidden": true
               },
               "notice": {
                 "component": "alert",
                 "tone": "success",
                 "<-_text": "$.data.orgs.notice",
-                "<-hidden": "$.data.orgs.noNotice"
+                "@id": "noticePart",
+                "hidden": true
               },
               "error": {
                 "component": "alert",
                 "tone": "danger",
                 "<-_text": "$.data.orgs.error",
-                "<-hidden": "$.data.orgs.noError"
+                "@id": "errorPart",
+                "hidden": true
               },
               "list": {
                 "component": "list",
@@ -408,6 +411,48 @@
       }
     },
     "rules": {
+      "fact_noUnder": {
+        "when": {
+          "path": "$.data.orgs.under"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#underPart.hidden",
+            "value": "{{ ($.data.orgs.under ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noNotice": {
+        "when": {
+          "path": "$.data.orgs.notice"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#noticePart.hidden",
+            "value": "{{ ($.data.orgs.notice ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_noError": {
+        "when": {
+          "path": "$.data.orgs.error"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#errorPart.hidden",
+            "value": "{{ ($.data.orgs.error ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "home": {
         "when": {
           "path": "$.work.orgs.doHome",
@@ -476,13 +521,8 @@
           },
           {
             "command": "set",
-            "target": "$.data.orgs.noError",
-            "value": false
-          },
-          {
-            "command": "set",
-            "target": "$.data.orgs.noNotice",
-            "value": true
+            "target": "$.data.orgs.notice",
+            "value": ""
           }
         ]
       }

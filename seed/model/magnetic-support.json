@@ -13,25 +13,13 @@
       "type": "string",
       "default": ""
     },
-    "noUnder": {
-      "type": "boolean",
-      "default": true
-    },
     "notice": {
       "type": "string",
       "default": ""
     },
-    "noNotice": {
-      "type": "boolean",
-      "default": true
-    },
     "error": {
       "type": "string",
       "default": ""
-    },
-    "noError": {
-      "type": "boolean",
-      "default": true
     },
     "back": {
       "type": "string",
@@ -52,10 +40,6 @@
     "data": {
       "type": "string",
       "default": ""
-    },
-    "noData": {
-      "type": "boolean",
-      "default": true
     }
   }
 }

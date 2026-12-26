@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The pages' `no*` and `has*` flags are rules over their facts.** `scripts/system/facts.mjs` (`factRules`) computes
+  each flag at start and when its fact changes, and the flags left the pages' data (`pageData.mjs`); the org page
+  reads the new facts `ssoAvailable`, `scimOn` and `scimMember`. Test: `test/systemSeed.test.ts`; e2e `orgs.spec.ts`.
 - **Each page hears and writes the person's settings itself.** Your apps, the apps board, the running app and the
   editor take `scripts/system/settingsLogic.mjs`: a streaming read of `/settings/person/events`, the settings in use
   shown in `$.theme.active`, the page's menus and the live app, the page loaded again for a new language, and a menu's
