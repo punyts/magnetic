@@ -1057,6 +1057,10 @@
         "written": {},
         "stale": 0,
         "read": {},
+        "run": {},
+        "live": null,
+        "source": {},
+        "library": {},
         "redraw": 0,
         "moved": false,
         "view": {
@@ -1496,14 +1500,27 @@
       }
     },
     "computes": {
-      "logicRead": {
+      "logicRun": {
         "inputs": {
           "app": "$.work.logic.app",
           "stale": "$.work.logic.stale"
         },
         "run": "$.components.embeddedApp.functions.viewRead",
         "outputs": {
-          "request": "$.work.logic.read.request"
+          "request": "$.work.logic.run.request"
+        },
+        "runs": "browser"
+      },
+      "logicRead": {
+        "inputs": {
+          "live": "$.work.logic.live",
+          "source": "$.work.logic.source",
+          "library": "$.work.logic.library",
+          "run": "$.work.logic.run.value"
+        },
+        "run": "$.components.embeddedApp.functions.logicRead",
+        "outputs": {
+          "read": "$.work.logic.read.value"
         },
         "runs": "browser"
       },
@@ -1658,13 +1675,13 @@
       }
     },
     "effects": {
-      "logicRead": {
-        "request": "$.work.logic.read.request",
+      "logicRun": {
+        "request": "$.work.logic.run.request",
         "method": "GET",
         "route": "/edit/{app}/views/logic",
-        "status": "$.work.logic.read.status",
-        "value": "$.work.logic.read.value",
-        "error": "$.work.logic.read.error"
+        "status": "$.work.logic.run.status",
+        "value": "$.work.logic.run.value",
+        "error": "$.work.logic.run.error"
       }
     }
   }

@@ -489,6 +489,9 @@
                 "inputs": {
                   "$.work.logic.app": "$.data.app.appId",
                   "$.work.logic.appRevision": "$.work.writes.heldRevision",
+                  "$.work.logic.live": "$.work.inspect.inspectLive",
+                  "$.work.logic.source": "$.work.inspect.inspectSource.value",
+                  "$.work.logic.library": "$.work.inspect.inspectLibrary.value",
                   "$.work.logic.shown": "$.work.canvas.view",
                   "$.work.logic.noBack": "$.work.canvas.noBack",
                   "$.work.logic.chosen": "$.work.canvas.logicChosen",
@@ -526,6 +529,9 @@
                 "inputs": {
                   "$.work.locale.app": "$.data.app.appId",
                   "$.work.locale.appRevision": "$.work.writes.heldRevision",
+                  "$.work.locale.live": "$.work.inspect.inspectLive",
+                  "$.work.locale.source": "$.work.inspect.inspectSource.value",
+                  "$.work.locale.library": "$.work.inspect.inspectLibrary.value",
                   "$.work.locale.shown": "$.work.canvas.view",
                   "$.work.locale.noBack": "$.work.canvas.noBack",
                   "$.work.locale.board": "$.work.canvas.boardLocale"
@@ -3620,6 +3626,9 @@
                     "inputs": {
                       "$.work.side.app": "$.data.app.appId",
                       "$.work.side.appRevision": "$.work.writes.heldRevision",
+                      "$.work.side.live": "$.work.inspect.inspectLive",
+                      "$.work.side.source": "$.work.inspect.inspectSource.value",
+                      "$.work.side.library": "$.work.inspect.inspectLibrary.value",
                       "$.work.side.netAsk": "$.work.canvas.statenetAsk",
                       "$.work.side.unitAsk": "$.work.canvas.sideUnitAsk",
                       "$.work.side.hidden": "$.work.canvas.sideHidden",
@@ -15034,7 +15043,9 @@
         "codeRevision": 0,
         "codeList": {},
         "codeRead": {},
-        "codeWrite": {}
+        "codeWrite": {},
+        "codeListed": null,
+        "codeAnswered": null
       },
       "rail": {
         "tool": "use",
@@ -15664,22 +15675,6 @@
         "browser": "kept",
         "runs": "browser"
       },
-      "codeList": {
-        "request": "$.work.code.codeList.request",
-        "status": "$.work.code.codeList.status",
-        "value": "$.work.code.codeList.value",
-        "error": "$.work.code.codeList.error",
-        "method": "GET",
-        "route": "/edit/{app}/views/code"
-      },
-      "codeRead": {
-        "request": "$.work.code.codeRead.request",
-        "status": "$.work.code.codeRead.status",
-        "value": "$.work.code.codeRead.value",
-        "error": "$.work.code.codeRead.error",
-        "method": "GET",
-        "route": "/edit/{app}/views/code"
-      },
       "codeWrite": {
         "request": "$.work.code.codeWrite.request",
         "status": "$.work.code.codeWrite.status",
@@ -15757,7 +15752,7 @@
       "inspectSourceLive": {
         "when": {
           "path": "$.work.inspect.inspectLive",
-          "if": "$.work.inspect.inspectPath != ''"
+          "if": "$.work.inspect.inspectPath != '' || $.work.code.codeMode == 'code' || ($.work.inspect.inspectLive.part ?? $.work.inspect.inspectLive.revision) != $.work.inspect.inspectSource.value.revision"
         },
         "do": [
           {
@@ -15808,6 +15803,22 @@
         "when": {
           "path": "$.work.inspect.inspectPath",
           "if": "$.work.inspect.inspectPath != '' && $.work.inspect.inspectLibrary.status.state != 'ready' && $.work.inspect.inspectLibrary.status.state != 'loading'"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.inspect.inspectLibrary.request",
+            "value": {
+              "at": "{{ nowMs() }}"
+            }
+          }
+        ],
+        "runs": "browser"
+      },
+      "inspectLibraryLive": {
+        "when": {
+          "path": "$.work.inspect.inspectLive",
+          "if": "$.work.inspect.inspectLibrary.status.state != 'ready' && $.work.inspect.inspectLibrary.status.state != 'loading'"
         },
         "do": [
           {
@@ -20938,10 +20949,10 @@
         ],
         "runs": "browser"
       },
-      "codeList_ready": {
+      "codeListed": {
         "when": {
-          "path": "$.work.code.codeList.status.state",
-          "is": "ready"
+          "path": "$.work.code.codeListed",
+          "if": "$.work.code.codeListed != null"
         },
         "do": [
           {
@@ -20949,37 +20960,18 @@
             "target": "$.work.code.codeEvent",
             "value": {
               "kind": "listed",
-              "seq": "{{ $.work.code.codeHeld.listing }}",
-              "parts": "{{ $.work.code.codeList.value.parts }}",
+              "seq": "{{ $.work.code.codeListed.at }}",
+              "parts": "{{ $.work.code.codeListed.parts }}",
               "at": "{{ nowMs() }}"
             }
           }
         ],
         "runs": "browser"
       },
-      "codeList_error": {
+      "codeAnswered": {
         "when": {
-          "path": "$.work.code.codeList.status.state",
-          "is": "error"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.code.codeEvent",
-            "value": {
-              "kind": "listed",
-              "seq": "{{ $.work.code.codeHeld.listing }}",
-              "failed": "{{ $.work.code.codeList.error.value.message ?? '' }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
-      "codeRead_ready": {
-        "when": {
-          "path": "$.work.code.codeRead.status.state",
-          "is": "ready"
+          "path": "$.work.code.codeAnswered",
+          "if": "$.work.code.codeAnswered != null"
         },
         "do": [
           {
@@ -20987,27 +20979,9 @@
             "target": "$.work.code.codeEvent",
             "value": {
               "kind": "read",
-              "seq": "{{ $.work.code.codeHeld.reading.seq }}",
-              "answer": "{{ $.work.code.codeRead.value }}",
-              "at": "{{ nowMs() }}"
-            }
-          }
-        ],
-        "runs": "browser"
-      },
-      "codeRead_error": {
-        "when": {
-          "path": "$.work.code.codeRead.status.state",
-          "is": "error"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.code.codeEvent",
-            "value": {
-              "kind": "read",
-              "seq": "{{ $.work.code.codeHeld.reading.seq }}",
-              "failed": "{{ $.work.code.codeRead.error.value.message ?? '' }}",
+              "seq": "{{ $.work.code.codeAnswered.at }}",
+              "answer": "{{ $.work.code.codeAnswered.answer ?? null }}",
+              "failed": "{{ $.work.code.codeAnswered.failed ?? null }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -21027,6 +21001,14 @@
               "kind": "saved",
               "seq": "{{ $.work.code.codeHeld.writing.seq }}",
               "answer": "{{ $.work.code.codeWrite.value }}",
+              "at": "{{ nowMs() }}"
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.work.inspect.inspectSource.request",
+            "value": {
+              "app": "{{ $.data.app.appId }}",
               "at": "{{ nowMs() }}"
             }
           }
@@ -23543,6 +23525,20 @@
           "write": "$.work.code.codeWrite.request",
           "revision": "$.work.code.codeRevision",
           "inspect": "$.work.code.codeInspect"
+        },
+        "runs": "browser"
+      },
+      "codeAnswers": {
+        "inputs": {
+          "live": "$.work.inspect.inspectLive",
+          "source": "$.work.inspect.inspectSource.value",
+          "list": "$.work.code.codeList.request",
+          "read": "$.work.code.codeRead.request"
+        },
+        "run": "$.components.embeddedApp.functions.codeAnswers",
+        "outputs": {
+          "listed": "$.work.code.codeListed",
+          "part": "$.work.code.codeAnswered"
         },
         "runs": "browser"
       },

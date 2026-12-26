@@ -277,6 +277,9 @@ const SIDE_LOGIC = {
     'effects.sidePart': { request: `${S}.part.request`, method: 'GET', route: '/edit/{app}/views/part', status: `${S}.part.status`, value: `${S}.part.value`, error: `${S}.part.error` },
     'effects.sideState': { request: `${S}.state.request`, method: 'GET', route: '/edit/{app}/views/state', status: `${S}.state.status`, value: `${S}.state.value`, error: `${S}.state.error` },
     'effects.sideLogic': { request: `${S}.logic.request`, method: 'GET', route: '/edit/{app}/views/logic', status: `${S}.logic.status`, value: `${S}.logic.value`, error: `${S}.logic.error` },
+    // The units are read in the page from the live app's document, the app's source and the library the editor hands it,
+    // with what the server says of them (6x)
+    'computes.sideLogicRead': { inputs: { live: `${S}.live`, source: `${S}.source`, library: `${S}.library`, run: `${S}.logic.value` }, run: fn('logicRead'), outputs: { read: `${S}.logicRead` }, runs: 'browser' },
     // A screen opened is shown in the Screens view, not at the side
     'rules.screen': { when: { path: `${S}.screenGo`, if: `${S}.screenGo != null` }, do: [set(`${S}.go`, `{{ ${S}.screenGo }}`), set(`${S}.hidden`, true)], runs: 'browser' },
     // A read refused is said
@@ -288,7 +291,7 @@ const SIDE_LOGIC = {
     'rules.logicRead': {
         when: { path: `${S}.logic.value` },
         do: [
-            set(`${S}.unitEdit`, `{{ ${S}.starting ? { go: 'start', at: nowMs(), open: ${S}.unitAsk, logic: ${S}.logic.value, scope: ${S}.unitAsk.scope } : { go: ${S}.unit.saving > 0 ? 'saved' : 'reread', at: nowMs(), logic: ${S}.logic.value, code: $.data.code.code } }}`),
+            set(`${S}.unitEdit`, `{{ ${S}.starting ? { go: 'start', at: nowMs(), open: ${S}.unitAsk, logic: ${S}.logicRead, scope: ${S}.unitAsk.scope } : { go: ${S}.unit.saving > 0 ? 'saved' : 'reread', at: nowMs(), logic: ${S}.logicRead, code: $.data.code.code } }}`),
             set(`${S}.starting`, false)
         ],
         runs: 'browser'
@@ -300,7 +303,7 @@ const SIDE_LOGIC = {
     'rules.unitPressed': {
         when: { path: `${S}.unitPressed`, if: `${S}.unitPressed != '' && ${S}.open.from == 'logic'` },
         do: [
-            set(`${S}.unitEdit`, { go: `{{ ${S}.unitPressed }}`, id: `{{ ${S}.arg }}`, at: now, rows: '{{ #sdUnitLines.items }}', code: '{{ $.data.code.code }}', app: `{{ ${S}.app }}`, logic: `{{ ${S}.logic.value }}` }),
+            set(`${S}.unitEdit`, { go: `{{ ${S}.unitPressed }}`, id: `{{ ${S}.arg }}`, at: now, rows: '{{ #sdUnitLines.items }}', code: '{{ $.data.code.code }}', app: `{{ ${S}.app }}`, logic: `{{ ${S}.logicRead }}` }),
             set(`${S}.unitPressed`, '')
         ],
         runs: 'browser'
@@ -412,7 +415,7 @@ const SIDE_STATE = {
     app: '', appRevision: 0, hidden: true, words: {},
     netAsk: { go: '', id: '', at: 0 }, unitAsk: { go: '', unit: '', group: '', name: '', scope: {}, at: 0 },
     open: { from: '', go: '', id: '', at: 0 }, node: '', chosen: '', go: { to: '', at: 0 }, screenGo: null,
-    stale: 0, again: 0, graph: {}, part: {}, state: {}, logic: {}, tried: null, chose: null,
+    stale: 0, again: 0, graph: {}, part: {}, state: {}, logic: {}, logicRead: null, live: null, source: {}, library: {}, tried: null, chose: null,
     pressed: '', unitPressed: '', press: '', arg: '', act: {}, confirmed: 0, question: '', asked: {},
     appWrite: {}, partWrite: {}, screenWrite: {}, newApp: {}, done: {}, answered: { name: '', go: '', id: '', at: 0 }, event: { state: '', at: 0 },
     made: [], madeNow: [], starting: false, unit: {}, unitBase: {}, unitEdit: {}, unitRequest: null, written: {},

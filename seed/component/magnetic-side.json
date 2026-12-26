@@ -6319,6 +6319,10 @@
         "part": {},
         "state": {},
         "logic": {},
+        "logicRead": null,
+        "live": null,
+        "source": {},
+        "library": {},
         "tried": null,
         "chose": null,
         "pressed": "",
@@ -6786,6 +6790,19 @@
         },
         "runs": "browser"
       },
+      "sideLogicRead": {
+        "inputs": {
+          "live": "$.work.side.live",
+          "source": "$.work.side.source",
+          "library": "$.work.side.library",
+          "run": "$.work.side.logic.value"
+        },
+        "run": "$.components.embeddedApp.functions.logicRead",
+        "outputs": {
+          "read": "$.work.side.logicRead"
+        },
+        "runs": "browser"
+      },
       "sideUnit": {
         "inputs": {
           "base": "$.work.side.unitBase",
@@ -7108,7 +7125,7 @@
           {
             "command": "set",
             "target": "$.work.side.unitEdit",
-            "value": "{{ $.work.side.starting ? { go: 'start', at: nowMs(), open: $.work.side.unitAsk, logic: $.work.side.logic.value, scope: $.work.side.unitAsk.scope } : { go: $.work.side.unit.saving > 0 ? 'saved' : 'reread', at: nowMs(), logic: $.work.side.logic.value, code: $.work.code.code } }}"
+            "value": "{{ $.work.side.starting ? { go: 'start', at: nowMs(), open: $.work.side.unitAsk, logic: $.work.side.logicRead, scope: $.work.side.unitAsk.scope } : { go: $.work.side.unit.saving > 0 ? 'saved' : 'reread', at: nowMs(), logic: $.work.side.logicRead, code: $.work.code.code } }}"
           },
           {
             "command": "set",
@@ -7147,7 +7164,7 @@
               "rows": "{{ #sdUnitLines.items }}",
               "code": "{{ $.work.code.code }}",
               "app": "{{ $.work.side.app }}",
-              "logic": "{{ $.work.side.logic.value }}"
+              "logic": "{{ $.work.side.logicRead }}"
             }
           },
           {

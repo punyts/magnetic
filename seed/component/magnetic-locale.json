@@ -1258,8 +1258,10 @@
         "backPressed": false,
         "goBack": 0,
         "board": "",
-        "stale": 0,
         "read": {},
+        "live": null,
+        "source": {},
+        "library": {},
         "choice": {
           "language": "",
           "where": "all",
@@ -1303,6 +1305,7 @@
         "removing": "",
         "changeRetry": 0,
         "retried": false,
+        "sentAt": 0,
         "press": "",
         "go": "",
         "change": {},
@@ -1430,34 +1433,6 @@
         ],
         "runs": "browser"
       },
-      "shown": {
-        "when": {
-          "path": "$.work.locale.shown",
-          "is": "locale"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.locale.stale",
-            "value": "{{ nowMs() }}"
-          }
-        ],
-        "runs": "browser"
-      },
-      "revised": {
-        "when": {
-          "path": "$.work.locale.appRevision",
-          "if": "$.work.locale.shown == 'locale'"
-        },
-        "do": [
-          {
-            "command": "set",
-            "target": "$.work.locale.stale",
-            "value": "{{ nowMs() }}"
-          }
-        ],
-        "runs": "browser"
-      },
       "removing": {
         "when": {
           "path": "$.work.locale.act.removeFor",
@@ -1541,24 +1516,43 @@
         ],
         "runs": "browser"
       },
-      "saveRefused": {
+      "sentAt": {
         "when": {
-          "path": "$.work.locale.save.status.state",
-          "if": "$.work.locale.save.status.state == 'error' && $.work.locale.save.error.status == 409"
+          "path": "$.work.locale.save.request",
+          "if": "$.work.locale.save.request != null"
         },
         "do": [
           {
             "command": "set",
-            "target": "$.work.locale.stale",
-            "value": "{{ nowMs() }}"
+            "target": "$.work.locale.sentAt",
+            "value": "{{ $.work.locale.read.value.revision ?? 0 }}"
           }
         ],
         "runs": "browser"
       },
       "retry": {
         "when": {
-          "path": "$.work.locale.read.status.state",
-          "if": "$.work.locale.read.status.state == 'ready' && $.work.locale.save.status.state == 'error' && $.work.locale.save.error.status == 409 && $.work.locale.retried == false"
+          "path": "$.work.locale.read.value.revision",
+          "if": "$.work.locale.save.status.state == 'error' && $.work.locale.save.error.status == 409 && $.work.locale.retried == false && ($.work.locale.read.value.revision ?? 0) != $.work.locale.sentAt"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.locale.retried",
+            "value": true
+          },
+          {
+            "command": "set",
+            "target": "$.work.locale.retry",
+            "value": "{{ nowMs() }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "retryRefused": {
+        "when": {
+          "path": "$.work.locale.save.status.state",
+          "if": "$.work.locale.save.status.state == 'error' && $.work.locale.save.error.status == 409 && $.work.locale.retried == false && ($.work.locale.read.value.revision ?? 0) != $.work.locale.sentAt"
         },
         "do": [
           {
@@ -1632,11 +1626,6 @@
             "command": "set",
             "target": "$.work.locale.removing",
             "value": ""
-          },
-          {
-            "command": "set",
-            "target": "$.work.locale.stale",
-            "value": "{{ nowMs() }}"
           }
         ],
         "runs": "browser"
@@ -2254,12 +2243,13 @@
     "computes": {
       "localeRead": {
         "inputs": {
-          "app": "$.work.locale.app",
-          "stale": "$.work.locale.stale"
+          "live": "$.work.locale.live",
+          "source": "$.work.locale.source",
+          "library": "$.work.locale.library"
         },
-        "run": "$.components.embeddedApp.functions.viewRead",
+        "run": "$.components.embeddedApp.functions.localeRead",
         "outputs": {
-          "request": "$.work.locale.read.request"
+          "read": "$.work.locale.read.value"
         },
         "runs": "browser"
       },
@@ -2452,14 +2442,6 @@
       }
     },
     "effects": {
-      "localeRead": {
-        "request": "$.work.locale.read.request",
-        "method": "GET",
-        "route": "/edit/{app}/views/locale",
-        "status": "$.work.locale.read.status",
-        "value": "$.work.locale.read.value",
-        "error": "$.work.locale.read.error"
-      },
       "localeSave": {
         "request": "$.work.locale.save.request",
         "method": "POST",

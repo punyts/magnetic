@@ -247,7 +247,8 @@ const RECORDS = {
         ...['codeHeld', 'codeNext', 'codeEvent', 'codeWords', 'codeInspect'].map((field) => ({ op: 'set', field, type: 'any' })),
         { op: 'set', field: 'codePress', type: 'string', default: '' },
         { op: 'set', field: 'codeRevision', type: 'number', default: 0 },
-        ...['codeList', 'codeRead', 'codeWrite'].map((field) => ({ op: 'set', field, type: 'object', default: {} }))
+        ...['codeList', 'codeRead', 'codeWrite'].map((field) => ({ op: 'set', field, type: 'object', default: {} })),
+        ...['codeListed', 'codeAnswered'].map((field) => ({ op: 'set', field, type: 'any', default: null }))
     ],
     // The rail: the pointer tool, the layers on the screen tiles, and how its buttons look: solid while on, ghost while
     // off, the accent while on, the ink while off (the page writes the looks with the tool, the layers and the panels)
@@ -561,6 +562,9 @@ const LOCALE_BOUND = {
     inputs: {
         '$.data.locale.app': '$.data.app.appId',
         '$.data.locale.appRevision': '$.data.writes.heldRevision',
+        '$.data.locale.live': e('inspectLive'),
+        '$.data.locale.source': `${e('inspectSource')}.value`,
+        '$.data.locale.library': `${e('inspectLibrary')}.value`,
         '$.data.locale.shown': '$.data.canvas.view',
         '$.data.locale.noBack': '$.data.canvas.noBack',
         '$.data.locale.board': '$.data.canvas.boardLocale'
@@ -657,6 +661,9 @@ const LOGIC_BOUND = {
     inputs: {
         '$.data.logic.app': '$.data.app.appId',
         '$.data.logic.appRevision': '$.data.writes.heldRevision',
+        '$.data.logic.live': e('inspectLive'),
+        '$.data.logic.source': `${e('inspectSource')}.value`,
+        '$.data.logic.library': `${e('inspectLibrary')}.value`,
         '$.data.logic.shown': '$.data.canvas.view',
         '$.data.logic.noBack': '$.data.canvas.noBack',
         '$.data.logic.chosen': '$.data.canvas.logicChosen',
@@ -717,6 +724,9 @@ const SIDE_BOUND = {
     inputs: {
         '$.data.side.app': '$.data.app.appId',
         '$.data.side.appRevision': '$.data.writes.heldRevision',
+        '$.data.side.live': e('inspectLive'),
+        '$.data.side.source': `${e('inspectSource')}.value`,
+        '$.data.side.library': `${e('inspectLibrary')}.value`,
         '$.data.side.netAsk': '$.data.canvas.statenetAsk',
         '$.data.side.unitAsk': '$.data.canvas.sideUnitAsk',
         '$.data.side.hidden': '$.data.canvas.sideHidden',
@@ -2253,13 +2263,17 @@ const SOURCE_ASK = [{ command: 'set', target: `${SOURCE_READ}.request`, value: {
  * is selected once the document holds it (a part added, Undo of a remove)
  */
 const INSPECT_READ_LOGIC = {
-    'rules.inspectSourceLive': { when: { path: e('inspectLive'), if: `${e('inspectPath')} != ''` }, do: SOURCE_ASK, runs: 'browser' },
+    // The views read in the page too (6x): a live document of a revision the source is not at reads the source again, and
+    // in Code mode every one does, since a theme or module the pane shows moves the document and not the app's revision
+    'rules.inspectSourceLive': { when: { path: e('inspectLive'), if: `${e('inspectPath')} != '' || ${e('codeMode')} == 'code' || (${e('inspectLive')}.part ?? ${e('inspectLive')}.revision) != ${SOURCE_READ}.value.revision` }, do: SOURCE_ASK, runs: 'browser' },
     // Any write of the app (a view's, the side's, the agent's) reads the source again, so a part made while nothing was
     // selected is in the scope of the next selection
     'rules.inspectSourceRevised': { when: { path: '$.data.writes.heldRevision' }, do: SOURCE_ASK, runs: 'browser' },
     'rules.inspectSourceAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${SOURCE_READ}.status.state != 'ready'` }, do: SOURCE_ASK, runs: 'browser' },
     'effects.inspectSource': { request: `${SOURCE_READ}.request`, method: 'GET', route: '/edit/{app}/source', status: `${SOURCE_READ}.status`, value: `${SOURCE_READ}.value`, error: `${SOURCE_READ}.error` },
     'rules.inspectLibraryAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` }, do: [{ command: 'set', target: `${LIBRARY_READ}.request`, value: { at: '{{ nowMs() }}' } }], runs: 'browser' },
+    // The library is read once the live app shows: the Locale and Logic views and the Code pane read with it too
+    'rules.inspectLibraryLive': { when: { path: e('inspectLive'), if: `${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` }, do: [{ command: 'set', target: `${LIBRARY_READ}.request`, value: { at: '{{ nowMs() }}' } }], runs: 'browser' },
     'effects.inspectLibrary': { request: `${LIBRARY_READ}.request`, method: 'GET', route: '/assets/editor-library.json', status: `${LIBRARY_READ}.status`, value: `${LIBRARY_READ}.value`, error: `${LIBRARY_READ}.error` },
     'computes.inspectRead': {
         inputs: { asked: e('inspectPath'), live: e('inspectLive'), source: `${SOURCE_READ}.value`, library: `${LIBRARY_READ}.value`, again: e('inspectAgain'), ...Object.fromEntries(Object.keys(INSPECT_WORDS).map((word) => [word, `#inW_${word}._text`])) },
@@ -2719,14 +2733,22 @@ const CODE_LOGIC = {
     'rules.code_format': { when: { path: e('codePress'), is: 'format' }, do: [{ command: 'node-command', target: '#codeEditor', name: 'format' }, setAt(e('codePress'), '')], runs: 'browser' },
     ...Object.fromEntries(['reload', 'save'].map((what) => [`rules.code_${what}`, { when: { path: e('codePress'), is: what }, do: [codeEvent({ kind: what }), setAt(e('codePress'), '')], runs: 'browser' }])),
     // The view route: the parts, one part, a part written
-    'effects.codeList': { ...holder('codeList'), method: 'GET', route: '/edit/{app}/views/code' },
-    'effects.codeRead': { ...holder('codeRead'), method: 'GET', route: '/edit/{app}/views/code' },
+    // The parts listed and a part's code are read in the page, from the live app's document and the app's source (6x)
+    'computes.codeAnswers': {
+        inputs: { live: e('inspectLive'), source: `${SOURCE_READ}.value`, list: `${e('codeList')}.request`, read: `${e('codeRead')}.request` },
+        run: fn('codeAnswers'),
+        outputs: { listed: e('codeListed'), part: e('codeAnswered') },
+        runs: 'browser'
+    },
     'effects.codeWrite': { ...holder('codeWrite'), method: 'POST', route: '/edit/{app}/views/code' },
-    'rules.codeList_ready': { when: { path: `${e('codeList')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'listed', seq: `{{ ${CODE_HELD}.listing }}`, parts: `{{ ${e('codeList')}.value.parts }}` })], runs: 'browser' },
-    'rules.codeList_error': { when: { path: `${e('codeList')}.status.state`, is: 'error' }, do: [codeEvent({ kind: 'listed', seq: `{{ ${CODE_HELD}.listing }}`, failed: `{{ ${e('codeList')}.error.value.message ?? '' }}` })], runs: 'browser' },
-    'rules.codeRead_ready': { when: { path: `${e('codeRead')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'read', seq: `{{ ${CODE_HELD}.reading.seq }}`, answer: `{{ ${e('codeRead')}.value }}` })], runs: 'browser' },
-    'rules.codeRead_error': { when: { path: `${e('codeRead')}.status.state`, is: 'error' }, do: [codeEvent({ kind: 'read', seq: `{{ ${CODE_HELD}.reading.seq }}`, failed: `{{ ${e('codeRead')}.error.value.message ?? '' }}` })], runs: 'browser' },
-    'rules.codeWrite_ready': { when: { path: `${e('codeWrite')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'saved', seq: `{{ ${CODE_HELD}.writing.seq }}`, answer: `{{ ${e('codeWrite')}.value }}` })], runs: 'browser' },
+    'rules.codeListed': { when: { path: e('codeListed'), if: `${e('codeListed')} != null` }, do: [codeEvent({ kind: 'listed', seq: `{{ ${e('codeListed')}.at }}`, parts: `{{ ${e('codeListed')}.parts }}` })], runs: 'browser' },
+    'rules.codeAnswered': {
+        when: { path: e('codeAnswered'), if: `${e('codeAnswered')} != null` },
+        do: [codeEvent({ kind: 'read', seq: `{{ ${e('codeAnswered')}.at }}`, answer: `{{ ${e('codeAnswered')}.answer ?? null }}`, failed: `{{ ${e('codeAnswered')}.failed ?? null }}` })],
+        runs: 'browser'
+    },
+    // A part written reads the source again, so the part is read as it is now
+    'rules.codeWrite_ready': { when: { path: `${e('codeWrite')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'saved', seq: `{{ ${CODE_HELD}.writing.seq }}`, answer: `{{ ${e('codeWrite')}.value }}` }), ...SOURCE_ASK], runs: 'browser' },
     'rules.codeWrite_error': {
         when: { path: `${e('codeWrite')}.status.state`, is: 'error' },
         do: [codeEvent({ kind: 'refused', seq: `{{ ${CODE_HELD}.writing.seq }}`, status: `{{ ${e('codeWrite')}.error.status }}`, value: `{{ ${e('codeWrite')}.error.value }}`, reason: `{{ ${e('codeWrite')}.error.reason }}` })],

@@ -37,9 +37,12 @@ const written = `${L}.written.status.state`;
  */
 const LOGIC_LOGIC = {
     ...backRules(L),
-    'computes.logicRead': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.read.request` }, runs: 'browser' },
-    'effects.logicRead': { request: `${L}.read.request`, method: 'GET', route: '/edit/{app}/views/logic', status: `${L}.read.status`, value: `${L}.read.value`, error: `${L}.read.error` },
-    // The view shown again, or the app moved on by any writer, reads the logic again
+    // What the server says of the units (their last failures, the connections, the functions); the units themselves are
+    // read in the page from the live app's document, the app's source and the library the editor hands it (6x)
+    'computes.logicRun': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.run.request` }, runs: 'browser' },
+    'effects.logicRun': { request: `${L}.run.request`, method: 'GET', route: '/edit/{app}/views/logic', status: `${L}.run.status`, value: `${L}.run.value`, error: `${L}.run.error` },
+    'computes.logicRead': { inputs: { live: `${L}.live`, source: `${L}.source`, library: `${L}.library`, run: `${L}.run.value` }, run: fn('logicRead'), outputs: { read: `${L}.read.value` }, runs: 'browser' },
+    // The view shown again, or the app moved on by any writer, reads the server's side again
     'rules.shown': { when: { path: `${L}.shown`, is: 'logic' }, do: [set(`${L}.stale`, now)], runs: 'browser' },
     'rules.revised': { when: { path: `${L}.appRevision`, if: `${L}.shown == 'logic'` }, do: [set(`${L}.stale`, now)], runs: 'browser' },
     'computes.logicView': {
@@ -191,6 +194,10 @@ export const LOGIC_SOURCE = {
             field('written', 'object', {}),
             field('stale', 'number', 0),
             field('read', 'object', {}),
+            field('run', 'object', {}),
+            field('live', 'any'),
+            field('source', 'object', {}),
+            field('library', 'object', {}),
             field('redraw', 'number', 0),
             field('moved', 'boolean', false),
             field('view', 'object', { units: [], handlers: [], hasUnits: true, noHandlers: true }),

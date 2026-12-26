@@ -30,20 +30,24 @@ const set = (target, value) => ({ command: 'set', target, value });
 const firstRows = set(`${L}.choice.shown`, LOCALE_PAGE_ROWS);
 /** What happened last of a request: its state */
 const state = (at) => `${L}.${at}.status.state`;
+/** A save refused for a conflict goes once more once the page holds a newer revision than it was sent at */
+const retryNow = `${state('save')} == 'error' && ${L}.save.error.status == 409 && ${L}.retried == false && (${L}.read.value.revision ?? 0) != ${L}.sentAt`;
+const retrying = [set(`${L}.retried`, true), set(`${L}.retry`, '{{ nowMs() }}')];
 
 /**
  * The Locale view's logic (docs/design/editor-all-stateui.md, 5b). The page reads the app's texts and translations
- * (`localeRead`, from the app and a stamp) and draws them from what the person chose (`localeView`), whose choices as
+ * in the page (`localeRead`, from the live app's document, the app's source and the editor library the editor hands
+ * it) and draws them from what the person chose (`localeView`), whose choices as
  * they show are kept as the choice (`settled`). A translation typed is saved once its field is left or typing pauses:
  * the rows as they are then (`typed`) against the app's (`localeSave`), at the revision the page holds; a save refused for a conflict
- * reads the app again and goes once more on that read. Add, Remove (confirmed in a dialog for a language the app holds), Make it the
+ * goes once more once the page holds the app as it is now. Add, Remove (confirmed in a dialog for a language the app holds), Make it the
  * default language and Remove them follow `localeAct` and `localeChange`. The line at the top says what happened last
  * (`localeSaid`). Show on the board and Open the run page ask the editor (`ask`, kept there as `localeAsk`)
  */
 const LOCALE_LOGIC = {
     ...backRules(L),
-    'computes.localeRead': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.read.request` }, runs: 'browser' },
-    'effects.localeRead': { request: `${L}.read.request`, method: 'GET', route: '/edit/{app}/views/locale', status: `${L}.read.status`, value: `${L}.read.value`, error: `${L}.read.error` },
+    // The texts are read in the page, from the live app's document, the app's source and the library the editor hands it (6x)
+    'computes.localeRead': { inputs: { live: `${L}.live`, source: `${L}.source`, library: `${L}.library` }, run: fn('localeRead'), outputs: { read: `${L}.read.value` }, runs: 'browser' },
     'computes.localeView': {
         inputs: { read: `${L}.read.value`, pick: `${L}.choice`, board: `${L}.board`, ...words },
         run: fn('localeView'),
@@ -59,9 +63,6 @@ const LOCALE_LOGIC = {
     'rules.language': { when: { path: `${L}.choice.language` }, do: [firstRows], runs: 'browser' },
     'rules.where': { when: { path: `${L}.choice.where` }, do: [firstRows], runs: 'browser' },
     'rules.missing': { when: { path: `${L}.choice.onlyMissing` }, do: [firstRows], runs: 'browser' },
-    // The view shown again, or the app moved on by any writer, reads the texts again
-    'rules.shown': { when: { path: `${L}.shown`, is: 'locale' }, do: [set(`${L}.stale`, '{{ nowMs() }}')], runs: 'browser' },
-    'rules.revised': { when: { path: `${L}.appRevision`, if: `${L}.shown == 'locale'` }, do: [set(`${L}.stale`, '{{ nowMs() }}')], runs: 'browser' },
     'computes.localeAct': {
         inputs: { read: `${L}.read.value`, pick: `${L}.choice`, removing: `${L}.removing`, ...words },
         run: fn('localeAct'),
@@ -95,10 +96,12 @@ const LOCALE_LOGIC = {
         runs: 'browser'
     },
     'effects.localeSave': { request: `${L}.save.request`, method: 'POST', route: '/edit/{app}/views/locale', status: `${L}.save.status`, value: `${L}.save.value`, error: `${L}.save.error`, revision: { at: `${L}.appRevision`, from: 'appRevision' } },
-    // A save refused because the app changed elsewhere reads the app again and goes once more on that read; once only, so
-    // a refusal that holds is said rather than sent without end
-    'rules.saveRefused': { when: { path: state('save'), if: `${state('save')} == 'error' && ${L}.save.error.status == 409` }, do: [set(`${L}.stale`, '{{ nowMs() }}')], runs: 'browser' },
-    'rules.retry': { when: { path: state('read'), if: `${state('read')} == 'ready' && ${state('save')} == 'error' && ${L}.save.error.status == 409 && ${L}.retried == false` }, do: [set(`${L}.retried`, true), set(`${L}.retry`, '{{ nowMs() }}')], runs: 'browser' },
+    // A save refused because the app changed elsewhere goes once more once the page holds the app as it is now (the
+    // source's revision moves on); once only, so a refusal that holds is said rather than sent without end
+    // The revision the page held when it sent the save; the retry waits for a newer one, which may come before the refusal
+    'rules.sentAt': { when: { path: `${L}.save.request`, if: `${L}.save.request != null` }, do: [set(`${L}.sentAt`, `{{ ${L}.read.value.revision ?? 0 }}`)], runs: 'browser' },
+    'rules.retry': { when: { path: `${L}.read.value.revision`, if: retryNow }, do: retrying, runs: 'browser' },
+    'rules.retryRefused': { when: { path: state('save'), if: retryNow }, do: retrying, runs: 'browser' },
     'rules.saved': { when: { path: state('save'), is: 'ready' }, do: [set(`${L}.retried`, false)], runs: 'browser' },
     'computes.localeChange': {
         inputs: { app: `${L}.app`, read: `${L}.read.value`, pick: `${L}.choice`, go: `${L}.go`, removing: `${L}.removing`, retry: `${L}.changeRetry` },
@@ -122,8 +125,7 @@ const LOCALE_LOGIC = {
             // choice by a rule, which fires once in a chain and would miss the value settled after it
             set(`${L}.choice.defaultLanguage`, `{{ ${L}.go == 'default' && ${state('change')} == 'error' ? ${L}.read.value.locale : ${L}.choice.defaultLanguage }}`),
             set(`${L}.go`, ''),
-            set(`${L}.removing`, ''),
-            set(`${L}.stale`, '{{ nowMs() }}')
+            set(`${L}.removing`, '')
         ],
         runs: 'browser'
     },
@@ -269,8 +271,10 @@ export const LOCALE_SOURCE = {
             field('backPressed', 'boolean', false),
             field('goBack', 'number', 0),
             field('board', 'string', ''),
-            field('stale', 'number', 0),
             field('read', 'object', {}),
+            field('live', 'any'),
+            field('source', 'object', {}),
+            field('library', 'object', {}),
             field('choice', 'object', { language: '', where: 'all', onlyMissing: false, shown: LOCALE_PAGE_ROWS, added: [], newLanguage: '', otherLanguage: '', defaultLanguage: '', preview: '' }),
             // every line the page links is there from the start
             field('view', 'object', { languages: [], addOptions: {}, noOther: true, defaultOptions: {}, stale: '', noStale: true, languageOptions: {}, whereOptions: {}, rows: [], hasRows: false, noRows: true, empty: '', noMore: true, linked: '', noLinked: true, previewOptions: {}, settled: {} }),
@@ -278,6 +282,7 @@ export const LOCALE_SOURCE = {
             field('removing', 'string', ''),
             field('changeRetry', 'number', 0),
             field('retried', 'boolean', false),
+            field('sentAt', 'number', 0),
             field('press', 'string', ''),
             field('go', 'string', ''),
             field('change', 'object', {}),
