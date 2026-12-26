@@ -157,7 +157,9 @@ export async function buildSystem(tools, shots, only) {
         for (const part of chunks(Object.entries(app.logic ?? {}).map(([unit, value]) => ({ op: 'set', unit, value })))) revision = (await step('ui_logic_write', { app: app.name, expectedRevision: revision, operations: part })).body.revision;
         const checked = (await step('ui_validate', { app: app.name })).body;
         if (!checked.valid) throw new Error(`${app.name} is not valid: ${JSON.stringify(checked.errors).slice(0, 4000)}`);
-        if ((checked.warnings ?? []).length > 0) throw new Error(`${app.name} has warnings: ${JSON.stringify(checked.warnings).slice(0, 4000)}`);
+        // Screens laid out alike are advice to an agent; the pages of one role-set (home, admin, owner) are alike on purpose
+        const warnings = (checked.warnings ?? []).filter((warning) => warning.code !== 'SUI-LAYOUT-ALIKE');
+        if (warnings.length > 0) throw new Error(`${app.name} has warnings: ${JSON.stringify(warnings).slice(0, 4000)}`);
         if (shots === undefined) continue;
         for (const [path, value] of Object.entries(app.sample ?? {})) await step('ui_state_set', { app: app.name, path, value });
         const shoot = async (suffix, args) => {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The system build lets the advice about screens laid out alike through.** `buildSystemSeed.mjs` still refuses every warning but `SUI-LAYOUT-ALIKE`: the org page's home, admin and owner screens are alike on purpose. Test: `systemSeed.test.ts`.
 - **The org page's builder and SCIM flags, and the data page's no-rights line, are rules over facts.** The org
   page hides moving apps in by its data's `builder` (`notBuilder` is a rule) and shows SCIM's switch by whether it has a
   token, its `scimCounts` or one just made (`scimIsOn` and `scimIsOff` are rules); the data page shows its no-rights
