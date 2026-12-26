@@ -7912,7 +7912,7 @@
             "target": "$.work.side.event",
             "value": {
               "state": "",
-              "at": "{{ nowMs() }}"
+              "at": "{{ $.work.side.event.at }}"
             }
           }
         ],

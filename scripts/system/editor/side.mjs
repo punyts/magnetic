@@ -412,8 +412,9 @@ const SIDE_LOGIC = {
         outputs: Object.fromEntries(['status', 'noStatus', 'refusal', 'noRefusal', 'refusalOpen'].map((name) => [name, `${S}.said.${name}`])),
         runs: 'browser'
     },
-    // Saved goes after a moment; a refusal said again opens its line, which the person may have closed
-    'rules.savedGone': { when: { path: `${S}.event`, debounce: 1500, if: `${S}.event.state == 'ready'` }, do: [set(`${S}.event`, { state: '', at: now })], runs: 'browser' },
+    // Saved goes after a moment, keeping the save's time, so a note made since (a button's refusal) stays; a refusal
+    // said again opens its line, which the person may have closed
+    'rules.savedGone': { when: { path: `${S}.event`, debounce: 1500, if: `${S}.event.state == 'ready'` }, do: [set(`${S}.event`, { state: '', at: `{{ ${S}.event.at }}` })], runs: 'browser' },
     'rules.refused': { when: { path: `${S}.said.refusalOpen` }, do: [set('#sdRefused.open', `{{ ${S}.said.refusalOpen }}`)], runs: 'browser' }
 };
 /** The side's own state, as its model holds it at first */
