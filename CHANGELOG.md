@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The org page's builder and SCIM flags, and the data page's no-rights line, are rules over facts.** The org
+  page hides moving apps in by its data's `builder` (`notBuilder` is a rule) and shows SCIM's switch by whether it has a
+  token, its `scimCounts` or one just made (`scimIsOn` and `scimIsOff` are rules); the data page shows its no-rights
+  line while `$.data.rights` is empty. Test: `test/systemSeed.test.ts`; e2e `orgs.spec.ts`, `data.spec.ts`.
 - **A page's tab is a rule over the tab it opens on.** Your apps, the org page and the admin page show the tab in
   their data's `opensOn` by a rule; Your apps keeps a new tab and moves `opensOn` to it (`tabNow` is gone). Test:
   `test/systemSeed.test.ts`; e2e `home.spec.ts`, `orgs.spec.ts`.

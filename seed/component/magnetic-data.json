@@ -1283,18 +1283,19 @@
           }
         ]
       },
-      "show-no-rights": {
+      "fact_noneHidden": {
         "when": {
-          "path": "$.data.dataPage.noRightsLine"
+          "path": "$.data.rights"
         },
         "onLoad": true,
         "do": [
           {
             "command": "set",
             "target": "$.screens.home.children.page.children.dataset.children.rights.children.none.hidden",
-            "value": "{{ empty($trigger) || $trigger == false }}"
+            "value": "{{ size($.data.rights ?? {}) > 0 }}"
           }
-        ]
+        ],
+        "runs": "browser"
       },
       "show-who": {
         "when": {

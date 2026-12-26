@@ -157,18 +157,6 @@
       "type": "array",
       "default": []
     },
-    "notBuilder": {
-      "type": "boolean",
-      "default": true
-    },
-    "scimIsOn": {
-      "type": "boolean",
-      "default": true
-    },
-    "scimIsOff": {
-      "type": "boolean",
-      "default": true
-    },
     "externalLinks": {
       "type": "boolean",
       "default": false
@@ -210,6 +198,10 @@
       "default": false
     },
     "scimMember": {
+      "type": "boolean",
+      "default": false
+    },
+    "builder": {
       "type": "boolean",
       "default": false
     }

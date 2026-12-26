@@ -781,7 +781,8 @@
                             "hidden": true
                           }
                         },
-                        "<-hidden": "$.data.org.notBuilder"
+                        "@id": "homePageTabsAppsBuildPart",
+                        "hidden": true
                       }
                     }
                   }
@@ -2234,7 +2235,8 @@
                             "@id": "adminPageTabsAppsBuildMovePart"
                           }
                         },
-                        "<-hidden": "$.data.org.notBuilder"
+                        "hidden": true,
+                        "@id": "adminPageTabsAppsBuildPart"
                       }
                     }
                   },
@@ -4915,7 +4917,8 @@
                             "@id": "ownerPageTabsAppsBuildMovePart"
                           }
                         },
-                        "<-hidden": "$.data.org.notBuilder"
+                        "hidden": true,
+                        "@id": "ownerPageTabsAppsBuildPart"
                       }
                     }
                   },
@@ -5433,7 +5436,8 @@
                                 "target": "$.work.org.doScimOn"
                               }
                             },
-                            "<-hidden": "$.data.org.scimIsOn"
+                            "@id": "enablePart",
+                            "hidden": true
                           },
                           "on": {
                             "component": "panel",
@@ -5490,7 +5494,8 @@
                                 "tone": "danger"
                               }
                             },
-                            "<-hidden": "$.data.org.scimIsOff"
+                            "@id": "onPart",
+                            "hidden": true
                           }
                         }
                       }
@@ -7359,6 +7364,20 @@
         ],
         "runs": "browser"
       },
+      "fact_notBuilder": {
+        "when": {
+          "path": "$.data.org.builder"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#homePageTabsAppsBuildPart.hidden",
+            "value": "{{ $.data.org.builder != true }}"
+          }
+        ],
+        "runs": "browser"
+      },
       "fact_noOwnApps": {
         "when": {
           "path": "$.data.ownApps"
@@ -7551,6 +7570,62 @@
             "command": "set",
             "target": "#homePageScimTokenPart.hidden",
             "value": "{{ ($.data.org.scimToken ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_scimIsOn": {
+        "when": {
+          "path": "$.data.org.scimCounts"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#enablePart.hidden",
+            "value": "{{ ($.data.org.scimCounts ?? '') != '' || ($.data.org.scimToken ?? '') != '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_scimIsOn_1": {
+        "when": {
+          "path": "$.data.org.scimToken"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#enablePart.hidden",
+            "value": "{{ ($.data.org.scimCounts ?? '') != '' || ($.data.org.scimToken ?? '') != '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_scimIsOff": {
+        "when": {
+          "path": "$.data.org.scimCounts"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#onPart.hidden",
+            "value": "{{ ($.data.org.scimCounts ?? '') == '' && ($.data.org.scimToken ?? '') == '' }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "fact_scimIsOff_1": {
+        "when": {
+          "path": "$.data.org.scimToken"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "#onPart.hidden",
+            "value": "{{ ($.data.org.scimCounts ?? '') == '' && ($.data.org.scimToken ?? '') == '' }}"
           }
         ],
         "runs": "browser"
@@ -8096,16 +8171,6 @@
           },
           {
             "command": "set",
-            "target": "$.data.org.scimIsOn",
-            "value": true
-          },
-          {
-            "command": "set",
-            "target": "$.data.org.scimIsOff",
-            "value": false
-          },
-          {
-            "command": "set",
             "target": "$.data.org.error",
             "value": ""
           }
@@ -8540,6 +8605,32 @@
             "command": "set",
             "target": "#ownerPageTabsPeopleMembersLeavePart.hidden",
             "value": "{{ #homePageTabsPeopleMembersLeavePart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsBuildPart_hidden_adminPageTabsAppsBuildPart_hidden": {
+        "when": {
+          "path": "#homePageTabsAppsBuildPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#adminPageTabsAppsBuildPart.hidden",
+            "value": "{{ #homePageTabsAppsBuildPart.hidden }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "follow_homePageTabsAppsBuildPart_hidden_ownerPageTabsAppsBuildPart_hidden": {
+        "when": {
+          "path": "#homePageTabsAppsBuildPart.hidden"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#ownerPageTabsAppsBuildPart.hidden",
+            "value": "{{ #homePageTabsAppsBuildPart.hidden }}"
           }
         ],
         "runs": "browser"

@@ -230,7 +230,7 @@ export function dataApp() {
             ...shownWhile('users', `${D}.canShare`, at('users')),
             ...shownWhile('waiting', `${D}.waitingLine`, at('users', 'waiting')),
             ...shownWhile('rights', `${D}.canShare`, at('rights')),
-            ...shownWhile('no-rights', `${D}.noRightsLine`, at('rights', 'none')),
+            ...factRules({ [`${at('rights', 'none')}.hidden`]: some('$.data.rights') }),
             ...shownWhile('who', `${D}.isOrg`, at('rights', 'give', 'who')),
             ...shownWhile('email', `${D}.byPerson`, at('rights', 'give', 'email')),
             'rules.by-person': { when: { path: `${D}.giveWho` }, onLoad: true, do: [set(`${D}.byPerson`, "{{ $trigger == 'person' }}")] },

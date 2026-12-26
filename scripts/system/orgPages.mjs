@@ -162,13 +162,14 @@ const O = '$.data.org';
 
 /**
  * The org page's settings from its facts: the section it opens on, a form or list shown while it has records, Leave
- * while SCIM did not add the person, SSO's settings while the deployment offers it, an invite's link and a SCIM token
- * once made
+ * while SCIM did not add the person, moving apps in while the person builds, SSO's settings while the deployment offers
+ * it, an invite's link and a SCIM token once made, and SCIM's switch by whether it has a token
  */
 const ORG_FACTS = {
     // The page opens on the section of the change that was made, or People
     [`${O}.section`]: [`${O}.opensOn`, `${O}.opensOn`],
     [`${O}.noLeave`]: [`${O}.scimMember`, `${O}.scimMember == true`],
+    [`${O}.notBuilder`]: [`${O}.builder`, `${O}.builder != true`],
     [`${O}.noOwnApps`]: none('$.data.ownApps'),
     [`${O}.noAppUsers`]: none('$.data.appUsers'),
     [`${O}.noRoleForm`]: none('$.data.changeable'),
@@ -182,7 +183,10 @@ const ORG_FACTS = {
     [`${O}.noMetadataKeep`]: blank(`${O}.samlStatus`),
     [`${O}.noSamlError`]: blank(`${O}.samlError`),
     [`${O}.noInvited`]: blank(`${O}.invitedLine`),
-    [`${O}.noScimToken`]: blank(`${O}.scimToken`)
+    [`${O}.noScimToken`]: blank(`${O}.scimToken`),
+    // SCIM is on while it has a token: the one the page was served with (its counts) or one just made
+    [`${O}.scimIsOn`]: [[`${O}.scimCounts`, `${O}.scimToken`], `(${O}.scimCounts ?? '') != '' || (${O}.scimToken ?? '') != ''`],
+    [`${O}.scimIsOff`]: [[`${O}.scimCounts`, `${O}.scimToken`], `(${O}.scimCounts ?? '') == '' && (${O}.scimToken ?? '') == ''`]
 };
 /** The org page's own fields: what it shows, what the person types, the request and the flags its buttons flip */
 const ORG_FIELDS = [
@@ -196,7 +200,7 @@ const ORG_FIELDS = [
     field('inviteGroups', 'array', []),
     field('agentModels', 'array', []),
     ...['noInvited', 'noScimToken', 'noLeave', 'notBuilder', 'noOwnApps', 'noInviteGroups', 'noAppUsers', 'noScim', 'noSso', 'hasSso', 'noSamlError', 'noSamlStatus', 'noMetadataKeep', 'scimIsOn', 'scimIsOff', 'noRoleForm', 'noGroupForm', 'noManaged'].map((name) => flag(name, true)),
-    ...['externalLinks', 'grantsInOrg', 'connections', 'autoJoin', 'requireSso', 'agentWeb', 'ssoEnabled', 'samlEnabled', 'ssoAvailable', 'scimOn', 'scimMember'].map((name) => flag(name)),
+    ...['externalLinks', 'grantsInOrg', 'connections', 'autoJoin', 'requireSso', 'agentWeb', 'ssoEnabled', 'samlEnabled', 'ssoAvailable', 'scimOn', 'scimMember', 'builder'].map((name) => flag(name)),
     ...['doHome', 'doAll', 'doRole', 'doGroup', 'doUngroup', 'doAccess', 'doLeave', 'doMakeGroup', 'doInvite', 'doMakeApp', 'doMoveIn', 'doPolicy', 'doAddDomain', 'doSso', 'doSaml', 'doScimOn', 'doScimToken', 'doScimOff', 'doExport', 'doDelete'].map((name) => flag(name))
 ];
 
@@ -543,7 +547,7 @@ export function orgApp() {
             // The answer: where to go, or an invite's link or a SCIM token shown once, here
             ...answered(O, 'change'),
             ...whenThere('invited', `${O}.change.value.invited`, set(`${O}.invitedLine`, '{{ $trigger.line }}'), set(`${O}.invitedLink`, '{{ $trigger.link }}'), set(`${O}.inviteEmail`, ''), set(`${O}.error`, '')),
-            ...whenThere('scim-token-made', `${O}.change.value.scimToken`, set(`${O}.scimToken`, '{{ $trigger }}'), set(`${O}.scimIsOn`, true), set(`${O}.scimIsOff`, false), set(`${O}.error`, '')),
+            ...whenThere('scim-token-made', `${O}.change.value.scimToken`, set(`${O}.scimToken`, '{{ $trigger }}'), set(`${O}.error`, '')),
             ...refused(O, 'change', PICKS)
         },
         views: Object.fromEntries(['people', 'apps', 'policies', 'signin', 'spend', 'audit', 'danger'].map((section) => [section, { '@screen': 'owner', [`${O}.section`]: section }])),
@@ -555,7 +559,7 @@ export function orgApp() {
                 under: 'You are an owner here.',
                 noUnder: false,
                 opensOn: 'people',
-                notBuilder: false,
+                builder: true,
                 noInviteGroups: false,
                 inviteRole: 'member',
                 noOwnApps: false,
