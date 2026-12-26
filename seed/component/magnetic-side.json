@@ -7349,6 +7349,11 @@
               "id": "{{ $.work.side.asked.after.id }}",
               "at": "{{ nowMs() }}"
             }
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
+            "value": {}
           }
         ],
         "runs": "browser"
@@ -7372,6 +7377,11 @@
             "command": "set",
             "target": "$.work.side.again",
             "value": "{{ $.work.side.appWrite.error.status == 409 ? nowMs() : $.work.side.again }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
+            "value": {}
           }
         ],
         "runs": "browser"
@@ -7424,6 +7434,11 @@
               "id": "{{ $.work.side.asked.after.id }}",
               "at": "{{ nowMs() }}"
             }
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
+            "value": {}
           }
         ],
         "runs": "browser"
@@ -7447,6 +7462,11 @@
             "command": "set",
             "target": "$.work.side.again",
             "value": "{{ $.work.side.partWrite.error.status == 409 ? nowMs() : $.work.side.again }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
+            "value": {}
           }
         ],
         "runs": "browser"
@@ -7499,6 +7519,11 @@
               "id": "{{ $.work.side.asked.after.id }}",
               "at": "{{ nowMs() }}"
             }
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
+            "value": {}
           }
         ],
         "runs": "browser"
@@ -7522,6 +7547,11 @@
             "command": "set",
             "target": "$.work.side.again",
             "value": "{{ $.work.side.screenWrite.error.status == 409 ? nowMs() : $.work.side.again }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
+            "value": {}
           }
         ],
         "runs": "browser"
@@ -7574,6 +7604,11 @@
               "id": "{{ $.work.side.asked.after.id }}",
               "at": "{{ nowMs() }}"
             }
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
+            "value": {}
           }
         ],
         "runs": "browser"
@@ -7597,6 +7632,11 @@
             "command": "set",
             "target": "$.work.side.again",
             "value": "{{ $.work.side.newApp.error.status == 409 ? nowMs() : $.work.side.again }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.side.act",
+            "value": {}
           }
         ],
         "runs": "browser"

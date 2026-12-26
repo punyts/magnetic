@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The side panel lets go of a press once it is answered.** The side's `act` is emptied when its write is answered or refused, so a connection's secret is not held after it is sent, and nothing is sent again. The Locale view's translation refused for a conflict goes once more when the page holds a newer revision than it was sent at, whether that comes before or after the refusal. Test: `systemSeed.test.ts`; e2e `locale-view.spec.ts`, `connections.spec.ts`.
 - **The system seed's moved-field check runs in milliseconds.** Fix: it made a regular expression and an `expect` per
   text and moved field, 27 s locally, and timed out in CI; one pattern of every moved field now checks each text. The
   check that the seed is the build gets 120 s. Test: `test/systemSeed.test.ts`.

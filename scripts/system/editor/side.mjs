@@ -192,7 +192,12 @@ const state = (name) => `${S}.${name}.status.state`;
 const WRITES = ['appWrite', 'partWrite', 'screenWrite', 'newApp'];
 /** What the side does once a write is answered, by what the button asked (`after.go`) */
 const AFTER = `${S}.asked.after`;
-/** A write answered: said, the part it made drawn this visit, and what the button asked for after */
+/**
+ * A write answered: said, the part it made drawn this visit, and what the button asked for after. Answered or refused,
+ * the press is let go (`act` emptied, so `sideAct` asks for nothing more): the act holds what was sent, a connection's
+ * secret too, and keeps none of it past the answer
+ */
+const letGo = set(`${S}.act`, {});
 const answered = (name) => ({
     [`rules.${name}Loading`]: { when: { path: state(name), is: 'loading' }, do: [set(`${S}.event`, { state: 'loading', at: now })], runs: 'browser' },
     [`rules.${name}Ready`]: {
@@ -200,14 +205,15 @@ const answered = (name) => ({
         do: [
             set(`${S}.event`, { state: 'ready', at: now }),
             set(`${S}.done`, { value: `{{ ${S}.${name}.value }}`, at: now }),
-            set(`${S}.answered`, { name, go: `{{ ${AFTER}.go }}`, id: `{{ ${AFTER}.id }}`, at: now })
+            set(`${S}.answered`, { name, go: `{{ ${AFTER}.go }}`, id: `{{ ${AFTER}.id }}`, at: now }),
+            letGo
         ],
         runs: 'browser'
     },
     // Refused: said; refused because it changed elsewhere, what shows is read again
     [`rules.${name}Error`]: {
         when: { path: state(name), is: 'error' },
-        do: [set(`${S}.event`, { state: 'error', error: `{{ ${S}.${name}.error }}`, at: now }), set(`${S}.again`, `{{ ${S}.${name}.error.status == 409 ? nowMs() : ${S}.again }}`)],
+        do: [set(`${S}.event`, { state: 'error', error: `{{ ${S}.${name}.error }}`, at: now }), set(`${S}.again`, `{{ ${S}.${name}.error.status == 409 ? nowMs() : ${S}.again }}`), letGo],
         runs: 'browser'
     }
 });
