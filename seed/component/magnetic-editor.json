@@ -8323,12 +8323,8 @@
                     "messages": {
                       "row": {
                         "children": {
-                          "content": {
-                            "children": {
-                              "typing": {
-                                "_label": "Schreibt"
-                              }
-                            }
+                          "typing": {
+                            "_label": "Schreibt"
                           }
                         }
                       }
@@ -10616,12 +10612,8 @@
                     "messages": {
                       "row": {
                         "children": {
-                          "content": {
-                            "children": {
-                              "typing": {
-                                "_label": "En train d'écrire"
-                              }
-                            }
+                          "typing": {
+                            "_label": "En train d'écrire"
                           }
                         }
                       }
@@ -12909,12 +12901,8 @@
                     "messages": {
                       "row": {
                         "children": {
-                          "content": {
-                            "children": {
-                              "typing": {
-                                "_label": "Escribiendo"
-                              }
-                            }
+                          "typing": {
+                            "_label": "Escribiendo"
                           }
                         }
                       }

@@ -17,7 +17,7 @@ function pageOf(spec) {
 }
 
 /** The chat's typing dots carry the message list's own text, which its locales do not translate inside a row */
-const TYPING_PATH = 'root.children.stage.children.chat.children.messages.row.children.content.children.typing._label';
+const TYPING_PATH = 'root.children.stage.children.chat.children.messages.row.children.typing._label';
 const TYPING = { de: { [TYPING_PATH]: 'Schreibt' }, fr: { [TYPING_PATH]: "En train d'écrire" }, es: { [TYPING_PATH]: 'Escribiendo' } };
 
 /** The views on the editor's canvas, by app name: each holds no data of its own (6s) */

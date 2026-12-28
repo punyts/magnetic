@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fix: the editor mounts again.** The typing label's translations named the message list's old row (`row.children.content.children.typing`); the row is now a `message`, whose typing spinner is `row.children.typing`. The locale overlay was refused and the editor never mounted. Covered by the seed test.
+
 - **A side panel note made just after a save stays when Saved goes.** Fix: `rules.savedGone` stamped the cleared line with
   the time it ran, 1.5 s after the save, so a note made in between ("Give the field a name first.") showed and
   vanished; the line keeps the save's time. Test: `e2e/views.spec.ts` (a change made elsewhere meanwhile).
