@@ -349,7 +349,7 @@
             "value": "{{ ($.data.shared.under ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fact_noNotice": {
         "when": {
@@ -363,7 +363,7 @@
             "value": "{{ ($.data.shared.notice ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fact_noError": {
         "when": {
@@ -377,7 +377,7 @@
             "value": "{{ ($.data.shared.error ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "home": {
         "when": {

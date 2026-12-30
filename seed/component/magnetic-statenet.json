@@ -463,10 +463,10 @@
                 "_text": "server",
                 "@id": "snW_fn_server"
               },
-              "fn_browser": {
+              "fn_client": {
                 "component": "text",
-                "_text": "browser",
-                "@id": "snW_fn_browser"
+                "_text": "client",
+                "@id": "snW_fn_client"
               },
               "unit_machine": {
                 "component": "text",
@@ -682,8 +682,8 @@
                 "fn_server": {
                   "_text": "Server"
                 },
-                "fn_browser": {
-                  "_text": "Browser"
+                "fn_client": {
+                  "_text": "Client"
                 },
                 "unit_machine": {
                   "_text": "Automat"
@@ -882,8 +882,8 @@
                 "fn_server": {
                   "_text": "serveur"
                 },
-                "fn_browser": {
-                  "_text": "navigateur"
+                "fn_client": {
+                  "_text": "client"
                 },
                 "unit_machine": {
                   "_text": "Automate"
@@ -1082,8 +1082,8 @@
                 "fn_server": {
                   "_text": "servidor"
                 },
-                "fn_browser": {
-                  "_text": "navegador"
+                "fn_client": {
+                  "_text": "cliente"
                 },
                 "unit_machine": {
                   "_text": "Máquina"
@@ -1178,7 +1178,7 @@
             "name": "zoomIn"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "zoom_zoomOut": {
         "when": {
@@ -1192,7 +1192,7 @@
             "name": "zoomOut"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "zoom_zoomReset": {
         "when": {
@@ -1206,7 +1206,7 @@
             "name": "zoomReset"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "zoom_zoomFit": {
         "when": {
@@ -1220,7 +1220,7 @@
             "name": "fit"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown": {
         "when": {
@@ -1234,7 +1234,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "revised": {
         "when": {
@@ -1248,7 +1248,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "again": {
         "when": {
@@ -1261,7 +1261,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "place": {
         "when": {
@@ -1280,7 +1280,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "placed": {
         "when": {
@@ -1303,7 +1303,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "notPlaced": {
         "when": {
@@ -1317,7 +1317,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fit": {
         "when": {
@@ -1336,7 +1336,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fitPlaced": {
         "when": {
@@ -1355,7 +1355,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "keep": {
         "when": {
@@ -1374,7 +1374,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "side": {
         "when": {
@@ -1387,7 +1387,7 @@
             "value": "{{ $.work.statenet.side }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "toggle": {
         "when": {
@@ -1406,7 +1406,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "pick": {
         "when": {
@@ -1424,7 +1424,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "refused": {
         "when": {
@@ -1437,7 +1437,7 @@
             "value": "{{ $.work.statenet.said.refusalOpen }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_add": {
         "when": {
@@ -1460,7 +1460,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_none": {
         "when": {
@@ -1479,7 +1479,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_inset": {
         "when": {
@@ -1493,7 +1493,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_x": {
         "when": {
@@ -1507,7 +1507,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvas_x": {
         "when": {
@@ -1520,7 +1520,7 @@
             "value": "{{ #canvas.x }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_y": {
         "when": {
@@ -1534,7 +1534,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvas_y": {
         "when": {
@@ -1547,7 +1547,7 @@
             "value": "{{ #canvas.y }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_zoom": {
         "when": {
@@ -1561,7 +1561,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvas_zoom": {
         "when": {
@@ -1574,7 +1574,7 @@
             "value": "{{ #canvas.zoom }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_statusPart_hidden": {
         "when": {
@@ -1588,7 +1588,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_textPart_text": {
         "when": {
@@ -1602,7 +1602,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_snRefused_text": {
         "when": {
@@ -1616,7 +1616,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_snRefused_hidden": {
         "when": {
@@ -1630,7 +1630,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "computes": {
@@ -1643,7 +1643,7 @@
         "outputs": {
           "request": "$.work.statenet.read.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "statenetView": {
         "inputs": {
@@ -1703,7 +1703,7 @@
           "fn_effect": "#snW_fn_effect._text",
           "fn_expression": "#snW_fn_expression._text",
           "fn_server": "#snW_fn_server._text",
-          "fn_browser": "#snW_fn_browser._text",
+          "fn_client": "#snW_fn_client._text",
           "unit_machine": "#snW_unit_machine._text",
           "unit_rule": "#snW_unit_rule._text",
           "unit_table": "#snW_unit_table._text",
@@ -1718,7 +1718,7 @@
           "nodes": "#contentPart.nodes",
           "links": "#contentPart.links"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "statenetPick": {
         "inputs": {
@@ -1730,7 +1730,7 @@
           "open": "$.work.statenet.pick.open",
           "toggle": "$.work.statenet.pick.toggle"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "statenetSaid": {
         "inputs": {
@@ -1789,7 +1789,7 @@
           "fn_effect": "#snW_fn_effect._text",
           "fn_expression": "#snW_fn_expression._text",
           "fn_server": "#snW_fn_server._text",
-          "fn_browser": "#snW_fn_browser._text",
+          "fn_client": "#snW_fn_client._text",
           "unit_machine": "#snW_unit_machine._text",
           "unit_rule": "#snW_unit_rule._text",
           "unit_table": "#snW_unit_table._text",
@@ -1807,7 +1807,7 @@
           "noRefusal": "$.work.statenet.said.noRefusal",
           "refusalOpen": "$.work.statenet.said.refusalOpen"
         },
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "effects": {

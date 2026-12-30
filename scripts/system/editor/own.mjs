@@ -178,7 +178,7 @@ export function ownTree(definition, models, records) {
     // A rule per field: the nodes it decides follow it, by their ids
     const rules = Object.fromEntries(Object.entries(own).map(([field, places]) => [
         `rules.own_${field.slice('$.data.'.length).replace(/\./g, '_')}`,
-        { when: { path: field }, do: places.map((place) => ({ command: 'set', target: `#${place}`, value: `{{ ${field} }}` })), runs: 'browser' }
+        { when: { path: field }, do: places.map((place) => ({ command: 'set', target: `#${place}`, value: `{{ ${field} }}` })), runs: 'client' }
     ]));
     return { definition: compiled, own, paths, rules, ids: [...ids] };
 }

@@ -32,7 +32,7 @@ export const SETTINGS_FIELDS = [
 ];
 
 /** The holder of an effect of the page's data `at`: its request, status, value and error */
-const holder = (at, name) => ({ request: `${at}.${name}.request`, status: `${at}.${name}.status`, value: `${at}.${name}.value`, error: `${at}.${name}.error`, runs: 'browser' });
+const holder = (at, name) => ({ request: `${at}.${name}.request`, status: `${at}.${name}.status`, value: `${at}.${name}.value`, error: `${at}.${name}.error`, runs: 'client' });
 
 /**
  * The settings logic of a page whose model, at `at`, has `SETTINGS_FIELDS`. `shows`: more commands that show the
@@ -54,19 +54,19 @@ export function settingsLogic(at, { shows = () => [], chosen = {}, refused = [] 
     return {
         // The stream, opened with the page and again 3 seconds after it ends or could not be opened
         'effects.settingsHeard': { ...holder(at, 'settingsHeard'), route: '/settings/person/events', stream: true },
-        'rules.settingsOpen': { when: { path: `${at}.settingsAgain` }, onLoad: true, do: [ask(at, 'settingsHeard', { at: NOW })], runs: 'browser' },
+        'rules.settingsOpen': { when: { path: `${at}.settingsAgain` }, onLoad: true, do: [ask(at, 'settingsHeard', { at: NOW })], runs: 'client' },
         'rules.settingsEnded': {
             when: { path: `${heard}.status.state`, debounce: 3000, if: `${heard}.status.state == 'ready' || ${heard}.status.state == 'error'` },
             do: [set(`${at}.settingsAgain`, NOW)],
-            runs: 'browser'
+            runs: 'client'
         },
-        'rules.settingsHeard': { when: { path: `${heard}.value`, if: '!empty($trigger)' }, do: [set(`${at}.settingsWas`, `{{ ${now} }}`), set(now, `{{ last($trigger) }}`)], runs: 'browser' },
+        'rules.settingsHeard': { when: { path: `${heard}.value`, if: '!empty($trigger)' }, do: [set(`${at}.settingsWas`, `{{ ${now} }}`), set(now, `{{ last($trigger) }}`)], runs: 'client' },
         // The settings in use, shown; a new language loads the page again
-        'rules.settingsShown': { when: { path: now, if: '!empty($trigger)' }, do: shown, runs: 'browser' },
+        'rules.settingsShown': { when: { path: now, if: '!empty($trigger)' }, do: shown, runs: 'client' },
         'rules.settingsLanguage': {
             when: { path: now, if: `!empty(${at}.settingsWas.language) && ${now}.language != ${at}.settingsWas.language` },
             do: [ask(at, 'settingsReload', { reload: true, at: NOW })],
-            runs: 'browser'
+            runs: 'client'
         },
         'effects.settingsReload': { ...holder(at, 'settingsReload'), browser: 'address' },
         'effects.settingsLive': { ...holder(at, 'settingsLive'), browser: 'live' },
@@ -76,11 +76,11 @@ export function settingsLogic(at, { shows = () => [], chosen = {}, refused = [] 
             {
                 when: { path, if: `!empty(${now}) && $trigger != null && $trigger != ${inUse(key)}` },
                 do: [ask(at, 'settingsWrite', { [key]: key === 'persona' ? "{{ $trigger == '-' ? '' : $trigger }}" : '{{ $trigger }}', at: NOW })],
-                runs: 'browser'
+                runs: 'client'
             }
         ])),
         'effects.settingsWrite': { ...holder(at, 'settingsWrite'), method: 'POST', route: '/settings/person' },
-        'rules.settingsWritten': { when: { path: `${at}.settingsWrite.value`, if: '!empty($trigger)' }, do: [set(`${at}.settingsWas`, `{{ ${now} }}`), set(now, '{{ $trigger }}')], runs: 'browser' },
-        'rules.settingsRefused': { when: { path: `${at}.settingsWrite.error`, if: '!empty($trigger)' }, do: [...shown, ...refused], runs: 'browser' }
+        'rules.settingsWritten': { when: { path: `${at}.settingsWrite.value`, if: '!empty($trigger)' }, do: [set(`${at}.settingsWas`, `{{ ${now} }}`), set(now, '{{ $trigger }}')], runs: 'client' },
+        'rules.settingsRefused': { when: { path: `${at}.settingsWrite.error`, if: '!empty($trigger)' }, do: [...shown, ...refused], runs: 'client' }
     };
 }

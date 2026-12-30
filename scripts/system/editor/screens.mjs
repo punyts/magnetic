@@ -50,32 +50,32 @@ const SHOWN = ['tiles', 'lanes', 'names', 'view', 'hand', 'menu', 'rows', 'curre
  */
 const BOARD_LOGIC = {
     ...zoomRules(S, 'screens', [set(`${S}.ask`, { ask: 'fit', at: now })]),
-    'computes.boardWords': { inputs: Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#bdW_${word}._text`])), run: fn('sideWords'), outputs: { words: `${S}.words` }, runs: 'browser' },
+    'computes.boardWords': { inputs: Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#bdW_${word}._text`])), run: fn('sideWords'), outputs: { words: `${S}.words` }, runs: 'client' },
     ...Object.fromEntries(RAISED.map((kind) => [`rules.raised_${kind}`, {
         when: { path: `${S}.on.${kind}`, if: `${S}.on.${kind} != null` },
         do: [set(`${S}.got.${kind}`, { value: `{{ ${S}.on.${kind} }}`, at: now }), set(`${S}.on.${kind}`, null)],
-        runs: 'browser'
+        runs: 'client'
     }])),
     ...Object.fromEntries(RELAYED.map((kind) => [`rules.relayed_${kind}`, {
         when: { path: `${S}.on.${kind}`, if: `${S}.on.${kind} != null` },
         do: [set(`${S}.relay`, { kind, value: `{{ ${S}.on.${kind} }}`, point: `{{ ${S}.on.point }}`, at: now }), set(`${S}.on.${kind}`, null)],
-        runs: 'browser'
+        runs: 'client'
     }])),
     // Preview and Code of the live card: the editor's Code mode
     'rules.codeMode': {
         when: { path: `${S}.got.codeMode` },
         do: [set(`${S}.codeAsk`, { mode: `{{ ${S}.got.codeMode.value.value ?? ${S}.got.codeMode.value }}`, at: now })],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.written': {
         when: { path: `${S}.writeStatus.state`, is: 'ready' },
         do: [set(`${S}.written`, { state: 'ready', value: `{{ ${S}.writeValue }}`, at: now })],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.refused': {
         when: { path: `${S}.writeStatus.state`, is: 'error' },
         do: [set(`${S}.written`, { state: 'error', error: `{{ ${S}.writeError }}`, at: now })],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.boardStep': {
         inputs: {
@@ -84,10 +84,10 @@ const BOARD_LOGIC = {
         },
         run: fn('boardStep'),
         outputs: { next: `${S}.next` },
-        runs: 'browser'
+        runs: 'client'
     },
     // What the step folded is what the board holds; the step reads it with the next event
-    'rules.boardNext': { when: { path: `${S}.next` }, do: [set(`${S}.held`, `{{ ${S}.next }}`)], runs: 'browser' },
+    'rules.boardNext': { when: { path: `${S}.next` }, do: [set(`${S}.held`, `{{ ${S}.next }}`)], runs: 'client' },
     'computes.boardShown': {
         inputs: Object.fromEntries(['held', 'app', 'editing', 'tool', 'layers', 'mark', 'codeMode', 'space', 'blockZones', 'words'].map((name) => [name, `${S}.${name}`])),
         run: fn('boardShown'),
@@ -99,20 +99,20 @@ const BOARD_LOGIC = {
             zonesBox: `${S}.zonesBox`,
             theme: '#board.theme'
         },
-        runs: 'browser'
+        runs: 'client'
     },
     // The view the board sets goes to the canvas, which the step then hears as its own view and lets be
     // The menu's dialog is open by its own state: the board opens and closes it
-    'rules.boardMenu': { when: { path: `${S}.menu` }, do: [set('#screenMenu.open', `{{ ${S}.menu.open }}`)], runs: 'browser' },
-    'rules.boardView': { when: { path: `${S}.shownView` }, do: [set(`${S}.view`, `{{ ${S}.shownView }}`)], runs: 'browser' },
+    'rules.boardMenu': { when: { path: `${S}.menu` }, do: [set('#screenMenu.open', `{{ ${S}.menu.open }}`)], runs: 'client' },
+    'rules.boardView': { when: { path: `${S}.shownView` }, do: [set(`${S}.view`, `{{ ${S}.shownView }}`)], runs: 'client' },
     // Where the person left the view is theirs on the server, so it follows them to any browser: read once the app is known
-    'rules.place': { when: { path: `${S}.app`, if: `${S}.app != ''` }, do: [set(`${S}.keptRead.request`, { app: `{{ ${S}.app }}`, view: 'screens' })], runs: 'browser' },
+    'rules.place': { when: { path: `${S}.app`, if: `${S}.app != ''` }, do: [set(`${S}.keptRead.request`, { app: `{{ ${S}.app }}`, view: 'screens' })], runs: 'client' },
     'effects.boardKept': { request: `${S}.keptRead.request`, method: 'GET', route: '/edit/{app}/views/kept', status: `${S}.keptRead.status`, value: `${S}.keptRead.value`, error: `${S}.keptRead.error` },
-    'rules.placed': { when: { path: `${S}.keptRead.status.state`, is: 'ready' }, do: [set(`${S}.kept`, { value: `{{ ${S}.keptRead.value.place ?? null }}`, at: now })], runs: 'browser' },
+    'rules.placed': { when: { path: `${S}.keptRead.status.state`, is: 'ready' }, do: [set(`${S}.kept`, { value: `{{ ${S}.keptRead.value.place ?? null }}`, at: now })], runs: 'client' },
     // A refused read opens on the fit
-    'rules.notPlaced': { when: { path: `${S}.keptRead.status.state`, is: 'error' }, do: [set(`${S}.kept`, { value: null, at: now })], runs: 'browser' },
+    'rules.notPlaced': { when: { path: `${S}.keptRead.status.state`, is: 'error' }, do: [set(`${S}.kept`, { value: null, at: now })], runs: 'client' },
     // Kept once a run of pans and zooms rests; a refusal only loses the place
-    'rules.keep': { when: { path: `${S}.keep`, debounce: 600, if: `${S}.keep != null` }, do: [set(`${S}.keepWrite.request`, `{{ ${S}.keep }}`)], runs: 'browser' },
+    'rules.keep': { when: { path: `${S}.keep`, debounce: 600, if: `${S}.keep != null` }, do: [set(`${S}.keepWrite.request`, `{{ ${S}.keep }}`)], runs: 'client' },
     'effects.boardKeep': { request: `${S}.keepWrite.request`, method: 'POST', route: '/edit/{app}/views/kept', status: `${S}.keepWrite.status`, error: `${S}.keepWrite.error` }
 };
 const field = (name, type, value) => ({ op: 'set', field: name, type, default: value });

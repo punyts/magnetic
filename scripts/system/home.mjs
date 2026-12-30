@@ -674,7 +674,7 @@ export function homeApp() {
                 when: { path: pressed('tabs', 'notices', 'how', 'row', 'save'), if: `${H}.pushNotices == true && !empty(${H}.pushKey)` },
                 do: [set(`${H}.pushAsk.request`, { worker: `${H}.pushWorker`, key: `${H}.pushKey`, at: AT })]
             },
-            'effects.pushAsk': { request: `${H}.pushAsk.request`, browser: 'push', runs: 'browser', status: `${H}.pushAsk.status`, value: `${H}.pushAsk.value`, error: `${H}.pushAsk.error` },
+            'effects.pushAsk': { request: `${H}.pushAsk.request`, browser: 'push', runs: 'client', status: `${H}.pushAsk.status`, value: `${H}.pushAsk.value`, error: `${H}.pushAsk.error` },
             ...whenThere('push-send', `${H}.pushAsk.value.endpoint`, set(`${H}.pushSave.request`, `${H}.pushAsk.value`)),
             ...posted('pushSave', H, '/notices/push'),
             // Sign out: the server ends the session and answers the sign-in page

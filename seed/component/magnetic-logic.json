@@ -144,14 +144,14 @@
                 },
                 "_text": "Runs on the server: kept, trusted and shared by everyone."
               },
-              "browser": {
+              "client": {
                 "component": "text",
                 "textRole": "caption",
                 "muted": true,
                 "placement": {
                   "grow": 1
                 },
-                "_text": "Runs in each person’s browser: at once, with nothing to wait for."
+                "_text": "Runs where each person uses the app: at once, with nothing to wait for."
               }
             }
           },
@@ -172,8 +172,8 @@
               "server": {
                 "_title": "Server"
               },
-              "browser": {
-                "_title": "Browser"
+              "client": {
+                "_title": "Client"
               }
             },
             "card": {
@@ -272,14 +272,14 @@
                   "iconPosition": "only",
                   "size": "sm",
                   "variant": "ghost",
-                  "_title": "Move to the browser",
-                  "<-hidden": "$row.noBrowser",
+                  "_title": "Move to the client",
+                  "<-hidden": "$row.noClient",
                   "on": {
                     "press": [
                       {
                         "command": "set",
                         "target": "$row.runs",
-                        "value": "browser"
+                        "value": "client"
                       },
                       {
                         "command": "set",
@@ -595,8 +595,8 @@
                 "server": {
                   "_text": "Läuft auf dem Server: gespeichert, vertrauenswürdig und für alle gleich."
                 },
-                "browser": {
-                  "_text": "Läuft im Browser jeder Person: sofort, ohne Warten."
+                "client": {
+                  "_text": "Läuft dort, wo die Person die App nutzt: sofort, ohne Warten."
                 }
               }
             },
@@ -605,8 +605,8 @@
                 "server": {
                   "_title": "Server"
                 },
-                "browser": {
-                  "_title": "Browser"
+                "client": {
+                  "_title": "Client"
                 }
               },
               "card": {
@@ -615,7 +615,7 @@
                     "_title": "Auf den Server verschieben"
                   },
                   "toBrowser": {
-                    "_title": "In den Browser verschieben"
+                    "_title": "Auf den Client verschieben"
                   },
                   "delete": {
                     "_title": "Löschen"
@@ -758,8 +758,8 @@
                 "server": {
                   "_text": "S’exécute sur le serveur : gardé, sûr et commun à tous."
                 },
-                "browser": {
-                  "_text": "S’exécute dans le navigateur de chacun : tout de suite, sans attendre."
+                "client": {
+                  "_text": "S’exécute là où chacun utilise l’app : tout de suite, sans attendre."
                 }
               }
             },
@@ -768,8 +768,8 @@
                 "server": {
                   "_title": "Serveur"
                 },
-                "browser": {
-                  "_title": "Navigateur"
+                "client": {
+                  "_title": "Client"
                 }
               },
               "card": {
@@ -778,7 +778,7 @@
                     "_title": "Passer au serveur"
                   },
                   "toBrowser": {
-                    "_title": "Passer au navigateur"
+                    "_title": "Passer au client"
                   },
                   "delete": {
                     "_title": "Supprimer"
@@ -921,8 +921,8 @@
                 "server": {
                   "_text": "Se ejecuta en el servidor: guardado, fiable y común a todos."
                 },
-                "browser": {
-                  "_text": "Se ejecuta en el navegador de cada persona: al instante, sin esperas."
+                "client": {
+                  "_text": "Se ejecuta donde cada persona usa la app: al instante, sin esperas."
                 }
               }
             },
@@ -931,8 +931,8 @@
                 "server": {
                   "_title": "Servidor"
                 },
-                "browser": {
-                  "_title": "Navegador"
+                "client": {
+                  "_title": "Cliente"
                 }
               },
               "card": {
@@ -941,7 +941,7 @@
                     "_title": "Pasar al servidor"
                   },
                   "toBrowser": {
-                    "_title": "Pasar al navegador"
+                    "_title": "Pasar al cliente"
                   },
                   "delete": {
                     "_title": "Eliminar"
@@ -1112,7 +1112,7 @@
             "value": "{{ $.work.logic.noBack }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "backPressed": {
         "when": {
@@ -1131,7 +1131,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown": {
         "when": {
@@ -1145,7 +1145,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "revised": {
         "when": {
@@ -1159,7 +1159,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "moved": {
         "when": {
@@ -1178,7 +1178,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "moveRefused": {
         "when": {
@@ -1202,7 +1202,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "written": {
         "when": {
@@ -1231,7 +1231,7 @@
             "value": "{{ $.work.logic.written.status.state == 'error' ? nowMs() : $.work.logic.stale }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "refused": {
         "when": {
@@ -1244,7 +1244,7 @@
             "value": "{{ $.work.logic.said.refusalOpen }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_create": {
         "when": {
@@ -1298,7 +1298,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_open": {
         "when": {
@@ -1337,7 +1337,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_closed": {
         "when": {
@@ -1356,7 +1356,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_statusPart_text": {
         "when": {
@@ -1370,7 +1370,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lgRefused_text": {
         "when": {
@@ -1384,7 +1384,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lgRefused_hidden": {
         "when": {
@@ -1398,7 +1398,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_nonePart_hidden": {
         "when": {
@@ -1412,7 +1412,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lgLanes_records": {
         "when": {
@@ -1426,7 +1426,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_handlersTitlePart_hidden": {
         "when": {
@@ -1440,7 +1440,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_handlersNotePart_hidden": {
         "when": {
@@ -1454,7 +1454,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_handlersPart_hidden": {
         "when": {
@@ -1468,7 +1468,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_handlersPart_items": {
         "when": {
@@ -1482,7 +1482,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_bodyPart_text": {
         "when": {
@@ -1496,7 +1496,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "computes": {
@@ -1509,7 +1509,7 @@
         "outputs": {
           "request": "$.work.logic.run.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "logicRead": {
         "inputs": {
@@ -1522,7 +1522,7 @@
         "outputs": {
           "read": "$.work.logic.read.value"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "logicView": {
         "inputs": {
@@ -1559,7 +1559,7 @@
           "hasUnits": "$.work.logic.view.hasUnits",
           "noHandlers": "$.work.logic.view.noHandlers"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "logicWrite": {
         "inputs": {
@@ -1597,7 +1597,7 @@
           "refusal": "$.work.logic.writing.refusal",
           "question": "$.work.logic.writing.question"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "logicNew": {
         "inputs": {
@@ -1633,7 +1633,7 @@
           "name": "$.work.logic.new.name",
           "refusal": "$.work.logic.new.refusal"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "logicSaid": {
         "inputs": {
@@ -1671,7 +1671,7 @@
           "noRefusal": "$.work.logic.said.noRefusal",
           "refusalOpen": "$.work.logic.said.refusalOpen"
         },
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "effects": {

@@ -2776,7 +2776,7 @@
             "name": "zoomIn"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "zoom_zoomOut": {
         "when": {
@@ -2790,7 +2790,7 @@
             "name": "zoomOut"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "zoom_zoomReset": {
         "when": {
@@ -2804,7 +2804,7 @@
             "name": "zoomReset"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "zoom_zoomFit": {
         "when": {
@@ -2821,7 +2821,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_press": {
         "when": {
@@ -2843,7 +2843,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menu": {
         "when": {
@@ -2865,7 +2865,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_navigated": {
         "when": {
@@ -2887,7 +2887,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_deselect": {
         "when": {
@@ -2909,7 +2909,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_canvas": {
         "when": {
@@ -2931,7 +2931,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_add": {
         "when": {
@@ -2953,7 +2953,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_move": {
         "when": {
@@ -2975,7 +2975,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_hover": {
         "when": {
@@ -2997,7 +2997,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_dropHover": {
         "when": {
@@ -3019,7 +3019,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_xray": {
         "when": {
@@ -3041,7 +3041,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_codeMode": {
         "when": {
@@ -3063,7 +3063,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuClosed": {
         "when": {
@@ -3085,7 +3085,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuWorkOn": {
         "when": {
@@ -3107,7 +3107,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuTitleText": {
         "when": {
@@ -3129,7 +3129,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuTitle": {
         "when": {
@@ -3151,7 +3151,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuNameText": {
         "when": {
@@ -3173,7 +3173,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuName": {
         "when": {
@@ -3195,7 +3195,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuEarlier": {
         "when": {
@@ -3217,7 +3217,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuLater": {
         "when": {
@@ -3239,7 +3239,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuHome": {
         "when": {
@@ -3261,7 +3261,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuCopy": {
         "when": {
@@ -3283,7 +3283,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuDelete": {
         "when": {
@@ -3305,7 +3305,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuConfirm": {
         "when": {
@@ -3327,7 +3327,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "raised_menuCancel": {
         "when": {
@@ -3349,7 +3349,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relayed_box": {
         "when": {
@@ -3373,7 +3373,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relayed_xrayRemove": {
         "when": {
@@ -3397,7 +3397,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relayed_xrayAdd": {
         "when": {
@@ -3421,7 +3421,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relayed_xrayUnit": {
         "when": {
@@ -3445,7 +3445,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relayed_xrayAsk": {
         "when": {
@@ -3469,7 +3469,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relayed_dropZone": {
         "when": {
@@ -3493,7 +3493,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relayed_blockZone": {
         "when": {
@@ -3517,7 +3517,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "codeMode": {
         "when": {
@@ -3533,7 +3533,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "written": {
         "when": {
@@ -3551,7 +3551,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "refused": {
         "when": {
@@ -3569,7 +3569,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "boardNext": {
         "when": {
@@ -3582,7 +3582,7 @@
             "value": "{{ $.work.screens.next }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "boardMenu": {
         "when": {
@@ -3595,7 +3595,7 @@
             "value": "{{ $.work.screens.menu.open }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "boardView": {
         "when": {
@@ -3608,7 +3608,7 @@
             "value": "{{ $.work.screens.shownView }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "place": {
         "when": {
@@ -3625,7 +3625,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "placed": {
         "when": {
@@ -3642,7 +3642,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "notPlaced": {
         "when": {
@@ -3659,7 +3659,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "keep": {
         "when": {
@@ -3674,7 +3674,7 @@
             "value": "{{ $.work.screens.keep }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_inset": {
         "when": {
@@ -3688,7 +3688,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_hand": {
         "when": {
@@ -3702,7 +3702,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_areasPart_records_labelsPart_records": {
         "when": {
@@ -3715,7 +3715,7 @@
             "value": "{{ #areasPart.records }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_x": {
         "when": {
@@ -3729,7 +3729,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvas_x": {
         "when": {
@@ -3742,7 +3742,7 @@
             "value": "{{ #canvas.x }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_y": {
         "when": {
@@ -3756,7 +3756,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvas_y": {
         "when": {
@@ -3769,7 +3769,7 @@
             "value": "{{ #canvas.y }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvas_zoom": {
         "when": {
@@ -3783,7 +3783,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvas_zoom": {
         "when": {
@@ -3796,7 +3796,7 @@
             "value": "{{ #canvas.zoom }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_screenMenu_title": {
         "when": {
@@ -3810,7 +3810,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_actionsPart_hidden": {
         "when": {
@@ -3824,7 +3824,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_menuWorkOn_title": {
         "when": {
@@ -3838,7 +3838,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_menuTitle_value": {
         "when": {
@@ -3852,7 +3852,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_menuTitle_value": {
         "when": {
@@ -3865,7 +3865,7 @@
             "value": "{{ #menuTitle.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_menuName_value": {
         "when": {
@@ -3879,7 +3879,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_menuName_value": {
         "when": {
@@ -3892,7 +3892,7 @@
             "value": "{{ #menuName.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_menuEarlier_hidden": {
         "when": {
@@ -3906,7 +3906,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_menuLater_hidden": {
         "when": {
@@ -3920,7 +3920,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_menuHome_hidden": {
         "when": {
@@ -3934,7 +3934,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_confirmPart_hidden": {
         "when": {
@@ -3948,7 +3948,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_questionPart_text": {
         "when": {
@@ -3962,7 +3962,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_statusPart_text": {
         "when": {
@@ -3976,7 +3976,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_statusPart_hidden": {
         "when": {
@@ -3990,7 +3990,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "computes": {
@@ -4016,7 +4016,7 @@
         "outputs": {
           "words": "$.work.screens.words"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "boardStep": {
         "inputs": {
@@ -4041,7 +4041,7 @@
         "outputs": {
           "next": "$.work.screens.next"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "boardShown": {
         "inputs": {
@@ -4084,7 +4084,7 @@
           "zonesBox": "#zonesPart.viewBox",
           "theme": "#board.theme"
         },
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "effects": {

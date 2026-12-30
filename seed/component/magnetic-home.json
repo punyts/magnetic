@@ -2839,7 +2839,7 @@
             "value": "{{ size($.data.home.personas ?? {}) <= 1 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsOpen": {
         "when": {
@@ -2857,7 +2857,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsEnded": {
         "when": {
@@ -2872,7 +2872,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsHeard": {
         "when": {
@@ -2891,7 +2891,7 @@
             "value": "{{ last($trigger) }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsShown": {
         "when": {
@@ -2933,7 +2933,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsLanguage": {
         "when": {
@@ -2952,7 +2952,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsChose_mode": {
         "when": {
@@ -2971,7 +2971,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsChose_motion": {
         "when": {
@@ -2990,7 +2990,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsChose_language": {
         "when": {
@@ -3009,7 +3009,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsChose_persona": {
         "when": {
@@ -3028,7 +3028,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsWritten": {
         "when": {
@@ -3047,7 +3047,7 @@
             "value": "{{ $trigger }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsRefused": {
         "when": {
@@ -3089,7 +3089,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "show-error": {
         "when": {
@@ -3525,7 +3525,7 @@
             "value": "{{ $.data.home.opensOn }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "tab": {
         "when": {
@@ -3739,7 +3739,7 @@
             "value": "{{ size($.data.notices ?? {}) > 0 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "show-persona-delete": {
         "when": {
@@ -3990,7 +3990,7 @@
             "value": "{{ !$.work.home.noticesSaved }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "notice-open": {
         "when": {
@@ -4550,7 +4550,7 @@
         "status": "$.work.home.settingsHeard.status",
         "value": "$.work.home.settingsHeard.value",
         "error": "$.work.home.settingsHeard.error",
-        "runs": "browser",
+        "runs": "client",
         "route": "/settings/person/events",
         "stream": true
       },
@@ -4559,7 +4559,7 @@
         "status": "$.work.home.settingsReload.status",
         "value": "$.work.home.settingsReload.value",
         "error": "$.work.home.settingsReload.error",
-        "runs": "browser",
+        "runs": "client",
         "browser": "address"
       },
       "settingsLive": {
@@ -4567,7 +4567,7 @@
         "status": "$.work.home.settingsLive.status",
         "value": "$.work.home.settingsLive.value",
         "error": "$.work.home.settingsLive.error",
-        "runs": "browser",
+        "runs": "client",
         "browser": "live"
       },
       "settingsWrite": {
@@ -4575,7 +4575,7 @@
         "status": "$.work.home.settingsWrite.status",
         "value": "$.work.home.settingsWrite.value",
         "error": "$.work.home.settingsWrite.error",
-        "runs": "browser",
+        "runs": "client",
         "method": "POST",
         "route": "/settings/person"
       },
@@ -4678,7 +4678,7 @@
       "pushAsk": {
         "request": "$.work.home.pushAsk.request",
         "browser": "push",
-        "runs": "browser",
+        "runs": "client",
         "status": "$.work.home.pushAsk.status",
         "value": "$.work.home.pushAsk.value",
         "error": "$.work.home.pushAsk.error"

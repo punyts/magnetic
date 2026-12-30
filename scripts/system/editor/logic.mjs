@@ -6,7 +6,7 @@ export const UNIT_GROUPS = { machines: 'machine', rules: 'rule', tables: 'table'
 /** The groups of a logic module's units */
 export const LOGIC_GROUPS = Object.keys(UNIT_GROUPS);
 /** Where a unit runs: the lanes, in the order they show */
-export const LANES = ['server', 'browser'];
+export const LANES = ['server', 'client'];
 const L = '$.data.logic';
 const press = pressOf(L);
 const pressRules = pressRulesOf(L);
@@ -39,31 +39,31 @@ const LOGIC_LOGIC = {
     ...backRules(L),
     // What the server says of the units (their last failures, the connections, the functions); the units themselves are
     // read in the page from the live app's document, the app's source and the library the editor hands it (6x)
-    'computes.logicRun': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.run.request` }, runs: 'browser' },
+    'computes.logicRun': { inputs: { app: `${L}.app`, stale: `${L}.stale` }, run: fn('viewRead'), outputs: { request: `${L}.run.request` }, runs: 'client' },
     'effects.logicRun': { request: `${L}.run.request`, method: 'GET', route: '/edit/{app}/views/logic', status: `${L}.run.status`, value: `${L}.run.value`, error: `${L}.run.error` },
-    'computes.logicRead': { inputs: { live: `${L}.live`, source: `${L}.source`, library: `${L}.library`, run: `${L}.run.value` }, run: fn('logicRead'), outputs: { read: `${L}.read.value` }, runs: 'browser' },
+    'computes.logicRead': { inputs: { live: `${L}.live`, source: `${L}.source`, library: `${L}.library`, run: `${L}.run.value` }, run: fn('logicRead'), outputs: { read: `${L}.read.value` }, runs: 'client' },
     // The view shown again, or the app moved on by any writer, reads the server's side again
-    'rules.shown': { when: { path: `${L}.shown`, is: 'logic' }, do: [set(`${L}.stale`, now)], runs: 'browser' },
-    'rules.revised': { when: { path: `${L}.appRevision`, if: `${L}.shown == 'logic'` }, do: [set(`${L}.stale`, now)], runs: 'browser' },
+    'rules.shown': { when: { path: `${L}.shown`, is: 'logic' }, do: [set(`${L}.stale`, now)], runs: 'client' },
+    'rules.revised': { when: { path: `${L}.appRevision`, if: `${L}.shown == 'logic'` }, do: [set(`${L}.stale`, now)], runs: 'client' },
     'computes.logicView': {
         inputs: { read: `${L}.read.value`, chosen: `${L}.chosen`, redraw: `${L}.redraw`, ...words },
         run: fn('logicView'),
         outputs: Object.fromEntries(['units', 'handlers', 'hasUnits', 'noHandlers'].map((name) => [name, `${L}.view.${name}`])),
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.logicWrite': {
         inputs: { app: `${L}.app`, read: `${L}.read.value`, cards: `${L}.view.units`, deleting: `${L}.deleting`, go: `${L}.go`, ...words },
         run: fn('logicWrite'),
         outputs: { request: `${L}.write.request`, refusal: `${L}.writing.refusal`, question: `${L}.writing.question` },
-        runs: 'browser'
+        runs: 'client'
     },
     // A card's button writes its lane in the board's own records: the cards are read back from them
-    'rules.moved': { when: { path: `${L}.moved`, is: true }, do: [set(`${L}.view.units`, '{{ #lgLanes.records }}'), set(`${L}.moved`, false)], runs: 'browser' },
+    'rules.moved': { when: { path: `${L}.moved`, is: true }, do: [set(`${L}.view.units`, '{{ #lgLanes.records }}'), set(`${L}.moved`, false)], runs: 'client' },
     // A move refused is said, and its card goes back to its lane
     'rules.moveRefused': {
         when: { path: `${L}.writing.refusal`, if: `${L}.writing.refusal != ''` },
         do: [set(`${L}.mine`, `{{ ${L}.writing.refusal }}`), set(`${L}.mineAt`, now), set(`${L}.redraw`, now)],
-        runs: 'browser'
+        runs: 'client'
     },
     // A write answered lets go of what was asked; one refused puts the cards back and reads the logic again
     'rules.written': {
@@ -74,17 +74,17 @@ const LOGIC_LOGIC = {
             set(`${L}.redraw`, `{{ ${written} == 'error' ? nowMs() : ${L}.redraw }}`),
             set(`${L}.stale`, `{{ ${written} == 'error' ? nowMs() : ${L}.stale }}`)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
-    'computes.logicNew': { inputs: { read: `${L}.read.value`, kind: `${L}.group`, typed: `${L}.unitName`, ...words }, run: fn('logicNew'), outputs: { group: `${L}.new.group`, name: `${L}.new.name`, refusal: `${L}.new.refusal` }, runs: 'browser' },
+    'computes.logicNew': { inputs: { read: `${L}.read.value`, kind: `${L}.group`, typed: `${L}.unitName`, ...words }, run: fn('logicNew'), outputs: { group: `${L}.new.group`, name: `${L}.new.name`, refusal: `${L}.new.refusal` }, runs: 'client' },
     'computes.logicSaid': {
         inputs: { write: `${L}.written.status`, writeError: `${L}.written.error`, mine: `${L}.mine`, mineAt: `${L}.mineAt`, ...words },
         run: fn('logicSaid'),
         outputs: Object.fromEntries(['status', 'refusal', 'noRefusal', 'refusalOpen'].map((name) => [name, `${L}.said.${name}`])),
-        runs: 'browser'
+        runs: 'client'
     },
     // A refusal said again opens its line, which the person may have closed
-    'rules.refused': { when: { path: `${L}.said.refusalOpen` }, do: [set('#lgRefused.open', `{{ ${L}.said.refusalOpen }}`)], runs: 'browser' }
+    'rules.refused': { when: { path: `${L}.said.refusalOpen` }, do: [set('#lgRefused.open', `{{ ${L}.said.refusalOpen }}`)], runs: 'client' }
 };
 /** Asks the editor to open a unit at the side: one of the app's (unit), or a new one (group and name) */
 const ask = (go, unit, group, name) => [set(`${L}.ask.go`, go), set(`${L}.ask.unit`, unit), set(`${L}.ask.group`, group), set(`${L}.ask.name`, name), set(`${L}.ask.at`, now)];
@@ -145,7 +145,7 @@ function unitCard(t) {
             },
             // The lane is written in the board's own records, which `rules.moved` reads back into the cards the write hears
             toServer: action('chevron-left', t['views.moveToServer'], '$row.noServer', [set('$row.runs', 'server'), set(`${L}.moved`, true)]),
-            toBrowser: action('chevron-right', t['views.moveToBrowser'], '$row.noBrowser', [set('$row.runs', 'browser'), set(`${L}.moved`, true)]),
+            toBrowser: action('chevron-right', t['views.moveToClient'], '$row.noClient', [set('$row.runs', 'client'), set(`${L}.moved`, true)]),
             delete: action('trash', t['views.delete'], '$row.fixed', [set(`${L}.deleting`, '$row.id'), set('#lgConfirm.open', true)], 'danger')
         }
     };
@@ -173,8 +173,8 @@ export const LOGIC_SOURCE = {
         [L]: {
             view: {
                 units: [
-                    { id: 'machines.checkout', runs: 'server', order: 1, kind: 'Machine', title: 'checkout', does: 'idle → paying when $.data.cart.pay', paths: 'reads $.data.cart', chosen: false, fixed: false, noServer: true, noBrowser: true, failure: '', noFailure: true },
-                    { id: 'rules.total', runs: 'browser', order: 1, kind: 'Rule', title: 'total', does: 'when $.data.cart.items → set', paths: 'writes $.data.cart.total', chosen: false, fixed: false, noServer: false, noBrowser: true, failure: 'Failed when it last ran: "increment" needs numbers', noFailure: false }
+                    { id: 'machines.checkout', runs: 'server', order: 1, kind: 'Machine', title: 'checkout', does: 'idle → paying when $.data.cart.pay', paths: 'reads $.data.cart', chosen: false, fixed: false, noServer: true, noClient: true, failure: '', noFailure: true },
+                    { id: 'rules.total', runs: 'client', order: 1, kind: 'Rule', title: 'total', does: 'when $.data.cart.items → set', paths: 'writes $.data.cart.total', chosen: false, fixed: false, noServer: false, noClient: true, failure: 'Failed when it last ran: "increment" needs numbers', noFailure: false }
                 ],
                 handlers: [{ id: 'h1', screen: 'cart', does: '.pay · press → set $.data.cart.paying' }],
                 hasUnits: true,
@@ -254,7 +254,7 @@ export const LOGIC_SOURCE = {
                         layout: { type: 'row', gap: 'md' },
                         children: {
                             server: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, _text: t['views.lane.server'] },
-                            browser: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, _text: t['views.lane.browser'] }
+                            client: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, _text: t['views.lane.client'] }
                         }
                     },
                     lanes: {

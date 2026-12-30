@@ -1340,7 +1340,7 @@
             "value": "{{ $.work.locale.noBack }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "backPressed": {
         "when": {
@@ -1359,7 +1359,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settled": {
         "when": {
@@ -1392,7 +1392,7 @@
             "value": "{{ $.work.locale.view.settled.defaultLanguage }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "language": {
         "when": {
@@ -1405,7 +1405,7 @@
             "value": 100
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "where": {
         "when": {
@@ -1418,7 +1418,7 @@
             "value": 100
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "missing": {
         "when": {
@@ -1431,7 +1431,7 @@
             "value": 100
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "removing": {
         "when": {
@@ -1455,7 +1455,7 @@
             "value": "{{ $.work.locale.act.removeHeld ? '' : $.work.locale.removing }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "refused": {
         "when": {
@@ -1468,7 +1468,7 @@
             "value": "{{ $.work.locale.said.refusalOpen }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "typed": {
         "when": {
@@ -1482,7 +1482,7 @@
             "value": "{{ $.work.locale.view.rows }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "typedSwitch": {
         "when": {
@@ -1495,7 +1495,7 @@
             "value": "{{ #localeRows.records }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "left": {
         "when": {
@@ -1514,7 +1514,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sentAt": {
         "when": {
@@ -1528,7 +1528,7 @@
             "value": "{{ $.work.locale.read.value.revision ?? 0 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "retry": {
         "when": {
@@ -1547,7 +1547,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "retryRefused": {
         "when": {
@@ -1566,7 +1566,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "saved": {
         "when": {
@@ -1580,7 +1580,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "changeRetry": {
         "when": {
@@ -1594,7 +1594,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "changed": {
         "when": {
@@ -1628,7 +1628,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_add": {
         "when": {
@@ -1672,7 +1672,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_more": {
         "when": {
@@ -1691,7 +1691,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_board": {
         "when": {
@@ -1720,7 +1720,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_run": {
         "when": {
@@ -1749,7 +1749,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_closed": {
         "when": {
@@ -1768,7 +1768,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_statusPart_text": {
         "when": {
@@ -1782,7 +1782,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lcRefused_text": {
         "when": {
@@ -1796,7 +1796,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lcRefused_hidden": {
         "when": {
@@ -1810,7 +1810,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_staleLinePart_hidden": {
         "when": {
@@ -1824,7 +1824,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_stalePart_text": {
         "when": {
@@ -1838,7 +1838,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_languagesPart_records": {
         "when": {
@@ -1852,7 +1852,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_newLanguagePart_options": {
         "when": {
@@ -1866,7 +1866,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_newLanguagePart_value": {
         "when": {
@@ -1880,7 +1880,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_newLanguagePart_value": {
         "when": {
@@ -1893,7 +1893,7 @@
             "value": "{{ #newLanguagePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_otherLanguagePart_value": {
         "when": {
@@ -1907,7 +1907,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_otherLanguagePart_value": {
         "when": {
@@ -1920,7 +1920,7 @@
             "value": "{{ #otherLanguagePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_otherLanguagePart_hidden": {
         "when": {
@@ -1934,7 +1934,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_defaultLanguagePart_options": {
         "when": {
@@ -1948,7 +1948,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_defaultLanguagePart_value": {
         "when": {
@@ -1962,7 +1962,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_defaultLanguagePart_value": {
         "when": {
@@ -1975,7 +1975,7 @@
             "value": "{{ #defaultLanguagePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_languagePart_options": {
         "when": {
@@ -1989,7 +1989,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_languagePart_value": {
         "when": {
@@ -2003,7 +2003,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_languagePart_value": {
         "when": {
@@ -2016,7 +2016,7 @@
             "value": "{{ #languagePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_wherePart_options": {
         "when": {
@@ -2030,7 +2030,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_wherePart_value": {
         "when": {
@@ -2044,7 +2044,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_wherePart_value": {
         "when": {
@@ -2057,7 +2057,7 @@
             "value": "{{ #wherePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_onlyMissingPart_checked": {
         "when": {
@@ -2071,7 +2071,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_onlyMissingPart_checked": {
         "when": {
@@ -2084,7 +2084,7 @@
             "value": "{{ #onlyMissingPart.checked }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_emptyPart_text": {
         "when": {
@@ -2098,7 +2098,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_emptyPart_hidden": {
         "when": {
@@ -2112,7 +2112,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_localeRows_hidden": {
         "when": {
@@ -2126,7 +2126,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_localeRows_records": {
         "when": {
@@ -2140,7 +2140,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_moreRowsPart_hidden": {
         "when": {
@@ -2154,7 +2154,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_linkedPart_text": {
         "when": {
@@ -2168,7 +2168,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_linkedPart_hidden": {
         "when": {
@@ -2182,7 +2182,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_previewLanguagePart_options": {
         "when": {
@@ -2196,7 +2196,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_previewLanguagePart_value": {
         "when": {
@@ -2210,7 +2210,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_previewLanguagePart_value": {
         "when": {
@@ -2223,7 +2223,7 @@
             "value": "{{ #previewLanguagePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_bodyPart_text": {
         "when": {
@@ -2237,7 +2237,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "computes": {
@@ -2251,7 +2251,7 @@
         "outputs": {
           "read": "$.work.locale.read.value"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "localeView": {
         "inputs": {
@@ -2309,7 +2309,7 @@
           "previewOptions": "$.work.locale.view.previewOptions",
           "settled": "$.work.locale.view.settled"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "localeAct": {
         "inputs": {
@@ -2358,7 +2358,7 @@
           "removeQuestion": "$.work.locale.act.removeQuestion",
           "removeFor": "$.work.locale.act.removeFor"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "localeSave": {
         "inputs": {
@@ -2373,7 +2373,7 @@
         "outputs": {
           "request": "$.work.locale.save.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "localeChange": {
         "inputs": {
@@ -2388,7 +2388,7 @@
         "outputs": {
           "request": "$.work.locale.change.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "localeSaid": {
         "inputs": {
@@ -2438,7 +2438,7 @@
           "noRefusal": "$.work.locale.said.noRefusal",
           "refusalOpen": "$.work.locale.said.refusalOpen"
         },
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "effects": {

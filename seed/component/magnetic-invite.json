@@ -269,7 +269,7 @@
             "value": "{{ ($.data.invite.under ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fact_noNotice": {
         "when": {
@@ -283,7 +283,7 @@
             "value": "{{ ($.data.invite.notice ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fact_noError": {
         "when": {
@@ -297,7 +297,7 @@
             "value": "{{ ($.data.invite.error ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "join": {
         "when": {

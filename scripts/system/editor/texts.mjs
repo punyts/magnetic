@@ -1828,11 +1828,11 @@ export const EDITOR_TEXTS = {
         "fr": "Enregistrement",
         "es": "Registro"
     },
-    "views.lane.browser": {
-        "en": "Runs in each person’s browser: at once, with nothing to wait for.",
-        "de": "Läuft im Browser jeder Person: sofort, ohne Warten.",
-        "fr": "S’exécute dans le navigateur de chacun : tout de suite, sans attendre.",
-        "es": "Se ejecuta en el navegador de cada persona: al instante, sin esperas."
+    "views.lane.client": {
+        "en": "Runs where each person uses the app: at once, with nothing to wait for.",
+        "de": "Läuft dort, wo die Person die App nutzt: sofort, ohne Warten.",
+        "fr": "S’exécute là où chacun utilise l’app : tout de suite, sans attendre.",
+        "es": "Se ejecuta donde cada persona usa la app: al instante, sin esperas."
     },
     "views.lane.server": {
         "en": "Runs on the server: kept, trusted and shared by everyone.",
@@ -1972,11 +1972,11 @@ export const EDITOR_TEXTS = {
         "fr": "Clair",
         "es": "Claro"
     },
-    "views.moveToBrowser": {
-        "en": "Move to the browser",
-        "de": "In den Browser verschieben",
-        "fr": "Passer au navigateur",
-        "es": "Pasar al navegador"
+    "views.moveToClient": {
+        "en": "Move to the client",
+        "de": "Auf den Client verschieben",
+        "fr": "Passer au client",
+        "es": "Pasar al cliente"
     },
     "views.moveToServer": {
         "en": "Move to the server",
@@ -2044,11 +2044,11 @@ export const EDITOR_TEXTS = {
         "fr": "Retirer de l’app",
         "es": "Quitar de la app"
     },
-    "views.runs.browser": {
-        "en": "Browser",
-        "de": "Browser",
-        "fr": "Navigateur",
-        "es": "Navegador"
+    "views.runs.client": {
+        "en": "Client",
+        "de": "Client",
+        "fr": "Client",
+        "es": "Cliente"
     },
     "views.runs.server": {
         "en": "Server",
@@ -3868,11 +3868,11 @@ export const EDITOR_TEXTS = {
         "fr": "serveur",
         "es": "servidor"
     },
-    "views.fn.browser": {
-        "en": "browser",
-        "de": "Browser",
-        "fr": "navigateur",
-        "es": "navegador"
+    "views.fn.client": {
+        "en": "client",
+        "de": "Client",
+        "fr": "client",
+        "es": "cliente"
     },
     "views.note.function": {
         "en": "{kind} · runs on {runs}",

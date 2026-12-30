@@ -638,7 +638,7 @@
             "value": "{{ $.data.admin.opensOn }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "show-notice": {
         "when": {

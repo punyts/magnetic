@@ -236,9 +236,9 @@ export function splitState({ definition, models, records, logic = {}, sample = {
                     node[place.property] = clone(field.first);
                 const there = `#${idOf(place.node)}.${place.property}`;
                 const name = there.slice(1).replace(/[^A-Za-z0-9]/g, '_');
-                rules[`rules.shown_${name}`] = { when: { path: to }, do: [{ command: 'set', target: there, value: `{{ ${to} }}` }], onLoad: true, runs: 'browser' };
+                rules[`rules.shown_${name}`] = { when: { path: to }, do: [{ command: 'set', target: there, value: `{{ ${to} }}` }], onLoad: true, runs: 'client' };
                 if (isWritten(node, place.property))
-                    rules[`rules.heard_${name}`] = { when: { path: there }, do: [{ command: 'set', target: to, value: `{{ ${there} }}` }], runs: 'browser' };
+                    rules[`rules.heard_${name}`] = { when: { path: there }, do: [{ command: 'set', target: to, value: `{{ ${there} }}` }], runs: 'client' };
             }
             continue;
         }
@@ -256,9 +256,9 @@ export function splitState({ definition, models, records, logic = {}, sample = {
                 node[other.property] = clone(field.first);
             const there = `#${idOf(other.node)}.${other.property}`;
             const name = (from, to) => `rules.follow_${from.slice(1).replace(/[^A-Za-z0-9]/g, '_')}_${to.slice(1).replace(/[^A-Za-z0-9]/g, '_')}`;
-            rules[name(home, there)] = { when: { path: home }, do: [{ command: 'set', target: there, value: `{{ ${home} }}` }], runs: 'browser' };
+            rules[name(home, there)] = { when: { path: home }, do: [{ command: 'set', target: there, value: `{{ ${home} }}` }], runs: 'client' };
             if (isWritten(node, other.property))
-                rules[name(there, home)] = { when: { path: there }, do: [{ command: 'set', target: home, value: `{{ ${there} }}` }], runs: 'browser' };
+                rules[name(there, home)] = { when: { path: there }, do: [{ command: 'set', target: home, value: `{{ ${there} }}` }], runs: 'client' };
         }
     }
     for (const record of wholes)
@@ -271,10 +271,10 @@ export function splitState({ definition, models, records, logic = {}, sample = {
         const from = moved.get(shown.path);
         const value = `${from}.${shown.part}`;
         const name = `${id}_${shown.property.replace(/[^A-Za-z0-9]/g, '')}`;
-        rules[`rules.shown_${name}`] = { when: { path: from }, do: [{ command: 'set', target: `#${id}.${shown.property}`, value: `{{ ${value} }}` }], onLoad: true, runs: 'browser' };
+        rules[`rules.shown_${name}`] = { when: { path: from }, do: [{ command: 'set', target: `#${id}.${shown.property}`, value: `{{ ${value} }}` }], onLoad: true, runs: 'client' };
         // A part the component writes (a view panned) goes back to the working value
         if (isWritten(node, shown.property))
-            rules[`rules.heard_${name}`] = { when: { path: `#${id}.${shown.property}` }, do: [{ command: 'set', target: value, value: `{{ #${id}.${shown.property} }}` }], runs: 'browser' };
+            rules[`rules.heard_${name}`] = { when: { path: `#${id}.${shown.property}` }, do: [{ command: 'set', target: value, value: `{{ #${id}.${shown.property} }}` }], runs: 'client' };
     }
 
     // Every text that names a moved field names where it went, longest path first

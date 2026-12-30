@@ -17,7 +17,7 @@ export const zoomRules = (at, view, fit) => Object.fromEntries([['zoomIn', 'zoom
     {
         when: { path: `${at}.zoomGo`, if: `${at}.zoomGo.view == '${view}' && ${at}.zoomGo.kind == '${kind}'` },
         do: name === null ? fit : [{ command: 'node-command', target: '#canvas', name }],
-        runs: 'browser'
+        runs: 'client'
     }
 ]));
 /**
@@ -25,11 +25,11 @@ export const zoomRules = (at, view, fit) => Object.fromEntries([['zoomIn', 'zoom
  * press (`backPressed`) stamps `goBack`, which the editor takes as its view going back to Statenet
  */
 export const backRules = (at) => ({
-    'rules.noBack': { when: { path: `${at}.noBack` }, do: [{ command: 'set', target: '#back.hidden', value: `{{ ${at}.noBack }}` }], runs: 'browser' },
+    'rules.noBack': { when: { path: `${at}.noBack` }, do: [{ command: 'set', target: '#back.hidden', value: `{{ ${at}.noBack }}` }], runs: 'client' },
     'rules.backPressed': {
         when: { path: `${at}.backPressed`, is: true },
         do: [{ command: 'set', target: `${at}.goBack`, value: '{{ nowMs() }}' }, { command: 'set', target: `${at}.backPressed`, value: false }],
-        runs: 'browser'
+        runs: 'client'
     }
 });
 export const backPress = (at) => ({ press: [{ command: 'set', target: `${at}.backPressed`, value: true }] });
@@ -44,7 +44,7 @@ export const pressOf = (at) => (name) => ({ command: 'set', target: `${at}.press
  */
 export const pressRulesOf = (at) => (presses) => Object.fromEntries(Object.entries(presses).map(([name, commands]) => [
     `rules.press_${name}`,
-    { when: { path: `${at}.press`, is: name }, do: [...commands(), { command: 'set', target: `${at}.press`, value: '' }], runs: 'browser' }
+    { when: { path: `${at}.press`, is: name }, do: [...commands(), { command: 'set', target: `${at}.press`, value: '' }], runs: 'client' }
 ]));
 
 /** The keys a page asked for, so the texts file holds only those (`scripts/system/editor/texts.mjs`) */

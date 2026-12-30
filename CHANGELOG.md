@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Logic view shows the client lane.** The editor's units say `runs: "client"`, and its lane, column and move button say Client in each language. Covered by the seed test.
 - **Your apps has a Notices tab and app badges.** The tab lists the person's notices (unread marked New), opens one
   where it points, marks all read, and sets how notices reach them: by email, once a day in one email, and, when the
   server sends push, as notifications in this browser (the `push` browser effect, then `POST /notices/push`). The

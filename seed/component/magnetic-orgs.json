@@ -423,7 +423,7 @@
             "value": "{{ ($.data.orgs.under ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fact_noNotice": {
         "when": {
@@ -437,7 +437,7 @@
             "value": "{{ ($.data.orgs.notice ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fact_noError": {
         "when": {
@@ -451,7 +451,7 @@
             "value": "{{ ($.data.orgs.error ?? '') == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "home": {
         "when": {

@@ -1498,10 +1498,10 @@
                 "_text": "server",
                 "@id": "sdW_fn_server"
               },
-              "fn_browser": {
+              "fn_client": {
                 "component": "text",
-                "_text": "browser",
-                "@id": "sdW_fn_browser"
+                "_text": "client",
+                "@id": "sdW_fn_client"
               },
               "unit_machine": {
                 "component": "text",
@@ -1993,10 +1993,10 @@
                 "_text": "Server",
                 "@id": "sdW_views_runs_server"
               },
-              "views_runs_browser": {
+              "views_runs_client": {
                 "component": "text",
-                "_text": "Browser",
-                "@id": "sdW_views_runs_browser"
+                "_text": "Client",
+                "@id": "sdW_views_runs_client"
               },
               "inspect_expressionInvalid": {
                 "component": "text",
@@ -3174,8 +3174,8 @@
                 "fn_server": {
                   "_text": "Server"
                 },
-                "fn_browser": {
-                  "_text": "Browser"
+                "fn_client": {
+                  "_text": "Client"
                 },
                 "unit_machine": {
                   "_text": "Automat"
@@ -3471,8 +3471,8 @@
                 "views_runs_server": {
                   "_text": "Server"
                 },
-                "views_runs_browser": {
-                  "_text": "Browser"
+                "views_runs_client": {
+                  "_text": "Client"
                 },
                 "inspect_expressionInvalid": {
                   "_text": "Dieser Ausdruck ist nicht lesbar: prüfen Sie Klammern und Operatoren"
@@ -4347,8 +4347,8 @@
                 "fn_server": {
                   "_text": "serveur"
                 },
-                "fn_browser": {
-                  "_text": "navigateur"
+                "fn_client": {
+                  "_text": "client"
                 },
                 "unit_machine": {
                   "_text": "Automate"
@@ -4644,8 +4644,8 @@
                 "views_runs_server": {
                   "_text": "Serveur"
                 },
-                "views_runs_browser": {
-                  "_text": "Navigateur"
+                "views_runs_client": {
+                  "_text": "Client"
                 },
                 "inspect_expressionInvalid": {
                   "_text": "Cette expression est illisible : vérifiez ses parenthèses et ses opérateurs"
@@ -5520,8 +5520,8 @@
                 "fn_server": {
                   "_text": "servidor"
                 },
-                "fn_browser": {
-                  "_text": "navegador"
+                "fn_client": {
+                  "_text": "cliente"
                 },
                 "unit_machine": {
                   "_text": "Máquina"
@@ -5817,8 +5817,8 @@
                 "views_runs_server": {
                   "_text": "Servidor"
                 },
-                "views_runs_browser": {
-                  "_text": "Navegador"
+                "views_runs_client": {
+                  "_text": "Cliente"
                 },
                 "inspect_expressionInvalid": {
                   "_text": "Esta expresión no se puede leer: revise sus paréntesis y operadores"
@@ -6506,7 +6506,7 @@
           "fn_effect": "#sdW_fn_effect._text",
           "fn_expression": "#sdW_fn_expression._text",
           "fn_server": "#sdW_fn_server._text",
-          "fn_browser": "#sdW_fn_browser._text",
+          "fn_client": "#sdW_fn_client._text",
           "unit_machine": "#sdW_unit_machine._text",
           "unit_rule": "#sdW_unit_rule._text",
           "unit_table": "#sdW_unit_table._text",
@@ -6605,7 +6605,7 @@
           "views_auth_oauth_client": "#sdW_views_auth_oauth_client._text",
           "views_auth_oauth_code": "#sdW_views_auth_oauth_code._text",
           "views_runs_server": "#sdW_views_runs_server._text",
-          "views_runs_browser": "#sdW_views_runs_browser._text",
+          "views_runs_client": "#sdW_views_runs_client._text",
           "inspect_expressionInvalid": "#sdW_inspect_expressionInvalid._text",
           "inspect_expressionBraces": "#sdW_inspect_expressionBraces._text",
           "inspect_expressionBrackets": "#sdW_inspect_expressionBrackets._text",
@@ -6762,7 +6762,7 @@
         "outputs": {
           "words": "$.work.side.words"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGraph": {
         "inputs": {
@@ -6773,7 +6773,7 @@
         "outputs": {
           "request": "$.work.side.graph.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sideReads": {
         "inputs": {
@@ -6788,7 +6788,7 @@
           "state": "$.work.side.state.request",
           "go": "$.work.side.screenGo"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sideLogicRead": {
         "inputs": {
@@ -6801,7 +6801,7 @@
         "outputs": {
           "read": "$.work.side.logicRead"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sideUnit": {
         "inputs": {
@@ -6814,7 +6814,7 @@
           "unit": "$.work.side.unit",
           "request": "$.work.side.unitRequest"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sideShow": {
         "inputs": {
@@ -6838,7 +6838,7 @@
           "model": "$.work.model",
           "connection": "$.work.connection"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sideAct": {
         "inputs": {
@@ -6857,7 +6857,7 @@
           "note": "$.work.side.asked.note",
           "after": "$.work.side.asked.after"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sideMade": {
         "inputs": {
@@ -6868,7 +6868,7 @@
         "outputs": {
           "next": "$.work.side.madeNow"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sideSaid": {
         "inputs": {
@@ -6884,7 +6884,7 @@
           "noRefusal": "$.work.side.said.noRefusal",
           "refusalOpen": "$.work.side.said.refusalOpen"
         },
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "rules": {
@@ -6904,7 +6904,7 @@
             "value": "{{ $.work.side.netAsk.go == 'close' || $.work.side.netAsk.id == '' ? $.work.side.open : { from: 'net', go: $.work.side.netAsk.go, id: $.work.side.netAsk.id, at: nowMs() } }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "unitAsk": {
         "when": {
@@ -6940,7 +6940,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "opened": {
         "when": {
@@ -6973,7 +6973,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "closed": {
         "when": {
@@ -6992,7 +6992,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "revised": {
         "when": {
@@ -7011,7 +7011,7 @@
             "value": "{{ $.work.side.open.from == 'logic' && $.work.side.unit.saving == 0 ? { app: $.work.side.app, at: nowMs() } : $.work.side.logic.request }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "again": {
         "when": {
@@ -7024,7 +7024,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "screen": {
         "when": {
@@ -7043,7 +7043,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "graphRefused": {
         "when": {
@@ -7061,7 +7061,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "partRefused": {
         "when": {
@@ -7079,7 +7079,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "stateRefused": {
         "when": {
@@ -7097,7 +7097,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "logicRefused": {
         "when": {
@@ -7115,7 +7115,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "logicRead": {
         "when": {
@@ -7133,7 +7133,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "unitKept": {
         "when": {
@@ -7146,7 +7146,7 @@
             "value": "{{ $.work.side.unit }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "unitPressed": {
         "when": {
@@ -7173,7 +7173,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "unitPressedElsewhere": {
         "when": {
@@ -7187,7 +7187,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "unitSaving": {
         "when": {
@@ -7205,7 +7205,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "unitSaved": {
         "when": {
@@ -7231,7 +7231,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "unitRefused": {
         "when": {
@@ -7250,7 +7250,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "pressed": {
         "when": {
@@ -7299,7 +7299,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "appWriteLoading": {
         "when": {
@@ -7316,7 +7316,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "appWriteReady": {
         "when": {
@@ -7356,7 +7356,7 @@
             "value": {}
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "appWriteError": {
         "when": {
@@ -7384,7 +7384,7 @@
             "value": {}
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "partWriteLoading": {
         "when": {
@@ -7401,7 +7401,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "partWriteReady": {
         "when": {
@@ -7441,7 +7441,7 @@
             "value": {}
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "partWriteError": {
         "when": {
@@ -7469,7 +7469,7 @@
             "value": {}
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "screenWriteLoading": {
         "when": {
@@ -7486,7 +7486,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "screenWriteReady": {
         "when": {
@@ -7526,7 +7526,7 @@
             "value": {}
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "screenWriteError": {
         "when": {
@@ -7554,7 +7554,7 @@
             "value": {}
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "newAppLoading": {
         "when": {
@@ -7571,7 +7571,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "newAppReady": {
         "when": {
@@ -7611,7 +7611,7 @@
             "value": {}
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "newAppError": {
         "when": {
@@ -7639,7 +7639,7 @@
             "value": {}
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "ask": {
         "when": {
@@ -7658,7 +7658,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "go": {
         "when": {
@@ -7677,7 +7677,7 @@
             "value": "{{ $.work.side.asked.go.to == 'node' ? $.work.side.go : $.work.side.asked.go }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "afterClose": {
         "when": {
@@ -7696,7 +7696,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "afterReopen": {
         "when": {
@@ -7710,7 +7710,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "afterOpen": {
         "when": {
@@ -7734,7 +7734,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "afterApp": {
         "when": {
@@ -7752,7 +7752,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "afterConnection": {
         "when": {
@@ -7781,7 +7781,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "made": {
         "when": {
@@ -7794,7 +7794,7 @@
             "value": "{{ $.work.side.madeNow }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_close": {
         "when": {
@@ -7813,7 +7813,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_choose": {
         "when": {
@@ -7850,7 +7850,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_confirm": {
         "when": {
@@ -7874,7 +7874,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "press_openPart": {
         "when": {
@@ -7898,7 +7898,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "savedGone": {
         "when": {
@@ -7916,7 +7916,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "refused": {
         "when": {
@@ -7929,7 +7929,7 @@
             "value": "{{ $.work.side.said.refusalOpen }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_titlePart__text": {
         "when": {
@@ -7943,7 +7943,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_notePart__text": {
         "when": {
@@ -7957,7 +7957,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_detailPart__text": {
         "when": {
@@ -7971,7 +7971,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_pathPart__text": {
         "when": {
@@ -7985,7 +7985,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_notePart_hidden": {
         "when": {
@@ -7999,7 +7999,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_detailPart_hidden": {
         "when": {
@@ -8013,7 +8013,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_pathPart_hidden": {
         "when": {
@@ -8027,7 +8027,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_notesPart_hidden": {
         "when": {
@@ -8041,7 +8041,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_actionsPart_hidden": {
         "when": {
@@ -8055,7 +8055,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_openAppPart_hidden": {
         "when": {
@@ -8069,7 +8069,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_openLogicPart_hidden": {
         "when": {
@@ -8083,7 +8083,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_editThemePart_hidden": {
         "when": {
@@ -8097,7 +8097,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_makeDefaultPart_hidden": {
         "when": {
@@ -8111,7 +8111,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_removeThemePart_hidden": {
         "when": {
@@ -8125,7 +8125,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_usePart_hidden": {
         "when": {
@@ -8139,7 +8139,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_openConnectionsPart_hidden": {
         "when": {
@@ -8153,7 +8153,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_linksPartLinksPart_items": {
         "when": {
@@ -8167,7 +8167,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_linksTitlePart__text": {
         "when": {
@@ -8181,7 +8181,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_linksPartPart_hidden": {
         "when": {
@@ -8195,7 +8195,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_formNotePart__text": {
         "when": {
@@ -8209,7 +8209,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_namePart__label": {
         "when": {
@@ -8223,7 +8223,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_choicePart__label": {
         "when": {
@@ -8237,7 +8237,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_secondPart__label": {
         "when": {
@@ -8251,7 +8251,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_choicePart_options": {
         "when": {
@@ -8265,7 +8265,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_submitPart__title": {
         "when": {
@@ -8279,7 +8279,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_formPart_hidden": {
         "when": {
@@ -8293,7 +8293,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_namePart_hidden": {
         "when": {
@@ -8307,7 +8307,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_choicePart_hidden": {
         "when": {
@@ -8321,7 +8321,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_secondPart_hidden": {
         "when": {
@@ -8335,7 +8335,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdRecord_hidden": {
         "when": {
@@ -8349,7 +8349,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdUnitLines_items": {
         "when": {
@@ -8363,7 +8363,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_unitNotePart__text": {
         "when": {
@@ -8377,7 +8377,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_unitNotePart_hidden": {
         "when": {
@@ -8391,7 +8391,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_madeByPart__text": {
         "when": {
@@ -8405,7 +8405,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_madeByRowPart_hidden": {
         "when": {
@@ -8419,7 +8419,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_openPartPart__title": {
         "when": {
@@ -8433,7 +8433,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_unitJsonPart_hidden": {
         "when": {
@@ -8447,7 +8447,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_unitFormPart_hidden": {
         "when": {
@@ -8461,7 +8461,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdUnitLines_hidden": {
         "when": {
@@ -8475,7 +8475,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_unitSavePart_hidden": {
         "when": {
@@ -8489,7 +8489,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_unitPartPart_hidden": {
         "when": {
@@ -8503,7 +8503,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_codePartCodePart_value": {
         "when": {
@@ -8517,7 +8517,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_codePartCodePart_value": {
         "when": {
@@ -8530,7 +8530,7 @@
             "value": "{{ #codePartCodePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_codePartCodePart__label": {
         "when": {
@@ -8544,7 +8544,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_codePartPart_hidden": {
         "when": {
@@ -8558,7 +8558,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_savePart_hidden": {
         "when": {
@@ -8572,7 +8572,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_deletePart_hidden": {
         "when": {
@@ -8586,7 +8586,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_inputsPart_code": {
         "when": {
@@ -8600,7 +8600,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_outputsPart_code": {
         "when": {
@@ -8614,7 +8614,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_inputsTitlePart_hidden": {
         "when": {
@@ -8628,7 +8628,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_inputsPart_hidden": {
         "when": {
@@ -8642,7 +8642,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_outputsTitlePart_hidden": {
         "when": {
@@ -8656,7 +8656,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_outputsPart_hidden": {
         "when": {
@@ -8670,7 +8670,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdRecords_items": {
         "when": {
@@ -8684,7 +8684,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdRecords_hidden": {
         "when": {
@@ -8698,7 +8698,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_morePart__text": {
         "when": {
@@ -8712,7 +8712,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_morePart_hidden": {
         "when": {
@@ -8726,7 +8726,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdFields_items": {
         "when": {
@@ -8740,7 +8740,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdFields_hidden": {
         "when": {
@@ -8754,7 +8754,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_baseUrlPart_value": {
         "when": {
@@ -8768,7 +8768,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_baseUrlPart_value": {
         "when": {
@@ -8781,7 +8781,7 @@
             "value": "{{ #baseUrlPart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_secretPart_value": {
         "when": {
@@ -8795,7 +8795,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_secretPart_value": {
         "when": {
@@ -8808,7 +8808,7 @@
             "value": "{{ #secretPart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_connectionPart_hidden": {
         "when": {
@@ -8822,7 +8822,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_saveUrlPart_hidden": {
         "when": {
@@ -8836,7 +8836,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_secretRowPart_hidden": {
         "when": {
@@ -8850,7 +8850,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_keepPart_hidden": {
         "when": {
@@ -8864,7 +8864,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_connectPart_hidden": {
         "when": {
@@ -8878,7 +8878,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_endpointsPartEndpointsPart_items": {
         "when": {
@@ -8892,7 +8892,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_endpointsPartPart_hidden": {
         "when": {
@@ -8906,7 +8906,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_triedPart_code": {
         "when": {
@@ -8920,7 +8920,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_triedPart_hidden": {
         "when": {
@@ -8934,7 +8934,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_statusPart_text": {
         "when": {
@@ -8948,7 +8948,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_statusPart_hidden": {
         "when": {
@@ -8962,7 +8962,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdRefused_text": {
         "when": {
@@ -8976,7 +8976,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdRefused_hidden": {
         "when": {
@@ -8990,7 +8990,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_namePart_value": {
         "when": {
@@ -9004,7 +9004,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_namePart_value": {
         "when": {
@@ -9017,7 +9017,7 @@
             "value": "{{ #namePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_choicePart_value": {
         "when": {
@@ -9031,7 +9031,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_choicePart_value": {
         "when": {
@@ -9044,7 +9044,7 @@
             "value": "{{ #choicePart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_secondPart_value": {
         "when": {
@@ -9058,7 +9058,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_secondPart_value": {
         "when": {
@@ -9071,7 +9071,7 @@
             "value": "{{ #secondPart.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_sdRecord_items": {
         "when": {
@@ -9085,7 +9085,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "effects": {

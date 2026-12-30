@@ -47,27 +47,27 @@ const retrying = [set(`${L}.retried`, true), set(`${L}.retry`, '{{ nowMs() }}')]
 const LOCALE_LOGIC = {
     ...backRules(L),
     // The texts are read in the page, from the live app's document, the app's source and the library the editor hands it (6x)
-    'computes.localeRead': { inputs: { live: `${L}.live`, source: `${L}.source`, library: `${L}.library` }, run: fn('localeRead'), outputs: { read: `${L}.read.value` }, runs: 'browser' },
+    'computes.localeRead': { inputs: { live: `${L}.live`, source: `${L}.source`, library: `${L}.library` }, run: fn('localeRead'), outputs: { read: `${L}.read.value` }, runs: 'client' },
     'computes.localeView': {
         inputs: { read: `${L}.read.value`, pick: `${L}.choice`, board: `${L}.board`, ...words },
         run: fn('localeView'),
         outputs: Object.fromEntries(['languages', 'addOptions', 'noOther', 'defaultOptions', 'stale', 'noStale', 'languageOptions', 'whereOptions', 'rows', 'hasRows', 'noRows', 'empty', 'noMore', 'linked', 'noLinked', 'previewOptions', 'settled'].map((name) => [name, `${L}.view.${name}`])),
-        runs: 'browser'
+        runs: 'client'
     },
     // The choices as they show are the choice: a language no longer held, a place gone or a preview no longer offered fall back
     'rules.settled': {
         when: { path: `${L}.view.settled` },
         do: ['language', 'where', 'preview', 'newLanguage', 'defaultLanguage'].map((name) => set(`${L}.choice.${name}`, `{{ ${L}.view.settled.${name} }}`)),
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.language': { when: { path: `${L}.choice.language` }, do: [firstRows], runs: 'browser' },
-    'rules.where': { when: { path: `${L}.choice.where` }, do: [firstRows], runs: 'browser' },
-    'rules.missing': { when: { path: `${L}.choice.onlyMissing` }, do: [firstRows], runs: 'browser' },
+    'rules.language': { when: { path: `${L}.choice.language` }, do: [firstRows], runs: 'client' },
+    'rules.where': { when: { path: `${L}.choice.where` }, do: [firstRows], runs: 'client' },
+    'rules.missing': { when: { path: `${L}.choice.onlyMissing` }, do: [firstRows], runs: 'client' },
     'computes.localeAct': {
         inputs: { read: `${L}.read.value`, pick: `${L}.choice`, removing: `${L}.removing`, ...words },
         run: fn('localeAct'),
         outputs: Object.fromEntries(['held', 'addCode', 'addRefusal', 'addedWith', 'removeHeld', 'addedWithout', 'removeQuestion', 'removeFor'].map((name) => [name, `${L}.act.${name}`])),
-        runs: 'browser'
+        runs: 'client'
     },
     // Remove: a language only held goes at once; one the app holds is confirmed in the dialog first
     'rules.removing': {
@@ -77,42 +77,42 @@ const LOCALE_LOGIC = {
             set('#lcConfirm.open', `{{ !${L}.act.removeHeld }}`),
             set(`${L}.removing`, `{{ ${L}.act.removeHeld ? '' : ${L}.removing }}`)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // A refusal said again opens its line, which the person may have closed
-    'rules.refused': { when: { path: `${L}.said.refusalOpen` }, do: [set('#lcRefused.open', `{{ ${L}.said.refusalOpen }}`)], runs: 'browser' },
+    'rules.refused': { when: { path: `${L}.said.refusalOpen` }, do: [set('#lcRefused.open', `{{ ${L}.said.refusalOpen }}`)], runs: 'client' },
     // A translation typed is saved once its field is left, or once typing pauses
-    'rules.typed': { when: { path: `${L}.view.rows`, debounce: 600 }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`)], runs: 'browser' },
+    'rules.typed': { when: { path: `${L}.view.rows`, debounce: 600 }, do: [set(`${L}.typed`, `{{ ${L}.view.rows }}`)], runs: 'client' },
     // Another language picked: what was typed in the one before goes before its rows are drawn again
     // The rows as typed are the list's own (`#localeRows.records`): the list is set from the view's rows and keeps what is typed
-    'rules.typedSwitch': { when: { path: `${L}.choice.language` }, do: [set(`${L}.typed`, '{{ #localeRows.records }}')], runs: 'browser' },
+    'rules.typedSwitch': { when: { path: `${L}.choice.language` }, do: [set(`${L}.typed`, '{{ #localeRows.records }}')], runs: 'client' },
     // A field left saves at once, so a Remove that took the focus counts it; a translation still waiting for its pause in
     // a language being removed goes with it (`localeSave`'s `removing`)
-    'rules.left': { when: { path: `${L}.left`, is: true }, do: [set(`${L}.typed`, '{{ #localeRows.records }}'), set(`${L}.left`, false)], runs: 'browser' },
+    'rules.left': { when: { path: `${L}.left`, is: true }, do: [set(`${L}.typed`, '{{ #localeRows.records }}'), set(`${L}.left`, false)], runs: 'client' },
     'computes.localeSave': {
         inputs: { app: `${L}.app`, read: `${L}.read.value`, typed: `${L}.typed`, language: `${L}.choice.language`, retry: `${L}.retry`, removing: `${L}.removing` },
         run: fn('localeSave'),
         outputs: { request: `${L}.save.request` },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.localeSave': { request: `${L}.save.request`, method: 'POST', route: '/edit/{app}/views/locale', status: `${L}.save.status`, value: `${L}.save.value`, error: `${L}.save.error`, revision: { at: `${L}.appRevision`, from: 'appRevision' } },
     // A save refused because the app changed elsewhere goes once more once the page holds the app as it is now (the
     // source's revision moves on); once only, so a refusal that holds is said rather than sent without end
     // The revision the page held when it sent the save; the retry waits for a newer one, which may come before the refusal
-    'rules.sentAt': { when: { path: `${L}.save.request`, if: `${L}.save.request != null` }, do: [set(`${L}.sentAt`, `{{ ${L}.read.value.revision ?? 0 }}`)], runs: 'browser' },
-    'rules.retry': { when: { path: `${L}.read.value.revision`, if: retryNow }, do: retrying, runs: 'browser' },
-    'rules.retryRefused': { when: { path: state('save'), if: retryNow }, do: retrying, runs: 'browser' },
-    'rules.saved': { when: { path: state('save'), is: 'ready' }, do: [set(`${L}.retried`, false)], runs: 'browser' },
+    'rules.sentAt': { when: { path: `${L}.save.request`, if: `${L}.save.request != null` }, do: [set(`${L}.sentAt`, `{{ ${L}.read.value.revision ?? 0 }}`)], runs: 'client' },
+    'rules.retry': { when: { path: `${L}.read.value.revision`, if: retryNow }, do: retrying, runs: 'client' },
+    'rules.retryRefused': { when: { path: state('save'), if: retryNow }, do: retrying, runs: 'client' },
+    'rules.saved': { when: { path: state('save'), is: 'ready' }, do: [set(`${L}.retried`, false)], runs: 'client' },
     'computes.localeChange': {
         inputs: { app: `${L}.app`, read: `${L}.read.value`, pick: `${L}.choice`, go: `${L}.go`, removing: `${L}.removing`, retry: `${L}.changeRetry` },
         run: fn('localeChange'),
         outputs: { request: `${L}.change.request` },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.localeChange': { request: `${L}.change.request`, method: 'POST', route: '/edit/{app}/views/locale', status: `${L}.change.status`, value: `${L}.change.value`, error: `${L}.change.error`, revision: { at: `${L}.appRevision`, from: 'appRevision' } },
     // A change refused because the app changed meanwhile (a translation saved as its field was left, say) goes again once
     // the revision moves on
-    'rules.changeRetry': { when: { path: `${L}.appRevision`, if: `${state('change')} == 'error' && ${L}.change.error.status == 409 && ${L}.go != ''` }, do: [set(`${L}.changeRetry`, '{{ nowMs() }}')], runs: 'browser' },
+    'rules.changeRetry': { when: { path: `${L}.appRevision`, if: `${state('change')} == 'error' && ${L}.change.error.status == 409 && ${L}.go != ''` }, do: [set(`${L}.changeRetry`, '{{ nowMs() }}')], runs: 'client' },
     // A change answered lets go of what was asked, a language removed leaves the languages held, and the texts are read again;
     // one refused for a conflict is kept to go again
     'rules.changed': {
@@ -127,13 +127,13 @@ const LOCALE_LOGIC = {
             set(`${L}.go`, ''),
             set(`${L}.removing`, '')
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.localeSaid': {
         inputs: { save: `${L}.save.status`, saveError: `${L}.save.error`, change: `${L}.change.status`, changeError: `${L}.change.error`, addRefusal: `${L}.addRefusal`, addAt: `${L}.addAt`, pick: `${L}.choice`, read: `${L}.read.value`, ...words },
         run: fn('localeSaid'),
         outputs: { status: `${L}.said.status`, refusal: `${L}.said.refusal`, noRefusal: `${L}.said.noRefusal`, refusalOpen: `${L}.said.refusalOpen` },
-        runs: 'browser'
+        runs: 'client'
     }
 };
 

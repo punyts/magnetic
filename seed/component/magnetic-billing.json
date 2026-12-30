@@ -704,7 +704,7 @@
             "value": "{{ size($.data.packs ?? {}) > 0 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "home": {
         "when": {

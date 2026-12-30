@@ -74,17 +74,17 @@ const TOOLS = [
 const COMPONENTS_LOGIC = {
     ...zoomRules(C, 'components', [{ command: 'node-command', target: '#canvas', name: 'fit' }]),
     // The view shown again, or the app moved on by any writer, reads the components again
-    'rules.shown': { when: { path: `${C}.shown`, is: 'components' }, do: [{ command: 'set', target: `${C}.stale`, value: '{{ nowMs() }}' }], runs: 'browser' },
-    'rules.revised': { when: { path: `${C}.appRevision`, if: `${C}.shown == 'components'` }, do: [{ command: 'set', target: `${C}.stale`, value: '{{ nowMs() }}' }], runs: 'browser' },
-    'computes.componentsRead': { inputs: { app: `${C}.app`, stale: `${C}.stale` }, run: fn('viewRead'), outputs: { request: `${C}.read.request` }, runs: 'browser' },
+    'rules.shown': { when: { path: `${C}.shown`, is: 'components' }, do: [{ command: 'set', target: `${C}.stale`, value: '{{ nowMs() }}' }], runs: 'client' },
+    'rules.revised': { when: { path: `${C}.appRevision`, if: `${C}.shown == 'components'` }, do: [{ command: 'set', target: `${C}.stale`, value: '{{ nowMs() }}' }], runs: 'client' },
+    'computes.componentsRead': { inputs: { app: `${C}.app`, stale: `${C}.stale` }, run: fn('viewRead'), outputs: { request: `${C}.read.request` }, runs: 'client' },
     'effects.componentsRead': { request: `${C}.read.request`, method: 'GET', route: '/edit/{app}/views/components', status: `${C}.read.status`, value: `${C}.read.value`, error: `${C}.read.error` },
-    'computes.libraryRead': { inputs: { app: `${C}.app` }, run: fn('viewRead'), outputs: { request: `${C}.library.request` }, runs: 'browser' },
+    'computes.libraryRead': { inputs: { app: `${C}.app` }, run: fn('viewRead'), outputs: { request: `${C}.library.request` }, runs: 'client' },
     'effects.libraryRead': { request: `${C}.library.request`, method: 'GET', route: '/edit/{app}/components', status: `${C}.library.status`, value: `${C}.library.value`, error: `${C}.library.error` },
     'computes.componentCards': {
         inputs: { read: `${C}.read.value`, library: `${C}.library.value`, layer: `${C}.home`, filter: `${C}.filter`, names: `${C}.names`, lanes: `${C}.settings.lanes`, previews: `${C}.previews.value`, ...wordInputs },
         run: fn('componentCards'),
         outputs: { cards: `${C}.board.cards`, titles: `${C}.board.titles`, title: `${C}.board.title`, empty: `${C}.board.empty`, some: `${C}.board.some`, columns: `${C}.board.lanes`, theme: '#board.theme' },
-        runs: 'browser'
+        runs: 'client'
     },
     // The board zoomed out past the line says names alone, in type that grows as it zooms out (as far as a card holds
     // it), so a name keeps its size on the screen; zoomed back in, the cards again
@@ -94,13 +94,13 @@ const COMPONENTS_LOGIC = {
             { command: 'set', target: `${C}.names`, value: `{{ ${C}.view.zoom < ${C}.settings.namesBelow }}` },
             { command: 'set', target: '#ll_board.theme', value: { text: { display: { size: `{{ ${C}.view.zoom < ${NAME_PX / NAME_MOST_PX} ? ${NAME_MOST_PX} : round(${NAME_PX} / ${C}.view.zoom) }}px` } } } }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // The line moved in the board's settings
     'rules.namesAt': {
         when: { path: `${C}.settings.namesBelow` },
         do: [{ command: 'set', target: `${C}.names`, value: `{{ ${C}.view.zoom < ${C}.settings.namesBelow }}` }],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.pick': {
         when: { path: `${C}.layer` },
@@ -115,7 +115,7 @@ const COMPONENTS_LOGIC = {
             { command: 'set', target: `${C}.tool`, value: `{{ ${C}.layer == 'drill' ? '' : ${C}.tool }}` },
             { command: 'set', target: `${C}.view`, value: HOME_VIEW }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // A tool pressed opens its card, or closes it when it is open; the press is spent
     'rules.tool': {
@@ -125,7 +125,7 @@ const COMPONENTS_LOGIC = {
             { command: 'set', target: `${C}.form.scope`, value: `{{ ${C}.press == 'add' ? 'app' : ${C}.form.scope }}` },
             { command: 'set', target: `${C}.press`, value: '' }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.tools': {
         when: { path: `${C}.tool` },
@@ -133,28 +133,28 @@ const COMPONENTS_LOGIC = {
             { command: 'set', target: `#tb_${tool.name}.variant`, value: `{{ ${C}.tool == '${tool.name}' ? 'soft' : 'ghost' }}` },
             { command: 'set', target: `#tc_${tool.name}.hidden`, value: `{{ ${C}.tool != '${tool.name}' }}` }
         ]),
-        runs: 'browser'
+        runs: 'client'
     },
     // A component opened shows the drill; none goes back to the category it was opened from
     'rules.drill': {
         when: { path: `${C}.chosen` },
         do: [{ command: 'set', target: `${C}.layer`, value: `{{ ${C}.chosen == '' ? (${C}.layer == 'drill' ? ${C}.home : ${C}.layer) : 'drill' }}` }],
-        runs: 'browser'
+        runs: 'client'
     },
     // The previews of the cards on screen, asked again as the board pans and zooms
-    'computes.previewAsk': { inputs: { app: `${C}.app`, cards: `${C}.board.cards`, view: `${C}.view`, names: `${C}.names` }, run: fn('componentPreviewAsk'), outputs: { request: `${C}.previews.request` }, runs: 'browser' },
+    'computes.previewAsk': { inputs: { app: `${C}.app`, cards: `${C}.board.cards`, view: `${C}.view`, names: `${C}.names` }, run: fn('componentPreviewAsk'), outputs: { request: `${C}.previews.request` }, runs: 'client' },
     'effects.previews': { request: `${C}.previews.request`, method: 'GET', route: '/edit/{app}/views/previews', status: `${C}.previews.status`, value: `${C}.previews.value`, error: `${C}.previews.error` },
     // The component opened, drawn large with its settings; a setting changed redraws it
-    'computes.focusAsk': { inputs: { app: `${C}.app`, name: `${C}.chosen` }, run: fn('viewRead'), outputs: { request: `${C}.focus.request` }, runs: 'browser' },
+    'computes.focusAsk': { inputs: { app: `${C}.app`, name: `${C}.chosen` }, run: fn('viewRead'), outputs: { request: `${C}.focus.request` }, runs: 'client' },
     'effects.focus': { request: `${C}.focus.request`, method: 'GET', route: '/edit/{app}/views/previews', status: `${C}.focus.status`, value: `${C}.focus.value`, error: `${C}.focus.error` },
     'rules.trySettings': {
         when: { path: `${C}.focus.value` },
         do: [{ command: 'set', target: `${C}.trial.settings`, value: `{{ ${C}.focus.value.settings }}` }],
-        runs: 'browser'
+        runs: 'client'
     },
     // A setting typed is in the list's own rows: they are read back into the settings the trial hears
-    'rules.trialTyped': { when: { path: `${C}.trial.typed`, is: true }, do: [{ command: 'set', target: `${C}.trial.settings`, value: '{{ #ctSettings.items }}' }, { command: 'set', target: `${C}.trial.typed`, value: false }], runs: 'browser' },
-    'computes.componentTrial': { inputs: { focus: `${C}.focus.value`, settings: `${C}.trial.settings` }, run: fn('componentTrial'), outputs: { node: `${C}.trial.node`, none: `${C}.trial.none`, noSettings: `${C}.trial.noSettings` }, runs: 'browser' },
+    'rules.trialTyped': { when: { path: `${C}.trial.typed`, is: true }, do: [{ command: 'set', target: `${C}.trial.settings`, value: '{{ #ctSettings.items }}' }, { command: 'set', target: `${C}.trial.typed`, value: false }], runs: 'client' },
+    'computes.componentTrial': { inputs: { focus: `${C}.focus.value`, settings: `${C}.trial.settings` }, run: fn('componentTrial'), outputs: { node: `${C}.trial.node`, none: `${C}.trial.none`, noSettings: `${C}.trial.noSettings` }, runs: 'client' },
     'computes.componentDrill': {
         inputs: { read: `${C}.read.value`, chosen: `${C}.chosen`, library: `${C}.library.value`, ...wordInputs },
         run: fn('componentDrill'),
@@ -171,13 +171,13 @@ const COMPONENTS_LOGIC = {
             noDelete: '#delete.hidden',
             notOwn: '#cd_own.hidden'
         },
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.componentWrite': {
         inputs: { app: `${C}.app`, read: `${C}.read.value`, chosen: `${C}.chosen`, go: `${C}.go`, form: `${C}.form`, layer: `${C}.home` },
         run: fn('componentWrite'),
         outputs: { request: `${C}.write.request` },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.componentWrite': { request: `${C}.write.request`, method: 'POST', route: '/edit/{app}/views/components', status: `${C}.write.status`, value: `${C}.write.value`, error: `${C}.write.error` },
     // A write answered: a refusal says why; a write that landed reads the view again, opens a component made (and puts
@@ -192,18 +192,18 @@ const COMPONENTS_LOGIC = {
             { command: 'set', target: `${C}.chosen`, value: `{{ ${C}.write.status.state != 'ready' ? ${C}.chosen : (${C}.go == 'create' ? ${C}.write.value.component : (${C}.go == 'delete' ? '' : ${C}.chosen)) }}` },
             { command: 'set', target: `${C}.go`, value: `{{ ${C}.write.status.state == 'ready' || ${C}.write.status.state == 'error' ? '' : ${C}.go }}` }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // A layer or a component chosen puts a refusal away
     'rules.calm': {
         when: { path: `${C}.layer` },
         do: [{ command: 'set', target: `${C}.failed`, value: '' }],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.refused': {
         when: { path: `${C}.failed` },
         do: [{ command: 'set', target: '#refused.hidden', value: `{{ ${C}.failed == '' }}` }],
-        runs: 'browser'
+        runs: 'client'
     }
 };
 

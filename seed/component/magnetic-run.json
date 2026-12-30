@@ -180,7 +180,7 @@
         "status": "$.work.run.settingsHeard.status",
         "value": "$.work.run.settingsHeard.value",
         "error": "$.work.run.settingsHeard.error",
-        "runs": "browser",
+        "runs": "client",
         "route": "/settings/person/events",
         "stream": true
       },
@@ -189,7 +189,7 @@
         "status": "$.work.run.settingsReload.status",
         "value": "$.work.run.settingsReload.value",
         "error": "$.work.run.settingsReload.error",
-        "runs": "browser",
+        "runs": "client",
         "browser": "address"
       },
       "settingsLive": {
@@ -197,7 +197,7 @@
         "status": "$.work.run.settingsLive.status",
         "value": "$.work.run.settingsLive.value",
         "error": "$.work.run.settingsLive.error",
-        "runs": "browser",
+        "runs": "client",
         "browser": "live"
       },
       "settingsWrite": {
@@ -205,7 +205,7 @@
         "status": "$.work.run.settingsWrite.status",
         "value": "$.work.run.settingsWrite.value",
         "error": "$.work.run.settingsWrite.error",
-        "runs": "browser",
+        "runs": "client",
         "method": "POST",
         "route": "/settings/person"
       },
@@ -215,7 +215,7 @@
         "value": "$.work.run.hintedRead.value",
         "error": "$.work.run.hintedRead.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "hintedKeep": {
         "request": "$.work.run.hintedKeep.request",
@@ -223,7 +223,7 @@
         "value": "$.work.run.hintedKeep.value",
         "error": "$.work.run.hintedKeep.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "address": {
         "request": "$.data.run.address.request",
@@ -231,7 +231,7 @@
         "value": "$.data.run.address.value",
         "error": "$.data.run.address.error",
         "browser": "address",
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "rules": {
@@ -251,7 +251,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsEnded": {
         "when": {
@@ -266,7 +266,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsHeard": {
         "when": {
@@ -285,7 +285,7 @@
             "value": "{{ last($trigger) }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsShown": {
         "when": {
@@ -317,7 +317,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsLanguage": {
         "when": {
@@ -336,7 +336,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsWritten": {
         "when": {
@@ -355,7 +355,7 @@
             "value": "{{ $trigger }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsRefused": {
         "when": {
@@ -387,7 +387,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "hintAsk": {
         "when": {
@@ -404,7 +404,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "hintShow": {
         "when": {
@@ -432,7 +432,7 @@
             "value": "shown"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "hintGone": {
         "when": {
@@ -452,7 +452,7 @@
             "value": "gone"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "firstShown": {
         "when": {
@@ -471,7 +471,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "navigated": {
         "when": {
@@ -504,7 +504,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "zoomOut": {
         "when": {
@@ -522,7 +522,7 @@
             "target": "{{ '/edit/' + $.data.run.appId + ($.data.run.screen != '' ? '/screens/' + $.data.run.screen : '') + $.data.run.query }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "hostKey": {
         "when": {
@@ -535,7 +535,7 @@
             "target": "{{ '/edit/' + $.data.run.appId + ($.data.run.screen != '' ? '/screens/' + $.data.run.screen : '') + $.data.run.query }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       }
     }
   }

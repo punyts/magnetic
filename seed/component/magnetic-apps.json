@@ -179,7 +179,7 @@
         "status": "$.work.board.settingsHeard.status",
         "value": "$.work.board.settingsHeard.value",
         "error": "$.work.board.settingsHeard.error",
-        "runs": "browser",
+        "runs": "client",
         "route": "/settings/person/events",
         "stream": true
       },
@@ -188,7 +188,7 @@
         "status": "$.work.board.settingsReload.status",
         "value": "$.work.board.settingsReload.value",
         "error": "$.work.board.settingsReload.error",
-        "runs": "browser",
+        "runs": "client",
         "browser": "address"
       },
       "settingsLive": {
@@ -196,7 +196,7 @@
         "status": "$.work.board.settingsLive.status",
         "value": "$.work.board.settingsLive.value",
         "error": "$.work.board.settingsLive.error",
-        "runs": "browser",
+        "runs": "client",
         "browser": "live"
       },
       "settingsWrite": {
@@ -204,7 +204,7 @@
         "status": "$.work.board.settingsWrite.status",
         "value": "$.work.board.settingsWrite.value",
         "error": "$.work.board.settingsWrite.error",
-        "runs": "browser",
+        "runs": "client",
         "method": "POST",
         "route": "/settings/person"
       }
@@ -226,7 +226,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsEnded": {
         "when": {
@@ -241,7 +241,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsHeard": {
         "when": {
@@ -260,7 +260,7 @@
             "value": "{{ last($trigger) }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsShown": {
         "when": {
@@ -292,7 +292,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsLanguage": {
         "when": {
@@ -311,7 +311,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsWritten": {
         "when": {
@@ -330,7 +330,7 @@
             "value": "{{ $trigger }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsRefused": {
         "when": {
@@ -362,7 +362,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "open": {
         "when": {
@@ -413,7 +413,7 @@
         ]
       },
       "height": {
-        "runs": "browser",
+        "runs": "client",
         "when": {
           "path": "$.data.board.height"
         },
@@ -427,7 +427,7 @@
         ]
       },
       "look": {
-        "runs": "browser",
+        "runs": "client",
         "when": {
           "path": "$.data.board.tiles",
           "if": "!empty($.data.board.selectedBox)"
@@ -443,7 +443,7 @@
         ]
       },
       "fit": {
-        "runs": "browser",
+        "runs": "client",
         "when": {
           "path": "$.data.board.tiles",
           "if": "empty($.data.board.selectedBox)"

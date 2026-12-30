@@ -65,13 +65,13 @@ const PART_LAYERS = LAYERS.filter((layer) => layer.kind !== 'theme');
  */
 const THEME_LOGIC = {
     ...backRules(T),
-    'computes.themeRead': { inputs: { app: `${T}.app`, stale: `${T}.stale` }, run: fn('viewRead'), outputs: { request: `${T}.read.request` }, runs: 'browser' },
+    'computes.themeRead': { inputs: { app: `${T}.app`, stale: `${T}.stale` }, run: fn('viewRead'), outputs: { request: `${T}.read.request` }, runs: 'client' },
     'effects.themeRead': { request: `${T}.read.request`, method: 'GET', route: '/edit/{app}/views/theme', status: `${T}.read.status`, value: `${T}.read.value`, error: `${T}.read.error` },
     'computes.themeLayers': {
         inputs: { read: `${T}.read.value`, ...wordInputs },
         run: fn('themeLayers'),
         outputs: { ...Object.fromEntries(LAYERS.map((layer) => [layer.name, `${T}.layers.${layer.name}`])), titles: `${T}.layers.titles` },
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.pick': {
         when: { path: `${T}.layer` },
@@ -85,7 +85,7 @@ const THEME_LOGIC = {
             { command: 'set', target: `${T}.chosen`, value: `{{ ${T}.layer == 'drill' ? ${T}.chosen : '' }}` },
             { command: 'set', target: `${T}.view`, value: HOME_VIEW }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // A theme opened shows the drill, with no part open
     'rules.drill': {
@@ -94,36 +94,36 @@ const THEME_LOGIC = {
             { command: 'set', target: `${T}.part`, value: '' },
             { command: 'set', target: `${T}.layer`, value: `{{ ${T}.chosen == '' ? ${T}.layer : 'drill' }}` }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // The view shown again, or the app moved on by another writer, reads the themes again
     'rules.shown': {
         when: { path: `${T}.shown`, is: 'theme' },
         do: [{ command: 'set', target: `${T}.stale`, value: '{{ nowMs() }}' }],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.revised': {
         when: { path: `${T}.appRevision`, if: `${T}.shown == 'theme'` },
         do: [{ command: 'set', target: `${T}.stale`, value: '{{ nowMs() }}' }],
-        runs: 'browser'
+        runs: 'client'
     },
     // Statenet's card opens a theme
     'rules.opened': {
         when: { path: `${T}.mapSelected` },
         do: [{ command: 'set', target: `${T}.chosen`, value: `{{ ${T}.mapSelected }}` }],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.themeDrill': {
         inputs: { read: `${T}.read.value`, chosen: `${T}.chosen`, part: `${T}.part`, ...drillWords },
         run: fn('themeDrill'),
         outputs: { title: `${T}.drill.title`, note: `${T}.drill.note`, parts: `${T}.drill.parts`, partTitle: `${T}.drill.partTitle`, options: `${T}.drill.options`, choice: `${T}.choice`, noPart: '#partPanel.hidden' },
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.themeFacetWrite': {
         inputs: { app: `${T}.app`, read: `${T}.read.value`, chosen: `${T}.chosen`, part: `${T}.part`, choice: `${T}.choice` },
         run: fn('themeFacetWrite'),
         outputs: { request: `${T}.write.request` },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.themeFacetWrite': { request: `${T}.write.request`, method: 'POST', route: '/edit/{app}/views/theme', status: `${T}.write.status`, value: `${T}.write.value`, error: `${T}.write.error` },
     // A write answered reads the view again; a refused one says why in the panel
@@ -133,7 +133,7 @@ const THEME_LOGIC = {
             { command: 'set', target: '#refused.hidden', value: `{{ ${T}.write.status.state != 'error' }}` },
             { command: 'set', target: `${T}.stale`, value: `{{ ${T}.write.status.state == 'ready' ? nowMs() : ${T}.stale }}` }
         ],
-        runs: 'browser'
+        runs: 'client'
     }
 };
 

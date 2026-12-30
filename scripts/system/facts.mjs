@@ -15,7 +15,7 @@ export function factRules(flags) {
             const watched = Array.isArray(facts) ? facts : [facts];
             return watched.map((path, index) => [
                 `rules.fact_${name}${index === 0 ? '' : `_${index}`}`,
-                { when: { path }, onLoad: true, do: [{ command: 'set', target: flag, value: `{{ ${expression} }}` }], runs: 'browser' }
+                { when: { path }, onLoad: true, do: [{ command: 'set', target: flag, value: `{{ ${expression} }}` }], runs: 'client' }
             ]);
         })
     );

@@ -64,9 +64,9 @@ export function runApp() {
             ...settingsLogic(R),
             // Once the page knows the app, it reads whether this browser was shown the hint; the first time, it shows for
             // five seconds and is kept as shown
-            'rules.hintAsk': { when: { path: `${R}.appId`, if: `${R}.appId != ''` }, do: [{ command: 'set', target: `${R}.hintedRead.request`, value: { key: HINTED, at: NOW } }], runs: 'browser' },
-            'effects.hintedRead': { ...holder('hintedRead'), browser: 'kept', runs: 'browser' },
-            'effects.hintedKeep': { ...holder('hintedKeep'), browser: 'kept', runs: 'browser' },
+            'rules.hintAsk': { when: { path: `${R}.appId`, if: `${R}.appId != ''` }, do: [{ command: 'set', target: `${R}.hintedRead.request`, value: { key: HINTED, at: NOW } }], runs: 'client' },
+            'effects.hintedRead': { ...holder('hintedRead'), browser: 'kept', runs: 'client' },
+            'effects.hintedKeep': { ...holder('hintedKeep'), browser: 'kept', runs: 'client' },
             'rules.hintShow': {
                 when: { path: `${R}.hintedRead.status.state`, if: `${R}.hintedRead.status.state == 'ready' && ${R}.hintedRead.value == null` },
                 do: [
@@ -74,21 +74,21 @@ export function runApp() {
                     { command: 'set', target: `${R}.hintedKeep.request`, value: { key: HINTED, value: true, at: NOW } },
                     { command: 'set', target: `${R}.phase`, value: 'shown' }
                 ],
-                runs: 'browser'
+                runs: 'client'
             },
             'rules.hintGone': {
                 when: { path: `${R}.phase`, debounce: 5000, if: `${R}.phase == 'shown'` },
                 do: [{ command: 'set', target: '#hint.hidden', value: true }, { command: 'set', target: `${R}.phase`, value: 'gone' }],
-                runs: 'browser'
+                runs: 'client'
             },
             // The app moved to another screen itself: the address names it, a new entry Back undoes, and the editor opens on
             // it. The screen it opened on, reported first, the address already names; opened without one, the app reports no first
             // screen, so any screen it reports is a move
-            'effects.address': { ...holder('address'), browser: 'address', runs: 'browser' },
+            'effects.address': { ...holder('address'), browser: 'address', runs: 'client' },
             'rules.firstShown': {
                 when: { path: `${R}.navigated`, if: `${R}.navigated != null && ${R}.shown == '' && ${R}.navigated == ${R}.screen && ${R}.screen != ''` },
                 do: [{ command: 'set', target: `${R}.shown`, value: `{{ ${R}.navigated }}` }, { command: 'set', target: `${R}.navigated`, value: null }],
-                runs: 'browser'
+                runs: 'client'
             },
             'rules.navigated': {
                 when: { path: `${R}.navigated`, if: `${R}.navigated != null && ${R}.navigated != '' && ${R}.navigated != ${R}.shown && (${R}.shown != '' || ${R}.navigated != ${R}.screen)` },
@@ -98,11 +98,11 @@ export function runApp() {
                     { command: 'set', target: `${R}.shown`, value: `{{ ${R}.navigated }}` },
                     { command: 'set', target: `${R}.navigated`, value: null }
                 ],
-                runs: 'browser'
+                runs: 'client'
             },
             // Ctrl+Shift+- on this page, or in the app (which the page takes from it as a host key), opens the editor
-            'rules.zoomOut': { when: { path: `${R}.zoomOut`, is: true }, do: [{ command: 'set', target: `${R}.zoomOut`, value: false }, { command: 'navigate', target: EDIT }], runs: 'browser' },
-            'rules.hostKey': { when: { path: `${R}.hostKey`, if: `${R}.hostKey != null && ${R}.hostKey.key == 'mod+shift+-'` }, do: [{ command: 'navigate', target: EDIT }], runs: 'browser' }
+            'rules.zoomOut': { when: { path: `${R}.zoomOut`, is: true }, do: [{ command: 'set', target: `${R}.zoomOut`, value: false }, { command: 'navigate', target: EDIT }], runs: 'client' },
+            'rules.hostKey': { when: { path: `${R}.hostKey`, if: `${R}.hostKey != null && ${R}.hostKey.key == 'mod+shift+-'` }, do: [{ command: 'navigate', target: EDIT }], runs: 'client' }
         },
         sample: { [R]: { appId: '', appName: 'An app', screen: '', query: '' } }
     };

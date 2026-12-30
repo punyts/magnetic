@@ -15498,7 +15498,7 @@
         "status": "$.work.appearance.settingsHeard.status",
         "value": "$.work.appearance.settingsHeard.value",
         "error": "$.work.appearance.settingsHeard.error",
-        "runs": "browser",
+        "runs": "client",
         "route": "/settings/person/events",
         "stream": true
       },
@@ -15507,7 +15507,7 @@
         "status": "$.work.appearance.settingsReload.status",
         "value": "$.work.appearance.settingsReload.value",
         "error": "$.work.appearance.settingsReload.error",
-        "runs": "browser",
+        "runs": "client",
         "browser": "address"
       },
       "settingsLive": {
@@ -15515,7 +15515,7 @@
         "status": "$.work.appearance.settingsLive.status",
         "value": "$.work.appearance.settingsLive.value",
         "error": "$.work.appearance.settingsLive.error",
-        "runs": "browser",
+        "runs": "client",
         "browser": "live"
       },
       "settingsWrite": {
@@ -15523,7 +15523,7 @@
         "status": "$.work.appearance.settingsWrite.status",
         "value": "$.work.appearance.settingsWrite.value",
         "error": "$.work.appearance.settingsWrite.error",
-        "runs": "browser",
+        "runs": "client",
         "method": "POST",
         "route": "/settings/person"
       },
@@ -15533,7 +15533,7 @@
         "value": "$.work.place.addressRead.value",
         "error": "$.work.place.addressRead.error",
         "browser": "address",
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksCatalog": {
         "request": "$.work.blocks.blocksCatalog.request",
@@ -15557,7 +15557,7 @@
         "value": "$.work.blocks.iconsWrite.value",
         "error": "$.work.blocks.iconsWrite.error",
         "browser": "icons",
-        "runs": "browser"
+        "runs": "client"
       },
       "copyLink": {
         "request": "$.work.place.copyLink.request",
@@ -15565,7 +15565,7 @@
         "value": "$.work.place.copyLink.value",
         "error": "$.work.place.copyLink.error",
         "browser": "clipboard",
-        "runs": "browser"
+        "runs": "client"
       },
       "frameKept": {
         "request": "$.work.place.frameKept.request",
@@ -15573,7 +15573,7 @@
         "value": "$.work.place.frameKept.value",
         "error": "$.work.place.frameKept.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "frameKeep": {
         "request": "$.work.place.frameKeep.request",
@@ -15581,7 +15581,7 @@
         "value": "$.work.place.frameKeep.value",
         "error": "$.work.place.frameKeep.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "layersKept": {
         "request": "$.work.place.layersKept.request",
@@ -15589,7 +15589,7 @@
         "value": "$.work.place.layersKept.value",
         "error": "$.work.place.layersKept.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "layersKeep": {
         "request": "$.work.place.layersKeep.request",
@@ -15597,7 +15597,7 @@
         "value": "$.work.place.layersKeep.value",
         "error": "$.work.place.layersKeep.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "modelKept": {
         "request": "$.work.place.modelKept.request",
@@ -15605,7 +15605,7 @@
         "value": "$.work.place.modelKept.value",
         "error": "$.work.place.modelKept.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "modelKeep": {
         "request": "$.work.place.modelKeep.request",
@@ -15613,7 +15613,7 @@
         "value": "$.work.place.modelKeep.value",
         "error": "$.work.place.modelKeep.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "modeKept": {
         "request": "$.work.place.modeKept.request",
@@ -15621,7 +15621,7 @@
         "value": "$.work.place.modeKept.value",
         "error": "$.work.place.modeKept.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "modeKeep": {
         "request": "$.work.place.modeKeep.request",
@@ -15629,7 +15629,7 @@
         "value": "$.work.place.modeKeep.value",
         "error": "$.work.place.modeKeep.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "boardKept": {
         "request": "$.work.place.boardKept.request",
@@ -15637,7 +15637,7 @@
         "value": "$.work.place.boardKept.value",
         "error": "$.work.place.boardKept.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "boardKeep": {
         "request": "$.work.place.boardKeep.request",
@@ -15645,7 +15645,7 @@
         "value": "$.work.place.boardKeep.value",
         "error": "$.work.place.boardKeep.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "viewKept": {
         "request": "$.work.place.viewKept.request",
@@ -15653,7 +15653,7 @@
         "value": "$.work.place.viewKept.value",
         "error": "$.work.place.viewKept.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "viewKeep": {
         "request": "$.work.place.viewKeep.request",
@@ -15661,7 +15661,7 @@
         "value": "$.work.place.viewKeep.value",
         "error": "$.work.place.viewKeep.error",
         "browser": "kept",
-        "runs": "browser"
+        "runs": "client"
       },
       "codeWrite": {
         "request": "$.work.code.codeWrite.request",
@@ -15677,7 +15677,7 @@
         "value": "$.work.canvas.liveNavigate.value",
         "error": "$.work.canvas.liveNavigate.error",
         "browser": "live",
-        "runs": "browser"
+        "runs": "client"
       },
       "liveLocale": {
         "request": "$.work.canvas.liveLocale.request",
@@ -15685,7 +15685,7 @@
         "value": "$.work.canvas.liveLocale.value",
         "error": "$.work.canvas.liveLocale.error",
         "browser": "live",
-        "runs": "browser"
+        "runs": "client"
       },
       "liveTheme": {
         "request": "$.work.canvas.liveTheme.request",
@@ -15693,7 +15693,7 @@
         "value": "$.work.canvas.liveTheme.value",
         "error": "$.work.canvas.liveTheme.error",
         "browser": "live",
-        "runs": "browser"
+        "runs": "client"
       },
       "liveMode": {
         "request": "$.work.canvas.liveMode.request",
@@ -15701,7 +15701,7 @@
         "value": "$.work.canvas.liveMode.value",
         "error": "$.work.canvas.liveMode.error",
         "browser": "live",
-        "runs": "browser"
+        "runs": "client"
       },
       "liveDraw": {
         "request": "$.work.canvas.liveDraw.request",
@@ -15709,7 +15709,7 @@
         "value": "$.work.canvas.liveDraw.value",
         "error": "$.work.canvas.liveDraw.error",
         "browser": "live",
-        "runs": "browser"
+        "runs": "client"
       },
       "liveUndraw": {
         "request": "$.work.canvas.liveUndraw.request",
@@ -15717,7 +15717,7 @@
         "value": "$.work.canvas.liveUndraw.value",
         "error": "$.work.canvas.liveUndraw.error",
         "browser": "live",
-        "runs": "browser"
+        "runs": "client"
       },
       "liveFollow": {
         "request": "$.work.canvas.liveFollow.request",
@@ -15725,7 +15725,7 @@
         "value": "$.work.canvas.liveFollow.value",
         "error": "$.work.canvas.liveFollow.error",
         "browser": "live",
-        "runs": "browser"
+        "runs": "client"
       },
       "liveSet": {
         "request": "$.work.canvas.liveSet.request",
@@ -15733,7 +15733,7 @@
         "value": "$.work.canvas.liveSet.value",
         "error": "$.work.canvas.liveSet.error",
         "browser": "live",
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "rules": {
@@ -15752,7 +15752,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectSourceRevised": {
         "when": {
@@ -15768,7 +15768,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectSourceAsked": {
         "when": {
@@ -15785,7 +15785,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectLibraryAsked": {
         "when": {
@@ -15801,7 +15801,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectLibraryLive": {
         "when": {
@@ -15817,7 +15817,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectCrumb": {
         "when": {
@@ -15836,7 +15836,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectGoTo": {
         "when": {
@@ -15855,7 +15855,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectAsked": {
         "when": {
@@ -15879,7 +15879,7 @@
             "value": "properties"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectClosed": {
         "when": {
@@ -15893,7 +15893,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "nodeRead": {
         "when": {
@@ -15931,7 +15931,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "nameWrite": {
         "when": {
@@ -15960,7 +15960,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "dataWrite": {
         "when": {
@@ -15989,7 +15989,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "layoutWrite": {
         "when": {
@@ -16018,7 +16018,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "eventsWrite": {
         "when": {
@@ -16047,7 +16047,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "propertiesWrite": {
         "when": {
@@ -16076,7 +16076,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "nameShown": {
         "when": {
@@ -16091,7 +16091,7 @@
             "value": "{{ $.work.inspect.nodeInfo != null && $.work.inspect.nodeInfo.id != null ? $.work.inspect.nodeInfo.id : '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "propsChange": {
         "when": {
@@ -16115,7 +16115,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "styleChange": {
         "when": {
@@ -16138,7 +16138,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "propsLink": {
         "when": {
@@ -16159,7 +16159,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesNext": {
         "when": {
@@ -16172,7 +16172,7 @@
             "value": "{{ $.work.inspect.writesNext }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesSaid": {
         "when": {
@@ -16186,7 +16186,7 @@
             "value": "{{ $.work.inspect.writesSaid.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesAgain": {
         "when": {
@@ -16205,7 +16205,7 @@
             "name": "drop"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesSelect": {
         "when": {
@@ -16220,7 +16220,7 @@
             "value": "{{ $.work.inspect.writesSelect.path }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesTab": {
         "when": {
@@ -16239,7 +16239,7 @@
             "value": "{{ $.work.inspect.writesTab.tab }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesKeep_events": {
         "when": {
@@ -16254,7 +16254,7 @@
             "value": "{{ $.work.inspect.writesKeep.held }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesKeep_properties": {
         "when": {
@@ -16269,7 +16269,7 @@
             "value": "{{ $.work.inspect.writesKeep.held }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_undo": {
         "when": {
@@ -16283,7 +16283,7 @@
             "value": "undo"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_redo": {
         "when": {
@@ -16297,7 +16297,7 @@
             "value": "redo"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_delete": {
         "when": {
@@ -16314,7 +16314,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_moveUp": {
         "when": {
@@ -16332,7 +16332,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_moveDown": {
         "when": {
@@ -16350,7 +16350,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "makeOpen": {
         "when": {
@@ -16373,7 +16373,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "makeWritten": {
         "when": {
@@ -16396,7 +16396,7 @@
             "value": "{{ $.work.inspect.makeWrite.status.state == 'ready' ? false : $.work.inspect.makeOpen }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "themesWritten": {
         "when": {
@@ -16424,7 +16424,7 @@
             "value": "{{ $.work.themesPanel.themesWrite.status.state == 'error' ? nowMs() : $.work.themesPanel.themesStale }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "themesShown": {
         "when": {
@@ -16437,7 +16437,7 @@
             "value": "{{ $.work.themesPanel.themesShownKey }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "themesRevised": {
         "when": {
@@ -16450,7 +16450,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideHidden": {
         "when": {
@@ -16463,7 +16463,7 @@
             "value": "{{ $.work.canvas.sideHidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sidePanelAsk": {
         "when": {
@@ -16481,7 +16481,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sidePanel": {
         "when": {
@@ -16614,7 +16614,7 @@
             "value": "{{ $.work.rail.sidePanel == 'inspector' ? 'accent' : 'neutral' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shareHidden": {
         "when": {
@@ -16627,7 +16627,7 @@
             "value": "{{ $.work.sheets.shareHidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shareHidden_read": {
         "when": {
@@ -16657,7 +16657,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountsHidden": {
         "when": {
@@ -16670,7 +16670,7 @@
             "value": "{{ $.work.sheets.mountsHidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountsHidden_read": {
         "when": {
@@ -16692,7 +16692,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "feedbackHidden": {
         "when": {
@@ -16705,7 +16705,7 @@
             "value": "{{ $.work.sheets.feedbackHidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "feedbackHidden_read": {
         "when": {
@@ -16719,7 +16719,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "connectionsPanel_read": {
         "when": {
@@ -16736,7 +16736,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sharedPanel_read": {
         "when": {
@@ -16753,7 +16753,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "teamDefaults_shown": {
         "when": {
@@ -16767,7 +16767,7 @@
             "value": "{{ $.data.sharing.teamDefaults }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "teamDefaults_picked": {
         "when": {
@@ -16781,7 +16781,7 @@
             "value": "teamDefaults"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchesRead_shown": {
         "when": {
@@ -16795,7 +16795,7 @@
             "value": "{{ $.work.sheets.branchesRead.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchFirst": {
         "when": {
@@ -16808,7 +16808,7 @@
             "value": "{{ #branchPerson.value != '' ? #branchPerson.value : $.work.sheets.branchFirst }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountsRead_shown": {
         "when": {
@@ -16822,7 +16822,7 @@
             "value": "{{ $.work.sheets.mountsRead.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_shareMake": {
         "when": {
@@ -16858,7 +16858,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_orgOpen": {
         "when": {
@@ -16894,7 +16894,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_teamDefaults": {
         "when": {
@@ -16930,7 +16930,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_linkCopy": {
         "when": {
@@ -16966,7 +16966,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_linkRevoke": {
         "when": {
@@ -17002,7 +17002,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_branchShare": {
         "when": {
@@ -17038,7 +17038,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_branchRevoke": {
         "when": {
@@ -17074,7 +17074,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_mountAdd": {
         "when": {
@@ -17110,7 +17110,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_mountRemove": {
         "when": {
@@ -17146,7 +17146,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_mountUp": {
         "when": {
@@ -17182,7 +17182,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_mountDown": {
         "when": {
@@ -17218,7 +17218,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_feedback": {
         "when": {
@@ -17254,7 +17254,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_ask": {
         "when": {
@@ -17290,7 +17290,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_connectionsManage": {
         "when": {
@@ -17326,7 +17326,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_sharedManage": {
         "when": {
@@ -17362,7 +17362,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheet_confirm": {
         "when": {
@@ -17386,7 +17386,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheetQuestion": {
         "when": {
@@ -17405,7 +17405,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shareMakeWrite_ready": {
         "when": {
@@ -17425,7 +17425,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shareMakeWrite_error": {
         "when": {
@@ -17445,7 +17445,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "orgOpenWrite_ready": {
         "when": {
@@ -17465,7 +17465,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "orgOpenWrite_error": {
         "when": {
@@ -17485,7 +17485,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "linkRevokeWrite_ready": {
         "when": {
@@ -17505,7 +17505,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "linkRevokeWrite_error": {
         "when": {
@@ -17525,7 +17525,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchShareWrite_ready": {
         "when": {
@@ -17545,7 +17545,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchShareWrite_error": {
         "when": {
@@ -17565,7 +17565,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchRevokeWrite_ready": {
         "when": {
@@ -17585,7 +17585,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchRevokeWrite_error": {
         "when": {
@@ -17605,7 +17605,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountAddWrite_ready": {
         "when": {
@@ -17625,7 +17625,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountAddWrite_error": {
         "when": {
@@ -17645,7 +17645,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountRemoveWrite_ready": {
         "when": {
@@ -17665,7 +17665,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountRemoveWrite_error": {
         "when": {
@@ -17685,7 +17685,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountOrderWrite_ready": {
         "when": {
@@ -17705,7 +17705,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountOrderWrite_error": {
         "when": {
@@ -17725,7 +17725,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "feedbackWrite_loading": {
         "when": {
@@ -17745,7 +17745,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "feedbackWrite_ready": {
         "when": {
@@ -17765,7 +17765,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "feedbackWrite_error": {
         "when": {
@@ -17785,7 +17785,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shareRead_ready": {
         "when": {
@@ -17805,7 +17805,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shareRead_error": {
         "when": {
@@ -17825,7 +17825,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchesRead_ready": {
         "when": {
@@ -17845,7 +17845,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchesRead_error": {
         "when": {
@@ -17865,7 +17865,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountsRead_ready": {
         "when": {
@@ -17885,7 +17885,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountsRead_error": {
         "when": {
@@ -17905,7 +17905,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "said_share": {
         "when": {
@@ -17919,7 +17919,7 @@
             "value": "{{ $.work.sheets.sheetsAsked.said.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "said_mounts": {
         "when": {
@@ -17933,7 +17933,7 @@
             "value": "{{ $.work.sheets.sheetsAsked.said.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "said_feedback": {
         "when": {
@@ -17947,7 +17947,7 @@
             "value": "{{ $.work.sheets.sheetsAsked.said.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "note_share": {
         "when": {
@@ -17961,7 +17961,7 @@
             "value": "{{ $.work.sheets.sheetsAsked.note.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "note_mounts": {
         "when": {
@@ -17975,7 +17975,7 @@
             "value": "{{ $.work.sheets.sheetsAsked.note.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "note_feedback": {
         "when": {
@@ -17989,7 +17989,7 @@
             "value": "{{ $.work.sheets.sheetsAsked.note.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shareMakeWrite_after": {
         "when": {
@@ -18006,7 +18006,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "linkRevokeWrite_after": {
         "when": {
@@ -18023,7 +18023,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "orgOpenWrite_refused": {
         "when": {
@@ -18040,7 +18040,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchShareWrite_after": {
         "when": {
@@ -18054,7 +18054,7 @@
             "value": "{{ $.work.sheets.branchShareWrite.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "branchRevokeWrite_after": {
         "when": {
@@ -18068,7 +18068,7 @@
             "value": "{{ $.work.sheets.branchRevokeWrite.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountAddWrite_after": {
         "when": {
@@ -18082,7 +18082,7 @@
             "value": "{{ $.work.sheets.mountAddWrite.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountRemoveWrite_after": {
         "when": {
@@ -18096,7 +18096,7 @@
             "value": "{{ $.work.sheets.mountRemoveWrite.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "mountOrderWrite_after": {
         "when": {
@@ -18110,7 +18110,7 @@
             "value": "{{ $.work.sheets.mountOrderWrite.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "feedbackWrite_after": {
         "when": {
@@ -18124,7 +18124,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "agentEvents_open": {
         "when": {
@@ -18140,7 +18140,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "agentEvents_lost": {
         "when": {
@@ -18154,7 +18154,7 @@
             "value": "{{ $.work.talk.chatWords.chat_disconnected }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "agentEvents_again": {
         "when": {
@@ -18172,7 +18172,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "agentEvents_back": {
         "when": {
@@ -18186,7 +18186,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chatNext": {
         "when": {
@@ -18199,7 +18199,7 @@
             "value": "{{ $.work.talk.chatNext }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chatStarted": {
         "when": {
@@ -18213,7 +18213,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chatEnded": {
         "when": {
@@ -18230,7 +18230,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chatSent": {
         "when": {
@@ -18260,7 +18260,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chat_continue": {
         "when": {
@@ -18279,7 +18279,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chat_idea1": {
         "when": {
@@ -18298,7 +18298,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chat_idea2": {
         "when": {
@@ -18317,7 +18317,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chat_idea3": {
         "when": {
@@ -18336,7 +18336,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chat_sheetAsk": {
         "when": {
@@ -18350,7 +18350,7 @@
             "value": "{{ $.work.sheets.shellGo.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "turnsWrite_ready": {
         "when": {
@@ -18369,7 +18369,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "turnsWrite_refused": {
         "when": {
@@ -18391,7 +18391,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chat_stop": {
         "when": {
@@ -18413,7 +18413,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chatFocusNext": {
         "when": {
@@ -18436,7 +18436,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "budget_open": {
         "when": {
@@ -18452,7 +18452,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "frameNext": {
         "when": {
@@ -18466,7 +18466,7 @@
             "value": "{{ $.work.choices.frameNext }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "zoom": {
         "when": {
@@ -18494,7 +18494,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "toolNow": {
         "when": {
@@ -18567,7 +18567,7 @@
             "value": "{{ ($.work.choices.toolNow == 'place' ? 'select' : $.work.choices.toolNow) == 'select' ? 'accent' : 'neutral' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "layer_layout": {
         "when": {
@@ -18601,7 +18601,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "layer_data": {
         "when": {
@@ -18635,7 +18635,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "layer_logic": {
         "when": {
@@ -18669,7 +18669,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "layer_boxes": {
         "when": {
@@ -18703,7 +18703,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "layers": {
         "when": {
@@ -18831,7 +18831,7 @@
             "value": "{{ $.work.rail.layers.boxes == true ? 'accent' : 'neutral' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "chatHidden": {
         "when": {
@@ -18844,7 +18844,7 @@
             "value": "{{ $.work.choices.chatHidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "drawerHidden": {
         "when": {
@@ -18857,7 +18857,7 @@
             "value": "{{ $.work.choices.drawerHidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "hintHidden": {
         "when": {
@@ -18870,7 +18870,7 @@
             "value": "{{ $.work.choices.hintHidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "drawerOpen": {
         "when": {
@@ -18889,7 +18889,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "drawerClose": {
         "when": {
@@ -18904,7 +18904,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "drawerKept": {
         "when": {
@@ -18919,7 +18919,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsOpen": {
         "when": {
@@ -18937,7 +18937,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsEnded": {
         "when": {
@@ -18952,7 +18952,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsHeard": {
         "when": {
@@ -18971,7 +18971,7 @@
             "value": "{{ last($trigger) }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsShown": {
         "when": {
@@ -19033,7 +19033,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsLanguage": {
         "when": {
@@ -19052,7 +19052,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsChose_mode": {
         "when": {
@@ -19071,7 +19071,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsChose_motion": {
         "when": {
@@ -19090,7 +19090,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsChose_language": {
         "when": {
@@ -19109,7 +19109,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsChose_persona": {
         "when": {
@@ -19128,7 +19128,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsWritten": {
         "when": {
@@ -19147,7 +19147,7 @@
             "value": "{{ $trigger }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "settingsRefused": {
         "when": {
@@ -19214,7 +19214,7 @@
             "value": "{{ $.work.choices.frameWords.prefs_failed }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "toolSelect": {
         "when": {
@@ -19228,7 +19228,7 @@
             "value": "inspector"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "toolUse": {
         "when": {
@@ -19247,7 +19247,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "isNarrow_shown": {
         "when": {
@@ -19265,7 +19265,7 @@
             "value": "{{ $.work.app.isNarrow }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "isShort_shown": {
         "when": {
@@ -19283,7 +19283,7 @@
             "value": "{{ $.work.app.isShort }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "notShort_shown": {
         "when": {
@@ -19296,7 +19296,7 @@
             "value": "{{ $.work.app.notShort }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "notScreensView_shown": {
         "when": {
@@ -19334,7 +19334,7 @@
             "value": "{{ $.work.canvas.notScreensView }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "noBoard_shown": {
         "when": {
@@ -19347,7 +19347,7 @@
             "value": "{{ $.work.canvas.noBoard }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "noModels_shown": {
         "when": {
@@ -19360,7 +19360,7 @@
             "value": "{{ $.work.chat.noModels }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "view": {
         "when": {
@@ -19373,7 +19373,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "view_use": {
         "when": {
@@ -19387,7 +19387,7 @@
             "value": "use"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "view_led": {
         "when": {
@@ -19401,7 +19401,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "viewBack": {
         "when": {
@@ -19415,7 +19415,7 @@
             "value": "statenet"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "viewKept": {
         "when": {
@@ -19429,7 +19429,7 @@
             "value": "{{ $.work.place.viewKept.value == 'screens' || $.work.place.viewKept.value == 'statenet' || $.work.place.viewKept.value == 'theme' || $.work.place.viewKept.value == 'components' || $.work.place.viewKept.value == 'logic' || $.work.place.viewKept.value == 'locale' ? $.work.place.viewKept.value : 'screens' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "viewKeep_view": {
         "when": {
@@ -19446,7 +19446,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGo_screen": {
         "when": {
@@ -19469,7 +19469,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGo_theme": {
         "when": {
@@ -19493,7 +19493,7 @@
             "value": "theme"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGo_logic": {
         "when": {
@@ -19512,7 +19512,7 @@
             "value": "logic"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGo_app": {
         "when": {
@@ -19525,7 +19525,7 @@
             "target": "{{ '/edit/' + $.work.canvas.sideGo.id }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGo_connections": {
         "when": {
@@ -19538,7 +19538,7 @@
             "target": "/settings/connections"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGo_url": {
         "when": {
@@ -19552,7 +19552,7 @@
             "tab": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGo_inspect": {
         "when": {
@@ -19576,7 +19576,7 @@
             "value": "{{ $.work.canvas.sideGo.path }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sideGo_inspectScreen": {
         "when": {
@@ -19594,7 +19594,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "localeAsk_board": {
         "when": {
@@ -19618,7 +19618,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "localeAsk_run": {
         "when": {
@@ -19632,7 +19632,7 @@
             "tab": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "keyPress": {
         "when": {
@@ -19654,7 +19654,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "keyEscape": {
         "when": {
@@ -19681,7 +19681,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "escapeTyped": {
         "when": {
@@ -19698,7 +19698,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "escapeAt": {
         "when": {
@@ -19715,7 +19715,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "escape_side": {
         "when": {
@@ -19729,7 +19729,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "escape_link": {
         "when": {
@@ -19746,7 +19746,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "escape_select": {
         "when": {
@@ -19760,7 +19760,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "escape_chat": {
         "when": {
@@ -19774,7 +19774,7 @@
             "value": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "hostKey": {
         "when": {
@@ -19788,7 +19788,7 @@
             "value": "{{ $.work.place.hostKey.key == 'mod+shift+=' ? 'appZoomIn' : $.work.place.hostKey.key == 'mod+shift+-' ? 'appZoomOut' : '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_use": {
         "when": {
@@ -19802,7 +19802,7 @@
             "value": "use"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_move": {
         "when": {
@@ -19816,7 +19816,7 @@
             "value": "move"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_select": {
         "when": {
@@ -19830,7 +19830,7 @@
             "value": "select"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_zoomIn": {
         "when": {
@@ -19844,7 +19844,7 @@
             "value": "zoomIn"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_zoomOut": {
         "when": {
@@ -19858,7 +19858,7 @@
             "value": "zoomOut"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_zoomReset": {
         "when": {
@@ -19872,7 +19872,7 @@
             "value": "zoomReset"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_zoomFit": {
         "when": {
@@ -19886,7 +19886,7 @@
             "value": "zoomFit"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_screens": {
         "when": {
@@ -19900,7 +19900,7 @@
             "value": "screens"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_connections": {
         "when": {
@@ -19914,7 +19914,7 @@
             "value": "connections"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_shared": {
         "when": {
@@ -19928,7 +19928,7 @@
             "value": "shared"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_library": {
         "when": {
@@ -19942,7 +19942,7 @@
             "value": "{{ $.work.blocks.libraryOpen != true }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_escape": {
         "when": {
@@ -19961,7 +19961,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "libraryOpen": {
         "when": {
@@ -19994,7 +19994,7 @@
             "value": "{{ $.work.blocks.libraryOpen == true ? 'accent' : 'neutral' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "appView_closes": {
         "when": {
@@ -20013,7 +20013,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "sheetAsk": {
         "when": {
@@ -20047,7 +20047,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "prefsHidden": {
         "when": {
@@ -20060,7 +20060,7 @@
             "value": "{{ $.work.sheets.prefsHidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "prefsHidden_read": {
         "when": {
@@ -20074,7 +20074,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "openAsked": {
         "when": {
@@ -20108,7 +20108,7 @@
             "value": "{{ $.work.place.openAsked.feedback != true }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "addressMoved": {
         "when": {
@@ -20130,7 +20130,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "addressNext": {
         "when": {
@@ -20143,7 +20143,7 @@
             "value": "{{ $.work.place.addressNext }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_appZoomIn": {
         "when": {
@@ -20156,7 +20156,7 @@
             "target": "{{ '/apps/' + $.data.app.appId + (($.work.screensPanel.boardPick != '' ? $.work.screensPanel.boardPick : $.work.screensPanel.screenName != '' ? $.work.screensPanel.screenName : $.work.place.screenAt) != '' ? '/screens/' + ($.work.screensPanel.boardPick != '' ? $.work.screensPanel.boardPick : $.work.screensPanel.screenName != '' ? $.work.screensPanel.screenName : $.work.place.screenAt) : '') + $.work.place.appQuery }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "key_appZoomOut": {
         "when": {
@@ -20169,7 +20169,7 @@
             "target": "{{ $.data.app.boardUrl != '' ? $.data.app.boardUrl : '/' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksPress": {
         "when": {
@@ -20192,7 +20192,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksGrab": {
         "when": {
@@ -20215,7 +20215,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksLetGo": {
         "when": {
@@ -20237,7 +20237,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksCancel": {
         "when": {
@@ -20259,7 +20259,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksCatalogAsked": {
         "when": {
@@ -20276,7 +20276,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksLibraryAsked": {
         "when": {
@@ -20292,7 +20292,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksNext": {
         "when": {
@@ -20305,7 +20305,7 @@
             "value": "{{ $.work.blocks.blocksNext }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksRows": {
         "when": {
@@ -20324,7 +20324,7 @@
             "value": "{{ $.work.blocks.blocksRows }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksIconsHeld": {
         "when": {
@@ -20343,7 +20343,7 @@
             "value": "{{ $.work.blocks.blocksRows }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksLayer": {
         "when": {
@@ -20357,7 +20357,7 @@
             "value": "{{ $.work.blocks.blocksLayerShown }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksGroup": {
         "when": {
@@ -20371,7 +20371,7 @@
             "value": "{{ $.work.blocks.blocksGroupShown }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksIcons": {
         "when": {
@@ -20388,7 +20388,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksTool": {
         "when": {
@@ -20402,7 +20402,7 @@
             "value": "{{ $.work.blocks.blocksTool.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksOpen": {
         "when": {
@@ -20416,7 +20416,7 @@
             "value": "{{ $.work.blocks.blocksOpen.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksSaid": {
         "when": {
@@ -20430,7 +20430,7 @@
             "value": "{{ $.work.blocks.blocksSaid.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksSelect": {
         "when": {
@@ -20444,7 +20444,7 @@
             "value": "{{ $.work.blocks.blocksSelect.path }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksChat": {
         "when": {
@@ -20458,7 +20458,7 @@
             "value": "{{ $.work.blocks.blocksChat.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "appOpen": {
         "when": {
@@ -20471,7 +20471,7 @@
             "tab": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shellGo_copy": {
         "when": {
@@ -20488,7 +20488,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "copyLink_ready": {
         "when": {
@@ -20502,7 +20502,7 @@
             "value": "{{ $.work.sheets.sheetsWords.share_copied }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "copyLink_refused": {
         "when": {
@@ -20516,7 +20516,7 @@
             "value": "{{ $.work.place.copyLink.request.text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shellGo_open": {
         "when": {
@@ -20530,7 +20530,7 @@
             "tab": true
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shellGo_leave": {
         "when": {
@@ -20543,7 +20543,7 @@
             "target": "{{ $.work.sheets.shellGo.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "frameKept": {
         "when": {
@@ -20567,7 +20567,7 @@
             "value": "{{ $.work.place.frameKept.value.turned == true }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "frameKeep_size": {
         "when": {
@@ -20588,7 +20588,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "frameKeep_frame": {
         "when": {
@@ -20609,7 +20609,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "frameKeep_turned": {
         "when": {
@@ -20630,7 +20630,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "layersKept": {
         "when": {
@@ -20659,7 +20659,7 @@
             "value": "{{ $.work.place.layersKept.value.boxes == true }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "layersKeep_layers": {
         "when": {
@@ -20676,7 +20676,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "modelKept": {
         "when": {
@@ -20689,7 +20689,7 @@
             "value": "{{ $.work.place.modelKeptShown }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "modelKeep_model": {
         "when": {
@@ -20706,7 +20706,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "modeKept": {
         "when": {
@@ -20720,7 +20720,7 @@
             "value": "{{ $.work.place.modeKept.value ?? 'system' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "modeKeep_themesShownMode": {
         "when": {
@@ -20737,7 +20737,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "codeNext": {
         "when": {
@@ -20750,7 +20750,7 @@
             "value": "{{ $.work.code.codeNext }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_enter": {
         "when": {
@@ -20781,7 +20781,7 @@
             "name": "focus"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_leave": {
         "when": {
@@ -20804,7 +20804,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_part": {
         "when": {
@@ -20821,7 +20821,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_shown": {
         "when": {
@@ -20838,7 +20838,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_input": {
         "when": {
@@ -20855,7 +20855,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_cursor": {
         "when": {
@@ -20872,7 +20872,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_format": {
         "when": {
@@ -20891,7 +20891,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_reload": {
         "when": {
@@ -20913,7 +20913,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_save": {
         "when": {
@@ -20935,7 +20935,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "codeListed": {
         "when": {
@@ -20954,7 +20954,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "codeAnswered": {
         "when": {
@@ -20974,7 +20974,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "codeWrite_ready": {
         "when": {
@@ -21001,7 +21001,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "codeWrite_error": {
         "when": {
@@ -21022,7 +21022,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_revised": {
         "when": {
@@ -21036,7 +21036,7 @@
             "value": "{{ $.work.code.codeRevision }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_revision": {
         "when": {
@@ -21053,7 +21053,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "code_inspect": {
         "when": {
@@ -21067,7 +21067,7 @@
             "value": "{{ $.work.code.codeInspect.path }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "screenGoTo": {
         "when": {
@@ -21090,7 +21090,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "screenPress": {
         "when": {
@@ -21113,7 +21113,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "screenNewCleared": {
         "when": {
@@ -21126,7 +21126,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "screenRenameFollows": {
         "when": {
@@ -21139,7 +21139,7 @@
             "value": "{{ $.work.screensPanel.screenName }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "boardCodeAsk": {
         "when": {
@@ -21153,7 +21153,7 @@
             "value": "{{ $.work.screensPanel.boardCodeAsk.mode }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "boardKept": {
         "when": {
@@ -21177,7 +21177,7 @@
             "value": "{{ $.work.place.boardKept.value.namesBelow != null }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "boardKeep_screenColumns": {
         "when": {
@@ -21197,7 +21197,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "boardKeep_screenNamesBelow": {
         "when": {
@@ -21217,7 +21217,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveRevised": {
         "when": {
@@ -21231,7 +21231,7 @@
             "value": "{{ $.work.canvas.liveRevision }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveNavigate_screenName": {
         "when": {
@@ -21248,7 +21248,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveNavigate_liveRevision": {
         "when": {
@@ -21265,7 +21265,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveLetGo": {
         "when": {
@@ -21279,7 +21279,7 @@
             "value": ""
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectWrite_drawn": {
         "when": {
@@ -21296,7 +21296,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectWrite_undrawn": {
         "when": {
@@ -21313,7 +21313,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "placeWrite_drawn": {
         "when": {
@@ -21330,7 +21330,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "placeWrite_undrawn": {
         "when": {
@@ -21347,7 +21347,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectWrite_written": {
         "when": {
@@ -21366,7 +21366,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectViewsWrite_written": {
         "when": {
@@ -21385,7 +21385,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "placeWrite_written": {
         "when": {
@@ -21404,7 +21404,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksWrite_written": {
         "when": {
@@ -21423,7 +21423,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "historyReplayed": {
         "when": {
@@ -21442,7 +21442,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "editorAgain": {
         "when": {
@@ -21455,7 +21455,7 @@
             "target": "{{ '/edit/' + $.data.app.appId + ($.work.screensPanel.screenName != '' ? '/screens/' + $.work.screensPanel.screenName : '') + $.work.place.appQuery }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "statenetWritten": {
         "when": {
@@ -21469,7 +21469,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "componentsWritten": {
         "when": {
@@ -21483,7 +21483,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "turnsWritten": {
         "when": {
@@ -21502,7 +21502,7 @@
             "value": "{{ $.work.talk.chatHeld.done ?? 0 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveFollow": {
         "when": {
@@ -21524,7 +21524,7 @@
             "value": "{{ $.work.canvas.liveFollowAsk.follow != null && $.work.canvas.liveFollowAsk.follow.data == true ? $.work.canvas.liveData : null }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveSet": {
         "when": {
@@ -21550,7 +21550,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveTheme": {
         "when": {
@@ -21569,7 +21569,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveMode": {
         "when": {
@@ -21588,7 +21588,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "previewBack": {
         "when": {
@@ -21612,7 +21612,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesView": {
         "when": {
@@ -21626,7 +21626,7 @@
             "value": "{{ $.work.inspect.writesView.view }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "writesUnit": {
         "when": {
@@ -21649,7 +21649,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "logicAsk": {
         "when": {
@@ -21669,7 +21669,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relay_box": {
         "when": {
@@ -21683,7 +21683,7 @@
             "value": "{{ $.work.screensPanel.boardRelay.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relay_xrayRemove": {
         "when": {
@@ -21701,7 +21701,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relay_xrayUnit": {
         "when": {
@@ -21724,7 +21724,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "relay_xrayAsk": {
         "when": {
@@ -21746,7 +21746,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveUnitSource": {
         "when": {
@@ -21763,7 +21763,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveUnitLibrary": {
         "when": {
@@ -21779,7 +21779,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "liveUnitAsked": {
         "when": {
@@ -21798,7 +21798,7 @@
             "value": null
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "factNotice": {
         "when": {
@@ -21812,7 +21812,7 @@
             "value": "{{ $.data.app.notice == '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "factPersonas": {
         "when": {
@@ -21826,7 +21826,7 @@
             "value": "{{ size($.data.appearance.personas) <= 1 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_continue_disabled_request_disabled": {
         "when": {
@@ -21839,7 +21839,7 @@
             "value": "{{ #continue.disabled }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_continue_disabled_sendPart_disabled": {
         "when": {
@@ -21852,7 +21852,7 @@
             "value": "{{ #continue.disabled }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_selectHint__text_styleHeadingPart__text": {
         "when": {
@@ -21865,7 +21865,7 @@
             "value": "{{ #selectHint._text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_selectHint__text_eventsHeadingPart__text": {
         "when": {
@@ -21878,7 +21878,7 @@
             "value": "{{ #selectHint._text }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_nameInline_hidden_layoutPart_hidden": {
         "when": {
@@ -21891,7 +21891,7 @@
             "value": "{{ #nameInline.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_nameInline_hidden_namePart_hidden": {
         "when": {
@@ -21904,7 +21904,7 @@
             "value": "{{ #nameInline.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_nameInline_hidden_styleProps_hidden": {
         "when": {
@@ -21917,7 +21917,7 @@
             "value": "{{ #nameInline.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_nameInline_hidden_eventsPart_hidden": {
         "when": {
@@ -21930,7 +21930,7 @@
             "value": "{{ #nameInline.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_crumb_hidden_crumbLine_hidden": {
         "when": {
@@ -21943,7 +21943,7 @@
             "value": "{{ #crumb.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_orgOpen_hidden_teamDefaults_hidden": {
         "when": {
@@ -21956,7 +21956,7 @@
             "value": "{{ #orgOpen.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_orgOpen_hidden_defaultsNotePart_hidden": {
         "when": {
@@ -21969,7 +21969,7 @@
             "value": "{{ #orgOpen.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_branchPerson_hidden_branchPath_hidden": {
         "when": {
@@ -21982,7 +21982,7 @@
             "value": "{{ #branchPerson.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_branchPerson_hidden_branchMakePart_hidden": {
         "when": {
@@ -21995,7 +21995,7 @@
             "value": "{{ #branchPerson.hidden }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_views_value": {
         "when": {
@@ -22009,7 +22009,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_views_value": {
         "when": {
@@ -22022,7 +22022,7 @@
             "value": "{{ #views.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_viewMenu_value": {
         "when": {
@@ -22036,7 +22036,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_viewMenu_value": {
         "when": {
@@ -22049,7 +22049,7 @@
             "value": "{{ #viewMenu.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_sizeMenu_value_sizeTop_value": {
         "when": {
@@ -22062,7 +22062,7 @@
             "value": "{{ #sizeMenu.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_sizeTop_value_sizeMenu_value": {
         "when": {
@@ -22075,7 +22075,7 @@
             "value": "{{ #sizeTop.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_frameMenu_value_frameTop_value": {
         "when": {
@@ -22088,7 +22088,7 @@
             "value": "{{ #frameMenu.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_frameTop_value_frameMenu_value": {
         "when": {
@@ -22101,7 +22101,7 @@
             "value": "{{ #frameTop.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_frameMenu_options_frameTop_options": {
         "when": {
@@ -22114,7 +22114,7 @@
             "value": "{{ #frameMenu.options }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "follow_codeSave_disabled_codeEditor_readonly": {
         "when": {
@@ -22127,7 +22127,7 @@
             "value": "{{ #codeSave.disabled }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_screensStatusPart__text": {
         "when": {
@@ -22141,7 +22141,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_screenColumns_value": {
         "when": {
@@ -22155,7 +22155,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_screenColumns_value": {
         "when": {
@@ -22168,7 +22168,7 @@
             "value": "{{ #screenColumns.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_screenNamesBelow_value": {
         "when": {
@@ -22182,7 +22182,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_screenNamesBelow_value": {
         "when": {
@@ -22195,7 +22195,7 @@
             "value": "{{ #screenNamesBelow.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_screenHome_hidden": {
         "when": {
@@ -22209,7 +22209,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_isHomePart_hidden": {
         "when": {
@@ -22223,7 +22223,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_screensStatusPart_hidden": {
         "when": {
@@ -22237,7 +22237,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_themesRefused_text": {
         "when": {
@@ -22251,7 +22251,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_nameInline_value": {
         "when": {
@@ -22265,7 +22265,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_nameInline_value": {
         "when": {
@@ -22278,7 +22278,7 @@
             "value": "{{ #nameInline.value }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_props_hidden": {
         "when": {
@@ -22292,7 +22292,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_props_shapes": {
         "when": {
@@ -22306,7 +22306,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_props_groups": {
         "when": {
@@ -22320,7 +22320,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_props_values": {
         "when": {
@@ -22334,7 +22334,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_props_hide": {
         "when": {
@@ -22348,7 +22348,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_props_choices": {
         "when": {
@@ -22362,7 +22362,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_props_replace": {
         "when": {
@@ -22376,7 +22376,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_makeRefused_text": {
         "when": {
@@ -22390,7 +22390,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_eventValues_hidden": {
         "when": {
@@ -22404,7 +22404,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_eventValues_shapes": {
         "when": {
@@ -22418,7 +22418,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_eventValues_groups": {
         "when": {
@@ -22432,7 +22432,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_eventValues_values": {
         "when": {
@@ -22446,7 +22446,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_eventValues_hide": {
         "when": {
@@ -22460,7 +22460,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_eventValues_choices": {
         "when": {
@@ -22474,7 +22474,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_eventValues_replace": {
         "when": {
@@ -22488,7 +22488,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "computes": {
@@ -22520,7 +22520,7 @@
           "styleNoteHidden": "#styleNotePart.hidden",
           "mark": "$.work.screensPanel.boardMark"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectCrumb": {
         "inputs": {
@@ -22532,7 +22532,7 @@
         "outputs": {
           "ask": "$.work.inspector.crumbAsk"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "nameSection": {
         "inputs": {
@@ -22549,7 +22549,7 @@
           "fixed": "#nameInline.disabled",
           "write": "$.work.inspect.nameWrite"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "dataSection": {
         "inputs": {
@@ -22579,7 +22579,7 @@
           "moreValues": "#dataMore.values",
           "write": "$.work.inspect.dataWrite"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "layoutSection": {
         "inputs": {
@@ -22598,7 +22598,7 @@
           "places": "#placeFields.items",
           "write": "$.work.inspect.layoutWrite"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "eventsSection": {
         "inputs": {
@@ -22690,7 +22690,7 @@
           "applyDisabled": "#saveApply.disabled",
           "write": "$.work.inspect.eventsWrite"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "propertiesSection": {
         "inputs": {
@@ -22769,7 +22769,7 @@
           "linkChosen": "#showDataIn.value",
           "write": "$.work.inspect.propertiesWrite"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectStep": {
         "inputs": {
@@ -22810,7 +22810,7 @@
         "outputs": {
           "next": "$.work.inspect.writesNext"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "inspectShown": {
         "inputs": {
@@ -22829,7 +22829,7 @@
           "tab": "$.work.inspect.writesTab",
           "keep": "$.work.inspect.writesKeep"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "componentMake": {
         "inputs": {
@@ -22842,7 +22842,7 @@
           "hidden": "#makePart.hidden",
           "request": "$.work.inspect.makeWrite.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "themesRead": {
         "inputs": {
@@ -22853,7 +22853,7 @@
         "outputs": {
           "request": "$.work.themesPanel.themesRead.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "appThemes": {
         "inputs": {
@@ -22870,7 +22870,7 @@
           "shownName": "$.work.themesPanel.themesShownName",
           "shownKey": "$.work.themesPanel.themesShownKey"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "appThemeWrite": {
         "inputs": {
@@ -22883,7 +22883,7 @@
         "outputs": {
           "request": "$.work.themesPanel.themesWrite.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sheetsWords": {
         "inputs": {
@@ -22936,7 +22936,7 @@
         "outputs": {
           "words": "$.work.sheets.sheetsWords"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "shareRows": {
         "inputs": {
@@ -22949,7 +22949,7 @@
           "notInOrg": "#orgOpen.hidden",
           "orgOpen": "#orgOpen.checked"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "branchRows": {
         "inputs": {
@@ -22964,7 +22964,7 @@
           "noPeople": "#branchPerson.hidden",
           "hasPeople": "#branchNonePart.hidden"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "mountRows": {
         "inputs": {
@@ -22977,7 +22977,7 @@
           "mountable": "$.data.mountable",
           "order": "$.work.sheets.mountOrder"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "connectionRows": {
         "inputs": {
@@ -22992,7 +22992,7 @@
           "manage": "$.work.sheets.connectionsManageUrl",
           "cannotManage": "#connectionsManage.hidden"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sharedRows": {
         "inputs": {
@@ -23007,7 +23007,7 @@
           "manage": "$.work.sheets.sharedManageUrl",
           "cannotManage": "#sharedManage.hidden"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sheetAct": {
         "inputs": {
@@ -23030,7 +23030,7 @@
           "go": "$.work.sheets.shellGo",
           "note": "$.work.sheets.sheetsAsked.note"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "sheetSaid": {
         "inputs": {
@@ -23041,7 +23041,7 @@
         "outputs": {
           "said": "$.work.sheets.sheetsAsked.said"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "chatWords": {
         "inputs": {
@@ -23069,7 +23069,7 @@
         "outputs": {
           "words": "$.work.talk.chatWords"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "chatFold": {
         "inputs": {
@@ -23080,7 +23080,7 @@
         "outputs": {
           "next": "$.work.talk.chatNext"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "chatShown": {
         "inputs": {
@@ -23101,7 +23101,7 @@
           "status": "#statusTextPart._text",
           "noStatus": "#chatBarStatusPart.hidden"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "chatSend": {
         "inputs": {
@@ -23111,7 +23111,7 @@
         "outputs": {
           "request": "$.work.talk.turnsWrite.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "chatFocusShown": {
         "inputs": {
@@ -23122,7 +23122,7 @@
           "items": "#focusRemove.items",
           "noFocus": "#focusPart.hidden"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "chatFocusOut": {
         "inputs": {
@@ -23134,7 +23134,7 @@
         "outputs": {
           "next": "$.work.talk.chatFocusNext"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "budgetShown": {
         "inputs": {
@@ -23150,7 +23150,7 @@
           "total": "#triggerPart.max",
           "tone": "#triggerPart.tone"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "frameWords": {
         "inputs": {
@@ -23177,7 +23177,7 @@
         "outputs": {
           "words": "$.work.choices.frameWords"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "frameShown": {
         "inputs": {
@@ -23189,7 +23189,7 @@
           "frames": "#frameMenu.options",
           "next": "$.work.choices.frameNext"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "hintShown": {
         "inputs": {
@@ -23204,7 +23204,7 @@
         "outputs": {
           "hidden": "$.work.choices.hintHidden"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "canvasShown": {
         "inputs": {
@@ -23247,7 +23247,7 @@
           "wideHidden": "#widePane.hidden",
           "noModels": "$.work.chat.noModels"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "openShown": {
         "inputs": {
@@ -23261,7 +23261,7 @@
         "outputs": {
           "open": "$.work.place.openNow"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "addressStep": {
         "inputs": {
@@ -23279,7 +23279,7 @@
         "outputs": {
           "next": "$.work.place.addressNext"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "addressShown": {
         "inputs": {
@@ -23293,7 +23293,7 @@
           "board": "$.work.screensPanel.boardAddress",
           "appQuery": "$.work.place.appQuery"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksWords": {
         "inputs": {
@@ -23360,7 +23360,7 @@
         "outputs": {
           "words": "$.work.blocks.blocksWords"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksStep": {
         "inputs": {
@@ -23393,7 +23393,7 @@
         "outputs": {
           "next": "$.work.blocks.blocksNext"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "blocksShown": {
         "inputs": {
@@ -23424,7 +23424,7 @@
           "blocks": "$.work.writes.blocksWrite.request",
           "layerRead": "$.work.blocks.blocksLayerRead.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "keptReads": {
         "inputs": {
@@ -23440,7 +23440,7 @@
           "board": "$.work.place.boardKept.request",
           "view": "$.work.place.viewKept.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "modelKept": {
         "inputs": {
@@ -23451,7 +23451,7 @@
         "outputs": {
           "model": "$.work.place.modelKeptShown"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "codeWords": {
         "inputs": {
@@ -23477,7 +23477,7 @@
         "outputs": {
           "words": "$.work.code.codeWords"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "codeStep": {
         "inputs": {
@@ -23489,7 +23489,7 @@
         "outputs": {
           "next": "$.work.code.codeNext"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "codeShown": {
         "inputs": {
@@ -23514,7 +23514,7 @@
           "revision": "$.work.code.codeRevision",
           "inspect": "$.work.code.codeInspect"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "codeAnswers": {
         "inputs": {
@@ -23528,7 +23528,7 @@
           "listed": "$.work.code.codeListed",
           "part": "$.work.code.codeAnswered"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "liveShown": {
         "inputs": {
@@ -23550,7 +23550,7 @@
           "languages": "$.work.inspect.propertiesLanguages",
           "letGo": "$.work.canvas.liveLetGo"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "liveFollow": {
         "inputs": {
@@ -23562,7 +23562,7 @@
         "outputs": {
           "ask": "$.work.canvas.liveFollowAsk"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "liveNodeShown": {
         "inputs": {
@@ -23573,7 +23573,7 @@
         "outputs": {
           "state": "#eventValues.live"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "livePartData": {
         "inputs": {
@@ -23587,7 +23587,7 @@
         "outputs": {
           "rows": "$.data.partData"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "liveUnitAsk": {
         "inputs": {
@@ -23602,7 +23602,7 @@
         "outputs": {
           "asked": "$.work.canvas.liveUnitAsked"
         },
-        "runs": "browser"
+        "runs": "client"
       }
     }
   }

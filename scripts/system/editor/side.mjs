@@ -172,7 +172,7 @@ const OWN_WORDS = [
     ...['theme', 'dataset', 'model', 'module', 'component', 'connection'].map((kind) => `views.kind.${kind}`),
     ...['machine', 'rule', 'table', 'compute', 'effect'].map((kind) => `views.unit.${kind}`),
     ...['none', 'key', 'oauth-client', 'oauth-code'].map((kind) => `views.auth.${kind}`),
-    'views.runs.server', 'views.runs.browser', 'inspect.expressionInvalid', 'inspect.expressionBraces', 'inspect.expressionBrackets', 'inspect.expressionFunction'
+    'views.runs.server', 'views.runs.client', 'inspect.expressionInvalid', 'inspect.expressionBraces', 'inspect.expressionBrackets', 'inspect.expressionFunction'
 ];
 /**
  * The words the side's functions read, by the name each is read as (a key with `_` for each `.`, and Statenet's own
@@ -181,7 +181,7 @@ const OWN_WORDS = [
 const WORDS = Object.fromEntries(Object.entries({
     ...Object.fromEntries(KINDS.map((kind) => [`kind_${kind}`, `views.kind.${kind}`])),
     ...Object.fromEntries(NOTES.map((name) => [`note_${name}`, `views.note.${name}`])),
-    ...Object.fromEntries(['compute', 'effect', 'expression', 'server', 'browser'].map((name) => [`fn_${name}`, `views.fn.${name}`])),
+    ...Object.fromEntries(['compute', 'effect', 'expression', 'server', 'client'].map((name) => [`fn_${name}`, `views.fn.${name}`])),
     ...Object.fromEntries(['machine', 'rule', 'table', 'compute', 'effect'].map((kind) => [`unit_${kind}`, `views.unit.${kind}`])),
     ...Object.fromEntries([...new Set([...OWN_WORDS, ...Object.keys(EDITOR_TEXTS).filter((key) => key.startsWith('views.logic.'))])].map((key) => [key.replace(/[.-]/g, '_'), key]))
 }).filter(([, key]) => key in EDITOR_TEXTS));
@@ -199,7 +199,7 @@ const AFTER = `${S}.asked.after`;
  */
 const letGo = set(`${S}.act`, {});
 const answered = (name) => ({
-    [`rules.${name}Loading`]: { when: { path: state(name), is: 'loading' }, do: [set(`${S}.event`, { state: 'loading', at: now })], runs: 'browser' },
+    [`rules.${name}Loading`]: { when: { path: state(name), is: 'loading' }, do: [set(`${S}.event`, { state: 'loading', at: now })], runs: 'client' },
     [`rules.${name}Ready`]: {
         when: { path: state(name), is: 'ready' },
         do: [
@@ -208,13 +208,13 @@ const answered = (name) => ({
             set(`${S}.answered`, { name, go: `{{ ${AFTER}.go }}`, id: `{{ ${AFTER}.id }}`, at: now }),
             letGo
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // Refused: said; refused because it changed elsewhere, what shows is read again
     [`rules.${name}Error`]: {
         when: { path: state(name), is: 'error' },
         do: [set(`${S}.event`, { state: 'error', error: `{{ ${S}.${name}.error }}`, at: now }), set(`${S}.again`, `{{ ${S}.${name}.error.status == 409 ? nowMs() : ${S}.again }}`), letGo],
-        runs: 'browser'
+        runs: 'client'
     }
 });
 const A = `${S}.answered`;
@@ -230,7 +230,7 @@ const A = `${S}.answered`;
  * the Undo history. The line at the top says saving, saved or why a write was refused (`sideSaid`)
  */
 const SIDE_LOGIC = {
-    'computes.sideWords': { inputs: Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#sdW_${word}._text`])), run: fn('sideWords'), outputs: { words: W }, runs: 'browser' },
+    'computes.sideWords': { inputs: Object.fromEntries(Object.keys(WORDS).map((word) => [word, `#sdW_${word}._text`])), run: fn('sideWords'), outputs: { words: W }, runs: 'client' },
     // Statenet asks: a card opened or added to, or the side closed
     'rules.netAsk': {
         when: { path: `${S}.netAsk.at` },
@@ -238,7 +238,7 @@ const SIDE_LOGIC = {
             set(`${S}.hidden`, `{{ ${S}.netAsk.go == 'close' || ${S}.netAsk.id == '' ? true : false }}`),
             set(`${S}.open`, `{{ ${S}.netAsk.go == 'close' || ${S}.netAsk.id == '' ? ${S}.open : { from: 'net', go: ${S}.netAsk.go, id: ${S}.netAsk.id, at: nowMs() } }}`)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // The Logic view asks: a unit opened, or a new one, read from the logic once more
     'rules.unitAsk': {
@@ -249,7 +249,7 @@ const SIDE_LOGIC = {
             set(`${S}.starting`, true),
             set(`${S}.logic.request`, { app: `{{ ${S}.app }}`, at: now })
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // What opened: the card Statenet lights, the unit the Logic view lights, and the tree read again
     'rules.opened': {
@@ -261,37 +261,37 @@ const SIDE_LOGIC = {
             set(`${S}.tried`, null),
             set(`${S}.stale`, now)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // Closed: nothing lit
-    'rules.closed': { when: { path: `${S}.hidden`, is: true }, do: [set(`${S}.node`, ''), set(`${S}.chosen`, '')], runs: 'browser' },
+    'rules.closed': { when: { path: `${S}.hidden`, is: true }, do: [set(`${S}.node`, ''), set(`${S}.chosen`, '')], runs: 'client' },
     // The app moved on by any writer: the tree again, and the unit open read again to see whether it changed
     'rules.revised': {
         when: { path: `${S}.appRevision`, if: `!${S}.hidden` },
         do: [set(`${S}.stale`, now), set(`${S}.logic.request`, `{{ ${S}.open.from == 'logic' && ${S}.unit.saving == 0 ? { app: ${S}.app, at: nowMs() } : ${S}.logic.request }}`)],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.again': { when: { path: `${S}.again` }, do: [set(`${S}.stale`, now)], runs: 'browser' },
-    'computes.sideGraph': { inputs: { app: `${S}.app`, stale: `${S}.stale` }, run: fn('viewRead'), outputs: { request: `${S}.graph.request` }, runs: 'browser' },
+    'rules.again': { when: { path: `${S}.again` }, do: [set(`${S}.stale`, now)], runs: 'client' },
+    'computes.sideGraph': { inputs: { app: `${S}.app`, stale: `${S}.stale` }, run: fn('viewRead'), outputs: { request: `${S}.graph.request` }, runs: 'client' },
     'effects.sideGraph': { request: `${S}.graph.request`, method: 'GET', route: '/edit/{app}/views/graph', status: `${S}.graph.status`, value: `${S}.graph.value`, error: `${S}.graph.error` },
     'computes.sideReads': {
         inputs: { app: `${S}.app`, open: `${S}.open`, graph: `${S}.graph.value`, again: `${S}.again` },
         run: fn('sideReads'),
         outputs: { part: `${S}.part.request`, state: `${S}.state.request`, go: `${S}.screenGo` },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.sidePart': { request: `${S}.part.request`, method: 'GET', route: '/edit/{app}/views/part', status: `${S}.part.status`, value: `${S}.part.value`, error: `${S}.part.error` },
     'effects.sideState': { request: `${S}.state.request`, method: 'GET', route: '/edit/{app}/views/state', status: `${S}.state.status`, value: `${S}.state.value`, error: `${S}.state.error` },
     'effects.sideLogic': { request: `${S}.logic.request`, method: 'GET', route: '/edit/{app}/views/logic', status: `${S}.logic.status`, value: `${S}.logic.value`, error: `${S}.logic.error` },
     // The units are read in the page from the live app's document, the app's source and the library the editor hands it,
     // with what the server says of them (6x)
-    'computes.sideLogicRead': { inputs: { live: `${S}.live`, source: `${S}.source`, library: `${S}.library`, run: `${S}.logic.value` }, run: fn('logicRead'), outputs: { read: `${S}.logicRead` }, runs: 'browser' },
+    'computes.sideLogicRead': { inputs: { live: `${S}.live`, source: `${S}.source`, library: `${S}.library`, run: `${S}.logic.value` }, run: fn('logicRead'), outputs: { read: `${S}.logicRead` }, runs: 'client' },
     // A screen opened is shown in the Screens view, not at the side
-    'rules.screen': { when: { path: `${S}.screenGo`, if: `${S}.screenGo != null` }, do: [set(`${S}.go`, `{{ ${S}.screenGo }}`), set(`${S}.hidden`, true)], runs: 'browser' },
+    'rules.screen': { when: { path: `${S}.screenGo`, if: `${S}.screenGo != null` }, do: [set(`${S}.go`, `{{ ${S}.screenGo }}`), set(`${S}.hidden`, true)], runs: 'client' },
     // A read refused is said
     ...Object.fromEntries(['graph', 'part', 'state', 'logic'].map((name) => [
         `rules.${name}Refused`,
-        { when: { path: state(name), is: 'error' }, do: [set(`${S}.event`, { state: 'error', error: `{{ ${S}.${name}.error }}`, at: now })], runs: 'browser' }
+        { when: { path: state(name), is: 'error' }, do: [set(`${S}.event`, { state: 'error', error: `{{ ${S}.${name}.error }}`, at: now })], runs: 'client' }
     ])),
     // The logic read: a unit asked for starts its form; the read again after its save, or after the app moved on, keeps it
     'rules.logicRead': {
@@ -300,11 +300,11 @@ const SIDE_LOGIC = {
             set(`${S}.unitEdit`, `{{ ${S}.starting ? { go: 'start', at: nowMs(), open: ${S}.unitAsk, logic: ${S}.logicRead, scope: ${S}.unitAsk.scope } : { go: ${S}.unit.saving > 0 ? 'saved' : 'reread', at: nowMs(), logic: ${S}.logicRead, code: $.data.code.code } }}`),
             set(`${S}.starting`, false)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // The unit's form: an edit applied to the state it was, drawn
-    'computes.sideUnit': { inputs: { base: `${S}.unitBase`, edit: `${S}.unitEdit`, words: W }, run: fn('sideUnit'), outputs: { unit: `${S}.unit`, request: `${S}.unitRequest` }, runs: 'browser' },
-    'rules.unitKept': { when: { path: `${S}.unit` }, do: [set(`${S}.unitBase`, `{{ ${S}.unit }}`)], runs: 'browser' },
+    'computes.sideUnit': { inputs: { base: `${S}.unitBase`, edit: `${S}.unitEdit`, words: W }, run: fn('sideUnit'), outputs: { unit: `${S}.unit`, request: `${S}.unitRequest` }, runs: 'client' },
+    'rules.unitKept': { when: { path: `${S}.unit` }, do: [set(`${S}.unitBase`, `{{ ${S}.unit }}`)], runs: 'client' },
     // An edit of the unit pressed, with the lines and the code as typed
     'rules.unitPressed': {
         when: { path: `${S}.unitPressed`, if: `${S}.unitPressed != '' && ${S}.open.from == 'logic'` },
@@ -312,26 +312,26 @@ const SIDE_LOGIC = {
             set(`${S}.unitEdit`, { go: `{{ ${S}.unitPressed }}`, id: `{{ ${S}.arg }}`, at: now, rows: '{{ #sdUnitLines.items }}', code: '{{ $.data.code.code }}', app: `{{ ${S}.app }}`, logic: `{{ ${S}.logicRead }}` }),
             set(`${S}.unitPressed`, '')
         ],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.unitPressedElsewhere': { when: { path: `${S}.unitPressed`, if: `${S}.unitPressed != '' && ${S}.open.from != 'logic'` }, do: [set(`${S}.unitPressed`, '')], runs: 'browser' },
+    'rules.unitPressedElsewhere': { when: { path: `${S}.unitPressed`, if: `${S}.unitPressed != '' && ${S}.open.from != 'logic'` }, do: [set(`${S}.unitPressed`, '')], runs: 'client' },
     // The unit's save, as the editor's logicWrite answers it: said, and the logic read again, or the refusal on its line
-    'rules.unitSaving': { when: { path: `${S}.written.status.state`, is: 'loading', if: `${S}.unit.saving > 0` }, do: [set(`${S}.event`, { state: 'loading', at: now })], runs: 'browser' },
+    'rules.unitSaving': { when: { path: `${S}.written.status.state`, is: 'loading', if: `${S}.unit.saving > 0` }, do: [set(`${S}.event`, { state: 'loading', at: now })], runs: 'client' },
     'rules.unitSaved': {
         when: { path: `${S}.written.status.state`, is: 'ready', if: `${S}.unit.saving > 0` },
         do: [set(`${S}.event`, { state: 'ready', at: now }), set(`${S}.logic.request`, { app: `{{ ${S}.app }}`, at: now })],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.unitRefused': {
         when: { path: `${S}.written.status.state`, is: 'error', if: `${S}.unit.saving > 0` },
         do: [set(`${S}.unitEdit`, { go: 'refused', at: now, error: `{{ ${S}.written.error }}` })],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.sideShow': {
         inputs: { open: `${S}.open`, graph: `${S}.graph.value`, read: `${S}.part.value`, state: `${S}.state.value`, tried: `${S}.tried`, chose: `${S}.chose`, unitState: `${S}.unit`, words: W },
         run: fn('sideShow'),
         outputs: Object.fromEntries(Object.keys(SIDE_RECORDS).map((namespace) => [namespace, `$.data.${namespace}`])),
-        runs: 'browser'
+        runs: 'client'
     },
     // A button pressed: what the side holds as it was then, so a read again after does not make it again. What is typed
     // in a list's rows is in the list's own items, so they are read back first
@@ -357,13 +357,13 @@ const SIDE_LOGIC = {
             }),
             set(`${S}.pressed`, '')
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.sideAct': {
         inputs: { act: `${S}.act`, confirmed: `${S}.confirmed`, words: W },
         run: fn('sideAct'),
         outputs: { ...Object.fromEntries(WRITES.map((name) => [name, `${S}.${name}.request`])), ask: `${S}.asked.ask`, go: `${S}.asked.go`, note: `${S}.asked.note`, after: AFTER },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.sideAppWrite': { request: `${S}.appWrite.request`, method: 'POST', route: '/edit/{app}/views/{what}', status: `${S}.appWrite.status`, value: `${S}.appWrite.value`, error: `${S}.appWrite.error`, revision: { at: `${S}.appRevision`, from: 'appRevision' } },
     'effects.sidePartWrite': { request: `${S}.partWrite.request`, method: 'POST', route: '/edit/{app}/views/{what}', status: `${S}.partWrite.status`, value: `${S}.partWrite.value`, error: `${S}.partWrite.error` },
@@ -371,7 +371,7 @@ const SIDE_LOGIC = {
     'effects.sideNewApp': { request: `${S}.newApp.request`, method: 'POST', route: '/new', status: `${S}.newApp.status`, value: `${S}.newApp.value`, error: `${S}.newApp.error` },
     ...Object.assign({}, ...WRITES.map(answered)),
     // A removal asks first: confirmed, the same act asks for the write
-    'rules.ask': { when: { path: `${S}.asked.ask`, if: `${S}.asked.ask != null` }, do: [set(`${S}.question`, `{{ ${S}.asked.ask.question }}`), set('#sdConfirm.open', true)], runs: 'browser' },
+    'rules.ask': { when: { path: `${S}.asked.ask`, if: `${S}.asked.ask != null` }, do: [set(`${S}.question`, `{{ ${S}.asked.ask.question }}`), set('#sdConfirm.open', true)], runs: 'client' },
     // Somewhere to go: a function of a library opens at the side, anything else is the editor's
     'rules.go': {
         when: { path: `${S}.asked.go`, if: `${S}.asked.go != null` },
@@ -379,13 +379,13 @@ const SIDE_LOGIC = {
             set(`${S}.open`, `{{ ${S}.asked.go.to == 'node' ? { from: 'net', go: 'open', id: ${S}.asked.go.id, at: nowMs() } : ${S}.open }}`),
             set(`${S}.go`, `{{ ${S}.asked.go.to == 'node' ? ${S}.go : ${S}.asked.go }}`)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // Once answered: the side closes, reads again, opens what it made, goes to the app made or the connection's page
-    'rules.afterClose': { when: { path: `${A}.at`, if: `${A}.go == 'close'` }, do: [set(`${S}.hidden`, true), set(`${S}.again`, now)], runs: 'browser' },
-    'rules.afterReopen': { when: { path: `${A}.at`, if: `${A}.go == 'reopen' || ${A}.go == 'stay'` }, do: [set(`${S}.again`, now)], runs: 'browser' },
-    'rules.afterOpen': { when: { path: `${A}.at`, if: `${A}.go == 'open'` }, do: [set(`${S}.again`, now), set(`${S}.open`, { from: 'net', go: 'open', id: `{{ ${A}.id }}`, at: now })], runs: 'browser' },
-    'rules.afterApp': { when: { path: `${A}.at`, if: `${A}.go == 'app'` }, do: [set(`${S}.go`, { to: 'app', id: `{{ ${S}.done.value.id }}`, at: now })], runs: 'browser' },
+    'rules.afterClose': { when: { path: `${A}.at`, if: `${A}.go == 'close'` }, do: [set(`${S}.hidden`, true), set(`${S}.again`, now)], runs: 'client' },
+    'rules.afterReopen': { when: { path: `${A}.at`, if: `${A}.go == 'reopen' || ${A}.go == 'stay'` }, do: [set(`${S}.again`, now)], runs: 'client' },
+    'rules.afterOpen': { when: { path: `${A}.at`, if: `${A}.go == 'open'` }, do: [set(`${S}.again`, now), set(`${S}.open`, { from: 'net', go: 'open', id: `{{ ${A}.id }}`, at: now })], runs: 'client' },
+    'rules.afterApp': { when: { path: `${A}.at`, if: `${A}.go == 'app'` }, do: [set(`${S}.go`, { to: 'app', id: `{{ ${S}.done.value.id }}`, at: now })], runs: 'client' },
     'rules.afterConnection': {
         when: { path: `${A}.at`, if: `${A}.go == 'connection'` },
         do: [
@@ -395,10 +395,10 @@ const SIDE_LOGIC = {
             // The secret typed is the connection's now: the field keeps none
             set('$.data.connection.secret', '')
         ],
-        runs: 'browser'
+        runs: 'client'
     },
-    'computes.sideMade': { inputs: { made: `${S}.made`, done: `${S}.done` }, run: fn('sideMade'), outputs: { next: `${S}.madeNow` }, runs: 'browser' },
-    'rules.made': { when: { path: `${S}.madeNow` }, do: [set(`${S}.made`, `{{ ${S}.madeNow }}`)], runs: 'browser' },
+    'computes.sideMade': { inputs: { made: `${S}.made`, done: `${S}.done` }, run: fn('sideMade'), outputs: { next: `${S}.madeNow` }, runs: 'client' },
+    'rules.made': { when: { path: `${S}.madeNow` }, do: [set(`${S}.made`, `{{ ${S}.madeNow }}`)], runs: 'client' },
     // A choice in the form keeps what is typed and draws the form for it again
     ...pressRules({
         close: () => [set(`${S}.hidden`, true)],
@@ -410,12 +410,12 @@ const SIDE_LOGIC = {
         inputs: { event: `${S}.event`, note: `${S}.asked.note`, words: W },
         run: fn('sideSaid'),
         outputs: Object.fromEntries(['status', 'noStatus', 'refusal', 'noRefusal', 'refusalOpen'].map((name) => [name, `${S}.said.${name}`])),
-        runs: 'browser'
+        runs: 'client'
     },
     // Saved goes after a moment, keeping the save's time, so a note made since (a button's refusal) stays; a refusal
     // said again opens its line, which the person may have closed
-    'rules.savedGone': { when: { path: `${S}.event`, debounce: 1500, if: `${S}.event.state == 'ready'` }, do: [set(`${S}.event`, { state: '', at: `{{ ${S}.event.at }}` })], runs: 'browser' },
-    'rules.refused': { when: { path: `${S}.said.refusalOpen` }, do: [set('#sdRefused.open', `{{ ${S}.said.refusalOpen }}`)], runs: 'browser' }
+    'rules.savedGone': { when: { path: `${S}.event`, debounce: 1500, if: `${S}.event.state == 'ready'` }, do: [set(`${S}.event`, { state: '', at: `{{ ${S}.event.at }}` })], runs: 'client' },
+    'rules.refused': { when: { path: `${S}.said.refusalOpen` }, do: [set('#sdRefused.open', `{{ ${S}.said.refusalOpen }}`)], runs: 'client' }
 };
 /** The side's own state, as its model holds it at first */
 const SIDE_STATE = {

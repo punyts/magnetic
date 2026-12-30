@@ -103,10 +103,10 @@ export function appsApp() {
             'rules.zoom-in': { when: { path: '$.raised.app.key.mod+plus', if: `!empty(${B}.into)` }, do: [{ command: 'navigate', target: `${B}.into` }] },
             'rules.zoom-out': { when: { path: '$.raised.app.key.mod+underscore', if: `!empty(${B}.out)` }, do: [{ command: 'navigate', target: `${B}.out` }] },
             // The board is as tall as its rows
-            'rules.height': { runs: 'browser', when: { path: `${B}.height` }, onLoad: true, do: [set(`${CANVAS}.content.theme.board.height`, '{{ $trigger }}')] },
+            'rules.height': { runs: 'client', when: { path: `${B}.height` }, onLoad: true, do: [set(`${CANVAS}.content.theme.board.height`, '{{ $trigger }}')] },
             // At start the view shows the selected card, or else every card
-            'rules.look': { runs: 'browser', when: { path: `${B}.tiles`, if: `!empty(${B}.selectedBox)` }, onLoad: true, do: [{ command: 'node-command', target: CANVAS, name: 'center', value: `${B}.selectedBox` }] },
-            'rules.fit': { runs: 'browser', when: { path: `${B}.tiles`, if: `empty(${B}.selectedBox)` }, onLoad: true, do: [{ command: 'node-command', target: CANVAS, name: 'fit', value: MARGIN }] }
+            'rules.look': { runs: 'client', when: { path: `${B}.tiles`, if: `!empty(${B}.selectedBox)` }, onLoad: true, do: [{ command: 'node-command', target: CANVAS, name: 'center', value: `${B}.selectedBox` }] },
+            'rules.fit': { runs: 'client', when: { path: `${B}.tiles`, if: `empty(${B}.selectedBox)` }, onLoad: true, do: [{ command: 'node-command', target: CANVAS, name: 'fit', value: MARGIN }] }
         },
         sample: {
             [B]: {

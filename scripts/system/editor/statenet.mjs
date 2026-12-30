@@ -19,7 +19,7 @@ const NOTES = ['unused', 'anotherApp', 'more', 'person', 'lastUsed', 'entries', 
 const WORDS = {
     ...Object.fromEntries(KINDS.map((kind) => [`kind_${kind}`, `views.kind.${kind}`])),
     ...Object.fromEntries(NOTES.map((note) => [`note_${note}`, `views.note.${note}`])),
-    ...Object.fromEntries(['compute', 'effect', 'expression', 'server', 'browser'].map((name) => [`fn_${name}`, `views.fn.${name}`])),
+    ...Object.fromEntries(['compute', 'effect', 'expression', 'server', 'client'].map((name) => [`fn_${name}`, `views.fn.${name}`])),
     ...Object.fromEntries(['machine', 'rule', 'table', 'compute', 'effect'].map((kind) => [`unit_${kind}`, `views.unit.${kind}`])),
     addTo: 'views.addTo',
     showFewer: 'views.showFewer',
@@ -45,14 +45,14 @@ const FIT = [{ command: 'node-command', target: CANVAS, name: 'fit' }, set(`${N}
  */
 const STATENET_LOGIC = {
     ...zoomRules(N, 'statenet', [{ command: 'node-command', target: '#canvas', name: 'fit' }]),
-    'computes.statenetRead': { inputs: { app: `${N}.app`, stale: `${N}.stale` }, run: fn('viewRead'), outputs: { request: `${N}.read.request` }, runs: 'browser' },
+    'computes.statenetRead': { inputs: { app: `${N}.app`, stale: `${N}.stale` }, run: fn('viewRead'), outputs: { request: `${N}.read.request` }, runs: 'client' },
     'effects.statenetRead': { request: `${N}.read.request`, method: 'GET', route: '/edit/{app}/views/graph', status: `${N}.read.status`, value: `${N}.read.value`, error: `${N}.read.error` },
     // The view shown again, the app moved on by any writer, or a change at the side reads the tree again
-    'rules.shown': { when: { path: `${N}.shown`, is: 'statenet' }, do: [set(`${N}.stale`, now)], runs: 'browser' },
-    'rules.revised': { when: { path: `${N}.appRevision`, if: `${N}.shown == 'statenet'` }, do: [set(`${N}.stale`, now)], runs: 'browser' },
-    'rules.again': { when: { path: `${N}.again` }, do: [set(`${N}.stale`, now)], runs: 'browser' },
+    'rules.shown': { when: { path: `${N}.shown`, is: 'statenet' }, do: [set(`${N}.stale`, now)], runs: 'client' },
+    'rules.revised': { when: { path: `${N}.appRevision`, if: `${N}.shown == 'statenet'` }, do: [set(`${N}.stale`, now)], runs: 'client' },
+    'rules.again': { when: { path: `${N}.again` }, do: [set(`${N}.stale`, now)], runs: 'client' },
     // Where the person left the view is theirs on the server, so it follows them to any browser: read once a visit
-    'rules.place': { when: { path: `${N}.shown`, is: 'statenet', if: `!${N}.placed` }, do: [set(`${N}.kept.request`, { app: `{{ ${N}.app }}`, view: 'statenet', at: now })], runs: 'browser' },
+    'rules.place': { when: { path: `${N}.shown`, is: 'statenet', if: `!${N}.placed` }, do: [set(`${N}.kept.request`, { app: `{{ ${N}.app }}`, view: 'statenet', at: now })], runs: 'client' },
     'effects.statenetKept': { request: `${N}.kept.request`, method: 'GET', route: '/edit/{app}/views/kept', status: `${N}.kept.status`, value: `${N}.kept.value`, error: `${N}.kept.error` },
     'rules.placed': {
         when: { path: `${N}.kept.value` },
@@ -61,44 +61,44 @@ const STATENET_LOGIC = {
             set(`${N}.view`, `{{ ${N}.kept.value.place != null ? ${N}.kept.value.place : ${N}.view }}`),
             set(`${N}.placed`, true)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // A refused read of the place keeps the view where it is, fitted once laid out
-    'rules.notPlaced': { when: { path: `${N}.kept.status.state`, is: 'error' }, do: [set(`${N}.placed`, true)], runs: 'browser' },
-    'rules.fit': { when: { path: `${N}.laidOut`, if: `${N}.placed && !${N}.fitted` }, do: FIT, runs: 'browser' },
-    'rules.fitPlaced': { when: { path: `${N}.placed`, if: `${N}.placed && !${N}.fitted && size(${N}.nodes) > 0` }, do: FIT, runs: 'browser' },
+    'rules.notPlaced': { when: { path: `${N}.kept.status.state`, is: 'error' }, do: [set(`${N}.placed`, true)], runs: 'client' },
+    'rules.fit': { when: { path: `${N}.laidOut`, if: `${N}.placed && !${N}.fitted` }, do: FIT, runs: 'client' },
+    'rules.fitPlaced': { when: { path: `${N}.placed`, if: `${N}.placed && !${N}.fitted && size(${N}.nodes) > 0` }, do: FIT, runs: 'client' },
     // Kept once a run of pans and zooms ends; a refusal only loses the place
     'rules.keep': {
         when: { path: `${N}.view`, debounce: 500, if: `${N}.placed` },
         do: [set(`${N}.keep.request`, { app: `{{ ${N}.app }}`, view: 'statenet', place: `{{ ${N}.view }}` })],
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.statenetKeep': { request: `${N}.keep.request`, method: 'POST', route: '/edit/{app}/views/kept', status: `${N}.keep.status`, error: `${N}.keep.error` },
     'computes.statenetView': {
         inputs: { read: `${N}.read.value`, opened: `${N}.opened`, made: `${N}.made`, ...words },
         run: fn('statenetView'),
         outputs: { nodes: `${N}.nodes`, links: `${N}.links` },
-        runs: 'browser'
+        runs: 'client'
     },
     // The card the side shows is the one chosen; the side closed lets it go
-    'rules.side': { when: { path: `${N}.side` }, do: [set(`${N}.selected`, `{{ ${N}.side }}`)], runs: 'browser' },
-    'computes.statenetPick': { inputs: { selected: `${N}.selected`, opened: `${N}.opened` }, run: fn('statenetPick'), outputs: { open: `${N}.pick.open`, toggle: `${N}.pick.toggle` }, runs: 'browser' },
-    'rules.toggle': { when: { path: `${N}.pick.toggle`, if: `${N}.pick.toggle != null` }, do: [set(`${N}.opened`, `{{ ${N}.pick.toggle }}`), set(`${N}.selected`, '')], runs: 'browser' },
+    'rules.side': { when: { path: `${N}.side` }, do: [set(`${N}.selected`, `{{ ${N}.side }}`)], runs: 'client' },
+    'computes.statenetPick': { inputs: { selected: `${N}.selected`, opened: `${N}.opened` }, run: fn('statenetPick'), outputs: { open: `${N}.pick.open`, toggle: `${N}.pick.toggle` }, runs: 'client' },
+    'rules.toggle': { when: { path: `${N}.pick.toggle`, if: `${N}.pick.toggle != null` }, do: [set(`${N}.opened`, `{{ ${N}.pick.toggle }}`), set(`${N}.selected`, '')], runs: 'client' },
     // The card chosen opens at the side, unless the side shows it already: the side's own card (an add opens the branch)
     // comes back as the one chosen, and asking for it again would take the place of the add
     'rules.pick': {
         when: { path: `${N}.pick.open`, if: `${N}.pick.open != null && ${N}.pick.open != ${N}.side` },
         do: [set(`${N}.ask`, { go: `{{ ${N}.pick.open == '' ? 'close' : 'open' }}`, id: `{{ ${N}.pick.open }}`, at: now })],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.statenetSaid': {
         inputs: { readStatus: `${N}.read.status`, readError: `${N}.read.error`, ...words },
         run: fn('statenetSaid'),
         outputs: Object.fromEntries(['status', 'noStatus', 'refusal', 'noRefusal', 'refusalOpen'].map((name) => [name, `${N}.said.${name}`])),
-        runs: 'browser'
+        runs: 'client'
     },
     // A refusal said again opens its line, which the person may have closed
-    'rules.refused': { when: { path: `${N}.said.refusalOpen` }, do: [set('#snRefused.open', `{{ ${N}.said.refusalOpen }}`)], runs: 'browser' },
+    'rules.refused': { when: { path: `${N}.said.refusalOpen` }, do: [set('#snRefused.open', `{{ ${N}.said.refusalOpen }}`)], runs: 'client' },
     ...pressRules({
         add: () => [set(`${N}.ask`, { go: 'add', id: `{{ ${N}.adding }}`, at: now })],
         none: () => [set(`${N}.selected`, '')]

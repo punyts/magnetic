@@ -10730,7 +10730,7 @@
             "value": "{{ $.work.theme.noBack }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "backPressed": {
         "when": {
@@ -10749,7 +10749,7 @@
             "value": false
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "pick": {
         "when": {
@@ -10876,7 +10876,7 @@
             }
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "drill": {
         "when": {
@@ -10894,7 +10894,7 @@
             "value": "{{ $.work.theme.chosen == '' ? $.work.theme.layer : 'drill' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown": {
         "when": {
@@ -10908,7 +10908,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "revised": {
         "when": {
@@ -10922,7 +10922,7 @@
             "value": "{{ nowMs() }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "opened": {
         "when": {
@@ -10935,7 +10935,7 @@
             "value": "{{ $.work.theme.mapSelected }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "written": {
         "when": {
@@ -10953,7 +10953,7 @@
             "value": "{{ $.work.theme.write.status.state == 'ready' ? nowMs() : $.work.theme.stale }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvasPart_x": {
         "when": {
@@ -10967,7 +10967,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvasPart_x": {
         "when": {
@@ -10980,7 +10980,7 @@
             "value": "{{ #canvasPart.x }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvasPart_y": {
         "when": {
@@ -10994,7 +10994,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvasPart_y": {
         "when": {
@@ -11007,7 +11007,7 @@
             "value": "{{ #canvasPart.y }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_canvasPart_zoom": {
         "when": {
@@ -11021,7 +11021,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "heard_canvasPart_zoom": {
         "when": {
@@ -11034,7 +11034,7 @@
             "value": "{{ #canvasPart.zoom }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_themesHeadingPart_text": {
         "when": {
@@ -11048,7 +11048,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_themesCardsInnerGridPart_items": {
         "when": {
@@ -11062,7 +11062,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_palettesHeadingPart_text": {
         "when": {
@@ -11076,7 +11076,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_palettesCardsInnerGridPart_items": {
         "when": {
@@ -11090,7 +11090,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_typographyHeadingPart_text": {
         "when": {
@@ -11104,7 +11104,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_typographyCardsInnerGridPart_items": {
         "when": {
@@ -11118,7 +11118,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_shapesHeadingPart_text": {
         "when": {
@@ -11132,7 +11132,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_shapesCardsInnerGridPart_items": {
         "when": {
@@ -11146,7 +11146,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_elevationHeadingPart_text": {
         "when": {
@@ -11160,7 +11160,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_elevationCardsInnerGridPart_items": {
         "when": {
@@ -11174,7 +11174,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_spacingHeadingPart_text": {
         "when": {
@@ -11188,7 +11188,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_spacingCardsInnerGridPart_items": {
         "when": {
@@ -11202,7 +11202,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_motionHeadingPart_text": {
         "when": {
@@ -11216,7 +11216,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_motionCardsInnerGridPart_items": {
         "when": {
@@ -11230,7 +11230,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_materialsHeadingPart_text": {
         "when": {
@@ -11244,7 +11244,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_materialsCardsInnerGridPart_items": {
         "when": {
@@ -11258,7 +11258,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_diagramsHeadingPart_text": {
         "when": {
@@ -11272,7 +11272,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_diagramsCardsInnerGridPart_items": {
         "when": {
@@ -11286,7 +11286,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_presentationsHeadingPart_text": {
         "when": {
@@ -11300,7 +11300,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_presentationsCardsInnerGridPart_items": {
         "when": {
@@ -11314,7 +11314,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_l_drillHeadTitlePart_text": {
         "when": {
@@ -11328,7 +11328,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_notePart_text": {
         "when": {
@@ -11342,7 +11342,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_palettesGridPart_items": {
         "when": {
@@ -11356,7 +11356,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_typographyGridPart_items": {
         "when": {
@@ -11370,7 +11370,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_shapesGridPart_items": {
         "when": {
@@ -11384,7 +11384,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_elevationGridPart_items": {
         "when": {
@@ -11398,7 +11398,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_spacingGridPart_items": {
         "when": {
@@ -11412,7 +11412,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_motionGridPart_items": {
         "when": {
@@ -11426,7 +11426,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_materialsGridPart_items": {
         "when": {
@@ -11440,7 +11440,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_diagramsGridPart_items": {
         "when": {
@@ -11454,7 +11454,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_presentationsGridPart_items": {
         "when": {
@@ -11468,7 +11468,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_partPanelHeadTitlePart_text": {
         "when": {
@@ -11482,7 +11482,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_facetPart_options": {
         "when": {
@@ -11496,7 +11496,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_refused_text": {
         "when": {
@@ -11510,7 +11510,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_themes_title": {
         "when": {
@@ -11524,7 +11524,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_palettes_title": {
         "when": {
@@ -11538,7 +11538,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_typography_title": {
         "when": {
@@ -11552,7 +11552,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_shapes_title": {
         "when": {
@@ -11566,7 +11566,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_elevation_title": {
         "when": {
@@ -11580,7 +11580,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_spacing_title": {
         "when": {
@@ -11594,7 +11594,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_motion_title": {
         "when": {
@@ -11608,7 +11608,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_materials_title": {
         "when": {
@@ -11622,7 +11622,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_diagrams_title": {
         "when": {
@@ -11636,7 +11636,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       },
       "shown_lb_presentations_title": {
         "when": {
@@ -11650,7 +11650,7 @@
           }
         ],
         "onLoad": true,
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "computes": {
@@ -11663,7 +11663,7 @@
         "outputs": {
           "request": "$.work.theme.read.request"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "themeLayers": {
         "inputs": {
@@ -11697,7 +11697,7 @@
           "presentations": "$.work.theme.layers.presentations",
           "titles": "$.work.theme.layers.titles"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "themeDrill": {
         "inputs": {
@@ -11730,7 +11730,7 @@
           "choice": "#facetPart.value",
           "noPart": "#partPanel.hidden"
         },
-        "runs": "browser"
+        "runs": "client"
       },
       "themeFacetWrite": {
         "inputs": {
@@ -11744,7 +11744,7 @@
         "outputs": {
           "request": "$.work.theme.write.request"
         },
-        "runs": "browser"
+        "runs": "client"
       }
     },
     "effects": {

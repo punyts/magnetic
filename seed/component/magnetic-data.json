@@ -1177,7 +1177,7 @@
             "value": "{{ size($.data.theirs ?? {}) > 0 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "home": {
         "when": {
@@ -1358,7 +1358,7 @@
             "value": "{{ size($.data.rights ?? {}) > 0 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "show-who": {
         "when": {

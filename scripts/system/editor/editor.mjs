@@ -2265,15 +2265,15 @@ const SOURCE_ASK = [{ command: 'set', target: `${SOURCE_READ}.request`, value: {
 const INSPECT_READ_LOGIC = {
     // The views read in the page too (6x): a live document of a revision the source is not at reads the source again, and
     // in Code mode every one does, since a theme or module the pane shows moves the document and not the app's revision
-    'rules.inspectSourceLive': { when: { path: e('inspectLive'), if: `${e('inspectPath')} != '' || ${e('codeMode')} == 'code' || (${e('inspectLive')}.part ?? ${e('inspectLive')}.revision) != ${SOURCE_READ}.value.revision` }, do: SOURCE_ASK, runs: 'browser' },
+    'rules.inspectSourceLive': { when: { path: e('inspectLive'), if: `${e('inspectPath')} != '' || ${e('codeMode')} == 'code' || (${e('inspectLive')}.part ?? ${e('inspectLive')}.revision) != ${SOURCE_READ}.value.revision` }, do: SOURCE_ASK, runs: 'client' },
     // Any write of the app (a view's, the side's, the agent's) reads the source again, so a part made while nothing was
     // selected is in the scope of the next selection
-    'rules.inspectSourceRevised': { when: { path: '$.data.writes.heldRevision' }, do: SOURCE_ASK, runs: 'browser' },
-    'rules.inspectSourceAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${SOURCE_READ}.status.state != 'ready'` }, do: SOURCE_ASK, runs: 'browser' },
+    'rules.inspectSourceRevised': { when: { path: '$.data.writes.heldRevision' }, do: SOURCE_ASK, runs: 'client' },
+    'rules.inspectSourceAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${SOURCE_READ}.status.state != 'ready'` }, do: SOURCE_ASK, runs: 'client' },
     'effects.inspectSource': { request: `${SOURCE_READ}.request`, method: 'GET', route: '/edit/{app}/source', status: `${SOURCE_READ}.status`, value: `${SOURCE_READ}.value`, error: `${SOURCE_READ}.error` },
-    'rules.inspectLibraryAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` }, do: [{ command: 'set', target: `${LIBRARY_READ}.request`, value: { at: '{{ nowMs() }}' } }], runs: 'browser' },
+    'rules.inspectLibraryAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != '' && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` }, do: [{ command: 'set', target: `${LIBRARY_READ}.request`, value: { at: '{{ nowMs() }}' } }], runs: 'client' },
     // The library is read once the live app shows: the Locale and Logic views and the Code pane read with it too
-    'rules.inspectLibraryLive': { when: { path: e('inspectLive'), if: `${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` }, do: [{ command: 'set', target: `${LIBRARY_READ}.request`, value: { at: '{{ nowMs() }}' } }], runs: 'browser' },
+    'rules.inspectLibraryLive': { when: { path: e('inspectLive'), if: `${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` }, do: [{ command: 'set', target: `${LIBRARY_READ}.request`, value: { at: '{{ nowMs() }}' } }], runs: 'client' },
     'effects.inspectLibrary': { request: `${LIBRARY_READ}.request`, method: 'GET', route: '/assets/editor-library.json', status: `${LIBRARY_READ}.status`, value: `${LIBRARY_READ}.value`, error: `${LIBRARY_READ}.error` },
     'computes.inspectRead': {
         inputs: { asked: e('inspectPath'), live: e('inspectLive'), source: `${SOURCE_READ}.value`, library: `${LIBRARY_READ}.value`, again: e('inspectAgain'), ...Object.fromEntries(Object.keys(INSPECT_WORDS).map((word) => [word, `#inW_${word}._text`])) },
@@ -2282,17 +2282,17 @@ const INSPECT_READ_LOGIC = {
             selected: e('inspectSelected'), info: e('nodeInfo'), scope: e('nodeScope'), crumbs: e('crumbs'), noCrumbs: e('noCrumbs'), noSelection: e('noSelection'), hasSelection: e('hasSelection'),
             heading: e('heading'), styleTokens: e('styleTokens'), styleTheme: e('styleTheme'), styleNoteHidden: e('styleNoteHidden'), mark: e('boardMark')
         },
-        runs: 'browser'
+        runs: 'client'
     },
-    'computes.inspectCrumb': { inputs: { pressed: e('crumbPressed'), crumbs: e('crumbs'), at: e('inspectAgain') }, run: fn('inspectCrumb'), outputs: { ask: e('crumbAsk') }, runs: 'browser' },
+    'computes.inspectCrumb': { inputs: { pressed: e('crumbPressed'), crumbs: e('crumbs'), at: e('inspectAgain') }, run: fn('inspectCrumb'), outputs: { ask: e('crumbAsk') }, runs: 'client' },
     // A crumb pressed selects its part, and is let go of
-    'rules.inspectCrumb': { when: { path: e('crumbAsk'), if: `${e('crumbAsk')} != null` }, do: [{ command: 'set', target: e('inspectPath'), value: `{{ ${e('crumbAsk')}.path }}` }, { command: 'set', target: e('crumbPressed'), value: null }], runs: 'browser' },
+    'rules.inspectCrumb': { when: { path: e('crumbAsk'), if: `${e('crumbAsk')} != null` }, do: [{ command: 'set', target: e('inspectPath'), value: `{{ ${e('crumbAsk')}.path }}` }, { command: 'set', target: e('crumbPressed'), value: null }], runs: 'client' },
     // A part a section names (a list's row) is selected
-    'rules.inspectGoTo': { when: { path: e('goTo'), if: `${e('goTo')} != ''` }, do: [{ command: 'set', target: e('inspectPath'), value: `{{ ${e('goTo')} }}` }, { command: 'set', target: e('goTo'), value: '' }], runs: 'browser' },
+    'rules.inspectGoTo': { when: { path: e('goTo'), if: `${e('goTo')} != ''` }, do: [{ command: 'set', target: e('inspectPath'), value: `{{ ${e('goTo')} }}` }, { command: 'set', target: e('goTo'), value: '' }], runs: 'client' },
     // A part asked for opens the inspector on its Properties tab
-    'rules.inspectAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != ''` }, do: [{ command: 'set', target: e('sidePanel'), value: 'inspector' }, { command: 'set', target: e('tab'), value: '' }, { command: 'set', target: e('tab'), value: 'properties' }], runs: 'browser' },
+    'rules.inspectAsked': { when: { path: e('inspectPath'), if: `${e('inspectPath')} != ''` }, do: [{ command: 'set', target: e('sidePanel'), value: 'inspector' }, { command: 'set', target: e('tab'), value: '' }, { command: 'set', target: e('tab'), value: 'properties' }], runs: 'client' },
     // Another side panel in the inspector's place, or the inspector closed, lets the selection go
-    'rules.inspectClosed': { when: { path: e('sidePanel'), if: `${e('sidePanel')} != 'inspector' && ${e('inspectPath')} != ''` }, do: [{ command: 'set', target: e('inspectPath'), value: '' }], runs: 'browser' }
+    'rules.inspectClosed': { when: { path: e('sidePanel'), if: `${e('sidePanel')} != 'inspector' && ${e('inspectPath')} != ''` }, do: [{ command: 'set', target: e('inspectPath'), value: '' }], runs: 'client' }
 };
 /**
  * The Themes panel's logic: it reads the theme view of the app (`viewRead`), again whenever the revision the editor holds
@@ -2302,19 +2302,19 @@ const INSPECT_READ_LOGIC = {
 const THEMES_READ = e('themesRead');
 const THEMES_WRITE = e('themesWrite');
 const THEMES_LOGIC = {
-    'computes.themesRead': { inputs: { app: e('themesApp'), stale: e('themesStale') }, run: fn('viewRead'), outputs: { request: `${THEMES_READ}.request` }, runs: 'browser' },
+    'computes.themesRead': { inputs: { app: e('themesApp'), stale: e('themesStale') }, run: fn('viewRead'), outputs: { request: `${THEMES_READ}.request` }, runs: 'client' },
     'effects.themesRead': { request: `${THEMES_READ}.request`, method: 'GET', route: '/edit/{app}/views/theme', status: `${THEMES_READ}.status`, value: `${THEMES_READ}.value`, error: `${THEMES_READ}.error` },
     'computes.appThemes': {
         inputs: { read: `${THEMES_READ}.value`, shown: e('themesShown'), ...Object.fromEntries(Object.keys(THEMES_WORDS).map((word) => [word, `#thpW_${word}._text`])) },
         run: fn('appThemes'),
         outputs: { rows: e('themesRows'), shownOptions: e('themesShownOptions'), shownName: e('themesShownName'), shownKey: e('themesShownKey') },
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.appThemeWrite': {
         inputs: { app: e('themesApp'), read: `${THEMES_READ}.value`, makeDefault: e('themesDefault'), toggle: e('themesToggle') },
         run: fn('appThemeWrite'),
         outputs: { request: `${THEMES_WRITE}.request` },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.appThemeWrite': {
         request: `${THEMES_WRITE}.request`,
@@ -2334,12 +2334,12 @@ const THEMES_LOGIC = {
             { command: 'set', target: e('themesToggle'), value: `{{ ${THEMES_WRITE}.status.state == 'loading' ? ${e('themesToggle')} : '' }}` },
             { command: 'set', target: e('themesStale'), value: `{{ ${THEMES_WRITE}.status.state == 'error' ? nowMs() : ${e('themesStale')} }}` }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // The choice shows the theme the screens show: the one chosen while the app includes it, else the default
-    'rules.themesShown': { when: { path: e('themesShownKey') }, do: [{ command: 'set', target: e('themesShown'), value: `{{ ${e('themesShownKey')} }}` }], runs: 'browser' },
+    'rules.themesShown': { when: { path: e('themesShownKey') }, do: [{ command: 'set', target: e('themesShown'), value: `{{ ${e('themesShownKey')} }}` }], runs: 'client' },
     // Any write of the app (this panel's, the agent's, another view's) reads the themes again
-    'rules.themesRevised': { when: { path: '$.data.writes.heldRevision' }, do: [{ command: 'set', target: e('themesStale'), value: '{{ nowMs() }}' }], runs: 'browser' }
+    'rules.themesRevised': { when: { path: '$.data.writes.heldRevision' }, do: [{ command: 'set', target: e('themesStale'), value: '{{ nowMs() }}' }], runs: 'client' }
 };
 /** A sheet's button asks the address's logic for its sheet (PLACE_LOGIC): pressed again, it closes */
 const SHEET_ASK = (name) => ({ on: { press: [{ command: 'set', target: e('sheetAsk'), value: name }] } });
@@ -2352,14 +2352,14 @@ const SIDE_PANELS = { screens: ['screensPane', 'screensPanel'], connections: ['c
  */
 const SIDE_LOGIC = {
     // The side panel's page shows itself and hides itself
-    'rules.sideHidden': { when: { path: e('sideHidden') }, do: [{ command: 'set', target: '#sidePane.hidden', value: `{{ ${e('sideHidden')} }}` }], runs: 'browser' },
+    'rules.sideHidden': { when: { path: e('sideHidden') }, do: [{ command: 'set', target: '#sidePane.hidden', value: `{{ ${e('sideHidden')} }}` }], runs: 'client' },
     'rules.sidePanelAsk': {
         when: { path: e('sidePanelAsk') },
         do: [
             { command: 'set', target: e('sidePanel'), value: `{{ ${e('sidePanelAsk')} == '' ? ${e('sidePanel')} : ${e('sidePanel')} == ${e('sidePanelAsk')} ? '' : ${e('sidePanelAsk')} }}` },
             { command: 'set', target: e('sidePanelAsk'), value: '' }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.sidePanel': {
         when: { path: e('sidePanel') },
@@ -2370,7 +2370,7 @@ const SIDE_LOGIC = {
                 { command: 'set', target: `#${id}.tone`, value: `{{ ${e('sidePanel')} == '${name}' ? 'accent' : 'neutral' }}` }
             ])
         ]),
-        runs: 'browser'
+        runs: 'client'
     }
 };
 /**
@@ -2456,11 +2456,11 @@ const INSPECT_LOGIC = {
         inputs: { info: e('nodeInfo'), scope: e('nodeScope'), intent: e(`${section}Intent`), ...SECTION_INPUTS[section] },
         run: `$.components.propertyInspector.functions.${section}Section`,
         outputs: { ...outputs, write: e(`${section}Write`) },
-        runs: 'browser'
+        runs: 'client'
     }])),
     // Another part read (or this one again, after a write) closes the name field
     // and lets go of an intent no write was made of
-    'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null)), setTo('makeOpen', false)], runs: 'browser' }
+    'rules.nodeRead': { when: { path: e('nodeInfo') }, do: [...Object.keys(SECTION_OUTPUTS).map((section) => setTo(section + 'Intent', null)), setTo('makeOpen', false)], runs: 'client' }
 };
 /**
  * Make component's logic (docs/design/make-component.md): its compute hides it for a root and makes the request of the
@@ -2473,7 +2473,7 @@ const MAKE_LOGIC = {
         inputs: { app: e('themesApp'), info: e('nodeInfo'), go: e('makeGo') },
         run: '$.components.propertyInspector.functions.componentMake',
         outputs: { hidden: '#makePart.hidden', request: `${MAKE_WRITE}.request` },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.componentMake': {
         request: `${MAKE_WRITE}.request`,
@@ -2491,7 +2491,7 @@ const MAKE_LOGIC = {
             { command: 'set', target: '#makeOpenButton.hidden', value: `{{ ${e('makeOpen')} }}` },
             { command: 'set', target: '#makeRefused.hidden', value: true }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.makeWritten': {
         when: { path: `${MAKE_WRITE}.status.state` },
@@ -2500,7 +2500,7 @@ const MAKE_LOGIC = {
             { command: 'set', target: e('makeGo'), value: `{{ ${MAKE_WRITE}.status.state == 'loading' ? ${e('makeGo')} : '' }}` },
             { command: 'set', target: e('makeOpen'), value: `{{ ${MAKE_WRITE}.status.state == 'ready' ? false : ${e('makeOpen')} }}` }
         ],
-        runs: 'browser'
+        runs: 'client'
     }
 };
 /**
@@ -2565,20 +2565,20 @@ const answeredRules = (name) => Object.fromEntries((name === 'feedbackWrite' ? [
     {
         when: { path: `${e(name)}.status.state`, is: state },
         do: [setAt(e('sheetsAnswered'), { name: name.replace(/Write$/, ''), state, error: `{{ ${e(name)}.error }}`, request: `{{ ${e(name)}.request }}`, at: NOW })],
-        runs: 'browser'
+        runs: 'client'
     }
 ]));
 /** What a write answered does next */
-const afterReady = (name, commands) => ({ [`rules.${name}_after`]: { when: { path: `${e(name)}.status.state`, is: 'ready' }, do: commands, runs: 'browser' } });
+const afterReady = (name, commands) => ({ [`rules.${name}_after`]: { when: { path: `${e(name)}.status.state`, is: 'ready' }, do: commands, runs: 'client' } });
 /** A line said on its sheet: the answer's (`sheetSaid`) or the press's own (`sheetAct`'s note) */
 const sayRules = (from) => Object.fromEntries([['share', 'shareStatus'], ['mounts', 'mountsStatus'], ['feedback', 'feedbackStatus']].map(([sheet, field]) => [
     `rules.${from}_${sheet}`,
-    { when: { path: `${ASKED}.${from}.at`, if: `${ASKED}.${from}.sheet == '${sheet}'` }, do: [setAt(e(field), `{{ ${ASKED}.${from}.text }}`)], runs: 'browser' }
+    { when: { path: `${ASKED}.${from}.at`, if: `${ASKED}.${from}.sheet == '${sheet}'` }, do: [setAt(e(field), `{{ ${ASKED}.${from}.text }}`)], runs: 'client' }
 ]));
 /** A sheet shown: its pane, and with it its line emptied and its lists read */
 const shownRules = (flag, pane, field, reads) => ({
-    [`rules.${flag}`]: { when: { path: e(flag) }, do: [setAt(`#${pane}.hidden`, `{{ ${e(flag)} }}`)], runs: 'browser' },
-    [`rules.${flag}_read`]: { when: { path: e(flag), if: `${e(flag)} == false` }, do: [setAt(e(field), ''), ...reads.map(readNow)], runs: 'browser' }
+    [`rules.${flag}`]: { when: { path: e(flag) }, do: [setAt(`#${pane}.hidden`, `{{ ${e(flag)} }}`)], runs: 'client' },
+    [`rules.${flag}_read`]: { when: { path: e(flag), if: `${e(flag)} == false` }, do: [setAt(e(field), ''), ...reads.map(readNow)], runs: 'client' }
 });
 /**
  * The editor's sheets as its own logic (docs/design/editor-all-stateui.md, 6b): Share (its links, the org's switches,
@@ -2590,44 +2590,44 @@ const shownRules = (flag, pane, field, reads) => ({
  * and a change of the links reads them again, of the branches or mounts shows the list the route answered with
  */
 const SHEETS_LOGIC = {
-    'computes.sheetsWords': { inputs: Object.fromEntries(Object.keys(SHEET_WORDS).map((word) => [word, `#shW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('sheetsWords') }, runs: 'browser' },
+    'computes.sheetsWords': { inputs: Object.fromEntries(Object.keys(SHEET_WORDS).map((word) => [word, `#shW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('sheetsWords') }, runs: 'client' },
     ...shownRules('shareHidden', 'sharePane', 'shareStatus', ['shareRead', 'branchesRead']),
     ...shownRules('mountsHidden', 'mountsPane', 'mountsStatus', ['mountsRead']),
     ...shownRules('feedbackHidden', 'feedbackPane', 'feedbackStatus', []),
     // A panel beside the rail opened reads its list
     ...Object.fromEntries([['connections', 'connectionsRead'], ['shared', 'sharedRead']].map(([panel, read]) => [
         `rules.${panel}Panel_read`,
-        { when: { path: e('sidePanel'), is: panel }, do: [readNow(read)], runs: 'browser' }
+        { when: { path: e('sidePanel'), is: panel }, do: [readNow(read)], runs: 'client' }
     ])),
     ...Object.fromEntries(Object.entries(SHEET_READS).map(([name, route]) => [`effects.${name}`, { ...holder(name), method: 'GET', route }])),
     ...Object.fromEntries(Object.entries(SHEET_ROUTES).map(([name, route]) => [`effects.${name}Write`, { ...holder(`${name}Write`), method: 'POST', route }])),
     // The switch shows the mode the page runs, and a pick of the other mode leaves for it. A field raises a change
     // when the page sets its value too, so only a pick that differs from the mode is pressed
-    'rules.teamDefaults_shown': { when: { path: e('teamDefaults') }, onLoad: true, do: [setAt(e('teamDefaultsPick'), `{{ ${e('teamDefaults')} }}`)], runs: 'browser' },
-    'rules.teamDefaults_picked': { when: { path: e('teamDefaultsPick'), if: `${e('teamDefaultsPick')} != ${e('teamDefaults')}` }, do: [sheetPress('teamDefaults')], runs: 'browser' },
-    'computes.shareRows': { inputs: { read: `${e('shareRead')}.value`, words: e('sheetsWords') }, run: fn('shareRows'), outputs: { links: '$.data.links', notInOrg: e('notInOrg'), orgOpen: e('orgOpen') }, runs: 'browser' },
-    'rules.branchesRead_shown': { when: { path: `${e('branchesRead')}.status.state`, is: 'ready' }, do: [setAt(e('branchesShown'), `{{ ${e('branchesRead')}.value }}`)], runs: 'browser' },
+    'rules.teamDefaults_shown': { when: { path: e('teamDefaults') }, onLoad: true, do: [setAt(e('teamDefaultsPick'), `{{ ${e('teamDefaults')} }}`)], runs: 'client' },
+    'rules.teamDefaults_picked': { when: { path: e('teamDefaultsPick'), if: `${e('teamDefaultsPick')} != ${e('teamDefaults')}` }, do: [sheetPress('teamDefaults')], runs: 'client' },
+    'computes.shareRows': { inputs: { read: `${e('shareRead')}.value`, words: e('sheetsWords') }, run: fn('shareRows'), outputs: { links: '$.data.links', notInOrg: e('notInOrg'), orgOpen: e('orgOpen') }, runs: 'client' },
+    'rules.branchesRead_shown': { when: { path: `${e('branchesRead')}.status.state`, is: 'ready' }, do: [setAt(e('branchesShown'), `{{ ${e('branchesRead')}.value }}`)], runs: 'client' },
     'computes.branchRows': {
         inputs: { read: e('branchesShown'), words: e('sheetsWords') },
         run: fn('branchRows'),
         outputs: { branches: '$.data.branches', people: e('branchPeople'), first: e('branchFirst'), noPeople: e('noBranchPeople'), hasPeople: e('hasBranchPeople') },
-        runs: 'browser'
+        runs: 'client'
     },
     // The first person of the org is chosen while none is
-    'rules.branchFirst': { when: { path: e('branchFirst') }, do: [setAt(e('branchPerson'), `{{ ${e('branchPerson')} != '' ? ${e('branchPerson')} : ${e('branchFirst')} }}`)], runs: 'browser' },
-    'rules.mountsRead_shown': { when: { path: `${e('mountsRead')}.status.state`, is: 'ready' }, do: [setAt(e('mountsShown'), `{{ ${e('mountsRead')}.value }}`)], runs: 'browser' },
-    'computes.mountRows': { inputs: { read: e('mountsShown'), words: e('sheetsWords') }, run: fn('mountRows'), outputs: { layers: '$.data.mounts', mountable: '$.data.mountable', order: e('mountOrder') }, runs: 'browser' },
+    'rules.branchFirst': { when: { path: e('branchFirst') }, do: [setAt(e('branchPerson'), `{{ ${e('branchPerson')} != '' ? ${e('branchPerson')} : ${e('branchFirst')} }}`)], runs: 'client' },
+    'rules.mountsRead_shown': { when: { path: `${e('mountsRead')}.status.state`, is: 'ready' }, do: [setAt(e('mountsShown'), `{{ ${e('mountsRead')}.value }}`)], runs: 'client' },
+    'computes.mountRows': { inputs: { read: e('mountsShown'), words: e('sheetsWords') }, run: fn('mountRows'), outputs: { layers: '$.data.mounts', mountable: '$.data.mountable', order: e('mountOrder') }, runs: 'client' },
     'computes.connectionRows': {
         inputs: { read: `${e('connectionsRead')}.value`, words: e('sheetsWords') },
         run: fn('askRows'),
         outputs: { rows: '$.data.connections', status: e('connectionsStatus'), noStatus: e('noConnectionsStatus'), manage: e('connectionsManageUrl'), cannotManage: e('cannotManage') },
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.sharedRows': {
         inputs: { read: `${e('sharedRead')}.value`, words: e('sheetsWords') },
         run: fn('askRows'),
         outputs: { rows: '$.data.shared', status: e('sharedStatus'), noStatus: e('noSharedStatus'), manage: e('sharedManageUrl'), cannotManage: e('cannotManageData') },
-        runs: 'browser'
+        runs: 'client'
     },
     // A press: what the sheets hold now, for sheetAct
     ...Object.fromEntries(Object.entries(SHEET_PRESSES).map(([press, act]) => [
@@ -2655,26 +2655,26 @@ const SHEETS_LOGIC = {
                 }),
                 setAt(e('sheetsPress'), '')
             ],
-            runs: 'browser'
+            runs: 'client'
         }
     ])),
-    'rules.sheet_confirm': { when: { path: e('sheetsPress'), is: 'confirm' }, do: [setAt(e('sheetsConfirmed'), `{{ ${e('sheetsAct')}.at }}`), setAt('#shConfirm.open', false), setAt(e('sheetsPress'), '')], runs: 'browser' },
+    'rules.sheet_confirm': { when: { path: e('sheetsPress'), is: 'confirm' }, do: [setAt(e('sheetsConfirmed'), `{{ ${e('sheetsAct')}.at }}`), setAt('#shConfirm.open', false), setAt(e('sheetsPress'), '')], runs: 'client' },
     'computes.sheetAct': {
         inputs: { act: e('sheetsAct'), confirmed: e('sheetsConfirmed'), words: e('sheetsWords') },
         run: fn('sheetAct'),
         outputs: { ...Object.fromEntries(Object.keys(SHEET_ROUTES).map((name) => [name, `${e(`${name}Write`)}.request`])), ask: `${ASKED}.ask`, go: e('shellGo'), note: `${ASKED}.note` },
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.sheetQuestion': { when: { path: `${ASKED}.ask`, if: `${ASKED}.ask != null` }, do: [setAt(e('sheetsQuestion'), `{{ ${ASKED}.ask.question }}`), setAt('#shConfirm.open', true)], runs: 'browser' },
+    'rules.sheetQuestion': { when: { path: `${ASKED}.ask`, if: `${ASKED}.ask != null` }, do: [setAt(e('sheetsQuestion'), `{{ ${ASKED}.ask.question }}`), setAt('#shConfirm.open', true)], runs: 'client' },
     ...Object.assign({}, ...[...Object.keys(SHEET_ROUTES).map((name) => `${name}Write`), 'shareRead', 'branchesRead', 'mountsRead'].map(answeredRules)),
-    'computes.sheetSaid': { inputs: { answered: e('sheetsAnswered'), words: e('sheetsWords') }, run: fn('sheetSaid'), outputs: { said: `${ASKED}.said` }, runs: 'browser' },
+    'computes.sheetSaid': { inputs: { answered: e('sheetsAnswered'), words: e('sheetsWords') }, run: fn('sheetSaid'), outputs: { said: `${ASKED}.said` }, runs: 'client' },
     ...sayRules('said'),
     ...sayRules('note'),
     // Once answered: the links read again, the branches and mounts the route answered with shown, the feedback sent emptied;
     // a refused switch reads the share again, so it shows what holds
     ...afterReady('shareMakeWrite', [readNow('shareRead')]),
     ...afterReady('linkRevokeWrite', [readNow('shareRead')]),
-    'rules.orgOpenWrite_refused': { when: { path: `${e('orgOpenWrite')}.status.state`, is: 'error' }, do: [readNow('shareRead')], runs: 'browser' },
+    'rules.orgOpenWrite_refused': { when: { path: `${e('orgOpenWrite')}.status.state`, is: 'error' }, do: [readNow('shareRead')], runs: 'client' },
     ...afterReady('branchShareWrite', [setAt(e('branchesShown'), `{{ ${e('branchShareWrite')}.value }}`)]),
     ...afterReady('branchRevokeWrite', [setAt(e('branchesShown'), `{{ ${e('branchRevokeWrite')}.value }}`)]),
     ...Object.assign({}, ...['mountAddWrite', 'mountRemoveWrite', 'mountOrderWrite'].map((name) => afterReady(name, [setAt(e('mountsShown'), `{{ ${e(name)}.value }}`)]))),
@@ -2701,9 +2701,9 @@ const SELECTED = `{{ ${e('nodeInfo')}.path ?? '' }}`;
  * the editor's (heldRevision), and the app's revision moving reads a part of the app shown here again
  */
 const CODE_LOGIC = {
-    'computes.codeWords': { inputs: Object.fromEntries(Object.keys(CODE_WORDS).map((word) => [word, `#cdW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('codeWords') }, runs: 'browser' },
-    'computes.codeStep': { inputs: { held: CODE_HELD, event: e('codeEvent'), words: e('codeWords') }, run: fn('codeStep'), outputs: { next: e('codeNext') }, runs: 'browser' },
-    'rules.codeNext': { when: { path: e('codeNext') }, do: [setAt(CODE_HELD, `{{ ${e('codeNext')} }}`)], runs: 'browser' },
+    'computes.codeWords': { inputs: Object.fromEntries(Object.keys(CODE_WORDS).map((word) => [word, `#cdW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('codeWords') }, runs: 'client' },
+    'computes.codeStep': { inputs: { held: CODE_HELD, event: e('codeEvent'), words: e('codeWords') }, run: fn('codeStep'), outputs: { next: e('codeNext') }, runs: 'client' },
+    'rules.codeNext': { when: { path: e('codeNext') }, do: [setAt(CODE_HELD, `{{ ${e('codeNext')} }}`)], runs: 'client' },
     'computes.codeShown': {
         inputs: { held: CODE_HELD, app: e('appId'), words: e('codeWords') },
         run: fn('codeShown'),
@@ -2712,7 +2712,7 @@ const CODE_LOGIC = {
             status: e('codeStatus'), noStatus: e('noCodeStatus'), list: `${e('codeList')}.request`, read: `${e('codeRead')}.request`, write: `${e('codeWrite')}.request`,
             revision: e('codeRevision'), inspect: e('codeInspect')
         },
-        runs: 'browser'
+        runs: 'client'
     },
     // Entering and leaving: the pane shown over the board, what the view was about, the editor focused
     'rules.code_enter': {
@@ -2722,43 +2722,43 @@ const CODE_LOGIC = {
             codeEvent({ kind: 'enter', view: `{{ ${e('view')} }}`, theme: `{{ ${e('themeChosen')} }}`, selected: SELECTED, screen: `{{ ${e('screenAt')} }}` }),
             { command: 'node-command', target: '#codeEditor', name: 'focus' }
         ],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.code_leave': { when: { path: e('codeMode'), is: 'preview' }, do: [{ command: 'set', target: '#codePane.hidden', value: true }, codeEvent({ kind: 'leave', selected: SELECTED })], runs: 'browser' },
+    'rules.code_leave': { when: { path: e('codeMode'), is: 'preview' }, do: [{ command: 'set', target: '#codePane.hidden', value: true }, codeEvent({ kind: 'leave', selected: SELECTED })], runs: 'client' },
     // What a person does in the pane: the controls write their fields, the head's buttons a press
-    'rules.code_part': { when: { path: e('codePart') }, do: [codeEvent({ kind: 'part', value: `{{ ${e('codePart')} }}` })], runs: 'browser' },
-    'rules.code_shown': { when: { path: e('codeShown') }, do: [codeEvent({ kind: 'shown', value: `{{ ${e('codeShown')} }}` })], runs: 'browser' },
-    'rules.code_input': { when: { path: e('codeText') }, do: [codeEvent({ kind: 'input', value: `{{ ${e('codeText')} }}` })], runs: 'browser' },
-    'rules.code_cursor': { when: { path: e('codePath') }, do: [codeEvent({ kind: 'cursor', value: `{{ ${e('codePath')} }}` })], runs: 'browser' },
-    'rules.code_format': { when: { path: e('codePress'), is: 'format' }, do: [{ command: 'node-command', target: '#codeEditor', name: 'format' }, setAt(e('codePress'), '')], runs: 'browser' },
-    ...Object.fromEntries(['reload', 'save'].map((what) => [`rules.code_${what}`, { when: { path: e('codePress'), is: what }, do: [codeEvent({ kind: what }), setAt(e('codePress'), '')], runs: 'browser' }])),
+    'rules.code_part': { when: { path: e('codePart') }, do: [codeEvent({ kind: 'part', value: `{{ ${e('codePart')} }}` })], runs: 'client' },
+    'rules.code_shown': { when: { path: e('codeShown') }, do: [codeEvent({ kind: 'shown', value: `{{ ${e('codeShown')} }}` })], runs: 'client' },
+    'rules.code_input': { when: { path: e('codeText') }, do: [codeEvent({ kind: 'input', value: `{{ ${e('codeText')} }}` })], runs: 'client' },
+    'rules.code_cursor': { when: { path: e('codePath') }, do: [codeEvent({ kind: 'cursor', value: `{{ ${e('codePath')} }}` })], runs: 'client' },
+    'rules.code_format': { when: { path: e('codePress'), is: 'format' }, do: [{ command: 'node-command', target: '#codeEditor', name: 'format' }, setAt(e('codePress'), '')], runs: 'client' },
+    ...Object.fromEntries(['reload', 'save'].map((what) => [`rules.code_${what}`, { when: { path: e('codePress'), is: what }, do: [codeEvent({ kind: what }), setAt(e('codePress'), '')], runs: 'client' }])),
     // The view route: the parts, one part, a part written
     // The parts listed and a part's code are read in the page, from the live app's document and the app's source (6x)
     'computes.codeAnswers': {
         inputs: { live: e('inspectLive'), source: `${SOURCE_READ}.value`, list: `${e('codeList')}.request`, read: `${e('codeRead')}.request` },
         run: fn('codeAnswers'),
         outputs: { listed: e('codeListed'), part: e('codeAnswered') },
-        runs: 'browser'
+        runs: 'client'
     },
     'effects.codeWrite': { ...holder('codeWrite'), method: 'POST', route: '/edit/{app}/views/code' },
-    'rules.codeListed': { when: { path: e('codeListed'), if: `${e('codeListed')} != null` }, do: [codeEvent({ kind: 'listed', seq: `{{ ${e('codeListed')}.at }}`, parts: `{{ ${e('codeListed')}.parts }}` })], runs: 'browser' },
+    'rules.codeListed': { when: { path: e('codeListed'), if: `${e('codeListed')} != null` }, do: [codeEvent({ kind: 'listed', seq: `{{ ${e('codeListed')}.at }}`, parts: `{{ ${e('codeListed')}.parts }}` })], runs: 'client' },
     'rules.codeAnswered': {
         when: { path: e('codeAnswered'), if: `${e('codeAnswered')} != null` },
         do: [codeEvent({ kind: 'read', seq: `{{ ${e('codeAnswered')}.at }}`, answer: `{{ ${e('codeAnswered')}.answer ?? null }}`, failed: `{{ ${e('codeAnswered')}.failed ?? null }}` })],
-        runs: 'browser'
+        runs: 'client'
     },
     // A part written reads the source again, so the part is read as it is now
-    'rules.codeWrite_ready': { when: { path: `${e('codeWrite')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'saved', seq: `{{ ${CODE_HELD}.writing.seq }}`, answer: `{{ ${e('codeWrite')}.value }}` }), ...SOURCE_ASK], runs: 'browser' },
+    'rules.codeWrite_ready': { when: { path: `${e('codeWrite')}.status.state`, is: 'ready' }, do: [codeEvent({ kind: 'saved', seq: `{{ ${CODE_HELD}.writing.seq }}`, answer: `{{ ${e('codeWrite')}.value }}` }), ...SOURCE_ASK], runs: 'client' },
     'rules.codeWrite_error': {
         when: { path: `${e('codeWrite')}.status.state`, is: 'error' },
         do: [codeEvent({ kind: 'refused', seq: `{{ ${CODE_HELD}.writing.seq }}`, status: `{{ ${e('codeWrite')}.error.status }}`, value: `{{ ${e('codeWrite')}.error.value }}`, reason: `{{ ${e('codeWrite')}.error.reason }}` })],
-        runs: 'browser'
+        runs: 'client'
     },
     // The app's revision: a write here moves the editor's, and the editor's moving reads the app's parts again
-    'rules.code_revised': { when: { path: e('codeRevision'), if: `${e('codeRevision')} > ${e('heldRevision')}` }, do: [setAt(e('heldRevision'), `{{ ${e('codeRevision')} }}`)], runs: 'browser' },
-    'rules.code_revision': { when: { path: e('heldRevision') }, do: [codeEvent({ kind: 'revision', revision: `{{ ${e('heldRevision')} }}` })], runs: 'browser' },
+    'rules.code_revised': { when: { path: e('codeRevision'), if: `${e('codeRevision')} > ${e('heldRevision')}` }, do: [setAt(e('heldRevision'), `{{ ${e('codeRevision')} }}`)], runs: 'client' },
+    'rules.code_revision': { when: { path: e('heldRevision') }, do: [codeEvent({ kind: 'revision', revision: `{{ ${e('heldRevision')} }}` })], runs: 'client' },
     // Leaving selects the node at the cursor
-    'rules.code_inspect': { when: { path: e('codeInspect'), if: `${e('codeInspect')}.path != ''` }, do: [setAt(e('goTo'), `{{ ${e('codeInspect')}.path }}`)], runs: 'browser' }
+    'rules.code_inspect': { when: { path: e('codeInspect'), if: `${e('codeInspect')}.path != ''` }, do: [setAt(e('goTo'), `{{ ${e('codeInspect')}.path }}`)], runs: 'client' }
 };
 const CHAT_WORDS = Object.fromEntries([
     'editor.you', 'editor.agent', 'chat.oneStep', 'chat.steps', 'chat.done', 'chat.working', 'chat.stopped', 'chat.limit', 'chat.refused', 'chat.failed',
@@ -2783,19 +2783,19 @@ const LOST = `${EVENTS}.status.state == 'ready' || ${EVENTS}.status.state == 'er
  * refused request
  */
 const CHAT_LOGIC = {
-    'computes.chatWords': { inputs: Object.fromEntries(Object.keys(CHAT_WORDS).map((each) => [each, `#chW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('chatWords') }, runs: 'browser' },
+    'computes.chatWords': { inputs: Object.fromEntries(Object.keys(CHAT_WORDS).map((each) => [each, `#chW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('chatWords') }, runs: 'client' },
     // The agent's events: the stream opens with the conversation so far, which chatFold folds in afresh
     'effects.agentEvents': { ...holder('agentEvents'), route: '/edit/{app}/events', stream: true },
-    'rules.agentEvents_open': { when: { path: e('appId') }, do: [readNow('agentEvents')], runs: 'browser' },
-    'rules.agentEvents_lost': { when: { path: `${EVENTS}.status.state`, if: LOST }, do: [setAt(e('chatSaid'), `{{ ${word('chat.disconnected')} }}`)], runs: 'browser' },
-    'rules.agentEvents_again': { when: { path: `${EVENTS}.status.state`, debounce: 3000, if: LOST }, do: [readNow('agentEvents')], runs: 'browser' },
+    'rules.agentEvents_open': { when: { path: e('appId') }, do: [readNow('agentEvents')], runs: 'client' },
+    'rules.agentEvents_lost': { when: { path: `${EVENTS}.status.state`, if: LOST }, do: [setAt(e('chatSaid'), `{{ ${word('chat.disconnected')} }}`)], runs: 'client' },
+    'rules.agentEvents_again': { when: { path: `${EVENTS}.status.state`, debounce: 3000, if: LOST }, do: [readNow('agentEvents')], runs: 'client' },
     'rules.agentEvents_back': {
         when: { path: `${EVENTS}.value`, if: `${e('chatSaid')} == ${word('chat.disconnected')}` },
         do: [setAt(e('chatSaid'), '')],
-        runs: 'browser'
+        runs: 'client'
     },
-    'computes.chatFold': { inputs: { held: e('chatHeld'), inbox: `${EVENTS}.value` }, run: fn('chatFold'), outputs: { next: e('chatNext') }, runs: 'browser' },
-    'rules.chatNext': { when: { path: e('chatNext') }, do: [setAt(e('chatHeld'), `{{ ${e('chatNext')} }}`)], runs: 'browser' },
+    'computes.chatFold': { inputs: { held: e('chatHeld'), inbox: `${EVENTS}.value` }, run: fn('chatFold'), outputs: { next: e('chatNext') }, runs: 'client' },
+    'rules.chatNext': { when: { path: e('chatNext') }, do: [setAt(e('chatHeld'), `{{ ${e('chatNext')} }}`)], runs: 'client' },
     'computes.chatShown': {
         inputs: { held: e('chatHeld'), said: e('chatSaid'), words: e('chatWords') },
         run: fn('chatShown'),
@@ -2803,11 +2803,11 @@ const CHAT_LOGIC = {
             messages: '$.data.messages', calls: '$.data.calls', hasMessages: e('hasMessages'), noMessages: e('noMessages'), working: e('working'), notWorking: e('notWorking'),
             noContinue: e('noContinue'), note: e('note'), status: e('status'), noStatus: e('noStatus')
         },
-        runs: 'browser'
+        runs: 'client'
     },
     // A turn starting says no more what was said of the last request; one ending reads the agent use again
-    'rules.chatStarted': { when: { path: e('working'), is: true }, do: [setAt(e('chatSaid'), '')], runs: 'browser' },
-    'rules.chatEnded': { when: { path: e('working'), is: false }, do: [readNow('budgetRead')], runs: 'browser' },
+    'rules.chatStarted': { when: { path: e('working'), is: true }, do: [setAt(e('chatSaid'), '')], runs: 'client' },
+    'rules.chatEnded': { when: { path: e('working'), is: false }, do: [readNow('budgetRead')], runs: 'client' },
     // A request sent, with what the editor holds now
     'rules.chatSent': {
         when: { path: e('chatSent'), if: `${e('chatSent')} != ''` },
@@ -2826,41 +2826,41 @@ const CHAT_LOGIC = {
             }),
             setAt(e('chatSent'), '')
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     ...Object.fromEntries(Object.entries(CHAT_ASKS).map(([press, key]) => [
         `rules.chat_${press}`,
-        { when: { path: e('chatPress'), is: press }, do: [setAt(e('chatSent'), `{{ ${word(key)} }}`), setAt(e('chatPress'), '')], runs: 'browser' }
+        { when: { path: e('chatPress'), is: press }, do: [setAt(e('chatSent'), `{{ ${word(key)} }}`), setAt(e('chatPress'), '')], runs: 'client' }
     ])),
     // A row of the Connections or Shared data panel asks the agent (sheetAct)
-    'rules.chat_sheetAsk': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'ask'` }, do: [setAt(e('chatSent'), `{{ ${e('shellGo')}.value }}`)], runs: 'browser' },
-    'computes.chatSend': { inputs: { ask: e('chatAsk') }, run: fn('chatSend'), outputs: { request: `${TURNS}.request` }, runs: 'browser' },
+    'rules.chat_sheetAsk': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'ask'` }, do: [setAt(e('chatSent'), `{{ ${e('shellGo')}.value }}`)], runs: 'client' },
+    'computes.chatSend': { inputs: { ask: e('chatAsk') }, run: fn('chatSend'), outputs: { request: `${TURNS}.request` }, runs: 'client' },
     'effects.turnsWrite': { ...holder('turnsWrite'), method: 'POST', route: '/edit/{app}/turns' },
     // Sent: what it was about is let go of, and the app is no longer blank, so its hint goes; refused: the chat bar says why
     'rules.turnsWrite_ready': {
         when: { path: `${TURNS}.status.state`, is: 'ready' },
         do: [setAt(e('chatFocus'), []), setAt(e('blank'), false)],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.turnsWrite_refused': {
         when: { path: `${TURNS}.status.state`, is: 'error' },
         do: [setAt(e('chatSaid'), `{{ ${TURNS}.error.value.message != null && ${TURNS}.error.value.message != '' ? ${TURNS}.error.value.message : ${word('chat.requestRefused')} }}`), readNow('budgetRead')],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.chat_stop': { when: { path: e('chatPress'), is: 'stop' }, do: [readNow('stopWrite'), setAt(e('chatPress'), '')], runs: 'browser' },
+    'rules.chat_stop': { when: { path: e('chatPress'), is: 'stop' }, do: [readNow('stopWrite'), setAt(e('chatPress'), '')], runs: 'client' },
     'effects.stopWrite': { ...holder('stopWrite'), method: 'POST', route: '/edit/{app}/stop' },
     // What the next request is about: a chip each, and the one removed let go of
-    'computes.chatFocusShown': { inputs: { focus: e('chatFocus') }, run: fn('chatFocusShown'), outputs: { items: e('focusItems'), noFocus: e('noFocus') }, runs: 'browser' },
-    'computes.chatFocusOut': { inputs: { focus: e('chatFocus'), out: e('chatFocusOut'), added: e('chatFocusAdd') }, run: fn('chatFocusOut'), outputs: { next: e('chatFocusNext') }, runs: 'browser' },
-    'rules.chatFocusNext': { when: { path: e('chatFocusNext') }, do: [setAt(e('chatFocus'), `{{ ${e('chatFocusNext')} }}`), setAt(e('chatFocusOut'), ''), setAt(e('chatFocusAdd'), null)], runs: 'browser' },
+    'computes.chatFocusShown': { inputs: { focus: e('chatFocus') }, run: fn('chatFocusShown'), outputs: { items: e('focusItems'), noFocus: e('noFocus') }, runs: 'client' },
+    'computes.chatFocusOut': { inputs: { focus: e('chatFocus'), out: e('chatFocusOut'), added: e('chatFocusAdd') }, run: fn('chatFocusOut'), outputs: { next: e('chatFocusNext') }, runs: 'client' },
+    'rules.chatFocusNext': { when: { path: e('chatFocusNext') }, do: [setAt(e('chatFocus'), `{{ ${e('chatFocusNext')} }}`), setAt(e('chatFocusOut'), ''), setAt(e('chatFocusAdd'), null)], runs: 'client' },
     // The person's agent use
-    'rules.budget_open': { when: { path: e('appId') }, do: [readNow('budgetRead')], runs: 'browser' },
+    'rules.budget_open': { when: { path: e('appId') }, do: [readNow('budgetRead')], runs: 'client' },
     'effects.budgetRead': { ...holder('budgetRead'), method: 'GET', route: '/edit/{app}/budget' },
     'computes.budgetShown': {
         inputs: { read: `${e('budgetRead')}.value`, words: e('chatWords') },
         run: fn('budgetShown'),
         outputs: { line: e('budgetLine'), noBudget: e('noBudget'), chatOff: e('chatOff'), used: e('budgetUsed'), total: e('budgetTotal'), tone: e('budgetTone') },
-        runs: 'browser'
+        runs: 'client'
     }
 };
 /** The words the frame's logic says, each a hidden text of the editor (`frameWords`) */
@@ -2880,9 +2880,9 @@ const LOOKS = { lookMode: 'mode', lookMotion: 'motion', lookLanguage: 'language'
 /** The tool the rail shows: placing shows as Select */
 const TOOL_SHOWN = `(${e('toolNow')} == 'place' ? 'select' : ${e('toolNow')})`;
 /** A pane shown by a field of the editor's data */
-const paneRule = (flag, pane) => ({ [`rules.${flag}`]: { when: { path: e(flag) }, do: [setAt(`#${pane}.hidden`, `{{ ${e(flag)} }}`)], runs: 'browser' } });
+const paneRule = (flag, pane) => ({ [`rules.${flag}`]: { when: { path: e(flag) }, do: [setAt(`#${pane}.hidden`, `{{ ${e(flag)} }}`)], runs: 'client' } });
 /** The drawer closes a moment after the agent stops, unless kept open */
-const drawerClose = (path) => ({ when: { path, debounce: 4000, if: `${e('working')} == false && ${e('keepOpen')} != true` }, do: [setAt(e('drawerHidden'), true)], runs: 'browser' });
+const drawerClose = (path) => ({ when: { path, debounce: 4000, if: `${e('working')} == false && ${e('keepOpen')} != true` }, do: [setAt(e('drawerHidden'), true)], runs: 'client' });
 /**
  * The editor's frame and choices as its own logic (docs/design/editor-all-stateui.md, 6d): the frame's sizes for its
  * device and the turn (`frameShown`), the zoom asked of the board (`zoomGo`, which the page carries out), the tools and
@@ -2922,7 +2922,7 @@ const keepRules = (name, fields, key, value) => Object.fromEntries(fields.map((f
     {
         when: { path: e(field), if: `${e(`${name}Kept`)}.status.state == 'ready' || ${e(`${name}Kept`)}.status.state == 'error'` },
         do: [setAt(`${e(`${name}Keep`)}.request`, { key, value })],
-        runs: 'browser'
+        runs: 'client'
     }
 ]));
 const keptReady = (name) => ({ path: `${e(`${name}Kept`)}.status.state`, is: 'ready' });
@@ -2937,24 +2937,24 @@ const WINDOW_LOGIC = {
     'rules.appOpen': {
         when: { path: e('appOpen') },
         do: [{ command: 'navigate', target: `{{ '/apps/' + ${e('appId')} + (${e('screenAt')} != '' ? '/screens/' + ${e('screenAt')} : '') }}`, tab: true }],
-        runs: 'browser'
+        runs: 'client'
     },
-    'effects.copyLink': { ...holder('copyLink'), browser: 'clipboard', runs: 'browser' },
-    'rules.shellGo_copy': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'copy' && ${e('shellGo')}.value != ''` }, do: [setAt(`${e('copyLink')}.request`, { text: `{{ ${e('shellGo')}.value }}`, at: NOW })], runs: 'browser' },
-    'rules.copyLink_ready': { when: { path: `${e('copyLink')}.status.state`, is: 'ready' }, do: [setAt(e('shareStatus'), `{{ ${e('sheetsWords')}.share_copied }}`)], runs: 'browser' },
+    'effects.copyLink': { ...holder('copyLink'), browser: 'clipboard', runs: 'client' },
+    'rules.shellGo_copy': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'copy' && ${e('shellGo')}.value != ''` }, do: [setAt(`${e('copyLink')}.request`, { text: `{{ ${e('shellGo')}.value }}`, at: NOW })], runs: 'client' },
+    'rules.copyLink_ready': { when: { path: `${e('copyLink')}.status.state`, is: 'ready' }, do: [setAt(e('shareStatus'), `{{ ${e('sheetsWords')}.share_copied }}`)], runs: 'client' },
     // The clipboard refused: the link shows, to copy by hand
-    'rules.copyLink_refused': { when: { path: `${e('copyLink')}.status.state`, is: 'error' }, do: [setAt(e('shareStatus'), `{{ ${e('copyLink')}.request.text }}`)], runs: 'browser' },
-    'rules.shellGo_open': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'open' && ${e('shellGo')}.value != ''` }, do: [{ command: 'navigate', target: `{{ ${e('shellGo')}.value }}`, tab: true }], runs: 'browser' },
-    'rules.shellGo_leave': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'leave' && ${e('shellGo')}.value != ''` }, do: [{ command: 'navigate', target: `{{ ${e('shellGo')}.value }}` }], runs: 'browser' },
+    'rules.copyLink_refused': { when: { path: `${e('copyLink')}.status.state`, is: 'error' }, do: [setAt(e('shareStatus'), `{{ ${e('copyLink')}.request.text }}`)], runs: 'client' },
+    'rules.shellGo_open': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'open' && ${e('shellGo')}.value != ''` }, do: [{ command: 'navigate', target: `{{ ${e('shellGo')}.value }}`, tab: true }], runs: 'client' },
+    'rules.shellGo_leave': { when: { path: e('shellGo'), if: `${e('shellGo')}.go == 'leave' && ${e('shellGo')}.value != ''` }, do: [{ command: 'navigate', target: `{{ ${e('shellGo')}.value }}` }], runs: 'client' },
     'computes.keptReads': {
         inputs: { app: e('appId'), narrow: e('isNarrow') },
         run: fn('keptReads'),
         outputs: Object.fromEntries(KEPT.map((name) => [name, `${e(`${name}Kept`)}.request`])),
-        runs: 'browser'
+        runs: 'client'
     },
     ...Object.assign({}, ...KEPT.flatMap((name) => [
-        { [`effects.${name}Kept`]: { ...holder(`${name}Kept`), browser: 'kept', runs: 'browser' } },
-        { [`effects.${name}Keep`]: { ...holder(`${name}Keep`), browser: 'kept', runs: 'browser' } }
+        { [`effects.${name}Kept`]: { ...holder(`${name}Kept`), browser: 'kept', runs: 'client' } },
+        { [`effects.${name}Keep`]: { ...holder(`${name}Keep`), browser: 'kept', runs: 'client' } }
     ])),
     // The frame kept for the app, else the device the window suits and its default size
     'rules.frameKept': {
@@ -2964,16 +2964,16 @@ const WINDOW_LOGIC = {
             setAt(e('frame'), `{{ ${keptValue('frame')}.frame ?? (${e('isNarrow')} ? '390x844' : '1280x800') }}`),
             setAt(e('turned'), `{{ ${keptValue('frame')}.turned == true }}`)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     ...keepRules('frame', ['size', 'frame', 'turned'], `{{ 'magnetic.frame.' + ${e('appId')} }}`, { size: `{{ ${e('size')} }}`, frame: `{{ ${e('frame')} }}`, turned: `{{ ${e('turned')} }}` }),
-    'rules.layersKept': { when: keptReady('layers'), do: LAYER_NAMES.map((name) => setAt(`${e('layers')}.${name}`, `{{ ${keptValue('layers')}.${name} == true }}`)), runs: 'browser' },
+    'rules.layersKept': { when: keptReady('layers'), do: LAYER_NAMES.map((name) => setAt(`${e('layers')}.${name}`, `{{ ${keptValue('layers')}.${name} == true }}`)), runs: 'client' },
     ...keepRules('layers', ['layers'], 'magnetic.layers', `{{ ${e('layers')} }}`),
     // The model kept while it is still offered, else the first
-    'computes.modelKept': { inputs: { kept: keptValue('model'), models: e('models') }, run: fn('keptModel'), outputs: { model: e('modelKeptShown') }, runs: 'browser' },
-    'rules.modelKept': { when: { path: e('modelKeptShown') }, do: [setAt(e('model'), `{{ ${e('modelKeptShown')} }}`)], runs: 'browser' },
+    'computes.modelKept': { inputs: { kept: keptValue('model'), models: e('models') }, run: fn('keptModel'), outputs: { model: e('modelKeptShown') }, runs: 'client' },
+    'rules.modelKept': { when: { path: e('modelKeptShown') }, do: [setAt(e('model'), `{{ ${e('modelKeptShown')} }}`)], runs: 'client' },
     ...keepRules('model', ['model'], 'magnetic.model', `{{ ${e('model')} }}`),
-    'rules.modeKept': { when: keptReady('mode'), do: [setAt(e('themesShownMode'), `{{ ${keptValue('mode')} ?? 'system' }}`)], runs: 'browser' },
+    'rules.modeKept': { when: keptReady('mode'), do: [setAt(e('themesShownMode'), `{{ ${keptValue('mode')} ?? 'system' }}`)], runs: 'client' },
     ...keepRules('mode', ['themesShownMode'], `{{ 'magnetic.screensMode.' + ${e('appId')} }}`, `{{ ${e('themesShownMode')} }}`)
 };
 /**
@@ -2986,19 +2986,19 @@ const BOARD_PANEL_LOGIC = {
     'rules.screenGoTo': {
         when: { path: e('screenGoTo'), if: `${e('screenGoTo')} != ''` },
         do: [setAt(e('boardAsk'), { ask: 'go', value: `{{ ${e('screenGoTo')} }}`, at: NOW }), setAt(e('screenGoTo'), '')],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.screenPress': {
         when: { path: e('screenPress'), if: `${e('screenPress')} != ''` },
         do: [setAt(e('boardAsk'), { ask: `{{ ${e('screenPress')} }}`, value: `{{ ${e('screenPress')} == 'add' ? ${e('screenNew')} : ${e('screenRename')} }}`, at: NOW }), setAt(e('screenPress'), '')],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.screenNewCleared': { when: { path: e('boardClearNew') }, do: [setAt(e('screenNew'), '')], runs: 'browser' },
-    'rules.screenRenameFollows': { when: { path: e('screenName') }, do: [setAt(e('screenRename'), `{{ ${e('screenName')} }}`)], runs: 'browser' },
+    'rules.screenNewCleared': { when: { path: e('boardClearNew') }, do: [setAt(e('screenNew'), '')], runs: 'client' },
+    'rules.screenRenameFollows': { when: { path: e('screenName') }, do: [setAt(e('screenRename'), `{{ ${e('screenName')} }}`)], runs: 'client' },
     'rules.boardCodeAsk': {
         when: { path: e('boardCodeAsk'), if: `${e('boardCodeAsk')}.mode == 'code' || ${e('boardCodeAsk')}.mode == 'preview'` },
         do: [setAt('$.data.code.codeMode', `{{ ${e('boardCodeAsk')}.mode }}`)],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.boardKept': {
         when: keptReady('board'),
@@ -3007,7 +3007,7 @@ const BOARD_PANEL_LOGIC = {
             setAt(e('screenNamesBelow'), `{{ ${keptValue('board')}.namesBelow ?? 0.4 }}`),
             setAt(e('screenNamesChosen'), `{{ ${keptValue('board')}.namesBelow != null }}`)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     ...keepRules('board', ['screenColumns', 'screenNamesBelow'], 'magnetic.board', { columns: `{{ ${e('screenColumns')} }}`, namesBelow: `{{ ${e('screenNamesChosen')} == true ? ${e('screenNamesBelow')} : null }}` })
 };
@@ -3039,7 +3039,7 @@ const INSPECT_WRITES_LOGIC = {
     ...Object.fromEntries(WRITING_SECTIONS.map((section) => [`rules.${section}Write`, {
         when: { path: e(`${section}Write`), if: `${e(`${section}Write`)} != null` },
         do: [ask({ kind: 'section', section, write: `{{ ${e(`${section}Write`)} }}` }), setAt(e(`${section}Intent`), null), setAt(e(`${section}Write`), null)],
-        runs: 'browser'
+        runs: 'client'
     }])),
     // The name field keeps what was typed as its own value, which the name it reads never changes back: once the intent
     // is let go of, in a chain of its own (the name section's compute fired in the intent's), the field shows the part's
@@ -3047,12 +3047,12 @@ const INSPECT_WRITES_LOGIC = {
     'rules.nameShown': {
         when: { path: e('nameIntent'), debounce: 1, if: `${e('nameIntent')} == null` },
         do: [setAt('#nameInline.value', `{{ ${e('nodeInfo')} != null && ${e('nodeInfo')}.id != null ? ${e('nodeInfo')}.id : '' }}`)],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.propsChange': { when: { path: e('propsChange'), if: `${e('propsChange')} != null` }, do: [ask({ kind: 'property', name: `{{ ${e('propsChange')}.name }}`, value: `{{ ${e('propsChange')}.value }}` }), setAt(e('propsChange'), null)], runs: 'browser' },
-    'rules.styleChange': { when: { path: e('styleChange'), if: `${e('styleChange')} != null` }, do: [ask({ kind: 'theme', theme: `{{ ${e('styleChange')}.theme }}` }), setAt(e('styleChange'), null)], runs: 'browser' },
+    'rules.propsChange': { when: { path: e('propsChange'), if: `${e('propsChange')} != null` }, do: [ask({ kind: 'property', name: `{{ ${e('propsChange')}.name }}`, value: `{{ ${e('propsChange')}.value }}` }), setAt(e('propsChange'), null)], runs: 'client' },
+    'rules.styleChange': { when: { path: e('styleChange'), if: `${e('styleChange')} != null` }, do: [ask({ kind: 'theme', theme: `{{ ${e('styleChange')}.theme }}` }), setAt(e('styleChange'), null)], runs: 'client' },
     // A field's Link button opens the properties section's chooser on it
-    'rules.propsLink': { when: { path: e('propsLink'), if: `${e('propsLink')} != null` }, do: [setAt(e('propertiesIntent'), { link: `{{ ${e('propsLink')}.name }}` }), setAt(e('propsLink'), null)], runs: 'browser' },
+    'rules.propsLink': { when: { path: e('propsLink'), if: `${e('propsLink')} != null` }, do: [setAt(e('propertiesIntent'), { link: `{{ ${e('propsLink')}.name }}` }), setAt(e('propsLink'), null)], runs: 'client' },
     'computes.inspectStep': {
         inputs: {
             held: e('writesHeld'), app: e('appId'), selected: e('inspectSelected'), info: e('nodeInfo'), live: e('inspectLive'), tab: e('tab'), ask: ASK,
@@ -3061,9 +3061,9 @@ const INSPECT_WRITES_LOGIC = {
         },
         run: fn('inspectStep'),
         outputs: { next: e('writesNext') },
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.writesNext': { when: { path: e('writesNext') }, do: [setAt(e('writesHeld'), `{{ ${e('writesNext')} }}`)], runs: 'browser' },
+    'rules.writesNext': { when: { path: e('writesNext') }, do: [setAt(e('writesHeld'), `{{ ${e('writesNext')} }}`)], runs: 'client' },
     'computes.inspectShown': {
         inputs: { held: e('writesHeld'), app: e('appId') },
         run: fn('inspectShown'),
@@ -3071,28 +3071,28 @@ const INSPECT_WRITES_LOGIC = {
             nodes: '$.data.writes.inspectWrite.request', views: '$.data.writes.inspectViewsWrite.request', said: e('writesSaid'), again: e('writesAgain'), select: e('writesSelect'),
             view: e('writesView'), unit: e('writesUnit'), tab: e('writesTab'), keep: e('writesKeep')
         },
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.writesSaid': { when: { path: e('writesSaid'), if: `${e('writesSaid')} != null` }, do: [setAt(e('inspectorStatus'), `{{ ${e('writesSaid')}.text }}`)], runs: 'browser' },
+    'rules.writesSaid': { when: { path: e('writesSaid'), if: `${e('writesSaid')} != null` }, do: [setAt(e('inspectorStatus'), `{{ ${e('writesSaid')}.text }}`)], runs: 'client' },
     // A write refused: the part is read again as it is, and what its fields typed is dropped
-    'rules.writesAgain': { when: { path: e('writesAgain'), if: `${e('writesAgain')} > 0` }, do: [setAt(e('inspectAgain'), NOW), { command: 'node-command', target: '#props', name: 'drop' }], runs: 'browser' },
+    'rules.writesAgain': { when: { path: e('writesAgain'), if: `${e('writesAgain')} > 0` }, do: [setAt(e('inspectAgain'), NOW), { command: 'node-command', target: '#props', name: 'drop' }], runs: 'client' },
     // A part a write selects (Edit the row, a part removed) is selected in a chain of its own: the sections' computes ran in
     // the write's chain, and a unit fires once per chain, so they would draw the part selected before
-    'rules.writesSelect': { when: { path: e('writesSelect'), debounce: 1, if: `${e('writesSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('writesSelect')}.path }}`)], runs: 'browser' },
-    'rules.writesTab': { when: { path: e('writesTab'), if: `${e('writesTab')} != null` }, do: [setAt(e('tab'), ''), setAt(e('tab'), `{{ ${e('writesTab')}.tab }}`)], runs: 'browser' },
+    'rules.writesSelect': { when: { path: e('writesSelect'), debounce: 1, if: `${e('writesSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('writesSelect')}.path }}`)], runs: 'client' },
+    'rules.writesTab': { when: { path: e('writesTab'), if: `${e('writesTab')} != null` }, do: [setAt(e('tab'), ''), setAt(e('tab'), `{{ ${e('writesTab')}.tab }}`)], runs: 'client' },
     // What a section holds is kept in a chain of its own: the section's compute already ran in the chain of the intent
     // that made it, and a unit fires once per chain, so it reads the held state only in the next
     ...Object.fromEntries(HOLDING_SECTIONS.map((section) => [`rules.writesKeep_${section}`, {
         when: { path: e('writesKeep'), debounce: 1, if: `${e('writesKeep')} != null && ${e('writesKeep')}.section == '${section}'` },
         do: [setAt(e(`${section}Held`), `{{ ${e('writesKeep')}.held }}`)],
-        runs: 'browser'
+        runs: 'client'
     }])),
     // The editor's keys of the writes: Undo and Redo, and the selected part removed or moved
-    'rules.key_undo': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'undo'` }, do: [setAt('$.data.writes.history.run', 'undo')], runs: 'browser' },
-    'rules.key_redo': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'redo'` }, do: [setAt('$.data.writes.history.run', 'redo')], runs: 'browser' },
-    'rules.key_delete': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'delete' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'remove' })], runs: 'browser' },
-    'rules.key_moveUp': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'moveUp' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'move', step: -1 })], runs: 'browser' },
-    'rules.key_moveDown': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'moveDown' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'move', step: 1 })], runs: 'browser' }
+    'rules.key_undo': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'undo'` }, do: [setAt('$.data.writes.history.run', 'undo')], runs: 'client' },
+    'rules.key_redo': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'redo'` }, do: [setAt('$.data.writes.history.run', 'redo')], runs: 'client' },
+    'rules.key_delete': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'delete' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'remove' })], runs: 'client' },
+    'rules.key_moveUp': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'moveUp' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'move', step: -1 })], runs: 'client' },
+    'rules.key_moveDown': { when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'moveDown' && ${e('inspectSelected')} != ''` }, do: [ask({ kind: 'move', step: 1 })], runs: 'client' }
 };
 /** The library's groups whose names are words of the page (statenet's blocks: the first part of a block's name, an asset's taxonomy root) */
 const BLOCK_GROUPS = ['business', 'common', 'industry', 'personal', 'science', 'universal', 'theme', 'ui', 'diagrams', 'illustration', 'nature', 'people', 'objects', 'places', 'textures', 'scenes'];
@@ -3115,7 +3115,7 @@ const BLOCKS_WRITE = '$.data.writes.blocksWrite';
 const blocksAsk = (field, kind, cleared, name) => ({
     when: { path: e(field), if: cleared === '' ? `${e(field)} != ''` : `${e(field)} == true` },
     do: [setAt(e('blocksAsk'), { kind, ...(name && { name: `{{ ${e(field)} }}` }), at: NOW }), setAt(e(field), cleared)],
-    runs: 'browser'
+    runs: 'client'
 });
 /**
  * The Blocks modal and placing (docs/design/editor-all-stateui.md, 6k). `blocksStep` folds what a person does (the
@@ -3127,19 +3127,19 @@ const blocksAsk = (field, kind, cleared, name) => ({
  * block put to use)
  */
 const BLOCKS_LOGIC = {
-    'computes.blocksWords': { inputs: Object.fromEntries(Object.keys(BLOCKS_WORDS).map((word) => [word, `#bkW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('blocksWords') }, runs: 'browser' },
+    'computes.blocksWords': { inputs: Object.fromEntries(Object.keys(BLOCKS_WORDS).map((word) => [word, `#bkW_${word}._text`])), run: fn('sideWords'), outputs: { words: e('blocksWords') }, runs: 'client' },
     'rules.blocksPress': blocksAsk('blocksPress', 'press', '', true),
     'rules.blocksGrab': blocksAsk('blocksGrab', 'grab', '', true),
     'rules.blocksLetGo': blocksAsk('blocksLetGo', 'dragEnd', false),
     'rules.blocksCancel': blocksAsk('blocksCancel', 'cancel', false),
     // The catalog of components is read once the app is known; the editor library, which says which parts show records, once the modal opens
-    'rules.blocksCatalogAsked': { when: { path: e('appId'), if: `${e('appId')} != ''` }, do: [setAt(`${CATALOG_READ}.request`, { app: `{{ ${e('appId')} }}`, at: NOW })], runs: 'browser' },
+    'rules.blocksCatalogAsked': { when: { path: e('appId'), if: `${e('appId')} != ''` }, do: [setAt(`${CATALOG_READ}.request`, { app: `{{ ${e('appId')} }}`, at: NOW })], runs: 'client' },
     'effects.blocksCatalog': { ...holder('blocksCatalog'), method: 'GET', route: '/edit/{app}/components' },
     'effects.blocksLayerRead': { ...holder('blocksLayerRead'), method: 'GET', route: '/edit/{app}/views/blocks' },
     'rules.blocksLibraryAsked': {
         when: { path: e('libraryOpen'), if: `${e('libraryOpen')} == true && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` },
         do: [setAt(`${LIBRARY_READ}.request`, { at: NOW })],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.blocksStep': {
         inputs: {
@@ -3151,9 +3151,9 @@ const BLOCKS_LOGIC = {
         },
         run: fn('blocksStep'),
         outputs: { next: e('blocksNext') },
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.blocksNext': { when: { path: e('blocksNext') }, do: [setAt(e('blocksHeld'), `{{ ${e('blocksNext')} }}`)], runs: 'browser' },
+    'rules.blocksNext': { when: { path: e('blocksNext') }, do: [setAt(e('blocksHeld'), `{{ ${e('blocksNext')} }}`)], runs: 'client' },
     'computes.blocksShown': {
         inputs: { held: e('blocksHeld'), app: e('appId'), words: e('blocksWords') },
         run: fn('blocksShown'),
@@ -3162,26 +3162,26 @@ const BLOCKS_LOGIC = {
             placingHint: e('placingHint'), notPlacing: e('notPlacing'), busy: e('placingBusy'), dropping: e('boardDropping'), zones: e('boardBlockZones'), tool: e('blocksTool'), open: e('blocksOpen'),
             said: e('blocksSaid'), select: e('blocksSelect'), chat: e('blocksChat'), nodes: `${PLACE_WRITE}.request`, blocks: `${BLOCKS_WRITE}.request`, layerRead: `${LAYER_READ}.request`
         },
-        runs: 'browser'
+        runs: 'client'
     },
     // The cards in the order ranked: the old ones let go first, so the grid takes the new keys in order. Cards that name
     // icons the core set lacks wait for the runtime to hold them (`iconsWrite` answered), or the icons are drawn unknown
-    'rules.blocksRows': { when: { path: e('blocksRows'), if: ICONS_HELD }, do: BLOCKS_DRAWN, runs: 'browser' },
-    'rules.blocksIconsHeld': { when: { path: `${e('iconsWrite')}.status`, if: ICONS_ANSWERED }, do: BLOCKS_DRAWN, runs: 'browser' },
-    'rules.blocksLayer': { when: { path: e('blocksLayerShown'), if: `${e('blocksLayerShown')} != '' && ${e('blocksLayerShown')} != ${e('blockLayer')}` }, do: [setAt(e('blockLayer'), `{{ ${e('blocksLayerShown')} }}`)], runs: 'browser' },
-    'rules.blocksGroup': { when: { path: e('blocksGroupShown'), if: `${e('blocksGroupShown')} != '' && ${e('blocksGroupShown')} != ${e('blockGroup')}` }, do: [setAt(e('blockGroup'), `{{ ${e('blocksGroupShown')} }}`)], runs: 'browser' },
+    'rules.blocksRows': { when: { path: e('blocksRows'), if: ICONS_HELD }, do: BLOCKS_DRAWN, runs: 'client' },
+    'rules.blocksIconsHeld': { when: { path: `${e('iconsWrite')}.status`, if: ICONS_ANSWERED }, do: BLOCKS_DRAWN, runs: 'client' },
+    'rules.blocksLayer': { when: { path: e('blocksLayerShown'), if: `${e('blocksLayerShown')} != '' && ${e('blocksLayerShown')} != ${e('blockLayer')}` }, do: [setAt(e('blockLayer'), `{{ ${e('blocksLayerShown')} }}`)], runs: 'client' },
+    'rules.blocksGroup': { when: { path: e('blocksGroupShown'), if: `${e('blocksGroupShown')} != '' && ${e('blocksGroupShown')} != ${e('blockGroup')}` }, do: [setAt(e('blockGroup'), `{{ ${e('blocksGroupShown')} }}`)], runs: 'client' },
     // The icons the Blocks' cards name that the core set lacks: the runtime's icons, which only the window writes
-    'effects.iconsWrite': { ...holder('iconsWrite'), browser: 'icons', runs: 'browser' },
+    'effects.iconsWrite': { ...holder('iconsWrite'), browser: 'icons', runs: 'client' },
     'rules.blocksIcons': {
         when: { path: e('blocksIcons'), if: `empty(${e('blocksIcons')}) == false` },
         do: [setAt(`${e('iconsWrite')}.request`, { icons: `{{ ${e('blocksIcons')} }}`, at: NOW })],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.blocksTool': { when: { path: e('blocksTool'), if: `${e('blocksTool')} != null` }, do: [setAt(e('toolNow'), `{{ ${e('blocksTool')}.value }}`)], runs: 'browser' },
-    'rules.blocksOpen': { when: { path: e('blocksOpen'), if: `${e('blocksOpen')} != null` }, do: [setAt(e('libraryOpen'), `{{ ${e('blocksOpen')}.value }}`)], runs: 'browser' },
-    'rules.blocksSaid': { when: { path: e('blocksSaid'), if: `${e('blocksSaid')} != null` }, do: [setAt(e('inspectorStatus'), `{{ ${e('blocksSaid')}.text }}`)], runs: 'browser' },
-    'rules.blocksSelect': { when: { path: e('blocksSelect'), if: `${e('blocksSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('blocksSelect')}.path }}`)], runs: 'browser' },
-    'rules.blocksChat': { when: { path: e('blocksChat'), if: `${e('blocksChat')} != null` }, do: [setAt(e('chatSent'), `{{ ${e('blocksChat')}.text }}`)], runs: 'browser' }
+    'rules.blocksTool': { when: { path: e('blocksTool'), if: `${e('blocksTool')} != null` }, do: [setAt(e('toolNow'), `{{ ${e('blocksTool')}.value }}`)], runs: 'client' },
+    'rules.blocksOpen': { when: { path: e('blocksOpen'), if: `${e('blocksOpen')} != null` }, do: [setAt(e('libraryOpen'), `{{ ${e('blocksOpen')}.value }}`)], runs: 'client' },
+    'rules.blocksSaid': { when: { path: e('blocksSaid'), if: `${e('blocksSaid')} != null` }, do: [setAt(e('inspectorStatus'), `{{ ${e('blocksSaid')}.text }}`)], runs: 'client' },
+    'rules.blocksSelect': { when: { path: e('blocksSelect'), if: `${e('blocksSelect')} != null` }, do: [setAt(e('inspectPath'), `{{ ${e('blocksSelect')}.path }}`)], runs: 'client' },
+    'rules.blocksChat': { when: { path: e('blocksChat'), if: `${e('blocksChat')} != null` }, do: [setAt(e('chatSent'), `{{ ${e('blocksChat')}.text }}`)], runs: 'client' }
 };
 /** The screen zooming in shows the running app on: the one picked on the board, else the one worked on, else the address's */
 const ZOOM_PICK = `(${e('boardPick')} != '' ? ${e('boardPick')} : ${e('screenName')} != '' ? ${e('screenName')} : ${e('screenAt')})`;
@@ -3193,11 +3193,11 @@ const ZOOM_PICK = `(${e('boardPick')} != '' ? ${e('boardPick')} : ${e('screenNam
  * Ctrl+Shift+- for the board of apps
  */
 const ADDRESS_LOGIC = {
-    'effects.addressRead': { ...holder('addressRead'), browser: 'address', runs: 'browser' },
+    'effects.addressRead': { ...holder('addressRead'), browser: 'address', runs: 'client' },
     'rules.addressMoved': {
         when: { path: e('addressMoved'), if: `${e('addressMoved')} != null` },
         do: [setAt(e('addressBack'), { address: `{{ ${e('addressMoved')} }}`, at: NOW }), setAt(e('addressMoved'), null)],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.addressStep': {
         inputs: {
@@ -3206,24 +3206,24 @@ const ADDRESS_LOGIC = {
         },
         run: fn('addressStep'),
         outputs: { next: e('addressNext') },
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.addressNext': { when: { path: e('addressNext') }, do: [setAt(e('addressHeld'), `{{ ${e('addressNext')} }}`)], runs: 'browser' },
+    'rules.addressNext': { when: { path: e('addressNext') }, do: [setAt(e('addressHeld'), `{{ ${e('addressNext')} }}`)], runs: 'client' },
     'computes.addressShown': {
         inputs: { held: e('addressHeld') },
         run: fn('addressShown'),
         outputs: { request: `${e('addressRead')}.request`, asked: e('openAsked'), screen: e('screenAt'), board: e('boardAddress'), appQuery: e('appQuery') },
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.key_appZoomIn': {
         when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'appZoomIn'` },
         do: [{ command: 'navigate', target: `{{ '/apps/' + ${e('appId')} + (${ZOOM_PICK} != '' ? '/screens/' + ${ZOOM_PICK} : '') + ${e('appQuery')} }}` }],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.key_appZoomOut': {
         when: { path: e('keyHeard'), if: `${e('keyHeard')}.key == 'appZoomOut'` },
         do: [{ command: 'navigate', target: `{{ ${e('boardUrl')} != '' ? ${e('boardUrl')} : '/' }}` }],
-        runs: 'browser'
+        runs: 'client'
     }
 };
 /** The Link chooser open on the selected part (the properties section's, INSPECT_WRITES_LOGIC) */
@@ -3234,7 +3234,7 @@ const PLACE_LOGIC = {
     'rules.keyPress': {
         when: { path: e('keyPress'), if: `${e('keyPress')} != ''` },
         do: [setAt(e('keyHeard'), { key: `{{ ${e('keyPress')} }}`, at: '{{ nowMs() }}' }), setAt(e('keyPress'), '')],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.keyEscape': {
         when: { path: e('keyEscape'), if: `${e('keyEscape')}.key == 'escape'` },
@@ -3244,11 +3244,11 @@ const PLACE_LOGIC = {
             setAt(e('escapeTyped'), `{{ ${e('keyEscape')}.typing == true && ${LINK_OPEN} ? nowMs() : ${e('escapeTyped')} }}`),
             setAt(e('keyEscape'), { key: '', typing: false })
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // The Link chooser's cancel is asked in a chain of its own: the inspector's writes step already ran in the key's chain,
     // and a unit fires once per chain, so the ask would wait for the next
-    'rules.escapeTyped': { when: { path: e('escapeTyped'), debounce: 1, if: `${e('escapeTyped')} > 0` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'browser' },
+    'rules.escapeTyped': { when: { path: e('escapeTyped'), debounce: 1, if: `${e('escapeTyped')} > 0` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'client' },
     // Escape the Blocks did not take lets go of one thing, in turn: a view's side panel, the Link chooser, the selection,
     // else the chat closes
     'rules.escapeAt': {
@@ -3257,24 +3257,24 @@ const PLACE_LOGIC = {
             step: `{{ ${e('view')} != 'screens' && ${e('sideHidden')} != true ? 'side' : ${LINK_OPEN} ? 'link' : ${e('inspectSelected')} != '' ? 'select' : 'chat' }}`,
             at: NOW
         })],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.escape_side': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'side'` }, do: [setAt(e('sideHidden'), true)], runs: 'browser' },
-    'rules.escape_link': { when: { path: e('escapeStep'), debounce: 1, if: `${e('escapeStep')}.step == 'link'` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'browser' },
-    'rules.escape_select': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'select'` }, do: [setAt(e('inspectPath'), '')], runs: 'browser' },
-    'rules.escape_chat': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'chat'` }, do: [setAt(e('chatHidden'), true)], runs: 'browser' },
+    'rules.escape_side': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'side'` }, do: [setAt(e('sideHidden'), true)], runs: 'client' },
+    'rules.escape_link': { when: { path: e('escapeStep'), debounce: 1, if: `${e('escapeStep')}.step == 'link'` }, do: [setAt(e('propertiesIntent'), { cancel: true })], runs: 'client' },
+    'rules.escape_select': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'select'` }, do: [setAt(e('inspectPath'), '')], runs: 'client' },
+    'rules.escape_chat': { when: { path: e('escapeStep'), if: `${e('escapeStep')}.step == 'chat'` }, do: [setAt(e('chatHidden'), true)], runs: 'client' },
     // The live app's zoom chords, which the page takes from it (data-host-keys), are the editor's keys
     'rules.hostKey': {
         when: { path: e('hostKey'), if: `${e('hostKey')} != null` },
         do: [setAt(e('keyPress'), `{{ ${e('hostKey')}.key == '${HOST_KEYS.in}' ? 'appZoomIn' : ${e('hostKey')}.key == '${HOST_KEYS.out}' ? 'appZoomOut' : '' }}`)],
-        runs: 'browser'
+        runs: 'client'
     },
-    ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'browser' }])),
-    'rules.key_library': { when: { path: e('keyHeard'), if: keyIs('a') }, do: [setAt(e('libraryOpen'), `{{ ${e('libraryOpen')} != true }}`)], runs: 'browser' },
+    ...Object.fromEntries(Object.entries(KEY_SETS).map(([name, [key, field, value]]) => [`rules.key_${name}`, { when: { path: e('keyHeard'), if: keyIs(key) }, do: [setAt(e(field), value)], runs: 'client' }])),
+    'rules.key_library': { when: { path: e('keyHeard'), if: keyIs('a') }, do: [setAt(e('libraryOpen'), `{{ ${e('libraryOpen')} != true }}`)], runs: 'client' },
     'rules.key_escape': {
         when: { path: e('keyHeard'), if: keyIs('escape') },
         do: [setAt(e('escapeAt'), `{{ ${e('libraryOpen')} == true || ${e('placingBusy')} == true ? ${e('escapeAt')} : nowMs() }}`), setAt(e('libraryOpen'), false)],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.libraryOpen': {
         when: { path: e('libraryOpen') },
@@ -3285,23 +3285,23 @@ const PLACE_LOGIC = {
                 setAt(`#${id}.tone`, `{{ ${e('libraryOpen')} == true ? 'accent' : 'neutral' }}`)
             ])
         ],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.appView_closes': { when: { path: e('appView'), is: true }, do: [setAt(e('libraryOpen'), false), setAt(e('sidePanel'), '')], runs: 'browser' },
+    'rules.appView_closes': { when: { path: e('appView'), is: true }, do: [setAt(e('libraryOpen'), false), setAt(e('sidePanel'), '')], runs: 'client' },
     'rules.sheetAsk': {
         when: { path: e('sheetAsk'), if: `${e('sheetAsk')} != ''` },
         do: [
             ...SHEET_NAMES.map((name) => setAt(e(`${name}Hidden`), `{{ ${e('sheetAsk')} == '${name}' ? (${e(`${name}Hidden`)} == false) : true }}`)),
             setAt(e('sheetAsk'), '')
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     ...shownRules('prefsHidden', 'prefsPane', 'prefsStatus', []),
     'computes.openShown': {
         inputs: { side: e('sidePanel'), ...Object.fromEntries(SHEET_NAMES.map((name) => [name, e(`${name}Hidden`)])) },
         run: fn('openShown'),
         outputs: { open: e('openNow') },
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.openAsked': {
         when: { path: e('openAsked'), if: `${e('openAsked')}.at > 0` },
@@ -3309,7 +3309,7 @@ const PLACE_LOGIC = {
             setAt(e('sidePanel'), `{{ ${e('openAsked')}.side != '' ? ${e('openAsked')}.side : ${e('sidePanel')} == 'inspector' ? 'inspector' : '' }}`),
             ...SHEET_NAMES.map((name) => setAt(e(`${name}Hidden`), `{{ ${e('openAsked')}.${name} != true }}`))
         ],
-        runs: 'browser'
+        runs: 'client'
     }
 };
 /** Each view's page on the canvas */
@@ -3341,7 +3341,7 @@ const openUnit = (unit) => [setAt(e('view'), 'logic'), setAt(UNIT_ASK, { go: 'op
  * the app has the app no longer blank and, while the editor edits itself, the editor drawn again (`editorWritten`)
  */
 const LIVE_LOGIC = {
-    ...Object.fromEntries(LIVE_ASKS.map((name) => [`effects.${name}`, { ...holder(name), browser: 'live', runs: 'browser' }])),
+    ...Object.fromEntries(LIVE_ASKS.map((name) => [`effects.${name}`, { ...holder(name), browser: 'live', runs: 'client' }])),
     'computes.liveShown': {
         inputs: { live: LIVE, appView: e('appView'), held: e('languagesHeld'), selected: e('inspectSelected'), language: e('pageLanguage'), words: e('frameWords') },
         run: fn('liveShown'),
@@ -3349,51 +3349,51 @@ const LIVE_LOGIC = {
             revision: e('liveRevision'), list: e('boardList'), boardLocale: e('boardLocale'), noShownIn: e('noShownIn'), shownIn: e('shownIn'), backToDefault: e('backToDefault'),
             languages: e('propertiesLanguages'), letGo: e('liveLetGo')
         },
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.liveRevised': {
         when: { path: e('liveRevision'), if: `${e('liveRevision')} != null && ${e('liveRevision')} > ${e('heldRevision')}` },
         do: [setAt(e('heldRevision'), `{{ ${e('liveRevision')} }}`)],
-        runs: 'browser'
+        runs: 'client'
     },
     // The live app goes to the screen worked on: when it changes, and with each new document, which may now hold it
     ...Object.fromEntries(['screenName', 'liveRevision'].map((field) => [`rules.liveNavigate_${field}`, {
         when: { path: e(field), if: `${e('screenName')} != '' && ${LIVE} != null && ${LIVE}.screen != ${e('screenName')}` },
         do: [liveAsk('liveNavigate', { navigate: `{{ ${e('screenName')} }}` })],
-        runs: 'browser'
+        runs: 'client'
     }])),
     // The live app went to another screen: a part of the screen left is let go of
-    'rules.liveLetGo': { when: { path: e('liveLetGo'), is: true }, do: [setAt(e('inspectPath'), '')], runs: 'browser' },
+    'rules.liveLetGo': { when: { path: e('liveLetGo'), is: true }, do: [setAt(e('inspectPath'), '')], runs: 'client' },
     ...Object.fromEntries(DRAWN_WRITES.flatMap((name) => [
         [`rules.${name}_drawn`, {
             when: { path: `$.data.writes.${name}.request`, if: `$.data.writes.${name}.request != null && $.data.writes.${name}.request.operations != null` },
             do: [liveAsk('liveDraw', { draw: `{{ $.data.writes.${name}.request.operations }}` })],
-            runs: 'browser'
+            runs: 'client'
         }],
-        [`rules.${name}_undrawn`, { when: { path: `$.data.writes.${name}.status.state`, is: 'error' }, do: [liveAsk('liveUndraw', { undraw: true })], runs: 'browser' }]
+        [`rules.${name}_undrawn`, { when: { path: `$.data.writes.${name}.status.state`, is: 'error' }, do: [liveAsk('liveUndraw', { undraw: true })], runs: 'client' }]
     ])),
     ...Object.fromEntries(APP_WRITES.map((name) => [`rules.${name}_written`, {
         when: { path: `$.data.writes.${name}.status.state`, is: 'ready' },
         do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false)],
-        runs: 'browser'
+        runs: 'client'
     }])),
     // Undo or Redo replayed a step of the history
     'rules.historyReplayed': {
         when: { path: `${HISTORY}.replayed`, if: `${HISTORY}.replayed > 0` },
         do: [setAt(e('editorWritten'), NOW), setAt(e('blank'), false)],
-        runs: 'browser'
+        runs: 'client'
     },
     // The editor editing itself: the page opens again on what was written, on the screen worked on
     'rules.editorAgain': {
         when: { path: e('editorWritten'), if: `${e('editorWritten')} > 0 && ${e('editorId')} != '' && ${e('appId')} == ${e('editorId')}` },
         do: [{ command: 'navigate', target: `{{ '/edit/' + ${e('appId')} + (${e('screenName')} != '' ? '/screens/' + ${e('screenName')} : '') + ${e('appQuery')} }}` }],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.statenetWritten': { when: { path: e('statenetAgain'), if: `${e('statenetAgain')} > 0` }, do: [setAt(e('editorWritten'), NOW)], runs: 'browser' },
+    'rules.statenetWritten': { when: { path: e('statenetAgain'), if: `${e('statenetAgain')} > 0` }, do: [setAt(e('editorWritten'), NOW)], runs: 'client' },
     'rules.componentsWritten': {
         when: { path: e('componentsWritten'), if: `${e('componentsWritten')} == 'ready' || ${e('componentsWritten')}.state == 'ready'` },
         do: [setAt(e('editorWritten'), NOW)],
-        runs: 'browser'
+        runs: 'client'
     },
     // A turn of the agent ended: the count of turns done moved on since the editor was drawn
     'rules.turnsWritten': {
@@ -3402,72 +3402,72 @@ const LIVE_LOGIC = {
             setAt(e('editorWritten'), `{{ ${e('turnsSeen')} >= 0 && (${e('chatHeld')}.done ?? 0) > ${e('turnsSeen')} ? nowMs() : ${e('editorWritten')} }}`),
             setAt(e('turnsSeen'), `{{ ${e('chatHeld')}.done ?? 0 }}`)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // The Events tab follows the values the part's events write, the Data tab the app's data
-    'computes.liveFollow': { inputs: { selected: e('inspectSelected'), info: e('nodeInfo'), tab: e('tab') }, run: fn('liveFollow'), outputs: { ask: e('liveFollowAsk') }, runs: 'browser' },
+    'computes.liveFollow': { inputs: { selected: e('inspectSelected'), info: e('nodeInfo'), tab: e('tab') }, run: fn('liveFollow'), outputs: { ask: e('liveFollowAsk') }, runs: 'client' },
     'rules.liveFollow': {
         when: { path: e('liveFollowAsk'), if: `${e('liveFollowAsk')} != null` },
         do: [
             liveAsk('liveFollow', { follow: `{{ ${e('liveFollowAsk')}.follow }}` }),
             setAt(e('liveData'), `{{ ${e('liveFollowAsk')}.follow != null && ${e('liveFollowAsk')}.follow.data == true ? ${e('liveData')} : null }}`)
         ],
-        runs: 'browser'
+        runs: 'client'
     },
-    'computes.liveNodeShown': { inputs: { node: e('liveNode'), selected: e('inspectSelected') }, run: fn('liveNodeShown'), outputs: { state: e('liveState') }, runs: 'browser' },
+    'computes.liveNodeShown': { inputs: { node: e('liveNode'), selected: e('inspectSelected') }, run: fn('liveNodeShown'), outputs: { state: e('liveState') }, runs: 'client' },
     'computes.livePartData': {
         inputs: { live: LIVE, data: e('liveData'), library: `${LIBRARY_READ}.value`, selected: e('inspectSelected'), words: e('frameWords') },
         run: fn('livePartData'),
         outputs: { rows: '$.data.partData' },
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.liveSet': {
         when: { path: e('liveSetAsk'), if: `${e('liveSetAsk')} != null && ${e('inspectSelected')} != ''` },
         do: [liveAsk('liveSet', { set: { path: `{{ ${e('inspectSelected')} }}`, name: `{{ ${e('liveSetAsk')}.name }}`, value: `{{ ${e('liveSetAsk')}.value }}` } }), setAt(e('liveSetAsk'), null)],
-        runs: 'browser'
+        runs: 'client'
     },
     // The theme and the mode the Themes panel shows the screens in, and Back to the app's own language
-    'rules.liveTheme': { when: { path: e('themesShownName'), if: `${e('themesShownName')} != ''` }, do: [liveAsk('liveTheme', { view: { theme: `{{ ${e('themesShownName')} }}` } })], runs: 'browser' },
-    'rules.liveMode': { when: { path: e('themesShownMode'), if: `${e('themesShownMode')} != ''` }, do: [liveAsk('liveMode', { view: { mode: `{{ ${e('themesShownMode')} }}` } })], runs: 'browser' },
+    'rules.liveTheme': { when: { path: e('themesShownName'), if: `${e('themesShownName')} != ''` }, do: [liveAsk('liveTheme', { view: { theme: `{{ ${e('themesShownName')} }}` } })], runs: 'client' },
+    'rules.liveMode': { when: { path: e('themesShownMode'), if: `${e('themesShownMode')} != ''` }, do: [liveAsk('liveMode', { view: { mode: `{{ ${e('themesShownMode')} }}` } })], runs: 'client' },
     'rules.previewBack': {
         when: { path: e('previewBackPressed'), is: true },
         do: [liveAsk('liveLocale', { view: { locale: `{{ ${LIVE}.base ?? 'en' }}` } }), setAt(e('previewBackPressed'), false)],
-        runs: 'browser'
+        runs: 'client'
     },
     // What the inspector's writes ask: a view, a unit open at the Logic view's side
-    'rules.writesView': { when: { path: e('writesView'), if: `${e('writesView')} != null && ${e('writesView')}.view != null` }, do: [setAt(e('view'), `{{ ${e('writesView')}.view }}`)], runs: 'browser' },
-    'rules.writesUnit': { when: { path: e('writesUnit'), if: `${e('writesUnit')} != null && ${e('writesUnit')}.unit != null` }, do: openUnit(`{{ ${e('writesUnit')}.unit }}`), runs: 'browser' },
+    'rules.writesView': { when: { path: e('writesView'), if: `${e('writesView')} != null && ${e('writesView')}.view != null` }, do: [setAt(e('view'), `{{ ${e('writesView')}.view }}`)], runs: 'client' },
+    'rules.writesUnit': { when: { path: e('writesUnit'), if: `${e('writesUnit')} != null && ${e('writesUnit')}.unit != null` }, do: openUnit(`{{ ${e('writesUnit')}.unit }}`), runs: 'client' },
     'rules.logicAsk': {
         when: { path: e('logicAsk'), if: `${e('logicAsk')}.go != '' && ${e('logicAsk')}.at > 0` },
         do: [setAt(UNIT_ASK, { go: `{{ ${e('logicAsk')}.go }}`, unit: `{{ ${e('logicAsk')}.unit ?? '' }}`, group: `{{ ${e('logicAsk')}.group ?? '' }}`, name: `{{ ${e('logicAsk')}.name ?? '' }}`, at: NOW })],
-        runs: 'browser'
+        runs: 'client'
     },
     // What the live card relays: a part's box pressed selects it; the X-ray removes a part, opens its unit or asks about it
-    'rules.relay_box': { when: relayIs('box'), do: [setAt(e('inspectPath'), `{{ ${RELAY}.value }}`)], runs: 'browser' },
-    'rules.relay_xrayRemove': { when: relayIs('xrayRemove'), do: [setAt(e('inspectAsk'), { kind: 'remove', path: `{{ ${RELAY}.value }}`, at: NOW })], runs: 'browser' },
-    'rules.relay_xrayUnit': { when: { path: RELAY, if: `${RELAY} != null && ${RELAY}.kind == 'xrayUnit' && ${RELAY}.value != ''` }, do: openUnit(`{{ ${RELAY}.value }}`), runs: 'browser' },
+    'rules.relay_box': { when: relayIs('box'), do: [setAt(e('inspectPath'), `{{ ${RELAY}.value }}`)], runs: 'client' },
+    'rules.relay_xrayRemove': { when: relayIs('xrayRemove'), do: [setAt(e('inspectAsk'), { kind: 'remove', path: `{{ ${RELAY}.value }}`, at: NOW })], runs: 'client' },
+    'rules.relay_xrayUnit': { when: { path: RELAY, if: `${RELAY} != null && ${RELAY}.kind == 'xrayUnit' && ${RELAY}.value != ''` }, do: openUnit(`{{ ${RELAY}.value }}`), runs: 'client' },
     'rules.relay_xrayAsk': {
         when: relayIs('xrayAsk'),
         do: [setAt(e('chatFocusAdd'), { path: `{{ ${RELAY}.value }}`, label: `{{ ${RELAY}.value }}` }), setAt(e('chatHidden'), false)],
-        runs: 'browser'
+        runs: 'client'
     },
     // A unit asked for reads the app's source and the library, which give its scope
-    'rules.liveUnitSource': { when: { path: UNIT_ASK, if: `${UNIT_ASK} != null` }, do: SOURCE_ASK, runs: 'browser' },
+    'rules.liveUnitSource': { when: { path: UNIT_ASK, if: `${UNIT_ASK} != null` }, do: SOURCE_ASK, runs: 'client' },
     'rules.liveUnitLibrary': {
         when: { path: UNIT_ASK, if: `${UNIT_ASK} != null && ${LIBRARY_READ}.status.state != 'ready' && ${LIBRARY_READ}.status.state != 'loading'` },
         do: [setAt(`${LIBRARY_READ}.request`, { at: NOW })],
-        runs: 'browser'
+        runs: 'client'
     },
     'computes.liveUnitAsk': {
         inputs: { asking: UNIT_ASK, live: LIVE, source: `${SOURCE_READ}.value`, sourceStatus: `${SOURCE_READ}.status`, library: `${LIBRARY_READ}.value`, libraryStatus: `${LIBRARY_READ}.status` },
         run: fn('liveUnitAsk'),
         outputs: { asked: e('liveUnitAsked') },
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.liveUnitAsked': {
         when: { path: e('liveUnitAsked'), if: `${e('liveUnitAsked')} != null` },
         do: [setAt(e('sideUnitAsk'), `{{ ${e('liveUnitAsked')} }}`), setAt(UNIT_ASK, null)],
-        runs: 'browser'
+        runs: 'client'
     }
 };
 /**
@@ -3515,60 +3515,60 @@ const CANVAS_LOGIC = {
             wideHidden: '#widePane.hidden',
             noModels: e('noModels')
         },
-        runs: 'browser'
+        runs: 'client'
     },
     ...Object.fromEntries(Object.entries(SHOWN_BY).map(([flag, ids]) => [
         `rules.${flag}_shown`,
-        { when: { path: e(flag) }, do: ids.map((id) => setAt(`#${id}.hidden`, `{{ ${e(flag)} }}`)), runs: 'browser' }
+        { when: { path: e(flag) }, do: ids.map((id) => setAt(`#${id}.hidden`, `{{ ${e(flag)} }}`)), runs: 'client' }
     ])),
-    'rules.view': { when: { path: e('view') }, do: [setAt(e('sideHidden'), true)], runs: 'browser' },
-    'rules.view_use': { when: { path: e('view'), if: `${e('view')} != 'screens'` }, do: [setAt(e('toolNow'), 'use')], runs: 'browser' },
-    'rules.view_led': { when: { path: e('view'), if: `${e('viewLed')} != ${e('view')}` }, do: [setAt(e('viewLed'), '')], runs: 'browser' },
-    'rules.viewBack': { when: { path: e('viewBack'), if: `${e('viewBack')} > 0` }, do: [setAt(e('view'), 'statenet')], runs: 'browser' },
+    'rules.view': { when: { path: e('view') }, do: [setAt(e('sideHidden'), true)], runs: 'client' },
+    'rules.view_use': { when: { path: e('view'), if: `${e('view')} != 'screens'` }, do: [setAt(e('toolNow'), 'use')], runs: 'client' },
+    'rules.view_led': { when: { path: e('view'), if: `${e('viewLed')} != ${e('view')}` }, do: [setAt(e('viewLed'), '')], runs: 'client' },
+    'rules.viewBack': { when: { path: e('viewBack'), if: `${e('viewBack')} > 0` }, do: [setAt(e('view'), 'statenet')], runs: 'client' },
     // The view kept for the app, while it is one of the views
     'rules.viewKept': {
         when: keptReady('view'),
         do: [setAt(e('view'), `{{ ${EDITOR_VIEWS.map((view) => `${keptValue('view')} == '${view}'`).join(' || ')} ? ${keptValue('view')} : 'screens' }}`)],
-        runs: 'browser'
+        runs: 'client'
     },
     ...keepRules('view', ['view'], `{{ 'magnetic.editorView.' + ${e('appId')} }}`, `{{ ${e('view')} }}`),
-    'rules.sideGo_screen': { when: goTo('screen'), do: [setAt(e('view'), 'screens'), setAt(e('boardAsk'), { ask: 'go', value: `{{ ${GO}.name }}`, at: NOW })], runs: 'browser' },
+    'rules.sideGo_screen': { when: goTo('screen'), do: [setAt(e('view'), 'screens'), setAt(e('boardAsk'), { ask: 'go', value: `{{ ${GO}.name }}`, at: NOW })], runs: 'client' },
     'rules.sideGo_theme': {
         when: goTo('theme'),
         do: [setAt(e('themeOpen'), `{{ ${GO}.name ?? '' }}`), setAt(e('viewLed'), `{{ ${e('view')} == 'statenet' ? 'theme' : '' }}`), setAt(e('view'), 'theme')],
-        runs: 'browser'
+        runs: 'client'
     },
-    'rules.sideGo_logic': { when: goTo('logic'), do: [setAt(e('viewLed'), `{{ ${e('view')} == 'statenet' ? 'logic' : '' }}`), setAt(e('view'), 'logic')], runs: 'browser' },
-    'rules.sideGo_app': { when: goTo('app', ` && ${GO}.id != null`), do: [{ command: 'navigate', target: `{{ '/edit/' + ${GO}.id }}` }], runs: 'browser' },
-    'rules.sideGo_connections': { when: goTo('connections'), do: [{ command: 'navigate', target: '/settings/connections' }], runs: 'browser' },
-    'rules.sideGo_url': { when: goTo('url', ` && ${GO}.url != null`), do: [{ command: 'navigate', target: `{{ ${GO}.url }}`, tab: true }], runs: 'browser' },
+    'rules.sideGo_logic': { when: goTo('logic'), do: [setAt(e('viewLed'), `{{ ${e('view')} == 'statenet' ? 'logic' : '' }}`), setAt(e('view'), 'logic')], runs: 'client' },
+    'rules.sideGo_app': { when: goTo('app', ` && ${GO}.id != null`), do: [{ command: 'navigate', target: `{{ '/edit/' + ${GO}.id }}` }], runs: 'client' },
+    'rules.sideGo_connections': { when: goTo('connections'), do: [{ command: 'navigate', target: '/settings/connections' }], runs: 'client' },
+    'rules.sideGo_url': { when: goTo('url', ` && ${GO}.url != null`), do: [{ command: 'navigate', target: `{{ ${GO}.url }}`, tab: true }], runs: 'client' },
     'rules.sideGo_inspect': {
         when: goTo('inspect', ` && ${GO}.path != null`),
         do: [setAt(e('view'), 'screens'), setAt(e('sideHidden'), true), setAt(e('inspectPath'), `{{ ${GO}.path }}`)],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.sideGo_inspectScreen': {
         when: goTo('inspect', ` && ${GO}.screen != null && ${GO}.screen != ''`),
         do: [setAt(e('boardAsk'), { ask: 'go', value: `{{ ${GO}.screen }}`, at: NOW })],
-        runs: 'browser'
+        runs: 'client'
     },
     // Show on the board shows the Screens view with the live app in the language chosen; Open the run page opens the app in it in a new tab
     'rules.localeAsk_board': {
         when: { path: LOCALE_ASK, if: `${LOCALE_ASK}.go == 'board' && ${LOCALE_ASK}.locale != ''` },
         do: [setAt(e('view'), 'screens'), liveAsk('liveLocale', { view: { locale: `{{ ${LOCALE_ASK}.locale }}` } })],
-        runs: 'browser'
+        runs: 'client'
     },
     'rules.localeAsk_run': {
         when: { path: LOCALE_ASK, if: `${LOCALE_ASK}.go == 'run' && ${LOCALE_ASK}.locale != ''` },
         do: [{ command: 'navigate', target: `{{ '/apps/' + ${e('appId')} + '?locale=' + ${LOCALE_ASK}.locale }}`, tab: true }],
-        runs: 'browser'
+        runs: 'client'
     }
 };
 const FRAME_LOGIC = {
-    'computes.frameWords': { inputs: Object.fromEntries(Object.keys(FRAME_WORDS).map((each) => [each, `#frW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('frameWords') }, runs: 'browser' },
-    'computes.frameShown': { inputs: { size: e('size'), frame: e('frame') }, run: fn('frameShown'), outputs: { frames: e('frames'), next: e('frameNext') }, runs: 'browser' },
-    'rules.frameNext': { when: { path: e('frameNext'), if: `${e('frameNext')} != ${e('frame')}` }, do: [setAt(e('frame'), `{{ ${e('frameNext')} }}`)], runs: 'browser' },
-    'rules.zoom': { when: { path: e('framePress'), is: ZOOMS }, do: [setAt(e('zoomGo'), { kind: `{{ ${e('framePress')} }}`, view: `{{ ${e('view')} }}`, at: NOW }), setAt(e('framePress'), '')], runs: 'browser' },
+    'computes.frameWords': { inputs: Object.fromEntries(Object.keys(FRAME_WORDS).map((each) => [each, `#frW_${each}._text`])), run: fn('sideWords'), outputs: { words: e('frameWords') }, runs: 'client' },
+    'computes.frameShown': { inputs: { size: e('size'), frame: e('frame') }, run: fn('frameShown'), outputs: { frames: e('frames'), next: e('frameNext') }, runs: 'client' },
+    'rules.frameNext': { when: { path: e('frameNext'), if: `${e('frameNext')} != ${e('frame')}` }, do: [setAt(e('frame'), `{{ ${e('frameNext')} }}`)], runs: 'client' },
+    'rules.zoom': { when: { path: e('framePress'), is: ZOOMS }, do: [setAt(e('zoomGo'), { kind: `{{ ${e('framePress')} }}`, view: `{{ ${e('view')} }}`, at: NOW }), setAt(e('framePress'), '')], runs: 'client' },
     'rules.toolNow': {
         when: { path: e('toolNow') },
         do: [
@@ -3578,7 +3578,7 @@ const FRAME_LOGIC = {
                 setAt(`#${id}.tone`, `{{ ${TOOL_SHOWN} == '${name}' ? 'accent' : 'neutral' }}`)
             ]))
         ],
-        runs: 'browser'
+        runs: 'client'
     },
     // One layer at a time: the one on turns off, another switches to it
     ...Object.fromEntries(LAYER_NAMES.map((name) => [
@@ -3590,7 +3590,7 @@ const FRAME_LOGIC = {
                 setAt(`${e('layers')}.${name}`, `{{ ${e('layers')}.${name} != true }}`),
                 setAt(e('layerPress'), '')
             ],
-            runs: 'browser'
+            runs: 'client'
         }
     ])),
     'rules.layers': {
@@ -3599,20 +3599,20 @@ const FRAME_LOGIC = {
             setAt(`#${id}.variant`, `{{ ${e('layers')}.${name} == true ? 'solid' : 'ghost' }}`),
             setAt(`#${id}.tone`, `{{ ${e('layers')}.${name} == true ? 'accent' : 'neutral' }}`)
         ])),
-        runs: 'browser'
+        runs: 'client'
     },
     ...paneRule('chatHidden', 'chatPane'),
     ...paneRule('drawerHidden', 'drawerPane'),
     ...paneRule('hintHidden', 'hintPane'),
     // The agent working opens the chat on its activity
-    'rules.drawerOpen': { when: { path: e('working'), is: true }, do: [setAt(e('drawerHidden'), false), setAt(e('chatHidden'), false)], runs: 'browser' },
+    'rules.drawerOpen': { when: { path: e('working'), is: true }, do: [setAt(e('drawerHidden'), false), setAt(e('chatHidden'), false)], runs: 'client' },
     'rules.drawerClose': drawerClose(e('working')),
     'rules.drawerKept': drawerClose(e('keepOpen')),
     'computes.hintShown': {
         inputs: { closed: e('hintClosed'), chatHidden: e('chatHidden'), blank: e('blank'), noScreens: e('noScreens'), appView: e('appView'), tool: e('toolNow') },
         run: fn('hintShown'),
         outputs: { hidden: e('hintHidden') },
-        runs: 'browser'
+        runs: 'client'
     },
     // The Appearance sheet: the settings in use show in the editor, its menus and the live app ('-' is the base
     // settings); a choice is written, and one not saved says so (settingsLogic.mjs)
@@ -3628,11 +3628,11 @@ const FRAME_LOGIC = {
     }),
     // The Select tool opens the inspector; the Use tool closes it and lets the selection go: nothing stays outlined in
     // an app being used. Panning with the hand keeps both
-    'rules.toolSelect': { when: { path: e('toolNow'), is: 'select' }, do: [setAt(e('sidePanel'), 'inspector')], runs: 'browser' },
+    'rules.toolSelect': { when: { path: e('toolNow'), is: 'select' }, do: [setAt(e('sidePanel'), 'inspector')], runs: 'client' },
     'rules.toolUse': {
         when: { path: e('toolNow'), is: 'use' },
         do: [setAt(e('sidePanel'), `{{ ${e('sidePanel')} == 'inspector' ? '' : ${e('sidePanel')} }}`), setAt(e('inspectPath'), '')],
-        runs: 'browser'
+        runs: 'client'
     }
 };
 /** The editor as a page of Magnetic's, which a person's copy and an admin's draft are made from */
@@ -3641,8 +3641,8 @@ const FRAME_LOGIC = {
  * any besides the base (`-`)
  */
 const FACT_LOGIC = {
-    'rules.factNotice': { when: { path: e('notice') }, onLoad: true, do: [setAt(e('noNotice'), `{{ ${e('notice')} == '' }}`)], runs: 'browser' },
-    'rules.factPersonas': { when: { path: e('personas') }, onLoad: true, do: [setAt(e('noPersonas'), `{{ size(${e('personas')}) <= 1 }}`)], runs: 'browser' }
+    'rules.factNotice': { when: { path: e('notice') }, onLoad: true, do: [setAt(e('noNotice'), `{{ ${e('notice')} == '' }}`)], runs: 'client' },
+    'rules.factPersonas': { when: { path: e('personas') }, onLoad: true, do: [setAt(e('noPersonas'), `{{ size(${e('personas')}) <= 1 }}`)], runs: 'client' }
 };
 /**
  * The editor's data: the facts the edge writes (the app, its workspace and page, its notice, whether it is blank, the

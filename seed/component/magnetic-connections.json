@@ -3086,7 +3086,7 @@
             "value": "{{ ($.data.connectionPage.secretField ?? '') != '' }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "fact_noEndpoints": {
         "when": {
@@ -3100,7 +3100,7 @@
             "value": "{{ size($.data.endpoints ?? {}) == 0 }}"
           }
         ],
-        "runs": "browser"
+        "runs": "client"
       },
       "home": {
         "when": {
