@@ -1,0 +1,21 @@
+{
+  "@part": {
+    "id": "ca4ec819-1eb9-502e-afd8-27557d53098d",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "line": {
+      "type": "string"
+    }
+  }
+}

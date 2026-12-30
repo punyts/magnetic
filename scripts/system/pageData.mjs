@@ -155,9 +155,17 @@ export const PAGE_DATA = {
         '$.data.connectionPage.editAuthorizeUrl',
         '$.data.connectionPage.editScope',
         '$.data.connectionPage.secret',
+        '$.data.connectionPage.manages',
+        '$.data.connectionPage.hook',
+        '$.data.connectionPage.yoursLine',
+        '$.data.connectionPage.secretNamesLine',
+        '$.data.connectionPage.headersLine',
+        '$.data.connectionPage.editHeaders',
         '$.data.workspaces',
         '$.data.connections',
-        '$.data.endpoints'
+        '$.data.endpoints',
+        '$.data.hooks',
+        '$.data.templates'
     ],
     'magnetic-data': [
         '$.data.dataPage.notice',

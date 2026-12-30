@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Connections page shows the REST settings and hooks.** Headers (connection and endpoint), named secrets, an endpoint's body and answer kinds, map and pages, a connection's hooks (address, check, delivery; add, remove, keep a secret), "Just for me" connections and Start from a template, in en, de, fr and es. Covered by the seed test.
 - **Fix: the editor mounts again.** The typing label's translations named the message list's old row (`row.children.content.children.typing`); the row is now a `message`, whose typing spinner is `row.children.typing`. The locale overlay was refused and the editor never mounted. Covered by the seed test.
 
 - **A side panel note made just after a save stays when Saved goes.** Fix: `rules.savedGone` stamped the cleared line with

@@ -125,6 +125,30 @@
       "type": "string",
       "default": ""
     },
+    "yoursLine": {
+      "type": "string",
+      "default": ""
+    },
+    "secretNamesLine": {
+      "type": "string",
+      "default": ""
+    },
+    "headersLine": {
+      "type": "string",
+      "default": ""
+    },
+    "editHeaders": {
+      "type": "string",
+      "default": ""
+    },
+    "hook": {
+      "type": "string",
+      "default": ""
+    },
+    "manages": {
+      "type": "boolean",
+      "default": true
+    },
     "secret": {
       "type": "object",
       "default": {}

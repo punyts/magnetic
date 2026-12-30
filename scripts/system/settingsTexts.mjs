@@ -422,6 +422,294 @@ export const CONNECTIONS_TEXTS = {
         "de": "Die Verbindung löschen",
         "fr": "Supprimer la connexion",
         "es": "Eliminar la conexión"
+    },
+    "connections.headers": {
+        "en": "Headers, one Name: value a line; {secret.name} names a secret",
+        "de": "Header, einer je Zeile als Name: Wert; {secret.name} nennt ein Secret",
+        "fr": "En-têtes, un par ligne en Nom: valeur ; {secret.name} nomme un secret",
+        "es": "Cabeceras, una por línea como Nombre: valor; {secret.name} nombra un secreto"
+    },
+    "connections.secretsTitle": {
+        "en": "Named secrets",
+        "de": "Benannte Secrets",
+        "fr": "Secrets nommés",
+        "es": "Secretos con nombre"
+    },
+    "connections.secretName": {
+        "en": "Secret name",
+        "de": "Name des Secrets",
+        "fr": "Nom du secret",
+        "es": "Nombre del secreto"
+    },
+    "connections.secretValue": {
+        "en": "Value",
+        "de": "Wert",
+        "fr": "Valeur",
+        "es": "Valor"
+    },
+    "connections.hooks": {
+        "en": "Hooks",
+        "de": "Hooks",
+        "fr": "Hooks",
+        "es": "Hooks"
+    },
+    "connections.noHooks": {
+        "en": "No hooks yet.",
+        "de": "Noch keine Hooks.",
+        "fr": "Pas encore de hooks.",
+        "es": "Aún no hay hooks."
+    },
+    "connections.column.url": {
+        "en": "Address",
+        "de": "Adresse",
+        "fr": "Adresse",
+        "es": "Dirección"
+    },
+    "connections.column.hook": {
+        "en": "Checks and delivers",
+        "de": "Prüft und liefert",
+        "fr": "Vérifie et livre",
+        "es": "Comprueba y entrega"
+    },
+    "connections.hook": {
+        "en": "Hook",
+        "de": "Hook",
+        "fr": "Hook",
+        "es": "Hook"
+    },
+    "connections.hookSecret": {
+        "en": "Hook secret",
+        "de": "Secret des Hooks",
+        "fr": "Secret du hook",
+        "es": "Secreto del hook"
+    },
+    "connections.addHook": {
+        "en": "Add a hook",
+        "de": "Einen Hook hinzufügen",
+        "fr": "Ajouter un hook",
+        "es": "Añadir un hook"
+    },
+    "connections.checkKind": {
+        "en": "Check",
+        "de": "Prüfung",
+        "fr": "Vérification",
+        "es": "Comprobación"
+    },
+    "connections.check.hmac": {
+        "en": "HMAC signature",
+        "de": "HMAC-Signatur",
+        "fr": "Signature HMAC",
+        "es": "Firma HMAC"
+    },
+    "connections.check.token": {
+        "en": "Token",
+        "de": "Token",
+        "fr": "Jeton",
+        "es": "Token"
+    },
+    "connections.check.adapter": {
+        "en": "Provider adapter",
+        "de": "Anbieter-Adapter",
+        "fr": "Adaptateur du fournisseur",
+        "es": "Adaptador del proveedor"
+    },
+    "connections.checkHeader": {
+        "en": "Header",
+        "de": "Header",
+        "fr": "En-tête",
+        "es": "Cabecera"
+    },
+    "connections.algorithm": {
+        "en": "Algorithm",
+        "de": "Algorithmus",
+        "fr": "Algorithme",
+        "es": "Algoritmo"
+    },
+    "connections.encoding": {
+        "en": "Encoding",
+        "de": "Kodierung",
+        "fr": "Encodage",
+        "es": "Codificación"
+    },
+    "connections.sigPrefix": {
+        "en": "Signature prefix",
+        "de": "Signatur-Präfix",
+        "fr": "Préfixe de signature",
+        "es": "Prefijo de la firma"
+    },
+    "connections.adapter": {
+        "en": "Adapter",
+        "de": "Adapter",
+        "fr": "Adaptateur",
+        "es": "Adaptador"
+    },
+    "connections.deliverKind": {
+        "en": "Deliver",
+        "de": "Liefern",
+        "fr": "Livrer",
+        "es": "Entregar"
+    },
+    "connections.deliver.dataset": {
+        "en": "Into a dataset",
+        "de": "In einen Datensatz",
+        "fr": "Dans un jeu de données",
+        "es": "En un conjunto de datos"
+    },
+    "connections.deliver.event": {
+        "en": "As an event on an app",
+        "de": "Als Ereignis an eine App",
+        "fr": "Comme événement sur une app",
+        "es": "Como evento en una app"
+    },
+    "connections.dataset": {
+        "en": "Dataset",
+        "de": "Datensatz",
+        "fr": "Jeu de données",
+        "es": "Conjunto de datos"
+    },
+    "connections.map": {
+        "en": "Map, one field = expression a line",
+        "de": "Abbildung, je Zeile Feld = Ausdruck",
+        "fr": "Correspondance, une ligne champ = expression",
+        "es": "Correspondencia, una línea campo = expresión"
+    },
+    "connections.hookKey": {
+        "en": "Record key, an expression",
+        "de": "Datensatzschlüssel, ein Ausdruck",
+        "fr": "Clé de l’enregistrement, une expression",
+        "es": "Clave del registro, una expresión"
+    },
+    "connections.app": {
+        "en": "App",
+        "de": "App",
+        "fr": "App",
+        "es": "App"
+    },
+    "connections.event": {
+        "en": "Event",
+        "de": "Ereignis",
+        "fr": "Événement",
+        "es": "Evento"
+    },
+    "connections.addTheHook": {
+        "en": "Add the hook",
+        "de": "Hook hinzufügen",
+        "fr": "Ajouter le hook",
+        "es": "Añadir el hook"
+    },
+    "connections.bodyKind": {
+        "en": "Body as",
+        "de": "Body als",
+        "fr": "Corps en",
+        "es": "Cuerpo como"
+    },
+    "connections.body.json": {
+        "en": "JSON",
+        "de": "JSON",
+        "fr": "JSON",
+        "es": "JSON"
+    },
+    "connections.body.form": {
+        "en": "Form",
+        "de": "Formular",
+        "fr": "Formulaire",
+        "es": "Formulario"
+    },
+    "connections.body.text": {
+        "en": "Text",
+        "de": "Text",
+        "fr": "Texte",
+        "es": "Texto"
+    },
+    "connections.answerKind": {
+        "en": "Answer as",
+        "de": "Antwort als",
+        "fr": "Réponse en",
+        "es": "Respuesta como"
+    },
+    "connections.answer.csv": {
+        "en": "CSV",
+        "de": "CSV",
+        "fr": "CSV",
+        "es": "CSV"
+    },
+    "connections.pageKind": {
+        "en": "Pages",
+        "de": "Seiten",
+        "fr": "Pages",
+        "es": "Páginas"
+    },
+    "connections.page.none": {
+        "en": "One page",
+        "de": "Eine Seite",
+        "fr": "Une page",
+        "es": "Una página"
+    },
+    "connections.page.cursor": {
+        "en": "By cursor",
+        "de": "Per Cursor",
+        "fr": "Par curseur",
+        "es": "Por cursor"
+    },
+    "connections.page.page": {
+        "en": "By page number",
+        "de": "Per Seitennummer",
+        "fr": "Par numéro de page",
+        "es": "Por número de página"
+    },
+    "connections.page.offset": {
+        "en": "By offset",
+        "de": "Per Offset",
+        "fr": "Par décalage",
+        "es": "Por desplazamiento"
+    },
+    "connections.page.link": {
+        "en": "By Link header",
+        "de": "Per Link-Header",
+        "fr": "Par en-tête Link",
+        "es": "Por cabecera Link"
+    },
+    "connections.pageParam": {
+        "en": "Page parameter",
+        "de": "Seitenparameter",
+        "fr": "Paramètre de page",
+        "es": "Parámetro de página"
+    },
+    "connections.pageNext": {
+        "en": "Next cursor at",
+        "de": "Nächster Cursor unter",
+        "fr": "Curseur suivant à",
+        "es": "Siguiente cursor en"
+    },
+    "connections.pageMax": {
+        "en": "At most pages",
+        "de": "Höchstens Seiten",
+        "fr": "Pages au plus",
+        "es": "Páginas como máximo"
+    },
+    "connections.forMe": {
+        "en": "Just for me: only logic running for me uses it",
+        "de": "Nur für mich: nur Logik, die für mich läuft, nutzt sie",
+        "fr": "Seulement pour moi : seule la logique qui s’exécute pour moi l’utilise",
+        "es": "Solo para mí: solo la lógica que se ejecuta para mí la usa"
+    },
+    "connections.templatesTitle": {
+        "en": "Start from a template",
+        "de": "Mit einer Vorlage beginnen",
+        "fr": "Partir d’un modèle",
+        "es": "Empezar con una plantilla"
+    },
+    "connections.template": {
+        "en": "Template",
+        "de": "Vorlage",
+        "fr": "Modèle",
+        "es": "Plantilla"
+    },
+    "connections.take": {
+        "en": "Take it",
+        "de": "Übernehmen",
+        "fr": "La prendre",
+        "es": "Tomarla"
     }
 };
 

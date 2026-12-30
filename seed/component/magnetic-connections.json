@@ -25,6 +25,14 @@
       "endpoints": {
         "model": "magnetic-endpoint",
         "scope": "person"
+      },
+      "hooks": {
+        "model": "magnetic-connection-hook",
+        "scope": "person"
+      },
+      "templates": {
+        "model": "magnetic-connection-template",
+        "scope": "person"
       }
     }
   },
@@ -210,6 +218,18 @@
                     "muted": true,
                     "<-_text": "$.data.connectionPage.authLine"
                   },
+                  "yours": {
+                    "component": "text",
+                    "muted": true,
+                    "hidden": true,
+                    "<-_text": "$.data.connectionPage.yoursLine"
+                  },
+                  "headers": {
+                    "component": "text",
+                    "muted": true,
+                    "hidden": true,
+                    "<-_text": "$.data.connectionPage.headersLine"
+                  },
                   "secret": {
                     "component": "panel",
                     "padding": "none",
@@ -229,7 +249,7 @@
                         },
                         "<-_label": "$.data.connectionPage.secretLabel",
                         "<-_placeholder": "$.data.connectionPage.secretPlaceholder",
-                        "@id": "valuePart",
+                        "@id": "secretValuePart",
                         "value": ""
                       },
                       "keep": {
@@ -245,6 +265,59 @@
                     "variant": "solid",
                     "hidden": true,
                     "<-_title": "$.data.connectionPage.connectLabel"
+                  },
+                  "secrets": {
+                    "component": "disclosure",
+                    "_title": "Named secrets",
+                    "layout": {
+                      "type": "column",
+                      "gap": "sm"
+                    },
+                    "children": {
+                      "line": {
+                        "component": "text",
+                        "muted": true,
+                        "hidden": true,
+                        "<-_text": "$.data.connectionPage.secretNamesLine"
+                      },
+                      "fields": {
+                        "component": "panel",
+                        "padding": "none",
+                        "layout": {
+                          "type": "row",
+                          "gap": "sm",
+                          "align": "end",
+                          "wrap": true
+                        },
+                        "children": {
+                          "name": {
+                            "component": "textField",
+                            "maxLength": 40,
+                            "pattern": "^[a-z][a-zA-Z0-9_-]*$",
+                            "_label": "Secret name",
+                            "_placeholder": "signing",
+                            "@id": "fieldsNamePart",
+                            "value": ""
+                          },
+                          "value": {
+                            "component": "textField",
+                            "inputType": "password",
+                            "maxLength": 4000,
+                            "placement": {
+                              "grow": 1
+                            },
+                            "_label": "Value",
+                            "@id": "fieldsValuePart",
+                            "value": ""
+                          },
+                          "keep": {
+                            "component": "button",
+                            "variant": "outline",
+                            "_title": "Keep it"
+                          }
+                        }
+                      }
+                    }
                   },
                   "endpointsTitle": {
                     "component": "text",
@@ -349,7 +422,7 @@
                         "hidden": true,
                         "wrap": true,
                         "language": "JSON",
-                        "@id": "answerPart",
+                        "@id": "tryAnswerPart",
                         "code": ""
                       }
                     }
@@ -422,18 +495,406 @@
                         "@id": "bodyPart",
                         "value": ""
                       },
+                      "bodyKind": {
+                        "component": "selectField",
+                        "_label": "Body as",
+                        "options": {
+                          "json": {
+                            "_label": "JSON"
+                          },
+                          "form": {
+                            "_label": "Form"
+                          },
+                          "text": {
+                            "_label": "Text"
+                          }
+                        },
+                        "@id": "bodyKindPart",
+                        "value": "json"
+                      },
+                      "headers": {
+                        "component": "textareaField",
+                        "rows": 2,
+                        "maxLength": 4000,
+                        "_label": "Headers, one Name: value a line; {secret.name} names a secret",
+                        "_placeholder": "Accept: application/json",
+                        "@id": "addHeadersPart",
+                        "value": ""
+                      },
+                      "answer": {
+                        "component": "selectField",
+                        "_label": "Answer as",
+                        "options": {
+                          "json": {
+                            "_label": "JSON"
+                          },
+                          "text": {
+                            "_label": "Text"
+                          },
+                          "csv": {
+                            "_label": "CSV"
+                          }
+                        },
+                        "@id": "addAnswerPart",
+                        "value": "json"
+                      },
                       "records": {
                         "component": "textField",
                         "maxLength": 200,
                         "_label": "Records at (a dotted path in the answer; empty for the whole answer)",
                         "_placeholder": "data.items",
-                        "@id": "recordsPart",
+                        "@id": "addRecordsPart",
                         "value": ""
+                      },
+                      "map": {
+                        "component": "textareaField",
+                        "rows": 3,
+                        "maxLength": 8000,
+                        "_label": "Map, one field = expression a line",
+                        "_placeholder": "title = $.name",
+                        "@id": "addMapPart",
+                        "value": ""
+                      },
+                      "pages": {
+                        "component": "panel",
+                        "padding": "none",
+                        "layout": {
+                          "type": "row",
+                          "gap": "sm",
+                          "align": "end",
+                          "wrap": true
+                        },
+                        "children": {
+                          "kind": {
+                            "component": "selectField",
+                            "_label": "Pages",
+                            "options": {
+                              "none": {
+                                "_label": "One page"
+                              },
+                              "cursor": {
+                                "_label": "By cursor"
+                              },
+                              "page": {
+                                "_label": "By page number"
+                              },
+                              "offset": {
+                                "_label": "By offset"
+                              },
+                              "link": {
+                                "_label": "By Link header"
+                              }
+                            },
+                            "@id": "pagesKindPart",
+                            "value": "none"
+                          },
+                          "param": {
+                            "component": "textField",
+                            "maxLength": 60,
+                            "_label": "Page parameter",
+                            "_placeholder": "cursor",
+                            "@id": "paramPart",
+                            "value": ""
+                          },
+                          "next": {
+                            "component": "textField",
+                            "maxLength": 200,
+                            "_label": "Next cursor at",
+                            "_placeholder": "meta.next",
+                            "@id": "nextPart",
+                            "value": ""
+                          },
+                          "max": {
+                            "component": "textField",
+                            "maxLength": 2,
+                            "_label": "At most pages",
+                            "_placeholder": "5",
+                            "@id": "maxPart",
+                            "value": ""
+                          }
+                        }
                       },
                       "go": {
                         "component": "button",
                         "variant": "solid",
                         "_title": "Add the endpoint"
+                      }
+                    }
+                  },
+                  "hooksTitle": {
+                    "component": "text",
+                    "textRole": "heading",
+                    "element": "h3",
+                    "_text": "Hooks"
+                  },
+                  "hooks": {
+                    "component": "table",
+                    "stackBelow": "sm",
+                    "<-items": "$.data.hooks",
+                    "_empty": "No hooks yet.",
+                    "columns": {
+                      "name": {
+                        "_title": "Name",
+                        "field": "name"
+                      },
+                      "url": {
+                        "_title": "Address",
+                        "field": "url",
+                        "truncate": 1
+                      },
+                      "line": {
+                        "_title": "Checks and delivers",
+                        "field": "line",
+                        "hideBelow": "md"
+                      },
+                      "remove": {
+                        "_title": "",
+                        "width": "104px",
+                        "cell": {
+                          "component": "button",
+                          "size": "sm",
+                          "variant": "ghost",
+                          "tone": "danger",
+                          "_title": "Remove",
+                          "on": {
+                            "press": {
+                              "command": "set",
+                              "target": "$.work.connectionPage.dropHook",
+                              "value": "$row.id"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "hookSecret": {
+                    "component": "panel",
+                    "padding": "none",
+                    "layout": {
+                      "type": "row",
+                      "gap": "sm",
+                      "align": "end",
+                      "wrap": true
+                    },
+                    "children": {
+                      "hook": {
+                        "component": "selectField",
+                        "width": "200px",
+                        "_label": "Hook",
+                        "<-options": "$.data.hooks",
+                        "optionValue": "id",
+                        "optionLabel": "name",
+                        "<-value": "$.data.connectionPage.hook"
+                      },
+                      "value": {
+                        "component": "textField",
+                        "inputType": "password",
+                        "maxLength": 4000,
+                        "placement": {
+                          "grow": 1
+                        },
+                        "_label": "Hook secret",
+                        "@id": "hookSecretValuePart",
+                        "value": ""
+                      },
+                      "keep": {
+                        "component": "button",
+                        "variant": "outline",
+                        "_title": "Keep it"
+                      }
+                    },
+                    "hidden": true
+                  },
+                  "addHook": {
+                    "component": "disclosure",
+                    "_title": "Add a hook",
+                    "layout": {
+                      "type": "column",
+                      "gap": "sm"
+                    },
+                    "children": {
+                      "name": {
+                        "component": "textField",
+                        "required": true,
+                        "maxLength": 40,
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "_label": "Name",
+                        "_placeholder": "orders",
+                        "@id": "addHookNamePart",
+                        "value": ""
+                      },
+                      "check": {
+                        "component": "panel",
+                        "padding": "none",
+                        "layout": {
+                          "type": "row",
+                          "gap": "sm",
+                          "align": "end",
+                          "wrap": true
+                        },
+                        "children": {
+                          "kind": {
+                            "component": "selectField",
+                            "_label": "Check",
+                            "options": {
+                              "hmac": {
+                                "_label": "HMAC signature"
+                              },
+                              "token": {
+                                "_label": "Token"
+                              },
+                              "adapter": {
+                                "_label": "Provider adapter"
+                              }
+                            },
+                            "@id": "checkKindPart",
+                            "value": "hmac"
+                          },
+                          "header": {
+                            "component": "textField",
+                            "maxLength": 80,
+                            "_label": "Header",
+                            "_placeholder": "X-Signature",
+                            "@id": "headerPart",
+                            "value": ""
+                          },
+                          "algorithm": {
+                            "component": "selectField",
+                            "_label": "Algorithm",
+                            "options": {
+                              "sha256": {
+                                "_label": "sha256"
+                              },
+                              "sha1": {
+                                "_label": "sha1"
+                              },
+                              "sha512": {
+                                "_label": "sha512"
+                              }
+                            },
+                            "@id": "algorithmPart",
+                            "value": "sha256"
+                          },
+                          "encoding": {
+                            "component": "selectField",
+                            "_label": "Encoding",
+                            "options": {
+                              "hex": {
+                                "_label": "hex"
+                              },
+                              "base64": {
+                                "_label": "base64"
+                              }
+                            },
+                            "@id": "encodingPart",
+                            "value": "hex"
+                          },
+                          "prefix": {
+                            "component": "textField",
+                            "maxLength": 20,
+                            "_label": "Signature prefix",
+                            "_placeholder": "sha256=",
+                            "@id": "checkPrefixPart",
+                            "value": ""
+                          },
+                          "adapter": {
+                            "component": "textField",
+                            "maxLength": 40,
+                            "_label": "Adapter",
+                            "@id": "adapterPart",
+                            "value": ""
+                          }
+                        }
+                      },
+                      "deliver": {
+                        "component": "selectField",
+                        "_label": "Deliver",
+                        "options": {
+                          "dataset": {
+                            "_label": "Into a dataset"
+                          },
+                          "event": {
+                            "_label": "As an event on an app"
+                          }
+                        },
+                        "@id": "deliverPart",
+                        "value": "dataset"
+                      },
+                      "dataset": {
+                        "component": "panel",
+                        "padding": "none",
+                        "layout": {
+                          "type": "row",
+                          "gap": "sm",
+                          "align": "end",
+                          "wrap": true
+                        },
+                        "children": {
+                          "dataset": {
+                            "component": "textField",
+                            "maxLength": 60,
+                            "_label": "Dataset",
+                            "_placeholder": "orders",
+                            "@id": "datasetPart",
+                            "value": ""
+                          },
+                          "records": {
+                            "component": "textField",
+                            "maxLength": 200,
+                            "_label": "Records at (a dotted path in the answer; empty for the whole answer)",
+                            "_placeholder": "data.items",
+                            "@id": "datasetRecordsPart",
+                            "value": ""
+                          },
+                          "key": {
+                            "component": "textField",
+                            "maxLength": 200,
+                            "_label": "Record key, an expression",
+                            "_placeholder": "$.id",
+                            "@id": "keyPart",
+                            "value": ""
+                          }
+                        }
+                      },
+                      "map": {
+                        "component": "textareaField",
+                        "rows": 3,
+                        "maxLength": 8000,
+                        "_label": "Map, one field = expression a line",
+                        "_placeholder": "total = $.amount",
+                        "@id": "addHookMapPart",
+                        "value": ""
+                      },
+                      "event": {
+                        "component": "panel",
+                        "padding": "none",
+                        "layout": {
+                          "type": "row",
+                          "gap": "sm",
+                          "align": "end",
+                          "wrap": true
+                        },
+                        "children": {
+                          "app": {
+                            "component": "textField",
+                            "maxLength": 80,
+                            "_label": "App",
+                            "@id": "appPart",
+                            "value": ""
+                          },
+                          "event": {
+                            "component": "textField",
+                            "maxLength": 80,
+                            "_label": "Event",
+                            "@id": "eventPart",
+                            "value": ""
+                          }
+                        }
+                      },
+                      "go": {
+                        "component": "button",
+                        "variant": "solid",
+                        "_title": "Add the hook"
                       }
                     }
                   },
@@ -452,6 +913,13 @@
                         "maxLength": 500,
                         "_label": "Base URL",
                         "<-value": "$.data.connectionPage.editBaseUrl"
+                      },
+                      "headers": {
+                        "component": "textareaField",
+                        "rows": 2,
+                        "maxLength": 4000,
+                        "_label": "Headers, one Name: value a line; {secret.name} names a secret",
+                        "<-value": "$.data.connectionPage.editHeaders"
                       },
                       "kind": {
                         "component": "selectField",
@@ -588,6 +1056,56 @@
                   }
                 }
               },
+              "templates": {
+                "component": "panel",
+                "variant": "outline",
+                "layout": {
+                  "type": "column",
+                  "gap": "sm"
+                },
+                "children": {
+                  "heading": {
+                    "component": "text",
+                    "textRole": "heading",
+                    "_text": "Start from a template"
+                  },
+                  "template": {
+                    "component": "selectField",
+                    "_label": "Template",
+                    "<-options": "$.data.templates",
+                    "optionValue": "id",
+                    "optionLabel": "name",
+                    "@id": "templatePart",
+                    "value": ""
+                  },
+                  "name": {
+                    "component": "textField",
+                    "maxLength": 40,
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "_label": "Name",
+                    "@id": "templatesNamePart",
+                    "value": ""
+                  },
+                  "clientId": {
+                    "component": "textField",
+                    "maxLength": 300,
+                    "_label": "Client id",
+                    "@id": "templatesClientIdPart",
+                    "value": ""
+                  },
+                  "forMe": {
+                    "component": "checkField",
+                    "_label": "Just for me: only logic running for me uses it",
+                    "@id": "templatesForMePart",
+                    "checked": false
+                  },
+                  "go": {
+                    "component": "button",
+                    "variant": "solid",
+                    "_title": "Take it"
+                  }
+                }
+              },
               "make": {
                 "component": "panel",
                 "variant": "outline",
@@ -621,6 +1139,20 @@
                     "@id": "baseUrlPart",
                     "value": ""
                   },
+                  "headers": {
+                    "component": "textareaField",
+                    "rows": 2,
+                    "maxLength": 4000,
+                    "_label": "Headers, one Name: value a line; {secret.name} names a secret",
+                    "@id": "makeHeadersPart",
+                    "value": ""
+                  },
+                  "forMe": {
+                    "component": "checkField",
+                    "_label": "Just for me: only logic running for me uses it",
+                    "@id": "makeForMePart",
+                    "checked": false
+                  },
                   "kind": {
                     "component": "selectField",
                     "_label": "Sign-in",
@@ -638,7 +1170,7 @@
                         "_label": "OAuth 2, someone signs in (Connect)"
                       }
                     },
-                    "@id": "kindPart",
+                    "@id": "makeKindPart",
                     "value": "none"
                   },
                   "key": {
@@ -682,7 +1214,7 @@
                         "_label": "Before the key",
                         "maxLength": 40,
                         "_placeholder": "Bearer ",
-                        "@id": "prefixPart",
+                        "@id": "keyPrefixPart",
                         "value": ""
                       }
                     }
@@ -705,7 +1237,7 @@
                         "component": "textField",
                         "_label": "Client id",
                         "maxLength": 300,
-                        "@id": "clientIdPart",
+                        "@id": "oauthClientIdPart",
                         "value": ""
                       },
                       "tokenUrl": {
@@ -817,6 +1349,25 @@
                         }
                       }
                     },
+                    "secrets": {
+                      "_title": "Benannte Secrets",
+                      "children": {
+                        "fields": {
+                          "children": {
+                            "name": {
+                              "_label": "Name des Secrets",
+                              "_placeholder": "signing"
+                            },
+                            "value": {
+                              "_label": "Wert"
+                            },
+                            "keep": {
+                              "_title": "Behalten"
+                            }
+                          }
+                        }
+                      }
+                    },
                     "endpointsTitle": {
                       "_text": "Endpunkte"
                     },
@@ -899,12 +1450,227 @@
                           "_label": "JSON-Body (POST, PUT, PATCH)",
                           "_placeholder": "{\"title\": \"{title}\"}"
                         },
+                        "bodyKind": {
+                          "_label": "Body als",
+                          "options": {
+                            "json": {
+                              "_label": "JSON"
+                            },
+                            "form": {
+                              "_label": "Formular"
+                            },
+                            "text": {
+                              "_label": "Text"
+                            }
+                          }
+                        },
+                        "headers": {
+                          "_label": "Header, einer je Zeile als Name: Wert; {secret.name} nennt ein Secret",
+                          "_placeholder": "Accept: application/json"
+                        },
+                        "answer": {
+                          "_label": "Antwort als",
+                          "options": {
+                            "json": {
+                              "_label": "JSON"
+                            },
+                            "text": {
+                              "_label": "Text"
+                            },
+                            "csv": {
+                              "_label": "CSV"
+                            }
+                          }
+                        },
                         "records": {
                           "_label": "Datensätze unter (ein Pfad mit Punkten in der Antwort; leer für die ganze Antwort)",
                           "_placeholder": "data.items"
                         },
+                        "map": {
+                          "_label": "Abbildung, je Zeile Feld = Ausdruck",
+                          "_placeholder": "title = $.name"
+                        },
+                        "pages": {
+                          "children": {
+                            "kind": {
+                              "_label": "Seiten",
+                              "options": {
+                                "none": {
+                                  "_label": "Eine Seite"
+                                },
+                                "cursor": {
+                                  "_label": "Per Cursor"
+                                },
+                                "page": {
+                                  "_label": "Per Seitennummer"
+                                },
+                                "offset": {
+                                  "_label": "Per Offset"
+                                },
+                                "link": {
+                                  "_label": "Per Link-Header"
+                                }
+                              }
+                            },
+                            "param": {
+                              "_label": "Seitenparameter",
+                              "_placeholder": "cursor"
+                            },
+                            "next": {
+                              "_label": "Nächster Cursor unter",
+                              "_placeholder": "meta.next"
+                            },
+                            "max": {
+                              "_label": "Höchstens Seiten",
+                              "_placeholder": "5"
+                            }
+                          }
+                        },
                         "go": {
                           "_title": "Endpunkt hinzufügen"
+                        }
+                      }
+                    },
+                    "hooksTitle": {
+                      "_text": "Hooks"
+                    },
+                    "hooks": {
+                      "_empty": "Noch keine Hooks.",
+                      "columns": {
+                        "name": {
+                          "_title": "Name"
+                        },
+                        "url": {
+                          "_title": "Adresse"
+                        },
+                        "line": {
+                          "_title": "Prüft und liefert"
+                        },
+                        "remove": {
+                          "_title": "",
+                          "cell": {
+                            "_title": "Entfernen"
+                          }
+                        }
+                      }
+                    },
+                    "hookSecret": {
+                      "children": {
+                        "hook": {
+                          "_label": "Hook"
+                        },
+                        "value": {
+                          "_label": "Secret des Hooks"
+                        },
+                        "keep": {
+                          "_title": "Behalten"
+                        }
+                      }
+                    },
+                    "addHook": {
+                      "_title": "Einen Hook hinzufügen",
+                      "children": {
+                        "name": {
+                          "_label": "Name",
+                          "_placeholder": "orders"
+                        },
+                        "check": {
+                          "children": {
+                            "kind": {
+                              "_label": "Prüfung",
+                              "options": {
+                                "hmac": {
+                                  "_label": "HMAC-Signatur"
+                                },
+                                "token": {
+                                  "_label": "Token"
+                                },
+                                "adapter": {
+                                  "_label": "Anbieter-Adapter"
+                                }
+                              }
+                            },
+                            "header": {
+                              "_label": "Header",
+                              "_placeholder": "X-Signature"
+                            },
+                            "algorithm": {
+                              "_label": "Algorithmus",
+                              "options": {
+                                "sha256": {
+                                  "_label": "sha256"
+                                },
+                                "sha1": {
+                                  "_label": "sha1"
+                                },
+                                "sha512": {
+                                  "_label": "sha512"
+                                }
+                              }
+                            },
+                            "encoding": {
+                              "_label": "Kodierung",
+                              "options": {
+                                "hex": {
+                                  "_label": "hex"
+                                },
+                                "base64": {
+                                  "_label": "base64"
+                                }
+                              }
+                            },
+                            "prefix": {
+                              "_label": "Signatur-Präfix",
+                              "_placeholder": "sha256="
+                            },
+                            "adapter": {
+                              "_label": "Adapter"
+                            }
+                          }
+                        },
+                        "deliver": {
+                          "_label": "Liefern",
+                          "options": {
+                            "dataset": {
+                              "_label": "In einen Datensatz"
+                            },
+                            "event": {
+                              "_label": "Als Ereignis an eine App"
+                            }
+                          }
+                        },
+                        "dataset": {
+                          "children": {
+                            "dataset": {
+                              "_label": "Datensatz",
+                              "_placeholder": "orders"
+                            },
+                            "records": {
+                              "_label": "Datensätze unter (ein Pfad mit Punkten in der Antwort; leer für die ganze Antwort)",
+                              "_placeholder": "data.items"
+                            },
+                            "key": {
+                              "_label": "Datensatzschlüssel, ein Ausdruck",
+                              "_placeholder": "$.id"
+                            }
+                          }
+                        },
+                        "map": {
+                          "_label": "Abbildung, je Zeile Feld = Ausdruck",
+                          "_placeholder": "total = $.amount"
+                        },
+                        "event": {
+                          "children": {
+                            "app": {
+                              "_label": "App"
+                            },
+                            "event": {
+                              "_label": "Ereignis"
+                            }
+                          }
+                        },
+                        "go": {
+                          "_title": "Hook hinzufügen"
                         }
                       }
                     },
@@ -913,6 +1679,9 @@
                       "children": {
                         "baseUrl": {
                           "_label": "Basis-URL"
+                        },
+                        "headers": {
+                          "_label": "Header, einer je Zeile als Name: Wert; {secret.name} nennt ein Secret"
                         },
                         "kind": {
                           "_label": "Anmeldung",
@@ -991,6 +1760,28 @@
                     }
                   }
                 },
+                "templates": {
+                  "children": {
+                    "heading": {
+                      "_text": "Mit einer Vorlage beginnen"
+                    },
+                    "template": {
+                      "_label": "Vorlage"
+                    },
+                    "name": {
+                      "_label": "Name"
+                    },
+                    "clientId": {
+                      "_label": "Client-ID"
+                    },
+                    "forMe": {
+                      "_label": "Nur für mich: nur Logik, die für mich läuft, nutzt sie"
+                    },
+                    "go": {
+                      "_title": "Übernehmen"
+                    }
+                  }
+                },
                 "make": {
                   "children": {
                     "heading": {
@@ -1003,6 +1794,12 @@
                     "baseUrl": {
                       "_label": "Basis-URL",
                       "_placeholder": "https://api.example.com/v1"
+                    },
+                    "headers": {
+                      "_label": "Header, einer je Zeile als Name: Wert; {secret.name} nennt ein Secret"
+                    },
+                    "forMe": {
+                      "_label": "Nur für mich: nur Logik, die für mich läuft, nutzt sie"
                     },
                     "kind": {
                       "_label": "Anmeldung",
@@ -1136,6 +1933,25 @@
                         }
                       }
                     },
+                    "secrets": {
+                      "_title": "Secrets nommés",
+                      "children": {
+                        "fields": {
+                          "children": {
+                            "name": {
+                              "_label": "Nom du secret",
+                              "_placeholder": "signing"
+                            },
+                            "value": {
+                              "_label": "Valeur"
+                            },
+                            "keep": {
+                              "_title": "Garder"
+                            }
+                          }
+                        }
+                      }
+                    },
                     "endpointsTitle": {
                       "_text": "Points d’accès"
                     },
@@ -1218,12 +2034,227 @@
                           "_label": "Corps JSON (POST, PUT, PATCH)",
                           "_placeholder": "{\"title\": \"{title}\"}"
                         },
+                        "bodyKind": {
+                          "_label": "Corps en",
+                          "options": {
+                            "json": {
+                              "_label": "JSON"
+                            },
+                            "form": {
+                              "_label": "Formulaire"
+                            },
+                            "text": {
+                              "_label": "Texte"
+                            }
+                          }
+                        },
+                        "headers": {
+                          "_label": "En-têtes, un par ligne en Nom: valeur ; {secret.name} nomme un secret",
+                          "_placeholder": "Accept: application/json"
+                        },
+                        "answer": {
+                          "_label": "Réponse en",
+                          "options": {
+                            "json": {
+                              "_label": "JSON"
+                            },
+                            "text": {
+                              "_label": "Texte"
+                            },
+                            "csv": {
+                              "_label": "CSV"
+                            }
+                          }
+                        },
                         "records": {
                           "_label": "Enregistrements à (un chemin à points dans la réponse ; vide pour toute la réponse)",
                           "_placeholder": "data.items"
                         },
+                        "map": {
+                          "_label": "Correspondance, une ligne champ = expression",
+                          "_placeholder": "title = $.name"
+                        },
+                        "pages": {
+                          "children": {
+                            "kind": {
+                              "_label": "Pages",
+                              "options": {
+                                "none": {
+                                  "_label": "Une page"
+                                },
+                                "cursor": {
+                                  "_label": "Par curseur"
+                                },
+                                "page": {
+                                  "_label": "Par numéro de page"
+                                },
+                                "offset": {
+                                  "_label": "Par décalage"
+                                },
+                                "link": {
+                                  "_label": "Par en-tête Link"
+                                }
+                              }
+                            },
+                            "param": {
+                              "_label": "Paramètre de page",
+                              "_placeholder": "cursor"
+                            },
+                            "next": {
+                              "_label": "Curseur suivant à",
+                              "_placeholder": "meta.next"
+                            },
+                            "max": {
+                              "_label": "Pages au plus",
+                              "_placeholder": "5"
+                            }
+                          }
+                        },
                         "go": {
                           "_title": "Ajouter le point d’accès"
+                        }
+                      }
+                    },
+                    "hooksTitle": {
+                      "_text": "Hooks"
+                    },
+                    "hooks": {
+                      "_empty": "Pas encore de hooks.",
+                      "columns": {
+                        "name": {
+                          "_title": "Nom"
+                        },
+                        "url": {
+                          "_title": "Adresse"
+                        },
+                        "line": {
+                          "_title": "Vérifie et livre"
+                        },
+                        "remove": {
+                          "_title": "",
+                          "cell": {
+                            "_title": "Retirer"
+                          }
+                        }
+                      }
+                    },
+                    "hookSecret": {
+                      "children": {
+                        "hook": {
+                          "_label": "Hook"
+                        },
+                        "value": {
+                          "_label": "Secret du hook"
+                        },
+                        "keep": {
+                          "_title": "Garder"
+                        }
+                      }
+                    },
+                    "addHook": {
+                      "_title": "Ajouter un hook",
+                      "children": {
+                        "name": {
+                          "_label": "Nom",
+                          "_placeholder": "orders"
+                        },
+                        "check": {
+                          "children": {
+                            "kind": {
+                              "_label": "Vérification",
+                              "options": {
+                                "hmac": {
+                                  "_label": "Signature HMAC"
+                                },
+                                "token": {
+                                  "_label": "Jeton"
+                                },
+                                "adapter": {
+                                  "_label": "Adaptateur du fournisseur"
+                                }
+                              }
+                            },
+                            "header": {
+                              "_label": "En-tête",
+                              "_placeholder": "X-Signature"
+                            },
+                            "algorithm": {
+                              "_label": "Algorithme",
+                              "options": {
+                                "sha256": {
+                                  "_label": "sha256"
+                                },
+                                "sha1": {
+                                  "_label": "sha1"
+                                },
+                                "sha512": {
+                                  "_label": "sha512"
+                                }
+                              }
+                            },
+                            "encoding": {
+                              "_label": "Encodage",
+                              "options": {
+                                "hex": {
+                                  "_label": "hex"
+                                },
+                                "base64": {
+                                  "_label": "base64"
+                                }
+                              }
+                            },
+                            "prefix": {
+                              "_label": "Préfixe de signature",
+                              "_placeholder": "sha256="
+                            },
+                            "adapter": {
+                              "_label": "Adaptateur"
+                            }
+                          }
+                        },
+                        "deliver": {
+                          "_label": "Livrer",
+                          "options": {
+                            "dataset": {
+                              "_label": "Dans un jeu de données"
+                            },
+                            "event": {
+                              "_label": "Comme événement sur une app"
+                            }
+                          }
+                        },
+                        "dataset": {
+                          "children": {
+                            "dataset": {
+                              "_label": "Jeu de données",
+                              "_placeholder": "orders"
+                            },
+                            "records": {
+                              "_label": "Enregistrements à (un chemin à points dans la réponse ; vide pour toute la réponse)",
+                              "_placeholder": "data.items"
+                            },
+                            "key": {
+                              "_label": "Clé de l’enregistrement, une expression",
+                              "_placeholder": "$.id"
+                            }
+                          }
+                        },
+                        "map": {
+                          "_label": "Correspondance, une ligne champ = expression",
+                          "_placeholder": "total = $.amount"
+                        },
+                        "event": {
+                          "children": {
+                            "app": {
+                              "_label": "App"
+                            },
+                            "event": {
+                              "_label": "Événement"
+                            }
+                          }
+                        },
+                        "go": {
+                          "_title": "Ajouter le hook"
                         }
                       }
                     },
@@ -1232,6 +2263,9 @@
                       "children": {
                         "baseUrl": {
                           "_label": "URL de base"
+                        },
+                        "headers": {
+                          "_label": "En-têtes, un par ligne en Nom: valeur ; {secret.name} nomme un secret"
                         },
                         "kind": {
                           "_label": "Authentification",
@@ -1310,6 +2344,28 @@
                     }
                   }
                 },
+                "templates": {
+                  "children": {
+                    "heading": {
+                      "_text": "Partir d’un modèle"
+                    },
+                    "template": {
+                      "_label": "Modèle"
+                    },
+                    "name": {
+                      "_label": "Nom"
+                    },
+                    "clientId": {
+                      "_label": "Identifiant client"
+                    },
+                    "forMe": {
+                      "_label": "Seulement pour moi : seule la logique qui s’exécute pour moi l’utilise"
+                    },
+                    "go": {
+                      "_title": "La prendre"
+                    }
+                  }
+                },
                 "make": {
                   "children": {
                     "heading": {
@@ -1322,6 +2378,12 @@
                     "baseUrl": {
                       "_label": "URL de base",
                       "_placeholder": "https://api.example.com/v1"
+                    },
+                    "headers": {
+                      "_label": "En-têtes, un par ligne en Nom: valeur ; {secret.name} nomme un secret"
+                    },
+                    "forMe": {
+                      "_label": "Seulement pour moi : seule la logique qui s’exécute pour moi l’utilise"
                     },
                     "kind": {
                       "_label": "Authentification",
@@ -1455,6 +2517,25 @@
                         }
                       }
                     },
+                    "secrets": {
+                      "_title": "Secretos con nombre",
+                      "children": {
+                        "fields": {
+                          "children": {
+                            "name": {
+                              "_label": "Nombre del secreto",
+                              "_placeholder": "signing"
+                            },
+                            "value": {
+                              "_label": "Valor"
+                            },
+                            "keep": {
+                              "_title": "Guardar"
+                            }
+                          }
+                        }
+                      }
+                    },
                     "endpointsTitle": {
                       "_text": "Puntos de acceso"
                     },
@@ -1537,12 +2618,227 @@
                           "_label": "Cuerpo JSON (POST, PUT, PATCH)",
                           "_placeholder": "{\"title\": \"{title}\"}"
                         },
+                        "bodyKind": {
+                          "_label": "Cuerpo como",
+                          "options": {
+                            "json": {
+                              "_label": "JSON"
+                            },
+                            "form": {
+                              "_label": "Formulario"
+                            },
+                            "text": {
+                              "_label": "Texto"
+                            }
+                          }
+                        },
+                        "headers": {
+                          "_label": "Cabeceras, una por línea como Nombre: valor; {secret.name} nombra un secreto",
+                          "_placeholder": "Accept: application/json"
+                        },
+                        "answer": {
+                          "_label": "Respuesta como",
+                          "options": {
+                            "json": {
+                              "_label": "JSON"
+                            },
+                            "text": {
+                              "_label": "Texto"
+                            },
+                            "csv": {
+                              "_label": "CSV"
+                            }
+                          }
+                        },
                         "records": {
                           "_label": "Registros en (una ruta con puntos en la respuesta; vacío para toda la respuesta)",
                           "_placeholder": "data.items"
                         },
+                        "map": {
+                          "_label": "Correspondencia, una línea campo = expresión",
+                          "_placeholder": "title = $.name"
+                        },
+                        "pages": {
+                          "children": {
+                            "kind": {
+                              "_label": "Páginas",
+                              "options": {
+                                "none": {
+                                  "_label": "Una página"
+                                },
+                                "cursor": {
+                                  "_label": "Por cursor"
+                                },
+                                "page": {
+                                  "_label": "Por número de página"
+                                },
+                                "offset": {
+                                  "_label": "Por desplazamiento"
+                                },
+                                "link": {
+                                  "_label": "Por cabecera Link"
+                                }
+                              }
+                            },
+                            "param": {
+                              "_label": "Parámetro de página",
+                              "_placeholder": "cursor"
+                            },
+                            "next": {
+                              "_label": "Siguiente cursor en",
+                              "_placeholder": "meta.next"
+                            },
+                            "max": {
+                              "_label": "Páginas como máximo",
+                              "_placeholder": "5"
+                            }
+                          }
+                        },
                         "go": {
                           "_title": "Añadir el punto de acceso"
+                        }
+                      }
+                    },
+                    "hooksTitle": {
+                      "_text": "Hooks"
+                    },
+                    "hooks": {
+                      "_empty": "Aún no hay hooks.",
+                      "columns": {
+                        "name": {
+                          "_title": "Nombre"
+                        },
+                        "url": {
+                          "_title": "Dirección"
+                        },
+                        "line": {
+                          "_title": "Comprueba y entrega"
+                        },
+                        "remove": {
+                          "_title": "",
+                          "cell": {
+                            "_title": "Quitar"
+                          }
+                        }
+                      }
+                    },
+                    "hookSecret": {
+                      "children": {
+                        "hook": {
+                          "_label": "Hook"
+                        },
+                        "value": {
+                          "_label": "Secreto del hook"
+                        },
+                        "keep": {
+                          "_title": "Guardar"
+                        }
+                      }
+                    },
+                    "addHook": {
+                      "_title": "Añadir un hook",
+                      "children": {
+                        "name": {
+                          "_label": "Nombre",
+                          "_placeholder": "orders"
+                        },
+                        "check": {
+                          "children": {
+                            "kind": {
+                              "_label": "Comprobación",
+                              "options": {
+                                "hmac": {
+                                  "_label": "Firma HMAC"
+                                },
+                                "token": {
+                                  "_label": "Token"
+                                },
+                                "adapter": {
+                                  "_label": "Adaptador del proveedor"
+                                }
+                              }
+                            },
+                            "header": {
+                              "_label": "Cabecera",
+                              "_placeholder": "X-Signature"
+                            },
+                            "algorithm": {
+                              "_label": "Algoritmo",
+                              "options": {
+                                "sha256": {
+                                  "_label": "sha256"
+                                },
+                                "sha1": {
+                                  "_label": "sha1"
+                                },
+                                "sha512": {
+                                  "_label": "sha512"
+                                }
+                              }
+                            },
+                            "encoding": {
+                              "_label": "Codificación",
+                              "options": {
+                                "hex": {
+                                  "_label": "hex"
+                                },
+                                "base64": {
+                                  "_label": "base64"
+                                }
+                              }
+                            },
+                            "prefix": {
+                              "_label": "Prefijo de la firma",
+                              "_placeholder": "sha256="
+                            },
+                            "adapter": {
+                              "_label": "Adaptador"
+                            }
+                          }
+                        },
+                        "deliver": {
+                          "_label": "Entregar",
+                          "options": {
+                            "dataset": {
+                              "_label": "En un conjunto de datos"
+                            },
+                            "event": {
+                              "_label": "Como evento en una app"
+                            }
+                          }
+                        },
+                        "dataset": {
+                          "children": {
+                            "dataset": {
+                              "_label": "Conjunto de datos",
+                              "_placeholder": "orders"
+                            },
+                            "records": {
+                              "_label": "Registros en (una ruta con puntos en la respuesta; vacío para toda la respuesta)",
+                              "_placeholder": "data.items"
+                            },
+                            "key": {
+                              "_label": "Clave del registro, una expresión",
+                              "_placeholder": "$.id"
+                            }
+                          }
+                        },
+                        "map": {
+                          "_label": "Correspondencia, una línea campo = expresión",
+                          "_placeholder": "total = $.amount"
+                        },
+                        "event": {
+                          "children": {
+                            "app": {
+                              "_label": "App"
+                            },
+                            "event": {
+                              "_label": "Evento"
+                            }
+                          }
+                        },
+                        "go": {
+                          "_title": "Añadir el hook"
                         }
                       }
                     },
@@ -1551,6 +2847,9 @@
                       "children": {
                         "baseUrl": {
                           "_label": "URL base"
+                        },
+                        "headers": {
+                          "_label": "Cabeceras, una por línea como Nombre: valor; {secret.name} nombra un secreto"
                         },
                         "kind": {
                           "_label": "Autenticación",
@@ -1629,6 +2928,28 @@
                     }
                   }
                 },
+                "templates": {
+                  "children": {
+                    "heading": {
+                      "_text": "Empezar con una plantilla"
+                    },
+                    "template": {
+                      "_label": "Plantilla"
+                    },
+                    "name": {
+                      "_label": "Nombre"
+                    },
+                    "clientId": {
+                      "_label": "ID de cliente"
+                    },
+                    "forMe": {
+                      "_label": "Solo para mí: solo la lógica que se ejecuta para mí la usa"
+                    },
+                    "go": {
+                      "_title": "Tomarla"
+                    }
+                  }
+                },
                 "make": {
                   "children": {
                     "heading": {
@@ -1641,6 +2962,12 @@
                     "baseUrl": {
                       "_label": "URL base",
                       "_placeholder": "https://api.example.com/v1"
+                    },
+                    "headers": {
+                      "_label": "Cabeceras, una por línea como Nombre: valor; {secret.name} nombra un secreto"
+                    },
+                    "forMe": {
+                      "_label": "Solo para mí: solo la lógica que se ejecuta para mí la usa"
                     },
                     "kind": {
                       "_label": "Autenticación",
@@ -1732,12 +3059,18 @@
         "noEndpoints": true,
         "go": "",
         "drop": "",
+        "dropHook": "",
         "create": {},
         "update": {},
         "addEndpoint": {},
         "removeEndpoint": {},
         "remove": {},
-        "try": {}
+        "try": {},
+        "namedSecret": {},
+        "addHook": {},
+        "removeHook": {},
+        "hookSecret": {},
+        "template": {}
       }
     },
     "rules": {
@@ -1871,6 +3204,58 @@
           }
         ]
       },
+      "show-yours": {
+        "when": {
+          "path": "$.data.connectionPage.yoursLine"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.connection.children.yours.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-headers": {
+        "when": {
+          "path": "$.data.connectionPage.headersLine"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.connection.children.headers.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-secret-names": {
+        "when": {
+          "path": "$.data.connectionPage.secretNamesLine"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.connection.children.secrets.children.line.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-hook-secret": {
+        "when": {
+          "path": "$.data.connectionPage.hook"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.connection.children.hookSecret.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
       "show-connect": {
         "when": {
           "path": "$.data.connectionPage.canConnect"
@@ -1936,7 +3321,7 @@
           },
           {
             "command": "set",
-            "target": "#answerPart.code",
+            "target": "#tryAnswerPart.code",
             "value": "{{ $.work.connectionPage.try.value.body }}"
           }
         ]
@@ -1961,7 +3346,7 @@
       },
       "new-kind": {
         "when": {
-          "path": "#kindPart.value"
+          "path": "#makeKindPart.value"
         },
         "onLoad": true,
         "do": [
@@ -2033,7 +3418,7 @@
                 "do": "secret",
                 "id": "{{ $.data.connectionPage.id }}",
                 "field": "{{ $.data.connectionPage.secretField }}",
-                "value": "{{ #valuePart.value }}",
+                "value": "{{ #secretValuePart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -2100,7 +3485,15 @@
                 "path": "{{ #pathPart.value }}",
                 "query": "{{ #queryPart.value }}",
                 "body": "{{ #bodyPart.value }}",
-                "records": "{{ #recordsPart.value }}",
+                "records": "{{ #addRecordsPart.value }}",
+                "headers": "{{ #addHeadersPart.value }}",
+                "bodyKind": "{{ #bodyKindPart.value }}",
+                "answer": "{{ #addAnswerPart.value }}",
+                "map": "{{ #addMapPart.value }}",
+                "pageKind": "{{ #pagesKindPart.value }}",
+                "pageParam": "{{ #paramPart.value }}",
+                "pageNext": "{{ #nextPart.value }}",
+                "pageMax": "{{ #maxPart.value }}",
                 "at": "{{ now() }}"
               }
             }
@@ -2121,6 +3514,7 @@
                 "do": "update",
                 "id": "{{ $.data.connectionPage.id }}",
                 "baseUrl": "{{ $.data.connectionPage.editBaseUrl }}",
+                "headers": "{{ $.data.connectionPage.editHeaders }}",
                 "kind": "{{ $.data.connectionPage.editKind }}",
                 "keyIn": "{{ $.data.connectionPage.editKeyIn }}",
                 "keyName": "{{ $.data.connectionPage.editKeyName }}",
@@ -2129,6 +3523,124 @@
                 "tokenUrl": "{{ $.data.connectionPage.editTokenUrl }}",
                 "authorizeUrl": "{{ $.data.connectionPage.editAuthorizeUrl }}",
                 "scope": "{{ $.data.connectionPage.editScope }}",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "named-secret": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.connection.children.secrets.children.fields.children.keep.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.namedSecret",
+            "value": {
+              "request": {
+                "w": "{{ $.data.connectionPage.workspace }}",
+                "do": "namedSecret",
+                "id": "{{ $.data.connectionPage.id }}",
+                "name": "{{ #fieldsNamePart.value }}",
+                "value": "{{ #fieldsValuePart.value }}",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "hook-secret": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.connection.children.hookSecret.children.keep.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.hookSecret",
+            "value": {
+              "request": {
+                "w": "{{ $.data.connectionPage.workspace }}",
+                "do": "hookSecret",
+                "id": "{{ $.data.connectionPage.id }}",
+                "hook": "{{ $.data.connectionPage.hook }}",
+                "value": "{{ #hookSecretValuePart.value }}",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "drop-hook": {
+        "when": {
+          "path": "$.work.connectionPage.dropHook",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.removeHook",
+            "value": {
+              "request": {
+                "w": "{{ $.data.connectionPage.workspace }}",
+                "do": "removeHook",
+                "id": "{{ $.data.connectionPage.id }}",
+                "hook": "{{ $trigger }}",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "add-hook": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.connection.children.addHook.children.go.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.addHook",
+            "value": {
+              "request": {
+                "w": "{{ $.data.connectionPage.workspace }}",
+                "do": "hook",
+                "id": "{{ $.data.connectionPage.id }}",
+                "hookName": "{{ #addHookNamePart.value }}",
+                "checkKind": "{{ #checkKindPart.value }}",
+                "checkHeader": "{{ #headerPart.value }}",
+                "algorithm": "{{ #algorithmPart.value }}",
+                "encoding": "{{ #encodingPart.value }}",
+                "prefix": "{{ #checkPrefixPart.value }}",
+                "adapter": "{{ #adapterPart.value }}",
+                "deliverKind": "{{ #deliverPart.value }}",
+                "dataset": "{{ #datasetPart.value }}",
+                "hookRecords": "{{ #datasetRecordsPart.value }}",
+                "hookMap": "{{ #addHookMapPart.value }}",
+                "hookKey": "{{ #keyPart.value }}",
+                "app": "{{ #appPart.value }}",
+                "event": "{{ #eventPart.value }}",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "template": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.templates.children.go.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.template",
+            "value": {
+              "request": {
+                "w": "{{ $.data.connectionPage.workspace }}",
+                "do": "template",
+                "template": "{{ #templatePart.value }}",
+                "name": "{{ #templatesNamePart.value }}",
+                "clientId": "{{ #templatesClientIdPart.value }}",
+                "forMe": "{{ #templatesForMePart.checked }}",
                 "at": "{{ now() }}"
               }
             }
@@ -2169,15 +3681,17 @@
                 "do": "create",
                 "name": "{{ #makeNamePart.value }}",
                 "baseUrl": "{{ #baseUrlPart.value }}",
-                "kind": "{{ #kindPart.value }}",
+                "kind": "{{ #makeKindPart.value }}",
                 "keyIn": "{{ #inPart.value }}",
                 "keyName": "{{ #keyNamePart.value }}",
-                "keyPrefix": "{{ #prefixPart.value }}",
-                "clientId": "{{ #clientIdPart.value }}",
+                "keyPrefix": "{{ #keyPrefixPart.value }}",
+                "clientId": "{{ #oauthClientIdPart.value }}",
                 "tokenUrl": "{{ #tokenUrlPart.value }}",
                 "authorizeUrl": "{{ #authorizeUrlPart.value }}",
                 "scope": "{{ #scopePart.value }}",
                 "secret": "{{ #secretPart.value }}",
+                "headers": "{{ #makeHeadersPart.value }}",
+                "forMe": "{{ #makeForMePart.checked }}",
                 "at": "{{ now() }}"
               }
             }
@@ -2216,6 +3730,11 @@
             "command": "set",
             "target": "$.work.connectionPage.drop",
             "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
           }
         ]
       },
@@ -2250,6 +3769,11 @@
           {
             "command": "set",
             "target": "$.work.connectionPage.drop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
             "value": ""
           }
         ]
@@ -2286,6 +3810,11 @@
             "command": "set",
             "target": "$.work.connectionPage.drop",
             "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
           }
         ]
       },
@@ -2320,6 +3849,11 @@
           {
             "command": "set",
             "target": "$.work.connectionPage.drop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
             "value": ""
           }
         ]
@@ -2356,6 +3890,11 @@
             "command": "set",
             "target": "$.work.connectionPage.drop",
             "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
           }
         ]
       },
@@ -2391,6 +3930,11 @@
             "command": "set",
             "target": "$.work.connectionPage.drop",
             "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
           }
         ]
       },
@@ -2425,6 +3969,211 @@
           {
             "command": "set",
             "target": "$.work.connectionPage.drop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
+          }
+        ]
+      },
+      "namedSecret-next": {
+        "when": {
+          "path": "$.work.connectionPage.namedSecret.value.next",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "$.work.connectionPage.namedSecret.value.next"
+          }
+        ]
+      },
+      "namedSecret-error": {
+        "when": {
+          "path": "$.work.connectionPage.namedSecret.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.error",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.notice",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.drop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
+          }
+        ]
+      },
+      "addHook-next": {
+        "when": {
+          "path": "$.work.connectionPage.addHook.value.next",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "$.work.connectionPage.addHook.value.next"
+          }
+        ]
+      },
+      "addHook-error": {
+        "when": {
+          "path": "$.work.connectionPage.addHook.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.error",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.notice",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.drop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
+          }
+        ]
+      },
+      "removeHook-next": {
+        "when": {
+          "path": "$.work.connectionPage.removeHook.value.next",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "$.work.connectionPage.removeHook.value.next"
+          }
+        ]
+      },
+      "removeHook-error": {
+        "when": {
+          "path": "$.work.connectionPage.removeHook.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.error",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.notice",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.drop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
+          }
+        ]
+      },
+      "hookSecret-next": {
+        "when": {
+          "path": "$.work.connectionPage.hookSecret.value.next",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "$.work.connectionPage.hookSecret.value.next"
+          }
+        ]
+      },
+      "hookSecret-error": {
+        "when": {
+          "path": "$.work.connectionPage.hookSecret.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.error",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.notice",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.drop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
+            "value": ""
+          }
+        ]
+      },
+      "template-next": {
+        "when": {
+          "path": "$.work.connectionPage.template.value.next",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "$.work.connectionPage.template.value.next"
+          }
+        ]
+      },
+      "template-error": {
+        "when": {
+          "path": "$.work.connectionPage.template.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.error",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.data.connectionPage.notice",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.drop",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.connectionPage.dropHook",
             "value": ""
           }
         ]
@@ -2486,6 +4235,46 @@
         "status": "$.work.connectionPage.try.status",
         "value": "$.work.connectionPage.try.value",
         "error": "$.work.connectionPage.try.error"
+      },
+      "namedSecret": {
+        "request": "$.work.connectionPage.namedSecret.request",
+        "method": "POST",
+        "route": "/settings/connections",
+        "status": "$.work.connectionPage.namedSecret.status",
+        "value": "$.work.connectionPage.namedSecret.value",
+        "error": "$.work.connectionPage.namedSecret.error"
+      },
+      "addHook": {
+        "request": "$.work.connectionPage.addHook.request",
+        "method": "POST",
+        "route": "/settings/connections",
+        "status": "$.work.connectionPage.addHook.status",
+        "value": "$.work.connectionPage.addHook.value",
+        "error": "$.work.connectionPage.addHook.error"
+      },
+      "removeHook": {
+        "request": "$.work.connectionPage.removeHook.request",
+        "method": "POST",
+        "route": "/settings/connections",
+        "status": "$.work.connectionPage.removeHook.status",
+        "value": "$.work.connectionPage.removeHook.value",
+        "error": "$.work.connectionPage.removeHook.error"
+      },
+      "hookSecret": {
+        "request": "$.work.connectionPage.hookSecret.request",
+        "method": "POST",
+        "route": "/settings/connections",
+        "status": "$.work.connectionPage.hookSecret.status",
+        "value": "$.work.connectionPage.hookSecret.value",
+        "error": "$.work.connectionPage.hookSecret.error"
+      },
+      "template": {
+        "request": "$.work.connectionPage.template.request",
+        "method": "POST",
+        "route": "/settings/connections",
+        "status": "$.work.connectionPage.template.status",
+        "value": "$.work.connectionPage.template.value",
+        "error": "$.work.connectionPage.template.error"
       }
     }
   }
