@@ -367,6 +367,24 @@
                         "_label": "A change waits up to (days)",
                         "<-value": "$.data.dataPage.days"
                       },
+                      "audit": {
+                        "component": "switchField",
+                        "hidden": true,
+                        "_label": "Keep a change log: who added, changed or deleted which record and field, and when",
+                        "@id": "auditPart",
+                        "checked": false
+                      },
+                      "retention": {
+                        "component": "numberField",
+                        "hidden": true,
+                        "width": "200px",
+                        "min": 1,
+                        "max": 3650,
+                        "step": 1,
+                        "_label": "Keep change logs of this workspace for (days)",
+                        "@id": "retentionPart",
+                        "value": 365
+                      },
                       "save": {
                         "component": "button",
                         "variant": "outline",
@@ -668,6 +686,12 @@
                         "days": {
                           "_label": "Eine Änderung wartet höchstens (Tage)"
                         },
+                        "audit": {
+                          "_label": "Ein Änderungsprotokoll führen: wer welchen Datensatz und welches Feld wann hinzugefügt, geändert oder gelöscht hat"
+                        },
+                        "retention": {
+                          "_label": "Änderungsprotokolle dieses Arbeitsbereichs aufbewahren (Tage)"
+                        },
                         "save": {
                           "_title": "Speichern"
                         }
@@ -849,6 +873,12 @@
                         },
                         "days": {
                           "_label": "Un changement attend au plus (jours)"
+                        },
+                        "audit": {
+                          "_label": "Tenir un journal des changements : qui a ajouté, changé ou supprimé quel enregistrement et quel champ, et quand"
+                        },
+                        "retention": {
+                          "_label": "Garder les journaux des changements de cet espace (jours)"
                         },
                         "save": {
                           "_title": "Enregistrer"
@@ -1032,6 +1062,12 @@
                         "days": {
                           "_label": "Un cambio espera como mucho (días)"
                         },
+                        "audit": {
+                          "_label": "Llevar un registro de cambios: quién añadió, cambió o borró qué registro y qué campo, y cuándo"
+                        },
+                        "retention": {
+                          "_label": "Guardar los registros de cambios de este espacio (días)"
+                        },
                         "save": {
                           "_title": "Guardar"
                         }
@@ -1118,6 +1154,7 @@
     "work": {
       "dataPage": {
         "hasTheirs": false,
+        "canAudit": false,
         "byPerson": true,
         "remove": "",
         "go": "",
@@ -1188,6 +1225,32 @@
           {
             "command": "set",
             "target": "$.screens.home.children.page.children.workspace.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-audit": {
+        "when": {
+          "path": "$.work.dataPage.canAudit"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.dataset.children.users.children.audit.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "show-retention": {
+        "when": {
+          "path": "$.work.dataPage.canAudit"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.dataset.children.users.children.retention.hidden",
             "value": "{{ empty($trigger) || $trigger == false }}"
           }
         ]
@@ -1468,6 +1531,8 @@
                 "dataset": "{{ $.data.dataPage.dataset }}",
                 "rights": "{{ $.data.dataPage.rights }}",
                 "days": "{{ $.data.dataPage.days }}",
+                "audit": "{{ $.work.dataPage.canAudit ? (#auditPart.checked ? 'true' : 'false') : '' }}",
+                "retention": "{{ $.work.dataPage.canAudit ? #retentionPart.value : '' }}",
                 "at": "{{ now() }}"
               }
             }

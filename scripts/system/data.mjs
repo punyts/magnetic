@@ -35,6 +35,10 @@ const MODEL = {
         field('rights', 'string', 'write'),
         field('days', 'number', 7),
         text('waitingLine'),
+        // The change log: whether the dataset keeps one, and the days the workspace keeps its entries (absent: the server keeps none)
+        field('canAudit', 'boolean', false),
+        field('audit', 'boolean', false),
+        field('retention', 'number', 365),
         // Who may change what: a right to give (who, a person's email, a record's key, a field, write or request)
         field('isOrg', 'boolean', false),
         field('giveWho', 'string', 'person'),
@@ -136,6 +140,8 @@ function screen() {
                         },
                         rights: { component: 'radioField', _label: t('users'), titlePosition: 'hidden', '<-value': `${D}.rights`, options: { write: { _label: t('usersWrite') }, request: { _label: t('usersRequest') }, read: { _label: t('usersRead') } } },
                         days: { component: 'numberField', width: '200px', min: 1, max: 30, step: 1, _label: t('requestDays'), '<-value': `${D}.days` },
+                        audit: { component: 'switchField', hidden: true, _label: t('audit'), '<-checked': `${D}.audit` },
+                        retention: { component: 'numberField', hidden: true, width: '200px', min: 1, max: 3650, step: 1, _label: t('retention'), '<-value': `${D}.retention` },
                         save: { component: 'button', variant: 'outline', _title: t('saveSetting') }
                     }
                 },
@@ -223,6 +229,8 @@ export function dataApp() {
             ...factRules({ [`${D}.hasTheirs`]: some('$.data.theirs') }),
             ...pageLogic(D, shownWhile),
             ...shownWhile('workspace', `${D}.several`, nodeAt('workspace')),
+            ...shownWhile('audit', `${D}.canAudit`, at('users', 'audit')),
+            ...shownWhile('retention', `${D}.canAudit`, at('users', 'retention')),
             ...shownWhile('unavailable', `${D}.unavailable`, nodeAt('unavailable')),
             ...shownWhile('none', `${D}.noneLine`, nodeAt('none')),
             ...shownWhile('dataset', `${D}.opened`, at()),
@@ -244,7 +252,7 @@ export function dataApp() {
             ...whenThere('stop', `${D}.stop`, set(`${D}.stopShare.request`, { w: `{{ ${D}.workspace }}`, do: 'stop', id: '{{ $trigger }}', at: AT })),
             'rules.setting': {
                 when: { path: pressed('dataset', 'users', 'save') },
-                do: [set(`${D}.setting.request`, { w: `{{ ${D}.workspace }}`, do: 'setting', dataset: `{{ ${D}.dataset }}`, rights: `{{ ${D}.rights }}`, days: `{{ ${D}.days }}`, at: AT })]
+                do: [set(`${D}.setting.request`, { w: `{{ ${D}.workspace }}`, do: 'setting', dataset: `{{ ${D}.dataset }}`, rights: `{{ ${D}.rights }}`, days: `{{ ${D}.days }}`, audit: `{{ ${D}.canAudit ? (${D}.audit ? 'true' : 'false') : '' }}`, retention: `{{ ${D}.canAudit ? ${D}.retention : '' }}`, at: AT })]
             },
             ...posted('share', D, '/settings/data'),
             ...posted('stopShare', D, '/settings/data'),
@@ -288,6 +296,9 @@ export function dataApp() {
                 to: '',
                 rights: 'request',
                 days: 3,
+                canAudit: true,
+                audit: true,
+                retention: 365,
                 waitingLine: '2 changes wait for your approval. Saving their changes at once drops the 2 changes that wait.',
                 isOrg: true,
                 giveWho: 'members',

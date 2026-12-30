@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The Data page turns a dataset's change log on and sets its retention.** A switch per dataset (`audit`) and the
+  workspace's retention in days, shown when the server keeps change logs, sent with the dataset's setting. Test:
+  `npm test` (the seed is the build of its sources).
 - **The Connections page shows the REST settings and hooks.** Headers (connection and endpoint), named secrets, an endpoint's body and answer kinds, map and pages, a connection's hooks (address, check, delivery; add, remove, keep a secret), "Just for me" connections and Start from a template, in en, de, fr and es. Covered by the seed test.
 - **Fix: the editor mounts again.** The typing label's translations named the message list's old row (`row.children.content.children.typing`); the row is now a `message`, whose typing spinner is `row.children.typing`. The locale overlay was refused and the editor never mounted. Covered by the seed test.
 

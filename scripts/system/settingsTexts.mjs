@@ -823,6 +823,18 @@ export const DATA_TEXTS = {
         "fr": "Un changement attend au plus (jours)",
         "es": "Un cambio espera como mucho (días)"
     },
+    "data.audit": {
+        "en": "Keep a change log: who added, changed or deleted which record and field, and when",
+        "de": "Ein Änderungsprotokoll führen: wer welchen Datensatz und welches Feld wann hinzugefügt, geändert oder gelöscht hat",
+        "fr": "Tenir un journal des changements : qui a ajouté, changé ou supprimé quel enregistrement et quel champ, et quand",
+        "es": "Llevar un registro de cambios: quién añadió, cambió o borró qué registro y qué campo, y cuándo"
+    },
+    "data.retention": {
+        "en": "Keep change logs of this workspace for (days)",
+        "de": "Änderungsprotokolle dieses Arbeitsbereichs aufbewahren (Tage)",
+        "fr": "Garder les journaux des changements de cet espace (jours)",
+        "es": "Guardar los registros de cambios de este espacio (días)"
+    },
     "data.saveSetting": {
         "en": "Save",
         "de": "Speichern",
