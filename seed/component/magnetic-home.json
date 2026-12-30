@@ -404,7 +404,7 @@
                         "textRole": "caption",
                         "_text": "What your apps told you while you were away. Open one to go where it points."
                       },
-                      "none": {
+                      "noNotices": {
                         "component": "text",
                         "textRole": "caption",
                         "muted": true,
@@ -1393,7 +1393,7 @@
                         "noticesHint": {
                           "_text": "Was deine Apps dir gesagt haben, während du weg warst. Öffne eine, um dorthin zu gelangen."
                         },
-                        "none": {
+                        "noNotices": {
                           "_text": "Noch keine Mitteilungen."
                         },
                         "list": {
@@ -1893,7 +1893,7 @@
                         "noticesHint": {
                           "_text": "Ce que vos applications vous ont dit pendant votre absence. Ouvrez-en une pour aller où elle mène."
                         },
-                        "none": {
+                        "noNotices": {
                           "_text": "Aucune notification pour l'instant."
                         },
                         "list": {
@@ -2393,7 +2393,7 @@
                         "noticesHint": {
                           "_text": "Lo que tus aplicaciones te dijeron mientras no estabas. Abre uno para ir a donde apunta."
                         },
-                        "none": {
+                        "noNotices": {
                           "_text": "Aún no hay avisos."
                         },
                         "list": {
@@ -3729,14 +3729,14 @@
       },
       "fact_noneHidden": {
         "when": {
-          "path": "$.data.notices"
+          "path": "$.data.home.personas"
         },
         "onLoad": true,
         "do": [
           {
             "command": "set",
-            "target": "$.screens.home.children.page.children.tabs.children.notices.children.none.hidden",
-            "value": "{{ size($.data.notices ?? {}) > 0 }}"
+            "target": "$.screens.home.children.page.children.tabs.children.profile.children.personas.children.none.hidden",
+            "value": "{{ size($.data.home.personas ?? {}) > 1 }}"
           }
         ],
         "runs": "client"
@@ -3964,6 +3964,20 @@
             "value": "notices"
           }
         ]
+      },
+      "fact_noNoticesHidden": {
+        "when": {
+          "path": "$.data.notices"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.tabs.children.notices.children.noNotices.hidden",
+            "value": "{{ size($.data.notices ?? {}) > 0 }}"
+          }
+        ],
+        "runs": "client"
       },
       "show-push-choice": {
         "when": {

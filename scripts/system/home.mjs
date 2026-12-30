@@ -357,7 +357,7 @@ function homeScreen() {
                                     }
                                 },
                                 noticesHint: { component: 'text', textRole: 'caption', _text: t('notices.text') },
-                                none: { component: 'text', textRole: 'caption', muted: true, _text: t('notices.none'), hidden: true },
+                                noNotices: { component: 'text', textRole: 'caption', muted: true, _text: t('notices.none'), hidden: true },
                                 list: noticeList(),
                                 how: {
                                     component: 'panel',
@@ -658,7 +658,7 @@ export function homeApp() {
             // marks it read and answers its page); Mark all read; the preferences saved, and with push on, the browser's
             // subscription asked for and sent to the server
             ...onPress('notices-open', ['tabs', 'apps', 'noticesLine', 'open'], set(`${H}.tab`, 'notices')),
-            ...factRules({ [`${node('tabs', 'notices', 'none')}.hidden`]: ['$.data.notices', 'size($.data.notices ?? {}) > 0'] }),
+            ...factRules({ [`${node('tabs', 'notices', 'noNotices')}.hidden`]: ['$.data.notices', 'size($.data.notices ?? {}) > 0'] }),
             ...shownWhile('push-choice', `${H}.pushKey`, node('tabs', 'notices', 'how', 'push')),
             ...factRules({ [`${node('tabs', 'notices', 'how', 'row', 'saved')}.hidden`]: [`${H}.noticesSaved`, `!${H}.noticesSaved`] }),
             ...whenThere('notice-open', `${H}.opening`, set(`${H}.noticeOpen.request`, { id: '{{ $trigger }}', at: AT }), set(`${H}.opening`, '')),

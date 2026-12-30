@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Profile tab says No personas yet again.** Fix: the Notices tab's empty line was also a node named `none`, so its rule took the name `fact_noneHidden` and replaced the personas line's rule, which then never showed. The notices line is `noNotices`. Covered by the e2e `personas.spec.ts`.
 - **The Logic view shows the client lane.** The editor's units say `runs: "client"`, and its lane, column and move button say Client in each language. Covered by the seed test.
 - **Your apps has a Notices tab and app badges.** The tab lists the person's notices (unread marked New), opens one
   where it points, marks all read, and sets how notices reach them: by email, once a day in one email, and, when the
