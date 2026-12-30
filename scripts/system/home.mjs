@@ -70,6 +70,22 @@ const MODEL = {
         field('homeReset', 'object', {}),
         field('tabKept', 'object', {}),
         field('signout', 'object', {}),
+        // Notices (docs/design/stateui-hard-ip-gaps.md, G5): how many are unread, how they reach the person, the push key
+        // and service worker when the server sends push, the notice pressed, and the requests that open, mark read, save
+        // the preferences, ask the browser for a push subscription and send it to the server
+        field('unread', 'number', 0),
+        field('emailNotices', 'boolean', true),
+        field('pushNotices', 'boolean', false),
+        field('dailyDigest', 'boolean', false),
+        field('pushKey', 'string', ''),
+        field('pushWorker', 'string', ''),
+        field('noticesSaved', 'boolean', false),
+        field('opening', 'string', ''),
+        field('noticeOpen', 'object', {}),
+        field('noticesRead', 'object', {}),
+        field('noticePrefs', 'object', {}),
+        field('pushAsk', 'object', {}),
+        field('pushSave', 'object', {}),
         ...SETTINGS_FIELDS
     ],
     // A card: an app, an org or an invite. No defaults: a binding starts as its model's defaults, which on a map of
@@ -79,7 +95,19 @@ const MODEL = {
         { op: 'set', field: 'name', type: 'string', required: true },
         { op: 'set', field: 'note', type: 'string' },
         { op: 'set', field: 'own', type: 'boolean' },
-        { op: 'set', field: 'answered', type: 'boolean' }
+        { op: 'set', field: 'answered', type: 'boolean' },
+        // The app's own count for the person, which its logic sets with badge
+        { op: 'set', field: 'badge', type: 'number' }
+    ],
+    // A notice: its app, title and body, when it came in words, whether it was read, and the address that opens it
+    'magnetic-notice': [
+        { op: 'set', field: 'id', type: 'string', required: true },
+        { op: 'set', field: 'app', type: 'string' },
+        { op: 'set', field: 'title', type: 'string', required: true },
+        { op: 'set', field: 'body', type: 'string' },
+        { op: 'set', field: 'href', type: 'string' },
+        { op: 'set', field: 'read', type: 'boolean' },
+        { op: 'set', field: 'when', type: 'string' }
     ]
 };
 
@@ -125,6 +153,7 @@ function appGrid() {
                                 note: { component: 'text', textRole: 'caption', muted: true, truncate: 1, '<-_text': '$row.note' }
                             }
                         },
+                        count: { component: 'badge', size: 'sm', tone: 'danger', variant: 'solid', hideZero: true, '<-count': '$row.badge' },
                         shared: { component: 'badge', size: 'sm', tone: 'accent', icon: 'users', _text: t('home.shared'), '<-hidden': '$row.own' }
                     }
                 }
@@ -137,6 +166,35 @@ function appGrid() {
                 children: {
                     accept: { component: 'button', size: 'sm', variant: 'soft', tone: 'success', icon: 'check', iconPosition: 'only', _title: t('home.accept'), on: pressWrites(`${H}.accepting`) },
                     reject: { component: 'button', size: 'sm', variant: 'soft', tone: 'danger', icon: 'x', iconPosition: 'only', _title: t('home.reject'), on: pressWrites(`${H}.rejecting`) }
+                }
+            }
+        }
+    };
+}
+
+/** The person's notices, newest first: a press opens one where it points */
+function noticeList() {
+    return {
+        component: 'recordGrid',
+        theme: { recordgrid: { itemheight: 'calc({size.control.md} * 3)' } },
+        '<-records': '$.data.notices',
+        row: {
+            component: 'card',
+            elevation: 'flat',
+            interactive: true,
+            '<-_title': '$row.title',
+            '<-_subtitle': '$row.body',
+            on: pressWrites(`${H}.opening`),
+            children: {
+                meta: {
+                    component: 'panel',
+                    padding: 'none',
+                    layout: { type: 'row', gap: 'sm', align: 'center' },
+                    children: {
+                        app: { component: 'text', textRole: 'caption', truncate: 1, '<-_text': '$row.app' },
+                        when: { component: 'text', textRole: 'caption', muted: true, placement: { grow: 1 }, '<-_text': '$row.when' },
+                        unread: { component: 'badge', size: 'sm', tone: 'accent', _text: t('notices.new'), '<-hidden': '$row.read' }
+                    }
                 }
             }
         }
@@ -259,6 +317,15 @@ function homeScreen() {
                                         review: button(t('home.requestsReview'))
                                     }
                                 },
+                                noticesLine: {
+                                    component: 'panel',
+                                    padding: 'none',
+                                    layout: { type: 'row', gap: 'sm', align: 'center' },
+                                    children: {
+                                        open: button(t('notices.open'), { icon: 'bell', variant: 'ghost' }),
+                                        count: { component: 'badge', size: 'sm', tone: 'danger', variant: 'solid', hideZero: true, '<-count': `${H}.unread` }
+                                    }
+                                },
                                 new: {
                                     component: 'panel',
                                     variant: 'outline',
@@ -278,6 +345,39 @@ function homeScreen() {
                                 },
                                 appsTitle: { component: 'text', textRole: 'heading', element: 'h2', _text: t('home.appsTitle') },
                                 apps: appGrid()
+                            }),
+                            notices: tab(t('home.tabNotices'), 'bell', {
+                                noticesHead: {
+                                    component: 'panel',
+                                    padding: 'none',
+                                    layout: { type: 'row', gap: 'sm', align: 'center' },
+                                    children: {
+                                        title: { component: 'text', textRole: 'heading', element: 'h2', placement: { grow: 1 }, _text: t('notices.title') },
+                                        markRead: button(t('notices.markRead'), { icon: 'check' })
+                                    }
+                                },
+                                noticesHint: { component: 'text', textRole: 'caption', _text: t('notices.text') },
+                                none: { component: 'text', textRole: 'caption', muted: true, _text: t('notices.none'), hidden: true },
+                                list: noticeList(),
+                                how: {
+                                    component: 'panel',
+                                    variant: 'outline',
+                                    layout: { type: 'column', gap: 'md' },
+                                    children: { heading: { component: 'text', textRole: 'heading', _text: t('notices.howTitle') }, description: { component: 'text', textRole: 'caption', muted: true, _text: t('notices.howText') },
+                                        email: { component: 'switchField', _label: t('notices.email'), '<-checked': `${H}.emailNotices` },
+                                        digest: { component: 'switchField', _label: t('notices.digest'), '<-checked': `${H}.dailyDigest` },
+                                        push: { component: 'switchField', _label: t('notices.push'), '<-checked': `${H}.pushNotices`, hidden: true },
+                                        row: {
+                                            component: 'panel',
+                                            padding: 'none',
+                                            layout: { type: 'row', gap: 'sm', align: 'center' },
+                                            children: {
+                                                save: { component: 'button', _title: t('notices.save') },
+                                                saved: { component: 'text', textRole: 'caption', tone: 'success', _text: t('notices.saved'), hidden: true }
+                                            }
+                                        }
+                                    }
+                                }
                             }),
                             orgs: tab(t('home.tabOrgs'), 'building', {
                                 invitesBox: {
@@ -436,7 +536,8 @@ export function homeApp() {
                 home: { model: 'magnetic-home', scope: 'person' },
                 apps: { model: 'magnetic-card', scope: 'person' },
                 orgs: { model: 'magnetic-card', scope: 'person' },
-                invites: { model: 'magnetic-card', scope: 'person' }
+                invites: { model: 'magnetic-card', scope: 'person' },
+                notices: { model: 'magnetic-notice', scope: 'person' }
             },
             home: homeScreen()
         },
@@ -553,6 +654,29 @@ export function homeApp() {
             ...posted('personaSave', H, '/settings/person'),
             ...whenThere('persona-saved', `${H}.personaSave.value`, go('/')),
             ...whenThere('persona-refused', `${H}.personaSave.error`, set(`${H}.personaError`, '{{ $trigger.reason }}')),
+            // Notices: the Notices button and its count lead to the tab; a notice pressed opens where it points (the server
+            // marks it read and answers its page); Mark all read; the preferences saved, and with push on, the browser's
+            // subscription asked for and sent to the server
+            ...onPress('notices-open', ['tabs', 'apps', 'noticesLine', 'open'], set(`${H}.tab`, 'notices')),
+            ...factRules({ [`${node('tabs', 'notices', 'none')}.hidden`]: ['$.data.notices', 'size($.data.notices ?? {}) > 0'] }),
+            ...shownWhile('push-choice', `${H}.pushKey`, node('tabs', 'notices', 'how', 'push')),
+            ...factRules({ [`${node('tabs', 'notices', 'how', 'row', 'saved')}.hidden`]: [`${H}.noticesSaved`, `!${H}.noticesSaved`] }),
+            ...whenThere('notice-open', `${H}.opening`, set(`${H}.noticeOpen.request`, { id: '{{ $trigger }}', at: AT }), set(`${H}.opening`, '')),
+            ...posted('noticeOpen', H, '/notices/{id}'),
+            ...answered('noticeOpen', H),
+            ...onPress('notices-read', ['tabs', 'notices', 'noticesHead', 'markRead'], set(`${H}.noticesRead.request`, { at: AT })),
+            ...posted('noticesRead', H, '/notices/read'),
+            ...whenThere('notices-marked', `${H}.noticesRead.value`, go('/')),
+            ...onPress('notices-save', ['tabs', 'notices', 'how', 'row', 'save'], set(`${H}.noticesSaved`, false), set(`${H}.noticePrefs.request`, { emailNotices: `${H}.emailNotices`, pushNotices: `${H}.pushNotices`, dailyDigest: `${H}.dailyDigest`, at: AT })),
+            ...posted('noticePrefs', H, '/notices/preferences'),
+            ...whenThere('notices-saved', `${H}.noticePrefs.value`, set(`${H}.noticesSaved`, true)),
+            'rules.push-ask': {
+                when: { path: pressed('tabs', 'notices', 'how', 'row', 'save'), if: `${H}.pushNotices == true && !empty(${H}.pushKey)` },
+                do: [set(`${H}.pushAsk.request`, { worker: `${H}.pushWorker`, key: `${H}.pushKey`, at: AT })]
+            },
+            'effects.pushAsk': { request: `${H}.pushAsk.request`, browser: 'push', runs: 'browser', status: `${H}.pushAsk.status`, value: `${H}.pushAsk.value`, error: `${H}.pushAsk.error` },
+            ...whenThere('push-send', `${H}.pushAsk.value.endpoint`, set(`${H}.pushSave.request`, `${H}.pushAsk.value`)),
+            ...posted('pushSave', H, '/notices/push'),
             // Sign out: the server ends the session and answers the sign-in page
             ...onPress('signout', [...PROFILE, 'signout'], set(`${H}.signout.request`, { at: AT })),
             ...posted('signout', H, '/signout'),
@@ -560,7 +684,7 @@ export function homeApp() {
             // A refused request says why; a press on the same card or button works again
             ...Object.assign(
                 {},
-                ...['create', 'share', 'invite', 'editor', 'editorReset', 'homeEdit', 'homeReset'].map((name) =>
+                ...['create', 'share', 'invite', 'editor', 'editorReset', 'homeEdit', 'homeReset', 'noticesRead', 'noticePrefs', 'pushAsk', 'pushSave'].map((name) =>
                     whenThere(`${name}-error`, `${H}.${name}.error`, set(`${H}.error`, '{{ $trigger.reason }}'), set(`${H}.accepting`, ''), set(`${H}.rejecting`, ''), set(`${H}.joining`, ''), set(`${H}.declining`, ''))
                 )
             )
@@ -569,6 +693,7 @@ export function homeApp() {
         views: {
             orgs: { [`${H}.tab`]: 'orgs' },
             usage: { [`${H}.tab`]: 'usage' },
+            notices: { [`${H}.tab`]: 'notices' },
             profile: { [`${H}.tab`]: 'profile' },
             persona: { [`${H}.editing`]: 'work' }
         },
@@ -576,13 +701,20 @@ export function homeApp() {
         sample: {
             '$.data.apps': {
                 'app-two': { id: 'app-two', name: 'An app shared with them', note: 'Someone · use', own: false, answered: false },
-                'app-one': { id: 'app-one', name: 'An app of theirs', note: 'Changed 18 Nov 2026', own: true, answered: true },
+                'app-one': { id: 'app-one', name: 'An app of theirs', note: 'Changed 18 Nov 2026', own: true, answered: true, badge: 3 },
                 'app-three': { id: 'app-three', name: 'A share they accepted', note: 'Someone · view only', own: false, answered: true }
+            },
+            '$.data.notices': {
+                'notice-two': { id: 'notice-two', app: 'An app of theirs', title: 'A new message', body: 'Someone wrote to you.', href: '/notices/notice-two', read: false, when: '29 Dec, 09:12' },
+                'notice-one': { id: 'notice-one', app: 'An app of theirs', title: 'A task is due', body: '', href: '/notices/notice-one', read: true, when: '28 Dec, 17:40' }
             },
             '$.data.orgs': { 'org-one': { id: 'org-one', name: 'An org of theirs', note: 'You are builder here.' } },
             '$.data.invites': { 'invite-one': { id: 'invite-one', name: 'Join an org', note: 'As builder · from someone' } },
             [H]: {
                 requestsLine: '2 changes people asked for wait for your approval.',
+                unread: 1,
+                pushKey: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
+                pushWorker: '/notices-worker.js',
                 admin: true,
                 name: 'Someone',
                 email: 'someone@example.com',

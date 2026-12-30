@@ -21,6 +21,9 @@
     },
     "answered": {
       "type": "boolean"
+    },
+    "badge": {
+      "type": "number"
     }
   }
 }

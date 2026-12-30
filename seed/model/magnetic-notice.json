@@ -1,0 +1,32 @@
+{
+  "@part": {
+    "id": "30ed4ca5-96f6-59c9-a9f9-506328d3c3b8",
+    "kind": "models",
+    "createdAt": "2026-11-06T00:00:00.000Z"
+  },
+  "fields": {
+    "id": {
+      "type": "string",
+      "required": true
+    },
+    "app": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "body": {
+      "type": "string"
+    },
+    "href": {
+      "type": "string"
+    },
+    "read": {
+      "type": "boolean"
+    },
+    "when": {
+      "type": "string"
+    }
+  }
+}

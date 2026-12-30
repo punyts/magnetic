@@ -25,6 +25,10 @@
       "invites": {
         "model": "magnetic-card",
         "scope": "person"
+      },
+      "notices": {
+        "model": "magnetic-notice",
+        "scope": "person"
       }
     }
   },
@@ -140,6 +144,32 @@
                             "variant": "soft",
                             "size": "sm",
                             "_title": "Review them"
+                          }
+                        }
+                      },
+                      "noticesLine": {
+                        "component": "panel",
+                        "padding": "none",
+                        "layout": {
+                          "type": "row",
+                          "gap": "sm",
+                          "align": "center"
+                        },
+                        "children": {
+                          "open": {
+                            "component": "button",
+                            "variant": "ghost",
+                            "size": "sm",
+                            "_title": "Notices",
+                            "icon": "bell"
+                          },
+                          "count": {
+                            "component": "badge",
+                            "size": "sm",
+                            "tone": "danger",
+                            "variant": "solid",
+                            "hideZero": true,
+                            "<-count": "$.data.home.unread"
                           }
                         }
                       },
@@ -263,6 +293,14 @@
                                     }
                                   }
                                 },
+                                "count": {
+                                  "component": "badge",
+                                  "size": "sm",
+                                  "tone": "danger",
+                                  "variant": "solid",
+                                  "hideZero": true,
+                                  "<-count": "$row.badge"
+                                },
                                 "shared": {
                                   "component": "badge",
                                   "size": "sm",
@@ -315,6 +353,176 @@
                                     "value": "$row.id"
                                   }
                                 }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "notices": {
+                    "component": "panel",
+                    "padding": "none",
+                    "placement": {
+                      "_tab": "Notices",
+                      "icon": "bell"
+                    },
+                    "layout": {
+                      "type": "column",
+                      "gap": "lg"
+                    },
+                    "children": {
+                      "noticesHead": {
+                        "component": "panel",
+                        "padding": "none",
+                        "layout": {
+                          "type": "row",
+                          "gap": "sm",
+                          "align": "center"
+                        },
+                        "children": {
+                          "title": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "element": "h2",
+                            "placement": {
+                              "grow": 1
+                            },
+                            "_text": "Your notices"
+                          },
+                          "markRead": {
+                            "component": "button",
+                            "variant": "soft",
+                            "size": "sm",
+                            "_title": "Mark all read",
+                            "icon": "check"
+                          }
+                        }
+                      },
+                      "noticesHint": {
+                        "component": "text",
+                        "textRole": "caption",
+                        "_text": "What your apps told you while you were away. Open one to go where it points."
+                      },
+                      "none": {
+                        "component": "text",
+                        "textRole": "caption",
+                        "muted": true,
+                        "_text": "No notices yet.",
+                        "hidden": true
+                      },
+                      "list": {
+                        "component": "recordGrid",
+                        "theme": {
+                          "recordgrid": {
+                            "itemheight": "calc({size.control.md} * 3)"
+                          }
+                        },
+                        "<-records": "$.data.notices",
+                        "row": {
+                          "component": "card",
+                          "elevation": "flat",
+                          "interactive": true,
+                          "<-_title": "$row.title",
+                          "<-_subtitle": "$row.body",
+                          "on": {
+                            "press": {
+                              "command": "set",
+                              "target": "$.work.home.opening",
+                              "value": "$row.id"
+                            }
+                          },
+                          "children": {
+                            "meta": {
+                              "component": "panel",
+                              "padding": "none",
+                              "layout": {
+                                "type": "row",
+                                "gap": "sm",
+                                "align": "center"
+                              },
+                              "children": {
+                                "app": {
+                                  "component": "text",
+                                  "textRole": "caption",
+                                  "truncate": 1,
+                                  "<-_text": "$row.app"
+                                },
+                                "when": {
+                                  "component": "text",
+                                  "textRole": "caption",
+                                  "muted": true,
+                                  "placement": {
+                                    "grow": 1
+                                  },
+                                  "<-_text": "$row.when"
+                                },
+                                "unread": {
+                                  "component": "badge",
+                                  "size": "sm",
+                                  "tone": "accent",
+                                  "_text": "New",
+                                  "<-hidden": "$row.read"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "how": {
+                        "component": "panel",
+                        "variant": "outline",
+                        "layout": {
+                          "type": "column",
+                          "gap": "md"
+                        },
+                        "children": {
+                          "heading": {
+                            "component": "text",
+                            "textRole": "heading",
+                            "_text": "How notices reach you"
+                          },
+                          "description": {
+                            "component": "text",
+                            "textRole": "caption",
+                            "muted": true,
+                            "_text": "Notices always show here. They can also come by email, once a day in one email, or as notifications in this browser."
+                          },
+                          "email": {
+                            "component": "switchField",
+                            "_label": "By email",
+                            "<-checked": "$.data.home.emailNotices"
+                          },
+                          "digest": {
+                            "component": "switchField",
+                            "_label": "Once a day in one email",
+                            "<-checked": "$.data.home.dailyDigest"
+                          },
+                          "push": {
+                            "component": "switchField",
+                            "_label": "Notifications in this browser",
+                            "<-checked": "$.data.home.pushNotices",
+                            "hidden": true
+                          },
+                          "row": {
+                            "component": "panel",
+                            "padding": "none",
+                            "layout": {
+                              "type": "row",
+                              "gap": "sm",
+                              "align": "center"
+                            },
+                            "children": {
+                              "save": {
+                                "component": "button",
+                                "_title": "Save"
+                              },
+                              "saved": {
+                                "component": "text",
+                                "textRole": "caption",
+                                "tone": "success",
+                                "_text": "Saved.",
+                                "hidden": true
                               }
                             }
                           }
@@ -1108,6 +1316,13 @@
                             }
                           }
                         },
+                        "noticesLine": {
+                          "children": {
+                            "open": {
+                              "_title": "Mitteilungen"
+                            }
+                          }
+                        },
                         "new": {
                           "children": {
                             "heading": {
@@ -1153,6 +1368,71 @@
                                 },
                                 "reject": {
                                   "_title": "Ablehnen"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notices": {
+                      "placement": {
+                        "_tab": "Mitteilungen"
+                      },
+                      "children": {
+                        "noticesHead": {
+                          "children": {
+                            "title": {
+                              "_text": "Deine Mitteilungen"
+                            },
+                            "markRead": {
+                              "_title": "Alle als gelesen markieren"
+                            }
+                          }
+                        },
+                        "noticesHint": {
+                          "_text": "Was deine Apps dir gesagt haben, während du weg warst. Öffne eine, um dorthin zu gelangen."
+                        },
+                        "none": {
+                          "_text": "Noch keine Mitteilungen."
+                        },
+                        "list": {
+                          "row": {
+                            "children": {
+                              "meta": {
+                                "children": {
+                                  "unread": {
+                                    "_text": "Neu"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "how": {
+                          "children": {
+                            "heading": {
+                              "_text": "Wie Mitteilungen dich erreichen"
+                            },
+                            "description": {
+                              "_text": "Mitteilungen erscheinen immer hier. Sie können auch per E-Mail kommen, einmal täglich in einer E-Mail, oder als Benachrichtigungen in diesem Browser."
+                            },
+                            "email": {
+                              "_label": "Per E-Mail"
+                            },
+                            "digest": {
+                              "_label": "Einmal täglich in einer E-Mail"
+                            },
+                            "push": {
+                              "_label": "Benachrichtigungen in diesem Browser"
+                            },
+                            "row": {
+                              "children": {
+                                "save": {
+                                  "_title": "Speichern"
+                                },
+                                "saved": {
+                                  "_text": "Gespeichert."
                                 }
                               }
                             }
@@ -1536,6 +1816,13 @@
                             }
                           }
                         },
+                        "noticesLine": {
+                          "children": {
+                            "open": {
+                              "_title": "Notifications"
+                            }
+                          }
+                        },
                         "new": {
                           "children": {
                             "heading": {
@@ -1581,6 +1868,71 @@
                                 },
                                 "reject": {
                                   "_title": "Refuser"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notices": {
+                      "placement": {
+                        "_tab": "Notifications"
+                      },
+                      "children": {
+                        "noticesHead": {
+                          "children": {
+                            "title": {
+                              "_text": "Vos notifications"
+                            },
+                            "markRead": {
+                              "_title": "Tout marquer comme lu"
+                            }
+                          }
+                        },
+                        "noticesHint": {
+                          "_text": "Ce que vos applications vous ont dit pendant votre absence. Ouvrez-en une pour aller où elle mène."
+                        },
+                        "none": {
+                          "_text": "Aucune notification pour l'instant."
+                        },
+                        "list": {
+                          "row": {
+                            "children": {
+                              "meta": {
+                                "children": {
+                                  "unread": {
+                                    "_text": "Nouveau"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "how": {
+                          "children": {
+                            "heading": {
+                              "_text": "Comment les notifications vous parviennent"
+                            },
+                            "description": {
+                              "_text": "Les notifications s'affichent toujours ici. Elles peuvent aussi arriver par e-mail, une fois par jour en un seul e-mail, ou comme notifications dans ce navigateur."
+                            },
+                            "email": {
+                              "_label": "Par e-mail"
+                            },
+                            "digest": {
+                              "_label": "Une fois par jour en un seul e-mail"
+                            },
+                            "push": {
+                              "_label": "Notifications dans ce navigateur"
+                            },
+                            "row": {
+                              "children": {
+                                "save": {
+                                  "_title": "Enregistrer"
+                                },
+                                "saved": {
+                                  "_text": "Enregistré."
                                 }
                               }
                             }
@@ -1964,6 +2316,13 @@
                             }
                           }
                         },
+                        "noticesLine": {
+                          "children": {
+                            "open": {
+                              "_title": "Avisos"
+                            }
+                          }
+                        },
                         "new": {
                           "children": {
                             "heading": {
@@ -2009,6 +2368,71 @@
                                 },
                                 "reject": {
                                   "_title": "Rechazar"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "notices": {
+                      "placement": {
+                        "_tab": "Avisos"
+                      },
+                      "children": {
+                        "noticesHead": {
+                          "children": {
+                            "title": {
+                              "_text": "Tus avisos"
+                            },
+                            "markRead": {
+                              "_title": "Marcar todo como leído"
+                            }
+                          }
+                        },
+                        "noticesHint": {
+                          "_text": "Lo que tus aplicaciones te dijeron mientras no estabas. Abre uno para ir a donde apunta."
+                        },
+                        "none": {
+                          "_text": "Aún no hay avisos."
+                        },
+                        "list": {
+                          "row": {
+                            "children": {
+                              "meta": {
+                                "children": {
+                                  "unread": {
+                                    "_text": "Nuevo"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "how": {
+                          "children": {
+                            "heading": {
+                              "_text": "Cómo te llegan los avisos"
+                            },
+                            "description": {
+                              "_text": "Los avisos siempre aparecen aquí. También pueden llegar por correo, una vez al día en un solo correo, o como notificaciones en este navegador."
+                            },
+                            "email": {
+                              "_label": "Por correo"
+                            },
+                            "digest": {
+                              "_label": "Una vez al día en un solo correo"
+                            },
+                            "push": {
+                              "_label": "Notificaciones en este navegador"
+                            },
+                            "row": {
+                              "children": {
+                                "save": {
+                                  "_title": "Guardar"
+                                },
+                                "saved": {
+                                  "_text": "Guardado."
                                 }
                               }
                             }
@@ -2386,6 +2810,13 @@
         "homeReset": {},
         "tabKept": {},
         "signout": {},
+        "noticesSaved": false,
+        "opening": "",
+        "noticeOpen": {},
+        "noticesRead": {},
+        "noticePrefs": {},
+        "pushAsk": {},
+        "pushSave": {},
         "settingsHeard": {},
         "settingsAgain": 0,
         "settingsNow": {},
@@ -3298,14 +3729,14 @@
       },
       "fact_noneHidden": {
         "when": {
-          "path": "$.data.home.personas"
+          "path": "$.data.notices"
         },
         "onLoad": true,
         "do": [
           {
             "command": "set",
-            "target": "$.screens.home.children.page.children.tabs.children.profile.children.personas.children.none.hidden",
-            "value": "{{ size($.data.home.personas ?? {}) > 1 }}"
+            "target": "$.screens.home.children.page.children.tabs.children.notices.children.none.hidden",
+            "value": "{{ size($.data.notices ?? {}) > 0 }}"
           }
         ],
         "runs": "browser"
@@ -3519,6 +3950,192 @@
             "command": "set",
             "target": "#bodyErrorPart._text",
             "value": "{{ $trigger.reason }}"
+          }
+        ]
+      },
+      "notices-open": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.tabs.children.apps.children.noticesLine.children.open.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#tabsPart.active",
+            "value": "notices"
+          }
+        ]
+      },
+      "show-push-choice": {
+        "when": {
+          "path": "$.data.home.pushKey"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.tabs.children.notices.children.how.children.push.hidden",
+            "value": "{{ empty($trigger) || $trigger == false }}"
+          }
+        ]
+      },
+      "fact_savedHidden": {
+        "when": {
+          "path": "$.work.home.noticesSaved"
+        },
+        "onLoad": true,
+        "do": [
+          {
+            "command": "set",
+            "target": "$.screens.home.children.page.children.tabs.children.notices.children.how.children.row.children.saved.hidden",
+            "value": "{{ !$.work.home.noticesSaved }}"
+          }
+        ],
+        "runs": "browser"
+      },
+      "notice-open": {
+        "when": {
+          "path": "$.work.home.opening",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.noticeOpen",
+            "value": {
+              "request": {
+                "id": "{{ $trigger }}",
+                "at": "{{ now() }}"
+              }
+            }
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.opening",
+            "value": ""
+          }
+        ]
+      },
+      "noticeOpen-next": {
+        "when": {
+          "path": "$.work.home.noticeOpen.value.next",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "$.work.home.noticeOpen.value.next"
+          }
+        ]
+      },
+      "noticeOpen-error": {
+        "when": {
+          "path": "$.work.home.noticeOpen.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#pageErrorPart._text",
+            "value": "{{ $trigger.reason }}"
+          }
+        ]
+      },
+      "notices-read": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.tabs.children.notices.children.noticesHead.children.markRead.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.noticesRead",
+            "value": {
+              "request": {
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "notices-marked": {
+        "when": {
+          "path": "$.work.home.noticesRead.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "navigate",
+            "target": "/"
+          }
+        ]
+      },
+      "notices-save": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.tabs.children.notices.children.how.children.row.children.save.press"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.noticesSaved",
+            "value": false
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.noticePrefs",
+            "value": {
+              "request": {
+                "emailNotices": "$.data.home.emailNotices",
+                "pushNotices": "$.data.home.pushNotices",
+                "dailyDigest": "$.data.home.dailyDigest",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "notices-saved": {
+        "when": {
+          "path": "$.work.home.noticePrefs.value",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.noticesSaved",
+            "value": true
+          }
+        ]
+      },
+      "push-ask": {
+        "when": {
+          "path": "$.raised.screens.home.children.page.children.tabs.children.notices.children.how.children.row.children.save.press",
+          "if": "$.data.home.pushNotices == true && !empty($.data.home.pushKey)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.pushAsk",
+            "value": {
+              "request": {
+                "worker": "$.data.home.pushWorker",
+                "key": "$.data.home.pushKey",
+                "at": "{{ now() }}"
+              }
+            }
+          }
+        ]
+      },
+      "push-send": {
+        "when": {
+          "path": "$.work.home.pushAsk.value.endpoint",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "$.work.home.pushSave",
+            "value": {
+              "request": "$.work.home.pushAsk.value"
+            }
           }
         ]
       },
@@ -3793,6 +4410,138 @@
             "value": ""
           }
         ]
+      },
+      "noticesRead-error": {
+        "when": {
+          "path": "$.work.home.noticesRead.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#pageErrorPart._text",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.accepting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.rejecting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.joining",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.declining",
+            "value": ""
+          }
+        ]
+      },
+      "noticePrefs-error": {
+        "when": {
+          "path": "$.work.home.noticePrefs.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#pageErrorPart._text",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.accepting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.rejecting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.joining",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.declining",
+            "value": ""
+          }
+        ]
+      },
+      "pushAsk-error": {
+        "when": {
+          "path": "$.work.home.pushAsk.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#pageErrorPart._text",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.accepting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.rejecting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.joining",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.declining",
+            "value": ""
+          }
+        ]
+      },
+      "pushSave-error": {
+        "when": {
+          "path": "$.work.home.pushSave.error",
+          "if": "!empty($trigger)"
+        },
+        "do": [
+          {
+            "command": "set",
+            "target": "#pageErrorPart._text",
+            "value": "{{ $trigger.reason }}"
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.accepting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.rejecting",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.joining",
+            "value": ""
+          },
+          {
+            "command": "set",
+            "target": "$.work.home.declining",
+            "value": ""
+          }
+        ]
       }
     },
     "effects": {
@@ -3901,6 +4650,46 @@
         "status": "$.work.home.personaSave.status",
         "value": "$.work.home.personaSave.value",
         "error": "$.work.home.personaSave.error"
+      },
+      "noticeOpen": {
+        "request": "$.work.home.noticeOpen.request",
+        "method": "POST",
+        "route": "/notices/{id}",
+        "status": "$.work.home.noticeOpen.status",
+        "value": "$.work.home.noticeOpen.value",
+        "error": "$.work.home.noticeOpen.error"
+      },
+      "noticesRead": {
+        "request": "$.work.home.noticesRead.request",
+        "method": "POST",
+        "route": "/notices/read",
+        "status": "$.work.home.noticesRead.status",
+        "value": "$.work.home.noticesRead.value",
+        "error": "$.work.home.noticesRead.error"
+      },
+      "noticePrefs": {
+        "request": "$.work.home.noticePrefs.request",
+        "method": "POST",
+        "route": "/notices/preferences",
+        "status": "$.work.home.noticePrefs.status",
+        "value": "$.work.home.noticePrefs.value",
+        "error": "$.work.home.noticePrefs.error"
+      },
+      "pushAsk": {
+        "request": "$.work.home.pushAsk.request",
+        "browser": "push",
+        "runs": "browser",
+        "status": "$.work.home.pushAsk.status",
+        "value": "$.work.home.pushAsk.value",
+        "error": "$.work.home.pushAsk.error"
+      },
+      "pushSave": {
+        "request": "$.work.home.pushSave.request",
+        "method": "POST",
+        "route": "/notices/push",
+        "status": "$.work.home.pushSave.status",
+        "value": "$.work.home.pushSave.value",
+        "error": "$.work.home.pushSave.error"
       },
       "signout": {
         "request": "$.work.home.signout.request",

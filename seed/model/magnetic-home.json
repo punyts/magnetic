@@ -56,6 +56,30 @@
     "usageTone": {
       "type": "string",
       "default": "accent"
+    },
+    "unread": {
+      "type": "number",
+      "default": 0
+    },
+    "emailNotices": {
+      "type": "boolean",
+      "default": true
+    },
+    "pushNotices": {
+      "type": "boolean",
+      "default": false
+    },
+    "dailyDigest": {
+      "type": "boolean",
+      "default": false
+    },
+    "pushKey": {
+      "type": "string",
+      "default": ""
+    },
+    "pushWorker": {
+      "type": "string",
+      "default": ""
     }
   }
 }

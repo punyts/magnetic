@@ -19,9 +19,16 @@ export const PAGE_DATA = {
         '$.data.home.usedCents',
         '$.data.home.totalCents',
         '$.data.home.usageTone',
+        '$.data.home.unread',
+        '$.data.home.emailNotices',
+        '$.data.home.pushNotices',
+        '$.data.home.dailyDigest',
+        '$.data.home.pushKey',
+        '$.data.home.pushWorker',
         '$.data.apps',
         '$.data.orgs',
-        '$.data.invites'
+        '$.data.invites',
+        '$.data.notices'
     ],
     'magnetic-signin': [
         '$.data.signin.error',

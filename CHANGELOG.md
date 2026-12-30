@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Your apps has a Notices tab and app badges.** The tab lists the person's notices (unread marked New), opens one
+  where it points, marks all read, and sets how notices reach them: by email, once a day in one email, and, when the
+  server sends push, as notifications in this browser (the `push` browser effect, then `POST /notices/push`). The
+  Apps tab shows Notices with the unread count, and each app card its own count (`badge`, hidden at 0). Model
+  `magnetic-notice`, texts in en, de, fr and es. Test: `npm test` (the seed is the build of its sources).
+
 - **The Data page turns a dataset's change log on and sets its retention.** A switch per dataset (`audit`) and the
   workspace's retention in days, shown when the server keeps change logs, sent with the dataset's setting. Test:
   `npm test` (the seed is the build of its sources).

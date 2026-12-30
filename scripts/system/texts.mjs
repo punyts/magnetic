@@ -219,6 +219,90 @@ export const TEXTS = {
         "fr": "Utilisation",
         "es": "Uso"
     },
+    "home.tabNotices": {
+        "en": "Notices",
+        "de": "Mitteilungen",
+        "fr": "Notifications",
+        "es": "Avisos"
+    },
+    "notices.title": {
+        "en": "Your notices",
+        "de": "Deine Mitteilungen",
+        "fr": "Vos notifications",
+        "es": "Tus avisos"
+    },
+    "notices.text": {
+        "en": "What your apps told you while you were away. Open one to go where it points.",
+        "de": "Was deine Apps dir gesagt haben, während du weg warst. Öffne eine, um dorthin zu gelangen.",
+        "fr": "Ce que vos applications vous ont dit pendant votre absence. Ouvrez-en une pour aller où elle mène.",
+        "es": "Lo que tus aplicaciones te dijeron mientras no estabas. Abre uno para ir a donde apunta."
+    },
+    "notices.none": {
+        "en": "No notices yet.",
+        "de": "Noch keine Mitteilungen.",
+        "fr": "Aucune notification pour l'instant.",
+        "es": "Aún no hay avisos."
+    },
+    "notices.markRead": {
+        "en": "Mark all read",
+        "de": "Alle als gelesen markieren",
+        "fr": "Tout marquer comme lu",
+        "es": "Marcar todo como leído"
+    },
+    "notices.new": {
+        "en": "New",
+        "de": "Neu",
+        "fr": "Nouveau",
+        "es": "Nuevo"
+    },
+    "notices.open": {
+        "en": "Notices",
+        "de": "Mitteilungen",
+        "fr": "Notifications",
+        "es": "Avisos"
+    },
+    "notices.howTitle": {
+        "en": "How notices reach you",
+        "de": "Wie Mitteilungen dich erreichen",
+        "fr": "Comment les notifications vous parviennent",
+        "es": "Cómo te llegan los avisos"
+    },
+    "notices.howText": {
+        "en": "Notices always show here. They can also come by email, once a day in one email, or as notifications in this browser.",
+        "de": "Mitteilungen erscheinen immer hier. Sie können auch per E-Mail kommen, einmal täglich in einer E-Mail, oder als Benachrichtigungen in diesem Browser.",
+        "fr": "Les notifications s'affichent toujours ici. Elles peuvent aussi arriver par e-mail, une fois par jour en un seul e-mail, ou comme notifications dans ce navigateur.",
+        "es": "Los avisos siempre aparecen aquí. También pueden llegar por correo, una vez al día en un solo correo, o como notificaciones en este navegador."
+    },
+    "notices.email": {
+        "en": "By email",
+        "de": "Per E-Mail",
+        "fr": "Par e-mail",
+        "es": "Por correo"
+    },
+    "notices.digest": {
+        "en": "Once a day in one email",
+        "de": "Einmal täglich in einer E-Mail",
+        "fr": "Une fois par jour en un seul e-mail",
+        "es": "Una vez al día en un solo correo"
+    },
+    "notices.push": {
+        "en": "Notifications in this browser",
+        "de": "Benachrichtigungen in diesem Browser",
+        "fr": "Notifications dans ce navigateur",
+        "es": "Notificaciones en este navegador"
+    },
+    "notices.save": {
+        "en": "Save",
+        "de": "Speichern",
+        "fr": "Enregistrer",
+        "es": "Guardar"
+    },
+    "notices.saved": {
+        "en": "Saved.",
+        "de": "Gespeichert.",
+        "fr": "Enregistré.",
+        "es": "Guardado."
+    },
     "home.tabProfile": {
         "en": "Profile",
         "de": "Profil",
